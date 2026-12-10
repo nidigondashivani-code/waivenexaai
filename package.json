@@ -1,0 +1,14 @@
+{
+  "name": "wavenexa-ai",
+  "private": true,
+  "workspaces": ["apps/*", "packages/*", "services/*"],
+  "packageManager": "pnpm@9.15.0",
+  "scripts": {
+    "dev:auth": "pnpm --filter @wavenexa/authentication-portal dev",
+    "build:auth": "pnpm --filter @wavenexa/authentication-portal build",
+    "typecheck:auth": "pnpm --filter @wavenexa/authentication-portal typecheck"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.2"
+  }
+}
