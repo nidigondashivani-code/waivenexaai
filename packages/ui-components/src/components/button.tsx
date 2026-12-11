@@ -57,7 +57,9 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     if (asChild) {
       return (
         <SlotPrimitive.Slot ref={ref} className={classes} {...props}>
-          {children}
+          {leftIcon}
+          <SlotPrimitive.Slottable>{children}</SlotPrimitive.Slottable>
+          {rightIcon}
         </SlotPrimitive.Slot>
       );
     }

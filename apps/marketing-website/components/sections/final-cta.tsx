@@ -1,0 +1,46 @@
+import { ArrowRight, CalendarDays, Check } from "lucide-react";
+import { Button, Reveal } from "@wavenexa/ui-components";
+import { appLinks } from "@/lib/site";
+
+const assurances = ["14-day free trial", "No credit card required", "Live in under 2 weeks"];
+
+export function FinalCta() {
+  return (
+    <section id="contact" aria-labelledby="contact-title" className="relative py-20 sm:py-24">
+      <div className="container-site">
+        <Reveal inView preset="scaleIn">
+          <div className="relative overflow-hidden rounded-[2rem] border border-primary/15 bg-gradient-to-br from-primary-soft via-white to-sky-brand-50 px-6 py-16 text-center sm:px-12 lg:py-20">
+            <div aria-hidden className="bg-dot-grid absolute inset-0 opacity-60 [mask-image:radial-gradient(60%_60%_at_50%_50%,#000,transparent)]" />
+            <div aria-hidden className="absolute -left-20 -top-20 size-72 rounded-full bg-primary/20 blur-3xl" />
+            <div aria-hidden className="absolute -bottom-24 -right-16 size-72 rounded-full bg-sky-brand-400/25 blur-3xl" />
+
+            <div className="relative mx-auto flex max-w-2xl flex-col items-center">
+              <h2 id="contact-title" className="text-balance text-3xl font-extrabold tracking-[-0.03em] text-foreground sm:text-5xl">
+                Give every customer an <span className="text-gradient">instant, expert answer.</span>
+              </h2>
+              <p className="mt-5 text-pretty text-base text-muted-foreground sm:text-lg">
+                Launch your first AI agent this week, or let our solutions team design a rollout around your goals.
+              </p>
+              <div className="mt-9 flex w-full flex-col justify-center gap-3 sm:w-auto sm:flex-row">
+                <Button asChild size="xl" rightIcon={<ArrowRight />}>
+                  <a href={appLinks.signUp}>Start free trial</a>
+                </Button>
+                <Button asChild size="xl" variant="outline" leftIcon={<CalendarDays className="text-primary" />}>
+                  <a href={appLinks.sales}>Book a demo</a>
+                </Button>
+              </div>
+              <ul className="mt-8 flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm text-muted-foreground">
+                {assurances.map((a) => (
+                  <li key={a} className="flex items-center gap-1.5">
+                    <Check aria-hidden className="size-4 text-success" />
+                    {a}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </Reveal>
+      </div>
+    </section>
+  );
+}

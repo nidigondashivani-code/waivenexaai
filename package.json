@@ -17,6 +17,9 @@
     "test:auth-api": "npm run test -w @wavenexa/authentication-service",
     "dev:ds": "npm run dev -w @wavenexa/design-system",
     "build:ds": "npm run build -w @wavenexa/design-system",
+    "dev:web": "npm run dev -w @wavenexa/marketing-website",
+    "build:web": "npm run build -w @wavenexa/marketing-website",
+    "typecheck:web": "npm run typecheck -w @wavenexa/marketing-website",
     "typecheck:ui": "npm run typecheck -w @wavenexa/ui-components",
     "typecheck:agents": "tsc -p services/tsconfig.json"
   },
