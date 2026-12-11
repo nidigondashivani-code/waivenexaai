@@ -7,7 +7,9 @@ import { RolesGuard } from './roles.guard.js';
 import { PermissionsGuard } from './permissions.guard.js';
 import { MembershipResolver } from './membership-resolver.service.js';
 import type { PrismaService } from '../../prisma/prisma.service.js';
-import { hasPermission, permissionsFor, roleSatisfies, type Role } from '../rbac/rbac.js';
+import { computeEffectivePermissions, hasPermission, permissionsFor, roleSatisfies, type Role } from '../rbac/rbac.js';
+import type { PermissionResolver } from '../rbac/permission-resolver.service.js';
+import type { AccessPolicyService } from '../security/access-policy.service.js';
 
 const ORG = '11111111-1111-4111-8111-111111111111';
 const USER = { id: 'user-1', email: 'u@example.com', sessionId: 's-1' };
@@ -35,13 +37,20 @@ describe('RBAC guards', () => {
   let roles: RolesGuard;
   let perms: PermissionsGuard;
 
-  const memberAs = (role: Role | null) =>
-    findUnique.mockResolvedValue(role ? { id: 'm1', userId: USER.id, organizationId: ORG, role } : null);
+  const memberAs = (role: Role | null, status = 'ACTIVE') =>
+    findUnique.mockResolvedValue(role ? { id: 'm1', userId: USER.id, organizationId: ORG, role, status } : null);
+
+  let assertPolicy: jest.Mock<(...args: unknown[]) => Promise<void>>;
 
   beforeEach(() => {
     findUnique = jest.fn<(args: unknown) => Promise<unknown>>();
+    assertPolicy = jest.fn<(...args: unknown[]) => Promise<void>>().mockResolvedValue(undefined);
     const prisma = { membership: { findUnique } } as unknown as PrismaService;
-    const resolver = new MembershipResolver(prisma);
+    const permissionResolver = {
+      forMember: async (_org: string, _user: string, role: Role) => computeEffectivePermissions(role),
+    } as unknown as PermissionResolver;
+    const policy = { assert: assertPolicy } as unknown as AccessPolicyService;
+    const resolver = new MembershipResolver(prisma, permissionResolver, policy);
     const reflector = new Reflector();
     roles = new RolesGuard(reflector, resolver);
     perms = new PermissionsGuard(reflector, resolver);
@@ -56,6 +65,7 @@ describe('RBAC guards', () => {
     it.each<[Role, boolean]>([
       ['OWNER', true],
       ['ADMIN', true],
+      ['MANAGER', false],
       ['MEMBER', false],
       ['VIEWER', false],
     ])('@Roles(ADMIN) with %s -> %s', async (role, allowed) => {
@@ -109,6 +119,7 @@ describe('RBAC guards', () => {
     it.each<[Role, boolean]>([
       ['OWNER', true],
       ['ADMIN', true],
+      ['MANAGER', false],
       ['MEMBER', false],
       ['VIEWER', false],
     ])('workspace:create with %s -> %s', async (role, allowed) => {
@@ -137,11 +148,75 @@ describe('RBAC guards', () => {
     });
   });
 
+  describe('membership status, access policy and API keys', () => {
+    it('refuses deactivated and invited members', async () => {
+      memberAs('ADMIN', 'DEACTIVATED');
+      await expect(perms.canActivate(ctx('createWorkspace', orgReq()))).rejects.toMatchObject({
+        status: 403,
+        response: { code: 'MEMBERSHIP_DEACTIVATED' },
+      });
+      memberAs('ADMIN', 'INVITED');
+      await expect(perms.canActivate(ctx('createWorkspace', orgReq()))).rejects.toMatchObject({
+        response: { code: 'INVITATION_PENDING' },
+      });
+    });
+
+    it('applies the organization access policy with the caller ip and user', async () => {
+      memberAs('ADMIN');
+      const req = { ...orgReq(), ip: '203.0.113.9' };
+      await perms.canActivate(ctx('createWorkspace', req));
+      expect(assertPolicy).toHaveBeenCalledWith(ORG, '203.0.113.9', USER.id);
+    });
+
+    it('authorises organization API keys by scope only and refuses @Roles routes', async () => {
+      const apiKey = { id: 'k1', organizationId: ORG, kind: 'ORGANIZATION', userId: null, name: 'ci', scopes: ['workspace:create'] };
+      const req = { params: {}, headers: {}, apiKey };
+      await expect(perms.canActivate(ctx('createWorkspace', req))).resolves.toBe(true);
+      expect(findUnique).not.toHaveBeenCalled();
+      await expect(roles.canActivate(ctx('adminOnly', { params: {}, headers: {}, apiKey }))).rejects.toMatchObject({
+        response: { code: 'API_KEY_FORBIDDEN' },
+      });
+      await expect(perms.canActivate(ctx('billing', { params: {}, headers: {}, apiKey }))).rejects.toMatchObject({
+        response: { code: 'API_KEY_SCOPE_MISSING' },
+      });
+    });
+
+    it('refuses an API key used against another organization', async () => {
+      const apiKey = { id: 'k1', organizationId: ORG, kind: 'ORGANIZATION', userId: null, name: 'ci', scopes: ['org:read'] };
+      const other = '22222222-2222-4222-8222-222222222222';
+      await expect(
+        perms.canActivate(ctx('createWorkspace', { params: { organizationId: other }, headers: {}, apiKey })),
+      ).rejects.toMatchObject({ status: 403, response: { code: 'NOT_A_MEMBER' } });
+    });
+
+    it('caps personal access tokens by their scopes', async () => {
+      memberAs('OWNER');
+      const apiKey = { id: 'k2', organizationId: ORG, kind: 'PERSONAL', userId: USER.id, name: 'cli', scopes: ['org:read'] };
+      await expect(perms.canActivate(ctx('createWorkspace', { ...orgReq(), apiKey }))).rejects.toMatchObject({
+        response: { code: 'API_KEY_SCOPE_MISSING' },
+      });
+    });
+  });
+
+  describe('effective permissions', () => {
+    it('adds custom-role and ALLOW permissions, removes DENY ones, never strips OWNER', () => {
+      const viewer = computeEffectivePermissions('VIEWER', {
+        rolePermissions: ['reports:approve'],
+        allow: ['member:invite'],
+        deny: ['org:read'],
+      });
+      expect(viewer.has('reports:approve')).toBe(true);
+      expect(viewer.has('member:invite')).toBe(true);
+      expect(viewer.has('org:read')).toBe(false);
+      expect(computeEffectivePermissions('OWNER', { deny: ['org:delete'] }).has('org:delete')).toBe(true);
+    });
+  });
+
   describe('permission map', () => {
     it('is hierarchical', () => {
       expect(roleSatisfies('OWNER', 'VIEWER')).toBe(true);
       expect(roleSatisfies('VIEWER', 'MEMBER')).toBe(false);
-      const order: Role[] = ['VIEWER', 'MEMBER', 'ADMIN', 'OWNER'];
+      const order: Role[] = ['VIEWER', 'MEMBER', 'MANAGER', 'ADMIN', 'OWNER'];
       for (let i = 1; i < order.length; i++) {
         for (const p of permissionsFor(order[i - 1])) expect(hasPermission(order[i], p)).toBe(true);
       }

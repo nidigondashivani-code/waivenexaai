@@ -122,6 +122,48 @@ export class EnvironmentVariables {
   GITHUB_CLIENT_ID?: string;
   @Transform(emptyToUndefined) @IsOptional() @IsString()
   GITHUB_CLIENT_SECRET?: string;
+
+  // --- Foundation platform ------------------------------------------------
+  /** redis://… — cache, permission cache and distributed rate limiting. In-memory fallback when unset. */
+  @Transform(emptyToUndefined) @IsOptional() @IsString()
+  REDIS_URL?: string;
+
+  /**
+   * 32-byte key (base64 / base64url / hex) for encrypting secrets at rest: webhook secrets, integration
+   * credentials, TOTP secrets, SSO client secrets. Derived from TOKEN_HASH_SECRET when unset (dev only).
+   */
+  @Transform(emptyToUndefined) @IsOptional() @IsString() @MinLength(32)
+  DATA_ENCRYPTION_KEY?: string;
+
+  /** Where uploaded files live. "local" writes under STORAGE_DIR. */
+  @IsIn(['local'])
+  STORAGE_DRIVER: 'local' = 'local';
+
+  @IsString()
+  STORAGE_DIR = './storage';
+
+  @Transform(toInt) @IsInt() @Min(1) @Max(2048)
+  STORAGE_MAX_UPLOAD_MB = 100;
+
+  /** "json" for log shippers (default in production), "pretty" for humans. */
+  @Transform(emptyToUndefined) @IsOptional() @IsIn(['json', 'pretty'])
+  LOG_FORMAT?: 'json' | 'pretty';
+
+  /** Allow webhook URLs on localhost / private networks (never enable in production). */
+  @Transform(toBool) @IsBoolean()
+  WEBHOOK_ALLOW_PRIVATE_URLS = false;
+
+  /** Poll interval of the webhook retry worker. 0 disables the worker (e.g. API-only replicas). */
+  @Transform(toInt) @IsInt() @Min(0)
+  WEBHOOK_WORKER_INTERVAL_MS = 5000;
+
+  /** "manual" issues invoices to be settled offline; gateway adapters plug in here. */
+  @IsIn(['manual', 'stripe', 'razorpay'])
+  BILLING_PROVIDER: 'manual' | 'stripe' | 'razorpay' = 'manual';
+
+  /** Days activity, API request and webhook delivery logs are kept. */
+  @Transform(toInt) @IsInt() @Min(1)
+  LOG_RETENTION_DAYS = 90;
 }
 
 export function validateEnv(raw: Record<string, unknown>): EnvironmentVariables {

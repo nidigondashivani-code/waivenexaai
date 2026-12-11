@@ -1,6 +1,8 @@
 import { Module } from '@nestjs/common';
 import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { RedisThrottlerStorage } from './common/cache/redis-throttler.storage.js';
+import { FoundationModule } from './foundation/foundation.module.js';
 import { AppConfigModule } from './config/config.module.js';
 import { AppConfigService } from './config/app-config.service.js';
 import { PrismaModule } from './prisma/prisma.module.js';
@@ -19,19 +21,22 @@ import { AllExceptionsFilter } from './common/filters/all-exceptions.filter.js';
 @Module({
   imports: [
     AppConfigModule,
+    CommonModule,
     ThrottlerModule.forRootAsync({
-      inject: [AppConfigService],
-      useFactory: (config: AppConfigService) => ({
+      inject: [AppConfigService, RedisThrottlerStorage],
+      useFactory: (config: AppConfigService, storage: RedisThrottlerStorage) => ({
         throttlers: [{ name: 'default', ttl: config.get('THROTTLE_TTL_MS'), limit: config.get('THROTTLE_LIMIT') }],
+        // Redis-backed counters shared by every replica (in-memory fallback without REDIS_URL).
+        storage,
       }),
     }),
     PrismaModule,
     MailModule,
-    CommonModule,
     AuthModule,
     OrganizationsModule,
     WorkspacesModule,
     OrganizationManagementModule,
+    FoundationModule,
   ],
   controllers: [HealthController],
   providers: [

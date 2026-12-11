@@ -1,31 +1,43 @@
 import { BadRequestException, ForbiddenException, Injectable, UnauthorizedException } from '@nestjs/common';
 import type { Request } from 'express';
 import { PrismaService } from '../../prisma/prisma.service.js';
+import { RequestContext } from '../context/request-context.js';
 import type { AuthUser } from '../decorators/current-user.decorator.js';
 import type { ResolvedMembership } from '../http/express-augment.js';
+import { getRequestMeta } from '../http/request-meta.js';
+import { PermissionResolver } from '../rbac/permission-resolver.service.js';
+import { AccessPolicyService } from '../security/access-policy.service.js';
 
 export const ORG_HEADER = 'x-organization-id';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** Resolves (and caches on the request) the caller's membership in the targeted organization. */
+/**
+ * Resolves (and caches on the request) the caller's standing in the targeted organization:
+ * membership status, base role and effective permissions, after applying the organization's access
+ * policy (IP rules, required 2FA). Works for user sessions, personal access tokens and org API keys.
+ */
 @Injectable()
 export class MembershipResolver {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly permissions: PermissionResolver,
+    private readonly policy: AccessPolicyService,
+  ) {}
 
   resolveOrganizationId(req: Request): string | null {
     const params = (req.params ?? {}) as Record<string, string | undefined>;
     const fromParam = params.organizationId ?? params.orgId;
     const header = req.headers[ORG_HEADER];
     const fromHeader = typeof header === 'string' ? header : undefined;
-    return fromParam ?? fromHeader ?? null;
+    // API keys belong to exactly one organization: it is the default context.
+    return fromParam ?? fromHeader ?? req.apiKey?.organizationId ?? null;
   }
 
   async resolve(req: Request): Promise<ResolvedMembership> {
     if (req.membership) return req.membership;
-    const user = req.user as AuthUser | undefined;
-    if (!user) throw new UnauthorizedException({ message: 'Authentication required', code: 'UNAUTHENTICATED' });
-
     const organizationId = this.resolveOrganizationId(req);
+    const user = req.user as AuthUser | undefined;
+    if (!user && !req.apiKey) throw new UnauthorizedException({ message: 'Authentication required', code: 'UNAUTHENTICATED' });
     if (!organizationId) {
       throw new BadRequestException({
         message: `Organization context required (route param or ${ORG_HEADER} header)`,
@@ -35,22 +47,56 @@ export class MembershipResolver {
     if (!UUID.test(organizationId)) {
       throw new BadRequestException({ message: 'Invalid organization id', code: 'ORGANIZATION_INVALID' });
     }
-
-    const membership = await this.prisma.membership.findUnique({
-      where: { userId_organizationId: { userId: user.id, organizationId } },
-    });
-    if (!membership) {
-      throw new ForbiddenException({
-        message: 'You are not a member of this organization',
-        code: 'NOT_A_MEMBER',
-      });
+    if (req.apiKey && req.apiKey.organizationId !== organizationId) {
+      throw new ForbiddenException({ message: 'This API key belongs to another organization', code: 'NOT_A_MEMBER' });
     }
-    req.membership = {
-      id: membership.id,
-      userId: membership.userId,
-      organizationId: membership.organizationId,
-      role: membership.role,
-    };
-    return req.membership;
+
+    const ip = getRequestMeta(req).ip;
+    let resolved: ResolvedMembership;
+
+    if (req.apiKey && req.apiKey.kind === 'ORGANIZATION') {
+      await this.policy.assert(organizationId, ip, null);
+      resolved = {
+        id: null,
+        userId: null,
+        organizationId,
+        role: 'VIEWER',
+        permissions: new Set(req.apiKey.scopes),
+        principal: 'api_key',
+      };
+    } else {
+      const userId = user!.id;
+      const membership = await this.prisma.membership.findUnique({
+        where: { userId_organizationId: { userId, organizationId } },
+      });
+      if (!membership) {
+        throw new ForbiddenException({ message: 'You are not a member of this organization', code: 'NOT_A_MEMBER' });
+      }
+      if (membership.status !== 'ACTIVE') {
+        throw new ForbiddenException(
+          membership.status === 'DEACTIVATED'
+            ? { message: 'Your access to this organization has been deactivated', code: 'MEMBERSHIP_DEACTIVATED' }
+            : { message: 'Accept your invitation to access this organization', code: 'INVITATION_PENDING' },
+        );
+      }
+      await this.policy.assert(organizationId, ip, userId);
+      let permissions = await this.permissions.forMember(organizationId, userId, membership.role);
+      // Personal access tokens are capped by their scopes.
+      if (req.apiKey) {
+        const scopes = new Set(req.apiKey.scopes);
+        permissions = new Set([...permissions].filter((p) => scopes.has(p)));
+      }
+      resolved = {
+        id: membership.id,
+        userId,
+        organizationId,
+        role: membership.role,
+        permissions,
+        principal: req.apiKey ? 'api_key' : 'user',
+      };
+    }
+    req.membership = resolved;
+    RequestContext.patch({ organizationId });
+    return resolved;
   }
 }

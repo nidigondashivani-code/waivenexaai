@@ -1,22 +1,38 @@
 import { ExecutionContext, HttpException, Injectable, UnauthorizedException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { AuthGuard } from '@nestjs/passport';
+import type { Request, Response } from 'express';
 import { IS_PUBLIC_KEY } from '../decorators/public.decorator.js';
+import { ApiKeyAuthService, extractApiKey } from '../../foundation/apikeys/api-key-auth.service.js';
 
-/** Global guard: every route requires a valid Bearer access token unless marked @Public(). */
+/**
+ * Global guard: every route needs a credential unless marked @Public():
+ *   - a session access token: `Authorization: Bearer <jwt>`
+ *   - an API key / personal access token: `x-api-key: wnk_…` (or `Authorization: Bearer wnk_…`)
+ */
 @Injectable()
 export class JwtAuthGuard extends AuthGuard('jwt') {
-  constructor(private readonly reflector: Reflector) {
+  constructor(
+    private readonly reflector: Reflector,
+    private readonly apiKeys: ApiKeyAuthService,
+  ) {
     super();
   }
 
-  override canActivate(context: ExecutionContext) {
+  override async canActivate(context: ExecutionContext): Promise<boolean> {
     const isPublic = this.reflector.getAllAndOverride<boolean>(IS_PUBLIC_KEY, [
       context.getHandler(),
       context.getClass(),
     ]);
     if (isPublic) return true;
-    return super.canActivate(context);
+    const http = context.switchToHttp();
+    const req = http.getRequest<Request>();
+    const apiKey = extractApiKey(req);
+    if (apiKey) {
+      await this.apiKeys.authenticate(apiKey, req, http.getResponse<Response>());
+      return true;
+    }
+    return (await super.canActivate(context)) as boolean;
   }
 
   override handleRequest<TUser>(err: unknown, user: TUser | false): TUser {

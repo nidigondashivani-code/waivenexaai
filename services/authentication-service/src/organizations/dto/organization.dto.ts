@@ -78,7 +78,7 @@ export class OrganizationResponseDto {
   @ApiProperty({ example: 'INR' }) currency!: string;
   @ApiProperty({ example: 'en' }) defaultLanguage!: string;
   @ApiProperty({ type: [String], example: ['en', 'hi'] }) languages!: string[];
-  @ApiProperty({ enum: ['OWNER', 'ADMIN', 'MEMBER', 'VIEWER'], description: "Caller's role" }) role!: string;
+  @ApiProperty({ enum: ['OWNER', 'ADMIN', 'MANAGER', 'MEMBER', 'VIEWER'], description: "Caller's role" }) role!: string;
   @ApiProperty({ type: String, isArray: true }) permissions!: string[];
   @ApiProperty() createdAt!: Date;
   @ApiProperty() updatedAt!: Date;

@@ -3,6 +3,7 @@ import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { AppConfigService } from '../../config/app-config.service.js';
 import type { AuthUser } from '../../common/decorators/current-user.decorator.js';
+import { RequestContext } from '../../common/context/request-context.js';
 import { SessionService } from '../session.service.js';
 
 interface AccessTokenClaims {
@@ -34,6 +35,7 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
     if (!active) {
       throw new UnauthorizedException({ message: 'Session is no longer active', code: 'SESSION_REVOKED' });
     }
+    RequestContext.patch({ userId: claims.sub, userEmail: claims.email, sessionId: claims.sid });
     return { id: claims.sub, email: claims.email, sessionId: claims.sid };
   }
 }

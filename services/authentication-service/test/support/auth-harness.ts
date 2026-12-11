@@ -6,6 +6,10 @@ import { SessionService } from '../../src/auth/session.service.js';
 import { TokenService } from '../../src/auth/token.service.js';
 import type { PrismaService } from '../../src/prisma/prisma.service.js';
 import { createFakePrisma } from './fake-prisma.js';
+import { DomainEventsService } from '../../src/common/events/domain-events.service.js';
+import { PermissionResolver } from '../../src/common/rbac/permission-resolver.service.js';
+import { CacheService } from '../../src/common/cache/cache.service.js';
+import { RedisService } from '../../src/common/cache/redis.service.js';
 import { createMailMock } from './mail-mock.js';
 import { makeConfig } from './test-config.js';
 
@@ -20,8 +24,11 @@ export function createAuthHarness(overrides: Record<string, string | number | bo
   const tokens = new TokenService(jwt, config);
   const emailVerification = new EmailVerificationService(prisma, config, mail);
   const passwordReset = new PasswordResetService(prisma, config, mail, sessions);
-  const auth = new AuthService(prisma, sessions, tokens, emailVerification);
-  return { db, prisma, config, mail, sessions, jwt, tokens, emailVerification, passwordReset, auth };
+  const cache = new CacheService(new RedisService(config));
+  const events = new DomainEventsService();
+  const permissions = new PermissionResolver(prisma, cache);
+  const auth = new AuthService(prisma, sessions, tokens, emailVerification, events, permissions);
+  return { db, prisma, config, mail, sessions, jwt, tokens, emailVerification, passwordReset, auth, events, cache, permissions };
 }
 
 export const META = { ip: '127.0.0.1', userAgent: 'jest' };

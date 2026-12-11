@@ -1,0 +1,49 @@
+"use client";
+
+import * as React from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Spinner } from "@wavenexa/ui-components";
+import { authApi } from "@/lib/api/auth";
+import { refreshSession, tokenStore } from "@/lib/api/client";
+import { useAuth } from "@/lib/auth/auth-provider";
+
+/**
+ * OAuth landing page. The API has already set the refresh cookie; no tokens are in the URL.
+ * We exchange the cookie for an access token and route the user on.
+ */
+function Callback() {
+  const router = useRouter();
+  const params = useSearchParams();
+  const { establish, routeAfterAuth } = useAuth();
+  const started = React.useRef(false);
+
+  React.useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+    if (params.get("status") !== "success") {
+      router.replace(`/login?error=${encodeURIComponent(params.get("error") ?? "OAUTH_FAILED")}`);
+      return;
+    }
+    (async () => {
+      const auth = tokenStore.get() ? null : await refreshSession();
+      if (!auth && !tokenStore.get()) return router.replace("/login?error=OAUTH_FAILED");
+      const me = auth ? await establish(auth) : await authApi.me().catch(() => null);
+      router.replace(routeAfterAuth(me));
+    })();
+  }, [params, router, establish, routeAfterAuth]);
+
+  return (
+    <div className="flex flex-col items-center gap-4 py-10 text-center">
+      <Spinner size="lg" className="text-primary" />
+      <p className="text-sm text-muted-foreground">Signing you in with {params.get("provider") ?? "your provider"}…</p>
+    </div>
+  );
+}
+
+export default function OAuthCallbackPage() {
+  return (
+    <React.Suspense>
+      <Callback />
+    </React.Suspense>
+  );
+}

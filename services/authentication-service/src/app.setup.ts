@@ -5,6 +5,7 @@ import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import { AppConfigService } from './config/app-config.service.js';
 import { requestIdMiddleware } from './common/middleware/request-id.middleware.js';
+import { createHttpLogger } from './common/middleware/http-logger.middleware.js';
 import { API_PREFIX } from './auth/refresh-cookie.service.js';
 
 /** Shared by main.ts and e2e tests so both run the exact same pipeline. */
@@ -15,6 +16,9 @@ export function configureApp(app: NestExpressApplication, opts: { swagger?: bool
   app.disable('x-powered-by');
 
   app.use(requestIdMiddleware);
+  if (config.get('NODE_ENV') !== 'test') {
+    app.use(createHttpLogger(config.get('LOG_FORMAT') ?? (config.isProduction ? 'json' : 'pretty')));
+  }
   app.use(
     helmet({
       // Swagger UI needs inline scripts/styles; API responses are JSON so CSP matters little here.
@@ -27,8 +31,8 @@ export function configureApp(app: NestExpressApplication, opts: { swagger?: bool
     origin: [config.frontendUrl],
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization', 'x-request-id', 'x-organization-id'],
-    exposedHeaders: ['x-request-id', 'retry-after'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'x-request-id', 'x-organization-id', 'x-workspace-id', 'x-api-key'],
+    exposedHeaders: ['x-request-id', 'retry-after', 'content-disposition'],
   });
 
   app.setGlobalPrefix(API_PREFIX);
@@ -44,13 +48,16 @@ export function configureApp(app: NestExpressApplication, opts: { swagger?: bool
 
   if (opts.swagger !== false) {
     const doc = new DocumentBuilder()
-      .setTitle('WaveNexa AI — Authentication Service')
+      .setTitle('WaiveNexa AI — Foundation Platform API')
       .setDescription(
-        'Auth, sessions, OAuth, organizations, workspaces and RBAC. ' +
-          'Access token: `Authorization: Bearer <token>`. Refresh token: httpOnly cookie scoped to /api/v1/auth/refresh.',
+        'Identity, organizations, workspaces, users, departments, teams, RBAC, API keys, webhooks, integrations, ' +
+          'notifications, activity & audit logs, storage, billing, security and settings. ' +
+          'Authenticate with a session access token (`Authorization: Bearer <jwt>`) or an API key (`x-api-key: wnk_…`). ' +
+          'Organization-scoped routes take the organization from the path or the `x-organization-id` header.',
       )
       .setVersion('1.0')
       .addBearerAuth()
+      .addApiKey({ type: 'apiKey', in: 'header', name: 'x-api-key' }, 'api-key')
       .addCookieAuth(config.get('REFRESH_COOKIE_NAME'), { type: 'apiKey', in: 'cookie' }, 'refresh-cookie')
       .build();
     SwaggerModule.setup('docs', app, () => SwaggerModule.createDocument(app, doc), {

@@ -69,6 +69,6 @@ export class OAuthService {
       });
     }
     // OAuth sign-ins are persistent ("remember me") sessions.
-    return this.auth.startSession(user, meta, true);
+    return this.auth.startSession(user, meta, true, provider);
   }
 }

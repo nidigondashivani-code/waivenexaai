@@ -1,0 +1,99 @@
+# WaiveNexa AI — Foundation Platform, full stack.
+#   cp .env.docker.example .env.docker   # then set real secrets
+#   docker compose --env-file .env.docker up -d --build
+# Web: http://localhost:3000   API: http://localhost:4000/api/v1   API docs: http://localhost:4000/docs
+name: wavenexa
+
+x-api-env: &api-env
+  NODE_ENV: production
+  PORT: "4000"
+  DATABASE_URL: postgresql://${POSTGRES_USER:-wavenexa}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-wavenexa}?schema=public
+  REDIS_URL: redis://redis:6379
+  API_PUBLIC_URL: ${API_PUBLIC_URL:-http://localhost:4000/api/v1}
+  FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}
+  TRUST_PROXY: ${TRUST_PROXY:-false}
+  JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?set JWT_ACCESS_SECRET}
+  TOKEN_HASH_SECRET: ${TOKEN_HASH_SECRET:?set TOKEN_HASH_SECRET}
+  DATA_ENCRYPTION_KEY: ${DATA_ENCRYPTION_KEY:?set DATA_ENCRYPTION_KEY}
+  COOKIE_SECURE: ${COOKIE_SECURE:-false}
+  STORAGE_DRIVER: local
+  STORAGE_DIR: /data/storage
+  BILLING_PROVIDER: ${BILLING_PROVIDER:-manual}
+  LOG_FORMAT: json
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-wavenexa}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-wavenexa}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "allkeys-lru"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # One-shot: applies Prisma migrations, then exits. The API starts only after it succeeds.
+  migrate:
+    build:
+      context: .
+      dockerfile: services/authentication-service/Dockerfile
+      target: migrate
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-wavenexa}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-wavenexa}?schema=public
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    build:
+      context: .
+      dockerfile: services/authentication-service/Dockerfile
+      target: runtime
+    restart: unless-stopped
+    environment: *api-env
+    ports:
+      - "4000:4000"
+    volumes:
+      - storage-data:/data/storage
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: ${API_PUBLIC_URL:-http://localhost:4000/api/v1}
+        NEXT_PUBLIC_SITE_URL: ${FRONTEND_URL:-http://localhost:3000}
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  postgres-data:
+  redis-data:
+  storage-data:

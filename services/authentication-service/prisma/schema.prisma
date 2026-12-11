@@ -1,4 +1,7 @@
-// WaveNexa AI — authentication & identity schema
+// WaveNexa AI — Foundation Platform schema
+// Identity, tenancy, RBAC, developer platform, notifications, logs, storage, billing and security.
+// Every business module (Voice AI, CRM, WhatsApp AI, AI Agents …) consumes these tables; none of them
+// defines its own users, organizations, permissions or settings.
 // Generated client lives in src/generated/prisma (ESM, Prisma 7 "prisma-client" generator).
 
 generator client {
@@ -12,11 +15,19 @@ datasource db {
   provider = "postgresql"
 }
 
+/// System roles, most → least privileged. Labels: Owner, Organization Admin, Manager, Employee, Viewer.
 enum MembershipRole {
   OWNER
   ADMIN
+  MANAGER
   MEMBER
   VIEWER
+}
+
+enum MemberStatus {
+  INVITED
+  ACTIVE
+  DEACTIVATED
 }
 
 enum OAuthProvider {
@@ -34,23 +45,42 @@ enum OrganizationSize {
 }
 
 model User {
-  id              String    @id @default(uuid()) @db.Uuid
+  id                String    @id @default(uuid()) @db.Uuid
   /// Always stored lower-cased and trimmed.
-  email           String    @unique
-  name            String
+  email             String    @unique
+  name              String
   /// Null for OAuth-only accounts.
-  passwordHash    String?
-  emailVerifiedAt DateTime?
-  avatarUrl       String?
+  passwordHash      String?
+  emailVerifiedAt   DateTime?
+  avatarUrl         String?
+  firstName         String?
+  lastName          String?
+  /// E.164, e.g. "+919876543210"
+  phone             String?
   passwordChangedAt DateTime?
-  createdAt       DateTime  @default(now())
-  updatedAt       DateTime  @updatedAt
+  lastLoginAt       DateTime?
+  /// TOTP secret, AES-256-GCM encrypted (see common/security/encryption.ts). Null until enrolment starts.
+  mfaSecretEnc      String?
+  /// Set once the user confirms a TOTP code; 2FA is enforced from then on.
+  mfaEnabledAt      DateTime?
+  /// SHA-256 hashes of unused single-use recovery codes.
+  mfaRecoveryCodes  String[]  @default([])
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
 
-  oauthAccounts            OAuthAccount[]
-  sessions                 Session[]
-  emailVerificationTokens  EmailVerificationToken[]
-  passwordResetTokens      PasswordResetToken[]
-  memberships              Membership[]
+  oauthAccounts           OAuthAccount[]
+  sessions                Session[]
+  emailVerificationTokens EmailVerificationToken[]
+  passwordResetTokens     PasswordResetToken[]
+  memberships             Membership[]
+  headOfDepartments       Department[]             @relation("DepartmentHead")
+  managedTeams            Team[]                   @relation("TeamManager")
+  teamMemberships         TeamMember[]
+  workspaceMemberships    WorkspaceMember[]
+  userRoles               UserRole[]
+  userPermissions         UserPermission[]
+  notifications           Notification[]
+  notificationPreferences NotificationPreference[]
 
   @@map("users")
 }
@@ -166,12 +196,39 @@ model Organization {
   createdAt       DateTime          @default(now())
   updatedAt       DateTime          @updatedAt
 
-  memberships   Membership[]
-  workspaces    Workspace[]
-  branding      OrganizationBranding?
-  businessHours OrganizationBusinessHour[]
-  holidays      Holiday[]
-  settings      OrganizationSettings?
+  memberships             Membership[]
+  workspaces              Workspace[]
+  branding                OrganizationBranding?
+  businessHours           OrganizationBusinessHour[]
+  holidays                Holiday[]
+  settings                OrganizationSettings?
+  locations               OrganizationLocation[]
+  departments             Department[]
+  teams                   Team[]
+  roles                   Role[]
+  permissions             Permission[]
+  userRoles               UserRole[]
+  userPermissions         UserPermission[]
+  invitations             Invitation[]
+  apiKeys                 ApiKey[]
+  apiRequestLogs          ApiRequestLog[]
+  webhooks                Webhook[]
+  webhookDeliveries       WebhookDelivery[]
+  integrations            Integration[]
+  notifications           Notification[]
+  notificationPreferences NotificationPreference[]
+  activityLogs            ActivityLog[]
+  auditLogs               AuditLog[]
+  files                   StoredFile[]
+  subscription            Subscription?
+  billingAccount          BillingAccount?
+  invoices                Invoice[]
+  payments                Payment[]
+  paymentMethods          PaymentMethod[]
+  usageRecords            UsageRecord[]
+  securitySettings        SecuritySettings?
+  blockedIps              BlockedIp[]
+  oauthApps               OAuthApp[]
 
   @@map("organizations")
 }
@@ -242,6 +299,23 @@ model OrganizationSettings {
   allowMemberInvites   Boolean  @default(true)
   /// Only these email domains may join (empty = any)
   allowedEmailDomains  String[] @default([])
+  // ── AI defaults (inherited by every AI module unless a workspace/agent overrides them) ──
+  aiDefaultModel       String   @default("claude-sonnet-5-5")
+  /// 0.0 – 1.0
+  aiTemperature        Float    @default(0.4)
+  aiMaxOutputTokens    Int      @default(1024)
+  /// BCP 47 language agents reply in when the caller's language is unknown
+  aiResponseLanguage   String   @default("en")
+  /// "professional" | "friendly" | "concise" | "empathetic"
+  aiTone               String   @default("professional")
+  aiDataRetentionDays  Int      @default(90)
+  aiPiiRedaction       Boolean  @default(true)
+  // ── Default prompt settings ──
+  defaultSystemPrompt  String   @default("")
+  /// Rules appended to every agent prompt (e.g. "Never quote prices")
+  promptGuardrails     String[] @default([])
+  /// Shown to end users when an agent hands over to a human
+  handoffMessage       String   @default("Let me connect you with a member of our team.")
   updatedAt            DateTime @updatedAt
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
@@ -249,34 +323,929 @@ model OrganizationSettings {
   @@map("organization_settings")
 }
 
+enum WorkspaceStatus {
+  ACTIVE
+  ARCHIVED
+}
+
+enum WorkspaceRole {
+  ADMIN
+  MEMBER
+  VIEWER
+}
+
 model Workspace {
-  id             String   @id @default(uuid()) @db.Uuid
-  organizationId String   @db.Uuid
+  id             String          @id @default(uuid()) @db.Uuid
+  organizationId String          @db.Uuid
   name           String
   slug           String
-  createdById    String?  @db.Uuid
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  description    String?
+  status         WorkspaceStatus @default(ACTIVE)
+  createdById    String?         @db.Uuid
+  archivedAt     DateTime?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
 
-  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  organization Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  members      WorkspaceMember[]
+  settings     WorkspaceSettings?
+  files        StoredFile[]
 
   @@unique([organizationId, slug])
   @@index([organizationId])
   @@map("workspaces")
 }
 
+/// A user's seat in an organization: base system role, status and org-chart placement.
 model Membership {
   id             String         @id @default(uuid()) @db.Uuid
   userId         String         @db.Uuid
   organizationId String         @db.Uuid
   role           MembershipRole @default(MEMBER)
+  status         MemberStatus   @default(ACTIVE)
+  departmentId   String?        @db.Uuid
+  jobTitle       String?
+  invitedById    String?        @db.Uuid
+  joinedAt       DateTime?
+  deactivatedAt  DateTime?
   createdAt      DateTime       @default(now())
   updatedAt      DateTime       @updatedAt
 
   user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  department   Department?  @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  invitations  Invitation[]
 
   @@unique([userId, organizationId])
-  @@index([organizationId])
+  @@index([organizationId, status])
+  @@index([departmentId])
   @@map("memberships")
+}
+
+// ═════════════════════════════════════════════════════════════════════════════
+// Foundation Platform
+// ═════════════════════════════════════════════════════════════════════════════
+
+// ── Organization ─────────────────────────────────────────────────────────────
+
+model OrganizationLocation {
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String   @db.Uuid
+  name           String
+  addressLine1   String
+  addressLine2   String?
+  city           String
+  region         String?
+  postalCode     String?
+  /// ISO 3166-1 alpha-2
+  country        String
+  /// IANA time zone; falls back to the organization's
+  timezone       String?
+  phone          String?
+  isPrimary      Boolean  @default(false)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, name])
+  @@index([organizationId])
+  @@map("organization_locations")
+}
+
+// ── Workspace ────────────────────────────────────────────────────────────────
+
+model WorkspaceMember {
+  workspaceId String        @db.Uuid
+  userId      String        @db.Uuid
+  role        WorkspaceRole @default(MEMBER)
+  addedById   String?       @db.Uuid
+  createdAt   DateTime      @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([workspaceId, userId])
+  @@index([userId])
+  @@map("workspace_members")
+}
+
+model WorkspaceSettings {
+  workspaceId        String   @id @db.Uuid
+  /// Overrides the organization's when set
+  timezone           String?
+  defaultLanguage    String?
+  /// Brand colour for this workspace (#RRGGBB)
+  color              String   @default("#2563EB")
+  /// Emoji or short icon name shown in the workspace switcher
+  icon               String?
+  /// Members may invite others into this workspace
+  allowMemberInvites Boolean  @default(true)
+  /// Free-form preferences (feature toggles, UI defaults) validated by the API
+  preferences        Json     @default("{}")
+  updatedAt          DateTime @updatedAt
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@map("workspace_settings")
+}
+
+// ── Users: invitations ───────────────────────────────────────────────────────
+
+model Invitation {
+  id             String         @id @default(uuid()) @db.Uuid
+  organizationId String         @db.Uuid
+  membershipId   String         @db.Uuid
+  email          String
+  role           MembershipRole
+  /// SHA-256 of the single-use token in the invite link
+  tokenHash      String         @unique
+  invitedById    String?        @db.Uuid
+  expiresAt      DateTime
+  acceptedAt     DateTime?
+  revokedAt      DateTime?
+  createdAt      DateTime       @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  membership   Membership   @relation(fields: [membershipId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, email])
+  @@index([membershipId])
+  @@map("invitations")
+}
+
+// ── Departments & teams ──────────────────────────────────────────────────────
+
+model Department {
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String   @db.Uuid
+  name           String
+  description    String?
+  headUserId     String?  @db.Uuid
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  head         User?        @relation("DepartmentHead", fields: [headUserId], references: [id], onDelete: SetNull)
+  members      Membership[]
+  teams        Team[]
+
+  @@unique([organizationId, name])
+  @@index([organizationId])
+  @@map("departments")
+}
+
+model Team {
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String   @db.Uuid
+  departmentId   String?  @db.Uuid
+  name           String
+  description    String?
+  managerUserId  String?  @db.Uuid
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  department   Department?  @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  manager      User?        @relation("TeamManager", fields: [managerUserId], references: [id], onDelete: SetNull)
+  members      TeamMember[]
+
+  @@unique([organizationId, name])
+  @@index([organizationId])
+  @@index([departmentId])
+  @@map("teams")
+}
+
+model TeamMember {
+  teamId    String   @db.Uuid
+  userId    String   @db.Uuid
+  addedById String?  @db.Uuid
+  createdAt DateTime @default(now())
+
+  team Team @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([teamId, userId])
+  @@index([userId])
+  @@map("team_members")
+}
+
+// ── Roles & permissions ──────────────────────────────────────────────────────
+// System roles (OWNER … VIEWER) and system permissions live in code (common/rbac/rbac.ts) so every
+// service agrees on them. Organizations add custom roles and custom permissions here.
+
+/// Custom role: a named bundle of permission keys, assigned on top of a member's base role.
+model Role {
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String   @db.Uuid
+  /// Stable machine key, e.g. "support-lead"
+  key            String
+  name           String
+  description    String?
+  /// #RRGGBB badge colour
+  color          String   @default("#2563EB")
+  /// Permission keys (system or custom)
+  permissions    String[] @default([])
+  createdById    String?  @db.Uuid
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  assignments  UserRole[]
+
+  @@unique([organizationId, key])
+  @@index([organizationId])
+  @@map("roles")
+}
+
+/// Custom permission defined by an organization (system permissions are defined in code).
+model Permission {
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String   @db.Uuid
+  /// "<resource>:<action>", e.g. "reports:approve"
+  key            String
+  name           String
+  /// Grouping in the permission matrix, e.g. "Reports"
+  module         String
+  description    String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, key])
+  @@map("permissions")
+}
+
+model UserRole {
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String   @db.Uuid
+  userId         String   @db.Uuid
+  roleId         String   @db.Uuid
+  assignedById   String?  @db.Uuid
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role         Role         @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, roleId])
+  @@index([organizationId, userId])
+  @@map("user_roles")
+}
+
+enum PermissionEffect {
+  ALLOW
+  DENY
+}
+
+/// Per-user override: ALLOW grants a permission the user's roles lack; DENY removes one they have.
+model UserPermission {
+  id             String           @id @default(uuid()) @db.Uuid
+  organizationId String           @db.Uuid
+  userId         String           @db.Uuid
+  permission     String
+  effect         PermissionEffect @default(ALLOW)
+  grantedById    String?          @db.Uuid
+  createdAt      DateTime         @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, userId, permission])
+  @@index([organizationId, userId])
+  @@map("user_permissions")
+}
+
+// ── API keys & developer platform ────────────────────────────────────────────
+
+enum ApiKeyKind {
+  /// Organization-owned service key
+  ORGANIZATION
+  /// Personal access token: acts as its user, capped by the user's own permissions
+  PERSONAL
+}
+
+model ApiKey {
+  id             String     @id @default(uuid()) @db.Uuid
+  organizationId String     @db.Uuid
+  kind           ApiKeyKind @default(ORGANIZATION)
+  /// Owner of a PERSONAL token
+  userId         String?    @db.Uuid
+  name           String
+  description    String?
+  /// First characters of the key, safe to display (e.g. "wnk_7Hc2Qx")
+  prefix         String
+  /// SHA-256 of the full key. The key itself is shown once and never stored.
+  keyHash        String     @unique
+  /// Permission keys this key may use
+  scopes         String[]   @default([])
+  expiresAt      DateTime?
+  lastUsedAt     DateTime?
+  lastUsedIp     String?
+  usageCount     Int        @default(0)
+  revokedAt      DateTime?
+  createdById    String?    @db.Uuid
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+
+  organization Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  usage        ApiKeyUsage[]
+  requestLogs  ApiRequestLog[]
+
+  @@index([organizationId, kind])
+  @@map("api_keys")
+}
+
+/// Daily request counter per key (usage statistics).
+model ApiKeyUsage {
+  apiKeyId String   @db.Uuid
+  date     DateTime @db.Date
+  count    Int      @default(0)
+  errors   Int      @default(0)
+
+  apiKey ApiKey @relation(fields: [apiKeyId], references: [id], onDelete: Cascade)
+
+  @@id([apiKeyId, date])
+  @@map("api_key_usage")
+}
+
+/// Requests made with an API key (developer logs). Pruned after 30 days.
+model ApiRequestLog {
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String   @db.Uuid
+  apiKeyId       String?  @db.Uuid
+  method         String
+  path           String
+  statusCode     Int
+  durationMs     Int
+  ip             String?
+  userAgent      String?
+  requestId      String?
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  apiKey       ApiKey?      @relation(fields: [apiKeyId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, createdAt])
+  @@index([apiKeyId, createdAt])
+  @@map("api_request_logs")
+}
+
+/// OAuth client registered by an organization (third-party apps acting on its behalf).
+model OAuthApp {
+  id               String    @id @default(uuid()) @db.Uuid
+  organizationId   String    @db.Uuid
+  name             String
+  description      String?
+  homepageUrl      String?
+  clientId         String    @unique
+  /// SHA-256 of the client secret (shown once)
+  clientSecretHash String
+  redirectUris     String[]  @default([])
+  scopes           String[]  @default([])
+  createdById      String?   @db.Uuid
+  revokedAt        DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@map("oauth_apps")
+}
+
+// ── Webhooks ─────────────────────────────────────────────────────────────────
+
+enum WebhookStatus {
+  ACTIVE
+  PAUSED
+  /// Turned off automatically after too many consecutive failures
+  DISABLED
+}
+
+enum WebhookBackoff {
+  FIXED
+  LINEAR
+  EXPONENTIAL
+}
+
+enum DeliveryStatus {
+  PENDING
+  RETRYING
+  SUCCEEDED
+  FAILED
+}
+
+model Webhook {
+  id                  String         @id @default(uuid()) @db.Uuid
+  organizationId      String         @db.Uuid
+  url                 String
+  description         String?
+  /// Subscribed event types; "*" subscribes to everything
+  events              String[]       @default([])
+  /// HMAC signing secret, AES-256-GCM encrypted
+  secretEnc           String
+  /// First characters of the secret for display ("whsec_ab12…")
+  secretPrefix        String
+  status              WebhookStatus  @default(ACTIVE)
+  maxAttempts         Int            @default(6)
+  backoff             WebhookBackoff @default(EXPONENTIAL)
+  backoffBaseSeconds  Int            @default(30)
+  timeoutMs           Int            @default(10000)
+  /// Extra request headers (non-secret)
+  headers             Json           @default("{}")
+  consecutiveFailures Int            @default(0)
+  lastDeliveryAt      DateTime?
+  lastSuccessAt       DateTime?
+  createdById         String?        @db.Uuid
+  createdAt           DateTime       @default(now())
+  updatedAt           DateTime       @updatedAt
+
+  organization Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  deliveries   WebhookDelivery[]
+
+  @@index([organizationId])
+  @@map("webhooks")
+}
+
+model WebhookDelivery {
+  id             String         @id @default(uuid()) @db.Uuid
+  webhookId      String         @db.Uuid
+  organizationId String         @db.Uuid
+  /// Same for every endpoint that received this event (idempotency key for receivers)
+  eventId        String         @db.Uuid
+  event          String
+  payload        Json
+  status         DeliveryStatus @default(PENDING)
+  attempts       Int            @default(0)
+  responseStatus Int?
+  /// First 2 KB of the response body
+  responseBody   String?
+  error          String?
+  durationMs     Int?
+  nextAttemptAt  DateTime?
+  deliveredAt    DateTime?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  webhook      Webhook      @relation(fields: [webhookId], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([webhookId, createdAt])
+  @@index([organizationId, createdAt])
+  @@index([status, nextAttemptAt])
+  @@map("webhook_deliveries")
+}
+
+// ── Integrations ─────────────────────────────────────────────────────────────
+
+enum IntegrationStatus {
+  PENDING
+  CONNECTED
+  ERROR
+  DISCONNECTED
+}
+
+/// One connection per organization and provider. Provider definitions live in code.
+model Integration {
+  id             String            @id @default(uuid()) @db.Uuid
+  organizationId String            @db.Uuid
+  /// Provider key from the integration catalog, e.g. "slack"
+  provider       String
+  status         IntegrationStatus @default(PENDING)
+  /// Connected account shown in the UI, e.g. "acme.slack.com"
+  accountLabel   String?
+  /// Non-secret configuration
+  config         Json              @default("{}")
+  /// Tokens / API keys, AES-256-GCM encrypted JSON
+  credentialsEnc String?
+  scopes         String[]          @default([])
+  connectedById  String?           @db.Uuid
+  connectedAt    DateTime?
+  tokenExpiresAt DateTime?
+  lastCheckedAt  DateTime?
+  lastError      String?
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, provider])
+  @@map("integrations")
+}
+
+// ── Notifications ────────────────────────────────────────────────────────────
+
+enum NotificationSeverity {
+  INFO
+  SUCCESS
+  WARNING
+  CRITICAL
+}
+
+/// In-app notification for one recipient, plus the record of where else it was sent.
+model Notification {
+  id             String               @id @default(uuid()) @db.Uuid
+  organizationId String               @db.Uuid
+  userId         String               @db.Uuid
+  /// Event type, e.g. "user.invited", "billing.invoice.paid"
+  type           String
+  /// Preference category, e.g. "security", "billing", "team", "system"
+  category       String               @default("system")
+  title          String
+  body           String?
+  severity       NotificationSeverity @default(INFO)
+  /// In-app link, e.g. "/dashboard/billing"
+  link           String?
+  data           Json?
+  /// [{ channel, status, error?, at }] for email / sms / push / whatsapp
+  deliveries     Json                 @default("[]")
+  readAt         DateTime?
+  archivedAt     DateTime?
+  createdAt      DateTime             @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, organizationId, readAt])
+  @@index([organizationId, createdAt])
+  @@map("notifications")
+}
+
+/// Which channels a user wants for a notification category.
+model NotificationPreference {
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String   @db.Uuid
+  userId         String   @db.Uuid
+  category       String
+  inApp          Boolean  @default(true)
+  email          Boolean  @default(true)
+  sms            Boolean  @default(false)
+  push           Boolean  @default(false)
+  whatsapp       Boolean  @default(false)
+  updatedAt      DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, userId, category])
+  @@map("notification_preferences")
+}
+
+// ── Activity & audit ─────────────────────────────────────────────────────────
+
+enum ActivityCategory {
+  AUTH
+  USER
+  ORGANIZATION
+  API
+  SYSTEM
+  SECURITY
+}
+
+/// Human-readable timeline: logins, logouts, user actions, org changes, API calls, system events.
+model ActivityLog {
+  id             String           @id @default(uuid()) @db.Uuid
+  /// Null for account-level events (login / logout) that are not tied to one organization
+  organizationId String?          @db.Uuid
+  actorUserId    String?          @db.Uuid
+  actorApiKeyId  String?          @db.Uuid
+  /// Display name / email captured at the time
+  actorLabel     String?
+  category       ActivityCategory
+  /// Dotted action, e.g. "user.invited"
+  action         String
+  description    String
+  targetType     String?
+  targetId       String?
+  ip             String?
+  userAgent      String?
+  metadata       Json?
+  createdAt      DateTime         @default(now())
+
+  organization Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, createdAt])
+  @@index([actorUserId, createdAt])
+  @@index([category, createdAt])
+  @@map("activity_logs")
+}
+
+enum AuditAction {
+  CREATE
+  UPDATE
+  DELETE
+}
+
+/// Immutable change record: who changed which row, from what, to what, from where.
+model AuditLog {
+  id             String      @id @default(uuid()) @db.Uuid
+  organizationId String?     @db.Uuid
+  actorUserId    String?     @db.Uuid
+  actorApiKeyId  String?     @db.Uuid
+  actorLabel     String?
+  /// Foundation module, e.g. "users", "roles", "billing"
+  module         String
+  action         AuditAction
+  entityType     String
+  entityId       String
+  /// Changed fields only (secrets redacted)
+  oldValue       Json?
+  newValue       Json?
+  changedFields  String[]    @default([])
+  ip             String?
+  userAgent      String?
+  /// Parsed from the user agent, e.g. "Chrome 131 on macOS"
+  browser        String?
+  requestId      String?
+  createdAt      DateTime    @default(now())
+
+  organization Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, createdAt])
+  @@index([organizationId, module, createdAt])
+  @@index([entityType, entityId])
+  @@map("audit_logs")
+}
+
+// ── Storage ──────────────────────────────────────────────────────────────────
+
+enum StorageCategory {
+  DOCUMENT
+  IMAGE
+  VOICE
+  VIDEO
+  KNOWLEDGE
+  EXPORT
+  OTHER
+}
+
+model StoredFile {
+  id             String          @id @default(uuid()) @db.Uuid
+  organizationId String          @db.Uuid
+  workspaceId    String?         @db.Uuid
+  name           String
+  mimeType       String
+  /// Bytes
+  size           Int
+  category       StorageCategory @default(OTHER)
+  /// Object key in the storage driver (never exposed)
+  storageKey     String          @unique
+  /// SHA-256 hex of the content
+  checksum       String
+  uploadedById   String?         @db.Uuid
+  metadata       Json?
+  deletedAt      DateTime?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  workspace    Workspace?   @relation(fields: [workspaceId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, category, deletedAt])
+  @@index([organizationId, createdAt])
+  @@map("storage")
+}
+
+// ── Billing ──────────────────────────────────────────────────────────────────
+
+enum SubscriptionStatus {
+  TRIALING
+  ACTIVE
+  PAST_DUE
+  CANCELED
+}
+
+enum BillingCycle {
+  MONTHLY
+  YEARLY
+}
+
+enum InvoiceStatus {
+  DRAFT
+  OPEN
+  PAID
+  VOID
+  UNCOLLECTIBLE
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+  REFUNDED
+}
+
+/// Plans and their limits are defined in code (billing/plans.ts).
+model Subscription {
+  id                     String             @id @default(uuid()) @db.Uuid
+  organizationId         String             @unique @db.Uuid
+  planKey                String             @default("free")
+  status                 SubscriptionStatus @default(ACTIVE)
+  billingCycle           BillingCycle       @default(MONTHLY)
+  seats                  Int                @default(1)
+  currentPeriodStart     DateTime
+  currentPeriodEnd       DateTime
+  cancelAtPeriodEnd      Boolean            @default(false)
+  trialEndsAt            DateTime?
+  couponCode             String?
+  /// "manual" | "stripe" | "razorpay"
+  provider               String             @default("manual")
+  providerCustomerId     String?
+  providerSubscriptionId String?
+  createdAt              DateTime           @default(now())
+  updatedAt              DateTime           @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@map("subscriptions")
+}
+
+/// Billing contact and tax details.
+model BillingAccount {
+  organizationId String   @id @db.Uuid
+  billingEmail   String?
+  companyName    String?
+  taxId          String?
+  addressLine1   String?
+  addressLine2   String?
+  city           String?
+  region         String?
+  postalCode     String?
+  country        String?
+  /// ISO 4217
+  currency       String   @default("USD")
+  updatedAt      DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@map("billing")
+}
+
+model Invoice {
+  id             String        @id @default(uuid()) @db.Uuid
+  organizationId String        @db.Uuid
+  /// Human number, e.g. "WN-2026-000123"
+  number         String        @unique
+  status         InvoiceStatus @default(OPEN)
+  currency       String
+  /// Minor units (cents / paise)
+  subtotal       Int
+  discount       Int           @default(0)
+  tax            Int           @default(0)
+  total          Int
+  /// [{ description, quantity, unitAmount, amount }]
+  lineItems      Json          @default("[]")
+  periodStart    DateTime
+  periodEnd      DateTime
+  dueAt          DateTime?
+  paidAt         DateTime?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  payments     Payment[]
+
+  @@index([organizationId, createdAt])
+  @@map("invoices")
+}
+
+model Payment {
+  id             String        @id @default(uuid()) @db.Uuid
+  organizationId String        @db.Uuid
+  invoiceId      String?       @db.Uuid
+  amount         Int
+  currency       String
+  status         PaymentStatus @default(PENDING)
+  /// Display label, e.g. "Visa •••• 4242"
+  methodLabel    String?
+  provider       String        @default("manual")
+  providerRef    String?
+  failureReason  String?
+  createdAt      DateTime      @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  invoice      Invoice?     @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, createdAt])
+  @@map("payments")
+}
+
+/// Tokenised payment method. Card numbers never reach this API: the gateway's client SDK
+/// returns a token (providerRef) and display details.
+model PaymentMethod {
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String   @db.Uuid
+  /// "card" | "upi" | "bank_account"
+  type           String
+  brand          String?
+  last4          String?
+  expMonth       Int?
+  expYear        Int?
+  holderName     String?
+  isDefault      Boolean  @default(false)
+  provider       String
+  providerRef    String
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@map("payment_methods")
+}
+
+/// Platform-wide promotion codes.
+model Coupon {
+  id             String    @id @default(uuid()) @db.Uuid
+  code           String    @unique
+  description    String?
+  /// 1–100; exactly one of percentOff / amountOff is set
+  percentOff     Int?
+  /// Minor units, in `currency`
+  amountOff      Int?
+  currency       String?
+  /// Plan keys the coupon applies to (empty = all)
+  planKeys       String[]  @default([])
+  validUntil     DateTime?
+  maxRedemptions Int?
+  redemptions    Int       @default(0)
+  active         Boolean   @default(true)
+  createdAt      DateTime  @default(now())
+
+  @@map("coupons")
+}
+
+/// Metered usage per organization per calendar month. Business modules increment these through
+/// UsageService (AI credits, voice minutes, WhatsApp messages, API calls).
+model UsageRecord {
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String   @db.Uuid
+  /// "ai_credits" | "voice_minutes" | "whatsapp_messages" | "api_calls"
+  metric         String
+  /// First day of the month (UTC)
+  periodStart    DateTime @db.Date
+  quantity       Int      @default(0)
+  updatedAt      DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, metric, periodStart])
+  @@map("usage_records")
+}
+
+// ── Security ─────────────────────────────────────────────────────────────────
+
+model SecuritySettings {
+  organizationId        String   @id @db.Uuid
+  /// Members must have 2FA enabled to access this organization
+  require2fa            Boolean  @default(false)
+  passwordMinLength     Int      @default(12)
+  passwordRequireUpper  Boolean  @default(true)
+  passwordRequireLower  Boolean  @default(true)
+  passwordRequireNumber Boolean  @default(true)
+  passwordRequireSymbol Boolean  @default(false)
+  /// Force a change after N days (null = never)
+  passwordExpiryDays    Int?
+  /// Idle timeout for dashboard sessions, minutes (null = platform default)
+  sessionTimeoutMinutes Int?
+  maxSessionsPerUser    Int?
+  /// Only these email domains may be invited / join (empty = any)
+  allowedDomains        String[] @default([])
+  /// If non-empty, organization data is reachable only from these IPs / CIDRs
+  ipAllowlist           String[] @default([])
+  /// Sign-in methods members may use: "password", "google", "microsoft", "github", "sso"
+  allowedLoginMethods   String[] @default(["password", "google", "microsoft", "github"])
+  ssoEnabled            Boolean  @default(false)
+  /// "oidc" | "saml"
+  ssoProtocol           String?
+  ssoIssuer             String?
+  ssoClientId           String?
+  ssoClientSecretEnc    String?
+  ssoMetadataUrl        String?
+  /// Create accounts automatically on first SSO sign-in
+  ssoAutoProvision      Boolean  @default(false)
+  /// Every member must sign in with SSO
+  ssoEnforced           Boolean  @default(false)
+  updatedAt             DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@map("security_settings")
+}
+
+model BlockedIp {
+  id             String    @id @default(uuid()) @db.Uuid
+  organizationId String    @db.Uuid
+  /// Single address or CIDR range (IPv4 / IPv6)
+  cidr           String
+  reason         String?
+  createdById    String?   @db.Uuid
+  expiresAt      DateTime?
+  createdAt      DateTime  @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, cidr])
+  @@map("blocked_ips")
 }

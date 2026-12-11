@@ -19,6 +19,8 @@ export interface ThemeProviderProps {
   config?: Partial<ThemeConfig>;
   /** localStorage key used to persist the mode. */
   storageKey?: string;
+  /** Render this mode regardless of the saved preference (e.g. light-only marketing pages). The saved choice is kept. */
+  forcedTheme?: "light" | "dark";
 }
 
 /**
@@ -27,7 +29,7 @@ export interface ThemeProviderProps {
  *
  * Place it inside <body> and add `suppressHydrationWarning` to <html>.
  */
-export function ThemeProvider({ children, config, storageKey = "wavenexa-theme" }: ThemeProviderProps) {
+export function ThemeProvider({ children, config, storageKey = "wavenexa-theme", forcedTheme }: ThemeProviderProps) {
   const theme = React.useMemo(() => defineTheme(config), [config]);
   const [accent, setAccent] = React.useState<ThemeAccent>(theme.accent);
   const [radius, setRadius] = React.useState<number>(theme.radius);
@@ -60,6 +62,7 @@ export function ThemeProvider({ children, config, storageKey = "wavenexa-theme" 
       enableSystem
       disableTransitionOnChange
       storageKey={storageKey}
+      forcedTheme={forcedTheme}
     >
       <ThemeSettingsContext.Provider value={settings}>
         <MotionConfig reducedMotion="user">{children}</MotionConfig>

@@ -1,0 +1,139 @@
+import type { ApiErrorBody, AuthResponse } from "./types";
+
+export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000/api/v1").replace(/\/$/, "");
+
+/** Normalised API error. `messages` is always an array; `message` is the first one. */
+export class ApiError extends Error {
+  readonly status: number;
+  readonly code?: string;
+  readonly messages: string[];
+  readonly requestId: string | null;
+  readonly details?: Record<string, unknown>;
+
+  constructor(status: number, body: Partial<ApiErrorBody> | null) {
+    const messages = body?.message ? (Array.isArray(body.message) ? body.message : [body.message]) : [];
+    super(messages[0] ?? (status === 0 ? "Can't reach the server. Check your connection and try again." : "Something went wrong. Please try again."));
+    this.name = "ApiError";
+    this.status = status;
+    this.code = body?.code;
+    this.messages = messages.length ? messages : [this.message];
+    this.requestId = body?.requestId ?? null;
+    this.details = body?.details;
+  }
+}
+
+/* ── Access token: kept in memory only (never localStorage). ─────────────── */
+
+let accessToken: string | null = null;
+let refreshInFlight: Promise<AuthResponse | null> | null = null;
+const listeners = new Set<(auth: AuthResponse | null) => void>();
+
+export const tokenStore = {
+  get: () => accessToken,
+  set(token: string | null) {
+    accessToken = token;
+  },
+  /** Notified whenever a refresh succeeds or fails, so React state stays in sync. */
+  subscribe(fn: (auth: AuthResponse | null) => void) {
+    listeners.add(fn);
+    return () => {
+      listeners.delete(fn);
+    };
+  },
+};
+
+/**
+ * Exchange the httpOnly refresh cookie for a new access token.
+ * Concurrent callers share one request (the server rotates the token, so parallel refreshes would trip reuse detection).
+ */
+export function refreshSession(): Promise<AuthResponse | null> {
+  refreshInFlight ??= (async () => {
+    try {
+      const res = await fetch(`${API_URL}/auth/refresh`, { method: "POST", credentials: "include" });
+      if (!res.ok) throw new Error(String(res.status));
+      const auth = (await res.json()) as AuthResponse;
+      accessToken = auth.accessToken;
+      listeners.forEach((fn) => fn(auth));
+      return auth;
+    } catch {
+      accessToken = null;
+      listeners.forEach((fn) => fn(null));
+      return null;
+    } finally {
+      refreshInFlight = null;
+    }
+  })();
+  return refreshInFlight;
+}
+
+type Body = Record<string, unknown> | unknown[] | FormData | undefined;
+
+export interface RequestOptions {
+  method?: "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
+  body?: Body;
+  /** Send the bearer token and retry once after a refresh on 401. Default true. */
+  auth?: boolean;
+  headers?: Record<string, string>;
+  signal?: AbortSignal;
+}
+
+export async function request<T>(path: string, { method = "GET", body, auth = true, headers = {}, signal }: RequestOptions = {}): Promise<T> {
+  const isForm = typeof FormData !== "undefined" && body instanceof FormData;
+  const send = () =>
+    fetch(`${API_URL}${path}`, {
+      method,
+      credentials: "include",
+      signal,
+      headers: {
+        Accept: "application/json",
+        // FormData sets its own multipart boundary.
+        ...(body && !isForm ? { "Content-Type": "application/json" } : {}),
+        ...(auth && accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+        ...headers,
+      },
+      body: body ? (isForm ? (body as FormData) : JSON.stringify(body)) : undefined,
+    });
+
+  let res: Response;
+  try {
+    res = await send();
+    if (res.status === 401 && auth && path !== "/auth/refresh") {
+      const refreshed = await refreshSession();
+      if (refreshed) res = await send();
+    }
+  } catch (err) {
+    if ((err as Error).name === "AbortError") throw err;
+    throw new ApiError(0, null);
+  }
+
+  if (res.status === 204) return undefined as T;
+  const data = await res.json().catch(() => null);
+  if (!res.ok) throw new ApiError(res.status, data);
+  return data as T;
+}
+
+/**
+ * Authenticated file download (CSV exports, stored files). Fetches with the bearer token, then saves
+ * the blob under the server's Content-Disposition filename (or `fallbackName`).
+ */
+export async function download(path: string, fallbackName: string): Promise<void> {
+  const get = () =>
+    fetch(`${API_URL}${path}`, {
+      credentials: "include",
+      headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {},
+    });
+  let res = await get();
+  if (res.status === 401 && (await refreshSession())) res = await get();
+  if (!res.ok) throw new ApiError(res.status, await res.json().catch(() => null));
+  const disposition = res.headers.get("content-disposition") ?? "";
+  const name = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(disposition)?.[1];
+  const url = URL.createObjectURL(await res.blob());
+  const a = Object.assign(document.createElement("a"), { href: url, download: name ? decodeURIComponent(name) : fallbackName });
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/** Full-page URL that starts an OAuth flow on the API. */
+export const oauthUrl = (provider: string) => `${API_URL}/auth/oauth/${provider}`;

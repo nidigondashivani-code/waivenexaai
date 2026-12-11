@@ -37,6 +37,15 @@ export class AppConfigService {
     return clientID && clientSecret ? { clientID, clientSecret } : null;
   }
 
+  /**
+   * Reads an environment variable that is not part of the validated schema — used for per-provider
+   * integration credentials (INTEGRATION_SLACK_CLIENT_ID …) whose set grows with the catalog.
+   */
+  optional(name: string): string | undefined {
+    const value = this.config.get<string>(name as never) ?? process.env[name];
+    return typeof value === 'string' && value.trim() !== '' ? value : undefined;
+  }
+
   enabledOAuthProviders(): OAuthProviderName[] {
     return (['google', 'microsoft', 'github'] as const).filter((p) => this.oauthCredentials(p) !== null);
   }

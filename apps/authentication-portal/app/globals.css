@@ -1,5 +1,0 @@
-@import "@wavenexa/ui-components/styles.css";
-
-/* Scan this app's own sources. */
-@source "../app";
-@source "../components";

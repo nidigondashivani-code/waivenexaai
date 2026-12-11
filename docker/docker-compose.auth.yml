@@ -1,6 +1,8 @@
-# Postgres for @wavenexa/authentication-service (local development).
+# Postgres + Redis for local development of the Foundation API (run the API and web with npm).
 #   docker compose -f docker/docker-compose.auth.yml up -d
 # DATABASE_URL=postgresql://wavenexa:wavenexa@localhost:5433/wavenexa_auth?schema=public
+# REDIS_URL=redis://localhost:6380
+# The full containerised stack is docker-compose.yml at the repository root.
 name: wavenexa-auth
 
 services:
@@ -18,6 +20,18 @@ services:
       - auth-postgres-data:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U wavenexa -d wavenexa_auth"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  auth-redis:
+    image: redis:7-alpine
+    container_name: wavenexa-auth-redis
+    restart: unless-stopped
+    ports:
+      - "6380:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
       interval: 5s
       timeout: 3s
       retries: 20

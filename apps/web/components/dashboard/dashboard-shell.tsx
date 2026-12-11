@@ -1,0 +1,78 @@
+"use client";
+
+import * as React from "react";
+import { useRouter } from "next/navigation";
+import { Logo, SidebarInset, SidebarProvider, Skeleton, Spinner } from "@wavenexa/ui-components";
+import { routes } from "@/config/routes";
+import { useRequireAuth } from "@/lib/auth/auth-provider";
+import { AppSidebar } from "./app-sidebar";
+import { OrganizationProvider } from "./organization-context";
+import { DashboardTopbar } from "./topbar";
+import { WorkspaceProvider } from "./workspace-context";
+
+const COLLAPSED_KEY = "wn_sidebar_collapsed";
+
+/** Placeholder with the shell's proportions while the session is confirmed (no layout jump). */
+function ShellSkeleton() {
+  return (
+    <div className="flex min-h-svh" aria-busy="true">
+      <div className="hidden w-64 shrink-0 flex-col gap-3 border-r border-border bg-sidebar p-4 md:flex">
+        <Logo size="sm" />
+        <Skeleton className="mt-4 h-12 rounded-xl" />
+        {Array.from({ length: 8 }, (_, i) => (
+          <Skeleton key={i} className="h-8" />
+        ))}
+      </div>
+      <div className="grid flex-1 place-items-center">
+        <Spinner size="lg" className="text-primary" aria-label="Loading your workspace" />
+      </div>
+    </div>
+  );
+}
+
+function Shell({ children }: { children: React.ReactNode }) {
+  const [collapsed, setCollapsed] = React.useState(() => localStorage.getItem(COLLAPSED_KEY) === "1");
+  return (
+    <SidebarProvider
+      collapsed={collapsed}
+      onCollapsedChange={(value) => {
+        localStorage.setItem(COLLAPSED_KEY, value ? "1" : "0");
+        setCollapsed(value);
+      }}
+    >
+      <AppSidebar />
+      <SidebarInset>
+        <DashboardTopbar />
+        <main id="main" className="flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+          <div className="mx-auto w-full max-w-7xl">{children}</div>
+        </main>
+      </SidebarInset>
+    </SidebarProvider>
+  );
+}
+
+/**
+ * Dashboard layout and its client-side guard. The middleware already keeps signed-out visitors
+ * away using the session hint; this confirms the session with the API, signs out if it's gone
+ * (sending the user to /login with this page as `next`), and sends accounts without an
+ * organization to the setup wizard.
+ */
+export function DashboardShell({ children }: { children: React.ReactNode }) {
+  const router = useRouter();
+  const { status, memberships } = useRequireAuth();
+  const needsOnboarding = status === "authenticated" && memberships.length === 0;
+
+  React.useEffect(() => {
+    if (needsOnboarding) router.replace(routes.onboarding);
+  }, [needsOnboarding, router]);
+
+  if (status !== "authenticated" || needsOnboarding) return <ShellSkeleton />;
+
+  return (
+    <OrganizationProvider memberships={memberships}>
+      <WorkspaceProvider>
+        <Shell>{children}</Shell>
+      </WorkspaceProvider>
+    </OrganizationProvider>
+  );
+}

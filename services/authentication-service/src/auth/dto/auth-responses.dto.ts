@@ -8,6 +8,11 @@ export class PublicUserDto {
   @ApiProperty({ nullable: true, type: String }) avatarUrl!: string | null;
   @ApiProperty() emailVerified!: boolean;
   @ApiProperty({ description: 'false for OAuth-only accounts' }) hasPassword!: boolean;
+  @ApiProperty({ type: String, nullable: true }) firstName!: string | null;
+  @ApiProperty({ type: String, nullable: true }) lastName!: string | null;
+  @ApiProperty({ type: String, nullable: true, description: 'E.164' }) phone!: string | null;
+  @ApiProperty({ description: 'Two-factor authentication is on' }) mfaEnabled!: boolean;
+  @ApiProperty({ type: Date, nullable: true }) lastLoginAt!: Date | null;
   @ApiProperty() createdAt!: Date;
 }
 
@@ -58,7 +63,7 @@ export class MembershipOrgDto {
 
 export class MembershipDto {
   @ApiProperty({ format: 'uuid' }) id!: string;
-  @ApiProperty({ enum: ['OWNER', 'ADMIN', 'MEMBER', 'VIEWER'] }) role!: string;
+  @ApiProperty({ enum: ['OWNER', 'ADMIN', 'MANAGER', 'MEMBER', 'VIEWER'] }) role!: string;
   @ApiProperty({ enum: PERMISSIONS, isArray: true }) permissions!: string[];
   @ApiProperty({ type: () => MembershipOrgDto }) organization!: MembershipOrgDto;
   @ApiProperty() createdAt!: Date;

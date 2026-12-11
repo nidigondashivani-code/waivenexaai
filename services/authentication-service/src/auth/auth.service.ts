@@ -2,7 +2,8 @@ import { ConflictException, ForbiddenException, Injectable, UnauthorizedExceptio
 import { PrismaService } from '../prisma/prisma.service.js';
 import { getDummyPasswordHash, hashPassword, verifyPassword } from '../common/security/crypto.js';
 import { isUniqueViolation } from '../prisma/prisma-errors.js';
-import { permissionsFor } from '../common/rbac/rbac.js';
+import { DomainEventsService } from '../common/events/domain-events.service.js';
+import { PermissionResolver } from '../common/rbac/permission-resolver.service.js';
 import type { RequestMeta } from '../common/http/request-meta.js';
 import type { User } from '../generated/prisma/client.js';
 import { EmailVerificationService } from './email-verification.service.js';
@@ -32,6 +33,8 @@ export class AuthService {
     private readonly sessions: SessionService,
     private readonly tokens: TokenService,
     private readonly emailVerification: EmailVerificationService,
+    private readonly events: DomainEventsService,
+    private readonly permissions: PermissionResolver,
   ) {}
 
   async register(input: RegisterInput) {
@@ -76,6 +79,11 @@ export class AuthService {
     // Always run a hash comparison so response time does not reveal whether the email exists.
     const ok = await verifyPassword(input.password, user?.passwordHash ?? (await getDummyPasswordHash()));
     if (!user || !user.passwordHash || !ok) {
+      if (user) {
+        this.events.publish('auth.login_failed', null, { email: user.email, reason: 'invalid password' }, {
+          actor: { type: 'user', id: user.id, label: user.email },
+        });
+      }
       throw new UnauthorizedException({ message: 'Invalid email or password', code: 'INVALID_CREDENTIALS' });
     }
     if (!user.emailVerifiedAt) {
@@ -85,7 +93,7 @@ export class AuthService {
         details: { email: user.email },
       });
     }
-    return this.startSession(user, meta, input.rememberMe ?? false);
+    return this.startSession(user, meta, input.rememberMe ?? false, 'password');
   }
 
   /** Rotates the refresh token and returns a fresh access token. */
@@ -101,20 +109,24 @@ export class AuthService {
 
   async logout(sessionId: string): Promise<void> {
     await this.sessions.revokeFamily(sessionId, 'LOGOUT');
+    this.events.publish('auth.logout', null, {});
   }
 
   async me(userId: string): Promise<{ user: PublicUser; memberships: MembershipView[] }> {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
-      include: { memberships: { include: { organization: true }, orderBy: { createdAt: 'asc' } } },
+      include: {
+        // Invited (not yet accepted) and deactivated seats grant no access.
+        memberships: { where: { status: 'ACTIVE' }, include: { organization: true }, orderBy: { createdAt: 'asc' } },
+      },
     });
     if (!user) throw new UnauthorizedException({ message: 'User no longer exists', code: 'UNAUTHENTICATED' });
-    return {
-      user: toPublicUser(user),
-      memberships: user.memberships.map((m) => ({
+    const memberships = await Promise.all(
+      user.memberships.map(async (m) => ({
         id: m.id,
         role: m.role,
-        permissions: permissionsFor(m.role),
+        // Effective permissions (base role + custom roles + overrides), so the UI hides what the API refuses.
+        permissions: [...(await this.permissions.forMember(m.organizationId, userId, m.role))].sort(),
         organization: {
           id: m.organization.id,
           name: m.organization.name,
@@ -122,13 +134,19 @@ export class AuthService {
         },
         createdAt: m.createdAt,
       })),
-    };
+    );
+    return { user: toPublicUser(user), memberships };
   }
 
-  /** Creates a session for an already-authenticated user (password, OTP or OAuth). */
-  async startSession(user: User, meta: RequestMeta, rememberMe: boolean): Promise<IssuedAuth> {
+  /** Creates a session for an already-authenticated user (password, OTP, OAuth or 2FA). */
+  async startSession(user: User, meta: RequestMeta, rememberMe: boolean, method = 'email code'): Promise<IssuedAuth> {
     const { session, refreshToken } = await this.sessions.create(user.id, meta, rememberMe);
-    return this.buildAuth(user, session, refreshToken);
+    const lastLoginAt = new Date();
+    await this.prisma.user.update({ where: { id: user.id }, data: { lastLoginAt } });
+    this.events.publish('auth.login', null, { method, sessionId: session.id }, {
+      actor: { type: 'user', id: user.id, label: user.email },
+    });
+    return this.buildAuth({ ...user, lastLoginAt }, session, refreshToken);
   }
 
   private async buildAuth(

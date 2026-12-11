@@ -2,9 +2,10 @@ import { CanActivate, ExecutionContext, ForbiddenException, Injectable } from '@
 import { Reflector } from '@nestjs/core';
 import type { Request } from 'express';
 import { PERMISSIONS_KEY } from '../decorators/permissions.decorator.js';
-import { hasPermission, type Permission } from '../rbac/rbac.js';
+import type { Permission } from '../rbac/rbac.js';
 import { MembershipResolver } from './membership-resolver.service.js';
 
+/** Requires ALL permissions listed with @Permissions(), checked against the caller's effective set. */
 @Injectable()
 export class PermissionsGuard implements CanActivate {
   constructor(
@@ -21,11 +22,11 @@ export class PermissionsGuard implements CanActivate {
 
     const req = context.switchToHttp().getRequest<Request>();
     const membership = await this.memberships.resolve(req);
-    const missing = required.filter((p) => !hasPermission(membership.role, p));
+    const missing = required.filter((p) => !membership.permissions.has(p));
     if (missing.length > 0) {
       throw new ForbiddenException({
         message: `Missing permission: ${missing.join(', ')}`,
-        code: 'INSUFFICIENT_PERMISSIONS',
+        code: membership.principal === 'api_key' ? 'API_KEY_SCOPE_MISSING' : 'INSUFFICIENT_PERMISSIONS',
         details: { missing, role: membership.role },
       });
     }

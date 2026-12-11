@@ -7,6 +7,11 @@ export interface PublicUser {
   avatarUrl: string | null;
   emailVerified: boolean;
   hasPassword: boolean;
+  firstName: string | null;
+  lastName: string | null;
+  phone: string | null;
+  mfaEnabled: boolean;
+  lastLoginAt: Date | null;
   createdAt: Date;
 }
 
@@ -18,6 +23,11 @@ export function toPublicUser(user: User): PublicUser {
     avatarUrl: user.avatarUrl ?? null,
     emailVerified: user.emailVerifiedAt != null,
     hasPassword: user.passwordHash != null,
+    firstName: user.firstName ?? null,
+    lastName: user.lastName ?? null,
+    phone: user.phone ?? null,
+    mfaEnabled: user.mfaEnabledAt != null,
+    lastLoginAt: user.lastLoginAt ?? null,
     createdAt: user.createdAt,
   };
 }
