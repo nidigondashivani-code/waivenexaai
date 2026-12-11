@@ -1,0 +1,96 @@
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { Alert, Button, FormField, IconTile, Input, SwitchTransition } from "@wavenexa/ui-components";
+import { ChevronLeft, KeyRound, Mail, MailCheck } from "lucide-react";
+import { AuthHeading, AuthShell } from "@/components/auth-shell";
+import { authApi } from "@/lib/api/auth";
+import { ApiError } from "@/lib/api/client";
+import { validateEmail } from "@/lib/validation";
+
+function ForgotPassword() {
+  const params = useSearchParams();
+  const [email, setEmail] = React.useState(params.get("email") ?? "");
+  const [error, setError] = React.useState<string | null>(null);
+  const [sent, setSent] = React.useState(false);
+  const [submitting, setSubmitting] = React.useState(false);
+
+  async function onSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    const invalid = validateEmail(email);
+    if (invalid) return setError(invalid);
+    setSubmitting(true);
+    setError(null);
+    try {
+      await authApi.forgotPassword({ email: email.trim().toLowerCase() });
+      setSent(true);
+    } catch (err) {
+      setError(err instanceof ApiError && err.status === 429 ? "Too many requests. Please wait a minute." : "Something went wrong. Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <>
+      <Button asChild variant="link" size="sm" className="-mt-2 mb-6 text-muted-foreground">
+        <Link href="/login">
+          <ChevronLeft /> Back to sign in
+        </Link>
+      </Button>
+      <SwitchTransition presenceKey={sent ? "sent" : "form"}>
+        {sent ? (
+          <div className="text-center">
+            <IconTile size="xl" tone="success" className="mx-auto mb-6">
+              <MailCheck />
+            </IconTile>
+            <h2 className="text-3xl font-extrabold tracking-tight">Check your email</h2>
+            <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+              If an account exists for <strong className="text-foreground">{email.trim()}</strong>, you&apos;ll get a link to reset your password. It
+              expires in 30 minutes.
+            </p>
+            <Button variant="outline" size="lg" fullWidth className="mt-8" onClick={() => setSent(false)}>
+              Use a different email
+            </Button>
+          </div>
+        ) : (
+          <>
+            <AuthHeading icon={<KeyRound />} kicker="Account recovery" title="Forgot your" highlight="password?" description="Enter your email and we'll send you a reset link." />
+            <form noValidate onSubmit={onSubmit} className="grid gap-5">
+              {error && !validateEmail(email) && <Alert variant="destructive" title={error} />}
+              <FormField label="Work email" error={validateEmail(email) && error ? error : undefined} required>
+                <Input
+                  type="email"
+                  autoComplete="email"
+                  placeholder="you@company.com"
+                  startAdornment={<Mail />}
+                  value={email}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    setError(null);
+                  }}
+                  autoFocus
+                />
+              </FormField>
+              <Button type="submit" size="lg" fullWidth loading={submitting}>
+                Send reset link
+              </Button>
+            </form>
+          </>
+        )}
+      </SwitchTransition>
+    </>
+  );
+}
+
+export default function ForgotPasswordPage() {
+  return (
+    <AuthShell>
+      <React.Suspense>
+        <ForgotPassword />
+      </React.Suspense>
+    </AuthShell>
+  );
+}

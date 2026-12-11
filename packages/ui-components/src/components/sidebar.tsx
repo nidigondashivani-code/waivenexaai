@@ -1,0 +1,283 @@
+"use client";
+
+import * as React from "react";
+import { Slot as SlotPrimitive } from "radix-ui";
+import { motion } from "framer-motion";
+import { PanelLeft } from "lucide-react";
+import { cn } from "../lib/utils";
+import { spring } from "../tokens/motion";
+import { useIsMobile } from "../hooks/use-media-query";
+import { Sheet, SheetContent, SheetDescription, SheetTitle } from "./sheet";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "./popover";
+
+/* ── Context ─────────────────────────────────────────────────────────────── */
+
+interface SidebarContextValue {
+  collapsed: boolean;
+  setCollapsed: (value: boolean) => void;
+  openMobile: boolean;
+  setOpenMobile: (value: boolean) => void;
+  isMobile: boolean;
+  toggle: () => void;
+}
+
+const SidebarContext = React.createContext<SidebarContextValue | null>(null);
+
+export function useSidebar() {
+  const ctx = React.useContext(SidebarContext);
+  if (!ctx) throw new Error("useSidebar must be used within <SidebarProvider>");
+  return ctx;
+}
+
+export interface SidebarProviderProps extends React.HTMLAttributes<HTMLDivElement> {
+  defaultCollapsed?: boolean;
+  collapsed?: boolean;
+  onCollapsedChange?: (collapsed: boolean) => void;
+  /** Keyboard shortcut (with Ctrl/⌘) that toggles the sidebar. Default "b". Pass null to disable. */
+  shortcut?: string | null;
+}
+
+/** Holds sidebar state and lays out <Sidebar> + <SidebarInset> side by side. */
+export function SidebarProvider({
+  defaultCollapsed = false,
+  collapsed: collapsedProp,
+  onCollapsedChange,
+  shortcut = "b",
+  className,
+  children,
+  ...props
+}: SidebarProviderProps) {
+  const isMobile = useIsMobile();
+  const [internal, setInternal] = React.useState(defaultCollapsed);
+  const [openMobile, setOpenMobile] = React.useState(false);
+  const collapsed = collapsedProp ?? internal;
+
+  const setCollapsed = React.useCallback(
+    (value: boolean) => {
+      setInternal(value);
+      onCollapsedChange?.(value);
+    },
+    [onCollapsedChange],
+  );
+
+  const toggle = React.useCallback(() => {
+    if (isMobile) setOpenMobile((open) => !open);
+    else setCollapsed(!collapsed);
+  }, [isMobile, collapsed, setCollapsed]);
+
+  React.useEffect(() => {
+    if (!shortcut) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() === shortcut && (e.metaKey || e.ctrlKey)) {
+        e.preventDefault();
+        toggle();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [shortcut, toggle]);
+
+  const value = React.useMemo(
+    () => ({ collapsed, setCollapsed, openMobile, setOpenMobile, isMobile, toggle }),
+    [collapsed, setCollapsed, openMobile, isMobile, toggle],
+  );
+
+  return (
+    <SidebarContext.Provider value={value}>
+      <TooltipProvider delayDuration={0}>
+        <div className={cn("flex min-h-svh w-full", className)} {...props}>
+          {children}
+        </div>
+      </TooltipProvider>
+    </SidebarContext.Provider>
+  );
+}
+
+/* ── Shell ───────────────────────────────────────────────────────────────── */
+
+export interface SidebarProps extends React.HTMLAttributes<HTMLElement> {
+  /** Expanded width in px. Default 256. */
+  width?: number;
+  /** Collapsed (icon rail) width in px. Default 68. */
+  collapsedWidth?: number;
+  /** Accessible name for the navigation landmark. */
+  label?: string;
+}
+
+/** Desktop: sticky rail that animates between expanded and collapsed. Mobile: slide-in sheet. */
+export function Sidebar({ width = 256, collapsedWidth = 68, label = "Main navigation", className, children, ...props }: SidebarProps) {
+  const { collapsed, isMobile, openMobile, setOpenMobile } = useSidebar();
+
+  if (isMobile) {
+    return (
+      <Sheet open={openMobile} onOpenChange={setOpenMobile}>
+        <SheetContent side="left" showClose={false} className="w-72 gap-0 border-sidebar-border bg-sidebar p-0 text-sidebar-foreground">
+          <SheetTitle className="sr-only">{label}</SheetTitle>
+          <SheetDescription className="sr-only">Navigate between sections</SheetDescription>
+          <nav aria-label={label} data-collapsed={false} className="group/sidebar flex h-full flex-col">
+            {children}
+          </nav>
+        </SheetContent>
+      </Sheet>
+    );
+  }
+
+  return (
+    <motion.aside
+      initial={false}
+      animate={{ width: collapsed ? collapsedWidth : width }}
+      transition={spring.gentle}
+      data-collapsed={collapsed}
+      aria-label={label}
+      className={cn(
+        "group/sidebar sticky top-0 z-30 flex h-svh shrink-0 flex-col overflow-hidden border-r border-sidebar-border bg-sidebar text-sidebar-foreground",
+        className,
+      )}
+      {...(props as React.ComponentProps<typeof motion.aside>)}
+    >
+      {children}
+    </motion.aside>
+  );
+}
+
+export function SidebarHeader({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
+  return <div className={cn("flex h-(--header-height) shrink-0 items-center gap-2 px-4 group-data-[collapsed=true]/sidebar:px-3.5", className)} {...props} />;
+}
+
+export function SidebarContent({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
+  return <div className={cn("flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overflow-x-hidden px-3 py-2 scrollbar-thin", className)} {...props} />;
+}
+
+export function SidebarFooter({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
+  return <div className={cn("mt-auto flex shrink-0 flex-col gap-2 border-t border-sidebar-border p-3", className)} {...props} />;
+}
+
+export function SidebarSeparator({ className }: { className?: string }) {
+  return <div role="separator" className={cn("mx-1 my-2 h-px bg-sidebar-border", className)} />;
+}
+
+export function SidebarGroup({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
+  return <div className={cn("flex flex-col gap-0.5 py-1.5", className)} {...props} />;
+}
+
+export function SidebarGroupLabel({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
+  return (
+    <div
+      className={cn(
+        "flex h-7 items-center whitespace-nowrap px-2.5 font-mono text-2xs font-medium uppercase tracking-[0.14em] text-ink-400 transition-opacity duration-200",
+        "group-data-[collapsed=true]/sidebar:pointer-events-none group-data-[collapsed=true]/sidebar:opacity-0",
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
+export function SidebarMenu({ className, ...props }: React.HTMLAttributes<HTMLUListElement>) {
+  return <ul className={cn("flex flex-col gap-0.5", className)} {...props} />;
+}
+
+export function SidebarMenuItem({ className, ...props }: React.LiHTMLAttributes<HTMLLIElement>) {
+  return <li className={cn("relative", className)} {...props} />;
+}
+
+export interface SidebarMenuButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+  /** Render as the child (e.g. Next.js <Link>). The child should contain an icon and a <span> label. */
+  asChild?: boolean;
+  active?: boolean;
+  /** Tooltip shown when the sidebar is collapsed. */
+  tooltip?: React.ReactNode;
+}
+
+/**
+ * Navigation item. Children: an icon followed by a `<span>` label (and optionally a <SidebarMenuBadge>).
+ * Labels hide automatically when the sidebar is collapsed; the active item gets an animated highlight.
+ */
+export const SidebarMenuButton = React.forwardRef<HTMLButtonElement, SidebarMenuButtonProps>(
+  ({ asChild, active, tooltip, className, children, onClick, ...props }, ref) => {
+    const { collapsed, isMobile, setOpenMobile } = useSidebar();
+    const Comp = asChild ? SlotPrimitive.Slot : "button";
+    const highlight = active ? (
+      <motion.span
+        layoutId="sidebar-active-item"
+        transition={spring.snappy}
+        aria-hidden
+        className="absolute inset-0 -z-10 rounded-lg bg-sidebar-accent"
+      >
+        <span className="absolute inset-y-2 left-0 w-[3px] rounded-r-full bg-sidebar-primary" />
+      </motion.span>
+    ) : null;
+
+    const button = (
+      <Comp
+        ref={ref}
+        data-active={active || undefined}
+        aria-current={active ? "page" : undefined}
+        onClick={(e: React.MouseEvent<HTMLButtonElement>) => {
+          onClick?.(e);
+          if (isMobile) setOpenMobile(false);
+        }}
+        className={cn(
+          "relative isolate flex h-9 w-full items-center gap-3 overflow-hidden whitespace-nowrap rounded-lg px-2.5 text-left text-sm font-medium outline-none transition-colors",
+          "text-sidebar-foreground hover:bg-sidebar-accent/70 hover:text-sidebar-accent-foreground focus-visible:ring-[3px] focus-visible:ring-sidebar-ring/40",
+          "data-[active]:font-semibold data-[active]:text-sidebar-accent-foreground data-[active]:hover:bg-transparent",
+          "[&>svg]:size-[18px] [&>svg]:shrink-0 data-[active]:[&>svg]:text-sidebar-primary",
+          "[&>span]:truncate [&>span]:transition-opacity [&>span]:duration-200",
+          "group-data-[collapsed=true]/sidebar:[&>span]:opacity-0 group-data-[collapsed=true]/sidebar:[&>[data-badge]]:hidden",
+          className,
+        )}
+        {...props}
+      >
+        {highlight}
+        {asChild ? <SlotPrimitive.Slottable>{children}</SlotPrimitive.Slottable> : children}
+      </Comp>
+    );
+
+    if (!tooltip || !collapsed || isMobile) return button;
+    return (
+      <Tooltip>
+        <TooltipTrigger asChild>{button}</TooltipTrigger>
+        <TooltipContent side="right">{tooltip}</TooltipContent>
+      </Tooltip>
+    );
+  },
+);
+SidebarMenuButton.displayName = "SidebarMenuButton";
+
+/** Count / status pill at the end of a menu button. */
+export function SidebarMenuBadge({ className, ...props }: React.HTMLAttributes<HTMLSpanElement>) {
+  return (
+    <span
+      data-badge
+      className={cn("ml-auto rounded-full bg-primary-soft px-1.5 py-px font-mono text-2xs font-medium text-primary-soft-foreground", className)}
+      {...props}
+    />
+  );
+}
+
+/** Button that collapses the sidebar (desktop) or opens it (mobile). */
+export function SidebarTrigger({ className, onClick, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement>) {
+  const { toggle, collapsed } = useSidebar();
+  return (
+    <button
+      type="button"
+      aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+      onClick={(e) => {
+        onClick?.(e);
+        toggle();
+      }}
+      className={cn(
+        "grid size-9 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/30",
+        className,
+      )}
+      {...props}
+    >
+      <PanelLeft className="size-[18px]" />
+    </button>
+  );
+}
+
+/** Main content column next to the sidebar. */
+export function SidebarInset({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
+  return <div className={cn("relative flex min-w-0 flex-1 flex-col bg-background", className)} {...props} />;
+}

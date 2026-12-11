@@ -1,0 +1,166 @@
+import { Body, Controller, Get, HttpCode, HttpStatus, Post, Req, Res } from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiCookieAuth,
+  ApiOkResponse,
+  ApiCreatedResponse,
+  ApiOperation,
+  ApiTags,
+  ApiResponse,
+} from '@nestjs/swagger';
+import type { Request, Response } from 'express';
+import { Public } from '../common/decorators/public.decorator.js';
+import { CurrentUser, type AuthUser } from '../common/decorators/current-user.decorator.js';
+import { AuthThrottle } from '../common/decorators/auth-throttle.decorator.js';
+import { getRequestMeta } from '../common/http/request-meta.js';
+import { scorePassword } from '../common/password/password-strength.js';
+import { AuthService } from './auth.service.js';
+import { PasswordResetService } from './password-reset.service.js';
+import { RefreshCookieService } from './refresh-cookie.service.js';
+import type { AuthResponse, IssuedAuth } from './auth.types.js';
+import {
+  EmailOnlyDto,
+  LoginDto,
+  PasswordStrengthDto,
+  RegisterDto,
+  ResetPasswordDto,
+  VerifyEmailDto,
+} from './dto/auth.dto.js';
+import {
+  AuthResponseDto,
+  ErrorResponseDto,
+  MeResponseDto,
+  MessageResponseDto,
+  PasswordStrengthResponseDto,
+  RegisterResponseDto,
+  ResendOtpResponseDto,
+  SuccessResponseDto,
+} from './dto/auth-responses.dto.js';
+import { UnauthorizedException } from '@nestjs/common';
+
+@ApiTags('auth')
+@ApiResponse({ status: 400, type: ErrorResponseDto, description: 'Validation / business error' })
+@ApiResponse({ status: 429, type: ErrorResponseDto, description: 'Rate limited' })
+@Controller('auth')
+export class AuthController {
+  constructor(
+    private readonly auth: AuthService,
+    private readonly passwordReset: PasswordResetService,
+    private readonly cookie: RefreshCookieService,
+  ) {}
+
+  private send(res: Response, issued: IssuedAuth): AuthResponse {
+    this.cookie.set(res, issued.refreshToken, issued.rememberMe, issued.refreshExpiresAt);
+    return issued.body;
+  }
+
+  @Public()
+  @AuthThrottle()
+  @Post('register')
+  @ApiOperation({ summary: 'Create an account (unverified) and email a 6-digit OTP' })
+  @ApiCreatedResponse({ type: RegisterResponseDto })
+  @ApiResponse({ status: 409, type: ErrorResponseDto, description: 'EMAIL_TAKEN' })
+  register(@Body() dto: RegisterDto) {
+    return this.auth.register(dto);
+  }
+
+  @Public()
+  @AuthThrottle()
+  @Post('verify-email')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Verify email with the OTP; signs the user in (sets refresh cookie)' })
+  @ApiOkResponse({ type: AuthResponseDto })
+  async verifyEmail(@Body() dto: VerifyEmailDto, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    return this.send(res, await this.auth.verifyEmail(dto.email, dto.code, getRequestMeta(req)));
+  }
+
+  @Public()
+  @AuthThrottle()
+  @Post('resend-otp')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Send a new OTP (60s cooldown). Generic response to prevent enumeration.' })
+  @ApiOkResponse({ type: ResendOtpResponseDto })
+  resendOtp(@Body() dto: EmailOnlyDto) {
+    return this.auth.resendOtp(dto.email);
+  }
+
+  @Public()
+  @AuthThrottle()
+  @Post('login')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Email/password login. Sets the httpOnly refresh cookie.' })
+  @ApiOkResponse({ type: AuthResponseDto })
+  @ApiResponse({ status: 401, type: ErrorResponseDto, description: 'INVALID_CREDENTIALS' })
+  @ApiResponse({ status: 403, type: ErrorResponseDto, description: 'EMAIL_NOT_VERIFIED' })
+  async login(@Body() dto: LoginDto, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    return this.send(res, await this.auth.login(dto, getRequestMeta(req)));
+  }
+
+  @Public()
+  @Post('refresh')
+  @HttpCode(HttpStatus.OK)
+  @ApiCookieAuth('refresh-cookie')
+  @ApiOperation({ summary: 'Rotate the refresh cookie and get a new access token' })
+  @ApiOkResponse({ type: AuthResponseDto })
+  @ApiResponse({ status: 401, type: ErrorResponseDto, description: 'REFRESH_TOKEN_* / SESSION_*' })
+  async refresh(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    const raw = this.cookie.read(req);
+    if (!raw) {
+      throw new UnauthorizedException({ message: 'Missing refresh token', code: 'REFRESH_TOKEN_MISSING' });
+    }
+    try {
+      return this.send(res, await this.auth.refresh(raw, getRequestMeta(req)));
+    } catch (err) {
+      this.cookie.clear(res);
+      throw err;
+    }
+  }
+
+  @Post('logout')
+  @HttpCode(HttpStatus.OK)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Revoke the current session and clear the refresh cookie' })
+  @ApiOkResponse({ type: SuccessResponseDto })
+  async logout(@CurrentUser() user: AuthUser, @Res({ passthrough: true }) res: Response) {
+    await this.auth.logout(user.sessionId);
+    this.cookie.clear(res);
+    return { success: true };
+  }
+
+  @Get('me')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Current user and organization memberships' })
+  @ApiOkResponse({ type: MeResponseDto })
+  me(@CurrentUser() user: AuthUser) {
+    return this.auth.me(user.id);
+  }
+
+  @Public()
+  @AuthThrottle()
+  @Post('forgot-password')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Email a single-use reset link (always returns the same message)' })
+  @ApiOkResponse({ type: MessageResponseDto })
+  forgotPassword(@Body() dto: EmailOnlyDto) {
+    return this.passwordReset.request(dto.email);
+  }
+
+  @Public()
+  @AuthThrottle()
+  @Post('reset-password')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Set a new password with the reset token; revokes all sessions' })
+  @ApiOkResponse({ type: MessageResponseDto })
+  resetPassword(@Body() dto: ResetPasswordDto) {
+    return this.passwordReset.reset(dto.token, dto.password);
+  }
+
+  @Public()
+  @Post('password-strength')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Score a password (0–4) with the same policy the server enforces' })
+  @ApiOkResponse({ type: PasswordStrengthResponseDto })
+  passwordStrength(@Body() dto: PasswordStrengthDto) {
+    return scorePassword(dto.password, { email: dto.email, userInputs: dto.name ? [dto.name] : [] });
+  }
+}

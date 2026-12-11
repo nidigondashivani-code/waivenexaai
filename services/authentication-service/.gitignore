@@ -1,0 +1,7 @@
+node_modules/
+dist/
+coverage/
+.env
+.env.local
+# Prisma client is generated (npm run prisma:generate / prebuild)
+src/generated/

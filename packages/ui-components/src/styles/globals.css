@@ -1,0 +1,469 @@
+/*
+ * WaveNexa AI — Design System stylesheet (Tailwind CSS v4)
+ *
+ * Usage in an app's global CSS:
+ *   @import "@wavenexa/ui-components/styles.css";
+ *
+ * Layers:
+ *   1. Primitive tokens  (@theme)          raw palette, type scale, shadows, breakpoints, motion
+ *   2. Semantic tokens   (:root / .dark)   background, foreground, primary, border … (shadcn/ui contract)
+ *   3. Accent presets    ([data-accent])   swap the brand hue at runtime
+ *   4. Base styles       (@layer base)
+ *   5. Utilities         (@utility)
+ */
+
+@import "tailwindcss";
+@import "tw-animate-css";
+
+/* Scan the library's own source so its classes are always generated. */
+@source "../";
+
+/* Class-based dark mode: <html class="dark"> */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ─────────────────────────────────────────────────────────────────────────────
+ * 1. PRIMITIVE TOKENS
+ * ──────────────────────────────────────────────────────────────────────────── */
+@theme {
+  /* Typography — families. Apps may provide --font-manrope / --font-dm-mono via next/font. */
+  --font-sans: var(--font-manrope, "Manrope"), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: var(--font-manrope, "Manrope"), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-dm-mono, "DM Mono"), ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+
+  /* Typography — scale (size / line-height / tracking / weight) */
+  --text-2xs: 0.6875rem;          /* 11px */
+  --text-2xs--line-height: 1rem;
+  --text-xs: 0.75rem;             /* 12px */
+  --text-xs--line-height: 1.125rem;
+  --text-sm: 0.875rem;            /* 14px */
+  --text-sm--line-height: 1.375rem;
+  --text-base: 1rem;              /* 16px */
+  --text-base--line-height: 1.625rem;
+  --text-lg: 1.125rem;            /* 18px */
+  --text-lg--line-height: 1.75rem;
+  --text-xl: 1.25rem;             /* 20px */
+  --text-xl--line-height: 1.875rem;
+  --text-2xl: 1.5rem;             /* 24px */
+  --text-2xl--line-height: 2rem;
+  --text-2xl--letter-spacing: -0.015em;
+  --text-3xl: 1.875rem;           /* 30px */
+  --text-3xl--line-height: 2.375rem;
+  --text-3xl--letter-spacing: -0.02em;
+  --text-4xl: 2.25rem;            /* 36px */
+  --text-4xl--line-height: 2.75rem;
+  --text-4xl--letter-spacing: -0.025em;
+  --text-5xl: 3rem;               /* 48px */
+  --text-5xl--line-height: 1.08;
+  --text-5xl--letter-spacing: -0.035em;
+  --text-6xl: 3.75rem;            /* 60px */
+  --text-6xl--line-height: 1.04;
+  --text-6xl--letter-spacing: -0.045em;
+  --text-7xl: 4.5rem;             /* 72px */
+  --text-7xl--line-height: 1;
+  --text-7xl--letter-spacing: -0.055em;
+
+  /* Spacing — 4px base grid (p-1 = 4px, p-4 = 16px …) */
+  --spacing: 0.25rem;
+
+  /* Responsive breakpoints */
+  --breakpoint-xs: 30rem;   /* 480px  */
+  --breakpoint-sm: 40rem;   /* 640px  */
+  --breakpoint-md: 48rem;   /* 768px  */
+  --breakpoint-lg: 64rem;   /* 1024px */
+  --breakpoint-xl: 80rem;   /* 1280px */
+  --breakpoint-2xl: 96rem;  /* 1536px */
+  --breakpoint-3xl: 120rem; /* 1920px */
+
+  /* Color — brand (violet) */
+  --color-brand-50: #f3f2ff;
+  --color-brand-100: #ebe8ff;
+  --color-brand-200: #d9d4ff;
+  --color-brand-300: #bdb4fb;
+  --color-brand-400: #9a8ef1;
+  --color-brand-500: #7a6ce6;
+  --color-brand-600: #6557dc;
+  --color-brand-700: #5546c4;
+  --color-brand-800: #463aa0;
+  --color-brand-900: #3b347f;
+  --color-brand-950: #231e4c;
+
+  /* Color — sky (secondary brand, gradients) */
+  --color-sky-brand-50: #eef8fd;
+  --color-sky-brand-100: #d9effa;
+  --color-sky-brand-200: #b6e0f5;
+  --color-sky-brand-300: #8fcfee;
+  --color-sky-brand-400: #67bde9;
+  --color-sky-brand-500: #3fa4dc;
+  --color-sky-brand-600: #2c86bd;
+  --color-sky-brand-700: #256b98;
+  --color-sky-brand-800: #22597d;
+  --color-sky-brand-900: #204a67;
+  --color-sky-brand-950: #152f44;
+
+  /* Color — neutral (cool, violet-tinted grey) */
+  --color-ink-50: #f8f8fb;
+  --color-ink-100: #f1f0f5;
+  --color-ink-200: #e8e7ee;
+  --color-ink-300: #d6d4de;
+  --color-ink-400: #aaa8b3;
+  --color-ink-500: #85838f;
+  --color-ink-600: #676571;
+  --color-ink-700: #4d4b57;
+  --color-ink-800: #2f2e3b;
+  --color-ink-900: #1d1c28;
+  --color-ink-950: #121119;
+
+  /* Color — status */
+  --color-success-50: #e9f8f0;
+  --color-success-100: #cdeedc;
+  --color-success-500: #39b77e;
+  --color-success-600: #2a9a66;
+  --color-success-700: #217a52;
+  --color-warning-50: #fff7e8;
+  --color-warning-100: #ffebc2;
+  --color-warning-500: #f0a41c;
+  --color-warning-600: #c98410;
+  --color-warning-700: #9a640e;
+  --color-danger-50: #fff0f0;
+  --color-danger-100: #ffdcdc;
+  --color-danger-500: #e5484d;
+  --color-danger-600: #cc3439;
+  --color-danger-700: #a5282c;
+  --color-info-50: var(--color-sky-brand-50);
+  --color-info-100: var(--color-sky-brand-100);
+  --color-info-500: var(--color-sky-brand-500);
+  --color-info-600: var(--color-sky-brand-600);
+  --color-info-700: var(--color-sky-brand-700);
+
+  /* Radius — derived from the semantic --radius (default 0.75rem) */
+  --radius-xs: calc(var(--radius) - 6px);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+  --radius-3xl: calc(var(--radius) + 14px);
+
+  /* Shadows — tinted with the ink hue; color is switched in dark mode via --shadow-color */
+  --shadow-xs: 0 1px 2px 0 rgb(var(--shadow-color) / 0.05);
+  --shadow-sm: 0 1px 3px 0 rgb(var(--shadow-color) / 0.07), 0 1px 2px -1px rgb(var(--shadow-color) / 0.06);
+  --shadow-md: 0 4px 12px -2px rgb(var(--shadow-color) / 0.08), 0 2px 4px -2px rgb(var(--shadow-color) / 0.05);
+  --shadow-lg: 0 12px 28px -6px rgb(var(--shadow-color) / 0.1), 0 4px 8px -4px rgb(var(--shadow-color) / 0.06);
+  --shadow-xl: 0 20px 60px -12px rgb(var(--shadow-color) / 0.14), 0 8px 16px -8px rgb(var(--shadow-color) / 0.08);
+  --shadow-2xl: 0 32px 80px -16px rgb(var(--shadow-color) / 0.22);
+  --shadow-glow: 0 9px 18px -4px color-mix(in oklab, var(--primary) 35%, transparent);
+  --shadow-glow-lg: 0 14px 32px -6px color-mix(in oklab, var(--primary) 45%, transparent);
+
+  /* Motion — durations & easings (mirrored in src/tokens/motion.ts) */
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-emphasized: cubic-bezier(0.3, 0, 0, 1.2);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --duration-instant: 75ms;
+  --duration-fast: 150ms;
+  --duration-normal: 250ms;
+  --duration-slow: 400ms;
+
+  /* Keyframe animations */
+  --animate-shimmer: shimmer 1.6s linear infinite;
+  --animate-pulse-soft: pulse-soft 2s var(--ease-standard) infinite;
+  --animate-float: float 6s ease-in-out infinite;
+  --animate-gradient: gradient-pan 8s ease infinite;
+  --animate-ping-slow: ping 2s cubic-bezier(0, 0, 0.2, 1) infinite;
+
+  @keyframes shimmer {
+    from { background-position: 200% 0; }
+    to { background-position: -200% 0; }
+  }
+  @keyframes pulse-soft {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.55; }
+  }
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
+  }
+  @keyframes gradient-pan {
+    0%, 100% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+  }
+}
+
+/* Map semantic CSS variables to Tailwind color utilities (bg-primary, text-muted-foreground …) */
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-soft: var(--primary-soft);
+  --color-primary-soft-foreground: var(--primary-soft-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+}
+
+/* ─────────────────────────────────────────────────────────────────────────────
+ * 2. SEMANTIC TOKENS — light (default) and dark
+ * ──────────────────────────────────────────────────────────────────────────── */
+:root {
+  --radius: 0.75rem;
+  --shadow-color: 43 44 78;
+
+  /* Layout tokens */
+  --header-height: 4rem;
+  --sidebar-width: 16rem;
+  --sidebar-width-collapsed: 4.25rem;
+  --content-max-width: 90rem;
+
+  --background: var(--color-ink-50);
+  --foreground: var(--color-ink-900);
+  --surface: #ffffff;
+  --surface-raised: #ffffff;
+  --card: #ffffff;
+  --card-foreground: var(--color-ink-900);
+  --popover: #ffffff;
+  --popover-foreground: var(--color-ink-900);
+
+  --primary: var(--color-brand-600);
+  --primary-foreground: #ffffff;
+  --primary-soft: var(--color-brand-100);
+  --primary-soft-foreground: var(--color-brand-700);
+
+  --secondary: var(--color-ink-100);
+  --secondary-foreground: var(--color-ink-800);
+  --muted: var(--color-ink-100);
+  --muted-foreground: var(--color-ink-500);
+  --accent: var(--color-brand-50);
+  --accent-foreground: var(--color-brand-800);
+
+  --destructive: var(--color-danger-500);
+  --destructive-foreground: #ffffff;
+  --success: var(--color-success-500);
+  --success-foreground: #ffffff;
+  --warning: var(--color-warning-500);
+  --warning-foreground: var(--color-ink-950);
+  --info: var(--color-info-500);
+  --info-foreground: #ffffff;
+
+  --border: var(--color-ink-200);
+  --input: var(--color-ink-200);
+  --ring: var(--color-brand-500);
+
+  --chart-1: var(--color-brand-600);
+  --chart-2: var(--color-sky-brand-400);
+  --chart-3: var(--color-success-500);
+  --chart-4: var(--color-warning-500);
+  --chart-5: #d58a63;
+
+  --sidebar: #ffffff;
+  --sidebar-foreground: var(--color-ink-700);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--color-ink-100);
+  --sidebar-accent-foreground: var(--color-ink-900);
+  --sidebar-border: var(--color-ink-200);
+  --sidebar-ring: var(--ring);
+}
+
+.dark {
+  --shadow-color: 0 0 0;
+
+  --background: var(--color-ink-950);
+  --foreground: var(--color-ink-50);
+  --surface: var(--color-ink-900);
+  --surface-raised: #24232f;
+  --card: var(--color-ink-900);
+  --card-foreground: var(--color-ink-50);
+  --popover: #1f1e2a;
+  --popover-foreground: var(--color-ink-50);
+
+  --primary: var(--color-brand-500);
+  --primary-foreground: #ffffff;
+  --primary-soft: color-mix(in oklab, var(--color-brand-500) 18%, transparent);
+  --primary-soft-foreground: var(--color-brand-300);
+
+  --secondary: #262532;
+  --secondary-foreground: var(--color-ink-100);
+  --muted: #22212d;
+  --muted-foreground: var(--color-ink-400);
+  --accent: #2a2838;
+  --accent-foreground: var(--color-brand-200);
+
+  --destructive: #ef5b60;
+  --success: #44c78b;
+  --warning: #f5b343;
+  --info: var(--color-sky-brand-400);
+  --info-foreground: var(--color-ink-950);
+
+  --border: #2e2d3a;
+  --input: #34333f;
+  --ring: var(--color-brand-400);
+
+  --chart-1: var(--color-brand-400);
+  --chart-2: var(--color-sky-brand-300);
+  --chart-3: #44c78b;
+  --chart-4: #f5b343;
+  --chart-5: #e3a07c;
+
+  --sidebar: #15141d;
+  --sidebar-foreground: var(--color-ink-300);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #23222e;
+  --sidebar-accent-foreground: var(--color-ink-50);
+  --sidebar-border: #24232f;
+  --sidebar-ring: var(--ring);
+}
+
+/* ─────────────────────────────────────────────────────────────────────────────
+ * 3. ACCENT PRESETS — <html data-accent="emerald"> (see ThemeProvider `accent`)
+ * ──────────────────────────────────────────────────────────────────────────── */
+[data-accent="blue"] {
+  --primary: #2f6fe4; --primary-soft: #e6eefd; --primary-soft-foreground: #1f56bd;
+  --accent: #eff4fe; --accent-foreground: #1d4596; --ring: #5288ec; --chart-1: #2f6fe4;
+}
+[data-accent="emerald"] {
+  --primary: #12996b; --primary-soft: #dcf5eb; --primary-soft-foreground: #0d7853;
+  --accent: #edfaf4; --accent-foreground: #0b5e42; --ring: #27b483; --chart-1: #12996b;
+}
+[data-accent="rose"] {
+  --primary: #dc3f6f; --primary-soft: #fde6ed; --primary-soft-foreground: #b52b56;
+  --accent: #fef1f5; --accent-foreground: #8f2044; --ring: #e8628b; --chart-1: #dc3f6f;
+}
+[data-accent="amber"] {
+  --primary: #d9820b; --primary-foreground: #1d1c28; --primary-soft: #fdf0d9; --primary-soft-foreground: #9a5c07;
+  --accent: #fef8ec; --accent-foreground: #7a4906; --ring: #f0a41c; --chart-1: #d9820b;
+}
+.dark[data-accent="blue"], [data-accent="blue"] .dark, .dark [data-accent="blue"] {
+  --primary: #4f86ee; --primary-soft: color-mix(in oklab, #4f86ee 18%, transparent); --primary-soft-foreground: #9dbcf6;
+  --accent: #1f2638; --accent-foreground: #b9cff8; --ring: #6d9cf1; --chart-1: #6d9cf1;
+}
+.dark[data-accent="emerald"], [data-accent="emerald"] .dark, .dark [data-accent="emerald"] {
+  --primary: #1fb07f; --primary-soft: color-mix(in oklab, #1fb07f 18%, transparent); --primary-soft-foreground: #7ad9b4;
+  --accent: #1a2b26; --accent-foreground: #a6e8cd; --ring: #3cc492; --chart-1: #3cc492;
+}
+.dark[data-accent="rose"], [data-accent="rose"] .dark, .dark [data-accent="rose"] {
+  --primary: #e4567f; --primary-soft: color-mix(in oklab, #e4567f 18%, transparent); --primary-soft-foreground: #f39ab4;
+  --accent: #2f1e26; --accent-foreground: #f6bccd; --ring: #ec7397; --chart-1: #ec7397;
+}
+.dark[data-accent="amber"], [data-accent="amber"] .dark, .dark [data-accent="amber"] {
+  --primary: #f0a41c; --primary-foreground: #1d1c28; --primary-soft: color-mix(in oklab, #f0a41c 18%, transparent); --primary-soft-foreground: #f6c76f;
+  --accent: #2e2618; --accent-foreground: #f8d595; --ring: #f5b343; --chart-1: #f5b343;
+}
+
+/* ─────────────────────────────────────────────────────────────────────────────
+ * 4. BASE
+ * ──────────────────────────────────────────────────────────────────────────── */
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    color-scheme: light;
+    -webkit-text-size-adjust: 100%;
+  }
+  html.dark {
+    color-scheme: dark;
+  }
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+    font-feature-settings: "ss01", "cv11";
+    text-rendering: optimizeLegibility;
+  }
+  ::selection {
+    background: color-mix(in oklab, var(--primary) 22%, transparent);
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/* ─────────────────────────────────────────────────────────────────────────────
+ * 5. UTILITIES
+ * ──────────────────────────────────────────────────────────────────────────── */
+@utility text-gradient {
+  background-image: linear-gradient(135deg, var(--color-sky-brand-400), var(--primary));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+@utility bg-brand-gradient {
+  background-image: linear-gradient(135deg, var(--color-sky-brand-400), var(--primary));
+}
+@utility bg-mesh {
+  background-image:
+    radial-gradient(circle at 16% 22%, color-mix(in oklab, var(--primary) 9%, transparent) 0, transparent 38%),
+    radial-gradient(circle at 85% 8%, color-mix(in oklab, var(--color-sky-brand-400) 10%, transparent) 0, transparent 32%);
+}
+@utility bg-grid {
+  background-image:
+    linear-gradient(to right, color-mix(in oklab, var(--border) 70%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in oklab, var(--border) 70%, transparent) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+@utility glass {
+  background: color-mix(in oklab, var(--surface) 78%, transparent);
+  backdrop-filter: blur(14px) saturate(1.4);
+  -webkit-backdrop-filter: blur(14px) saturate(1.4);
+}
+@utility scrollbar-thin {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-ink-300) transparent;
+}
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar { display: none; }
+}
+@utility container-app {
+  width: 100%;
+  max-width: var(--content-max-width);
+  margin-inline: auto;
+  padding-inline: 1rem;
+  @media (width >= 40rem) { padding-inline: 1.5rem; }
+  @media (width >= 64rem) { padding-inline: 2rem; }
+}

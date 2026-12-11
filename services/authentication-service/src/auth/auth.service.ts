@@ -1,0 +1,169 @@
+import { ConflictException, ForbiddenException, Injectable, UnauthorizedException } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { getDummyPasswordHash, hashPassword, verifyPassword } from '../common/security/crypto.js';
+import { isUniqueViolation } from '../prisma/prisma-errors.js';
+import { permissionsFor } from '../common/rbac/rbac.js';
+import type { RequestMeta } from '../common/http/request-meta.js';
+import type { User } from '../generated/prisma/client.js';
+import { EmailVerificationService } from './email-verification.service.js';
+import { SessionService } from './session.service.js';
+import { TokenService } from './token.service.js';
+import { toPublicUser, type IssuedAuth, type PublicUser } from './auth.types.js';
+
+export interface RegisterInput {
+  name: string;
+  email: string;
+  password: string;
+}
+
+export interface LoginInput {
+  email: string;
+  password: string;
+  rememberMe?: boolean;
+}
+
+export const RESEND_OTP_MESSAGE =
+  'If the account exists and is not yet verified, a new verification code has been sent.';
+
+@Injectable()
+export class AuthService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly sessions: SessionService,
+    private readonly tokens: TokenService,
+    private readonly emailVerification: EmailVerificationService,
+  ) {}
+
+  async register(input: RegisterInput) {
+    const existing = await this.prisma.user.findUnique({ where: { email: input.email } });
+    if (existing) throw emailTaken();
+
+    let user: User;
+    try {
+      user = await this.prisma.user.create({
+        data: { name: input.name, email: input.email, passwordHash: await hashPassword(input.password) },
+      });
+    } catch (err) {
+      if (isUniqueViolation(err)) throw emailTaken();
+      throw err;
+    }
+    const otp = await this.emailVerification.issue(user, { enforceCooldown: false });
+    return {
+      user: toPublicUser(user),
+      verificationRequired: true as const,
+      otp,
+    };
+  }
+
+  /** Verifies the OTP and signs the user in (creates a session). */
+  async verifyEmail(email: string, code: string, meta: RequestMeta): Promise<IssuedAuth> {
+    const user = await this.emailVerification.verify(email, code);
+    return this.startSession(user, meta, false);
+  }
+
+  async resendOtp(email: string) {
+    const user = await this.prisma.user.findUnique({ where: { email } });
+    const cooldown = this.emailVerification.cooldownSeconds;
+    const ttl = this.emailVerification.ttlSeconds;
+    if (user && !user.emailVerifiedAt) {
+      await this.emailVerification.issue(user); // may throw 429 OTP_RESEND_COOLDOWN
+    }
+    return { message: RESEND_OTP_MESSAGE, resendAvailableInSeconds: cooldown, expiresInSeconds: ttl };
+  }
+
+  async login(input: LoginInput, meta: RequestMeta): Promise<IssuedAuth> {
+    const user = await this.prisma.user.findUnique({ where: { email: input.email } });
+    // Always run a hash comparison so response time does not reveal whether the email exists.
+    const ok = await verifyPassword(input.password, user?.passwordHash ?? (await getDummyPasswordHash()));
+    if (!user || !user.passwordHash || !ok) {
+      throw new UnauthorizedException({ message: 'Invalid email or password', code: 'INVALID_CREDENTIALS' });
+    }
+    if (!user.emailVerifiedAt) {
+      throw new ForbiddenException({
+        message: 'Please verify your email address before signing in',
+        code: 'EMAIL_NOT_VERIFIED',
+        details: { email: user.email },
+      });
+    }
+    return this.startSession(user, meta, input.rememberMe ?? false);
+  }
+
+  /** Rotates the refresh token and returns a fresh access token. */
+  async refresh(rawRefreshToken: string, meta: RequestMeta): Promise<IssuedAuth> {
+    const { session, refreshToken } = await this.sessions.rotate(rawRefreshToken, meta);
+    const user = await this.prisma.user.findUnique({ where: { id: session.userId } });
+    if (!user) {
+      await this.sessions.revokeFamily(session.id, 'USER_REVOKED');
+      throw new UnauthorizedException({ message: 'Invalid refresh token', code: 'REFRESH_TOKEN_INVALID' });
+    }
+    return this.buildAuth(user, session, refreshToken);
+  }
+
+  async logout(sessionId: string): Promise<void> {
+    await this.sessions.revokeFamily(sessionId, 'LOGOUT');
+  }
+
+  async me(userId: string): Promise<{ user: PublicUser; memberships: MembershipView[] }> {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      include: { memberships: { include: { organization: true }, orderBy: { createdAt: 'asc' } } },
+    });
+    if (!user) throw new UnauthorizedException({ message: 'User no longer exists', code: 'UNAUTHENTICATED' });
+    return {
+      user: toPublicUser(user),
+      memberships: user.memberships.map((m) => ({
+        id: m.id,
+        role: m.role,
+        permissions: permissionsFor(m.role),
+        organization: {
+          id: m.organization.id,
+          name: m.organization.name,
+          slug: m.organization.slug,
+        },
+        createdAt: m.createdAt,
+      })),
+    };
+  }
+
+  /** Creates a session for an already-authenticated user (password, OTP or OAuth). */
+  async startSession(user: User, meta: RequestMeta, rememberMe: boolean): Promise<IssuedAuth> {
+    const { session, refreshToken } = await this.sessions.create(user.id, meta, rememberMe);
+    return this.buildAuth(user, session, refreshToken);
+  }
+
+  private async buildAuth(
+    user: User,
+    session: { id: string; expiresAt: Date; rememberMe: boolean },
+    refreshToken: string,
+  ): Promise<IssuedAuth> {
+    const { accessToken, expiresIn } = await this.tokens.signAccessToken({
+      sub: user.id,
+      sid: session.id,
+      email: user.email,
+    });
+    return {
+      body: {
+        accessToken,
+        tokenType: 'Bearer',
+        expiresIn,
+        user: toPublicUser(user),
+        session: { id: session.id, expiresAt: session.expiresAt, rememberMe: session.rememberMe },
+      },
+      refreshToken,
+      rememberMe: session.rememberMe,
+      refreshExpiresAt: session.expiresAt,
+    };
+  }
+}
+
+export interface MembershipView {
+  id: string;
+  role: string;
+  permissions: string[];
+  organization: { id: string; name: string; slug: string };
+  createdAt: Date;
+}
+
+function emailTaken() {
+  return new ConflictException({ message: 'An account with this email already exists', code: 'EMAIL_TAKEN' });
+}

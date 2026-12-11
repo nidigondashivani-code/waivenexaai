@@ -1,0 +1,80 @@
+import { Controller, Get, Logger, Req, Res, UseGuards } from '@nestjs/common';
+import { ApiOkResponse, ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
+import type { Request, Response } from 'express';
+import { Public } from '../../common/decorators/public.decorator.js';
+import { AuthThrottle } from '../../common/decorators/auth-throttle.decorator.js';
+import { getRequestMeta } from '../../common/http/request-meta.js';
+import { AppConfigService } from '../../config/app-config.service.js';
+import { RefreshCookieService } from '../refresh-cookie.service.js';
+import { OAuthProvidersResponseDto } from '../dto/auth-responses.dto.js';
+import { OAUTH_ERROR_KEY, OAuthGuard } from './oauth.guard.js';
+import { OAuthLoginError, OAuthService } from './oauth.service.js';
+import type { OAuthProfile } from './oauth.types.js';
+
+@ApiTags('oauth')
+@Public()
+@Controller('auth/oauth')
+export class OAuthController {
+  private readonly logger = new Logger(OAuthController.name);
+
+  constructor(
+    private readonly config: AppConfigService,
+    private readonly oauth: OAuthService,
+    private readonly cookie: RefreshCookieService,
+  ) {}
+
+  @Get('providers')
+  @ApiOperation({ summary: 'OAuth providers enabled on this deployment (render only these buttons)' })
+  @ApiOkResponse({ type: OAuthProvidersResponseDto })
+  providers() {
+    return { providers: this.config.enabledOAuthProviders() };
+  }
+
+  @Get(':provider')
+  @AuthThrottle()
+  @UseGuards(OAuthGuard)
+  @ApiParam({ name: 'provider', enum: ['google', 'microsoft', 'github'] })
+  @ApiOperation({ summary: 'Start OAuth: 302 redirect to the provider (navigate the browser here)' })
+  @ApiResponse({ status: 302, description: 'Redirect to provider consent screen' })
+  @ApiResponse({ status: 404, description: 'OAUTH_PROVIDER_DISABLED' })
+  start(): void {
+    // Passport performs the redirect inside OAuthGuard.
+  }
+
+  @Get(':provider/callback')
+  @UseGuards(OAuthGuard)
+  @ApiParam({ name: 'provider', enum: ['google', 'microsoft', 'github'] })
+  @ApiOperation({
+    summary: 'Provider callback: sets the refresh cookie and 302s to FRONTEND_URL/auth/callback',
+    description:
+      'Success: `/auth/callback?status=success&provider=google` → frontend calls POST /auth/refresh to obtain the access token. ' +
+      'Failure: `/auth/callback?status=error&provider=google&error=<CODE>`. No tokens are ever placed in the URL.',
+  })
+  @ApiResponse({ status: 302 })
+  async callback(@Req() req: Request, @Res() res: Response): Promise<void> {
+    const provider = String(req.params.provider).toLowerCase();
+    const target = new URL(`${this.config.frontendUrl}/auth/callback`);
+    target.searchParams.set('provider', provider);
+
+    const profile = req.user as OAuthProfile | null | undefined;
+    if (!profile) {
+      const reason = (req as unknown as Record<string, unknown>)[OAUTH_ERROR_KEY];
+      this.logger.warn(`OAuth ${provider} failed: ${String(reason)}`);
+      target.searchParams.set('status', 'error');
+      target.searchParams.set('error', 'OAUTH_FAILED');
+      return res.redirect(302, target.toString());
+    }
+
+    try {
+      const issued = await this.oauth.login(profile, getRequestMeta(req));
+      this.cookie.set(res, issued.refreshToken, issued.rememberMe, issued.refreshExpiresAt);
+      target.searchParams.set('status', 'success');
+    } catch (err) {
+      const code = err instanceof OAuthLoginError ? err.code : 'OAUTH_FAILED';
+      if (!(err instanceof OAuthLoginError)) this.logger.error(`OAuth ${provider} login error`, (err as Error).stack);
+      target.searchParams.set('status', 'error');
+      target.searchParams.set('error', code);
+    }
+    res.redirect(302, target.toString());
+  }
+}

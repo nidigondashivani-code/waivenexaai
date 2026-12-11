@@ -1,0 +1,282 @@
+// WaveNexa AI — authentication & identity schema
+// Generated client lives in src/generated/prisma (ESM, Prisma 7 "prisma-client" generator).
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum MembershipRole {
+  OWNER
+  ADMIN
+  MEMBER
+  VIEWER
+}
+
+enum OAuthProvider {
+  GOOGLE
+  MICROSOFT
+  GITHUB
+}
+
+enum OrganizationSize {
+  SIZE_1_10
+  SIZE_11_50
+  SIZE_51_200
+  SIZE_201_1000
+  SIZE_1001_PLUS
+}
+
+model User {
+  id              String    @id @default(uuid()) @db.Uuid
+  /// Always stored lower-cased and trimmed.
+  email           String    @unique
+  name            String
+  /// Null for OAuth-only accounts.
+  passwordHash    String?
+  emailVerifiedAt DateTime?
+  avatarUrl       String?
+  passwordChangedAt DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  oauthAccounts            OAuthAccount[]
+  sessions                 Session[]
+  emailVerificationTokens  EmailVerificationToken[]
+  passwordResetTokens      PasswordResetToken[]
+  memberships              Membership[]
+
+  @@map("users")
+}
+
+model OAuthAccount {
+  id                String        @id @default(uuid()) @db.Uuid
+  userId            String        @db.Uuid
+  provider          OAuthProvider
+  providerAccountId String
+  email             String?
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@unique([userId, provider])
+  @@index([userId])
+  @@map("oauth_accounts")
+}
+
+/// One row per login. A session is also the refresh-token *family*:
+/// every rotated refresh token for this login points at the same session.
+model Session {
+  id            String    @id @default(uuid()) @db.Uuid
+  userId        String    @db.Uuid
+  userAgent     String?
+  ip            String?
+  rememberMe    Boolean   @default(false)
+  createdAt     DateTime  @default(now())
+  lastUsedAt    DateTime  @default(now())
+  expiresAt     DateTime
+  revokedAt     DateTime?
+  revokedReason String?
+
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  refreshTokens RefreshToken[]
+
+  @@index([userId, revokedAt])
+  @@index([expiresAt])
+  @@map("sessions")
+}
+
+model RefreshToken {
+  id           String    @id @default(uuid()) @db.Uuid
+  /// Family id == session id.
+  sessionId    String    @db.Uuid
+  /// SHA-256 of the opaque token. The raw token is never stored.
+  tokenHash    String    @unique
+  createdAt    DateTime  @default(now())
+  expiresAt    DateTime
+  /// Set when this token was exchanged for a new one. Presenting it again = reuse.
+  rotatedAt    DateTime?
+  replacedById String?   @db.Uuid
+  revokedAt    DateTime?
+
+  session Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId])
+  @@map("refresh_tokens")
+}
+
+model EmailVerificationToken {
+  id         String    @id @default(uuid()) @db.Uuid
+  userId     String    @db.Uuid
+  /// HMAC-SHA256 of the 6-digit code (peppered with TOKEN_HASH_SECRET).
+  codeHash   String
+  attempts   Int       @default(0)
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@map("email_verification_tokens")
+}
+
+model PasswordResetToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  /// SHA-256 of the opaque single-use token.
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("password_reset_tokens")
+}
+
+model Organization {
+  id              String            @id @default(uuid()) @db.Uuid
+  name            String
+  slug            String            @unique
+  size            OrganizationSize?
+  industry        String?
+  legalName       String?
+  website         String?
+  description     String?
+  /// ISO 3166-1 alpha-2, e.g. "IN"
+  country         String?
+  /// IANA time zone, e.g. "Asia/Kolkata"
+  timezone        String            @default("UTC")
+  /// ISO 4217, e.g. "INR"
+  currency        String            @default("USD")
+  /// BCP 47 tag, always contained in languages
+  defaultLanguage String            @default("en")
+  languages       String[]          @default(["en"])
+  createdById     String?           @db.Uuid
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  memberships   Membership[]
+  workspaces    Workspace[]
+  branding      OrganizationBranding?
+  businessHours OrganizationBusinessHour[]
+  holidays      Holiday[]
+  settings      OrganizationSettings?
+
+  @@map("organizations")
+}
+
+model OrganizationBranding {
+  organizationId String   @id @db.Uuid
+  logoUrl        String?
+  logoDarkUrl    String?
+  faviconUrl     String?
+  /// #RRGGBB
+  primaryColor   String   @default("#4F46E5")
+  secondaryColor String   @default("#0EA5E9")
+  accentColor    String   @default("#F59E0B")
+  fontFamily     String?
+  emailFooter    String?
+  updatedAt      DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@map("organization_branding")
+}
+
+/// One row per weekday (0 = Sunday … 6 = Saturday). Drives both business hours and working days.
+model OrganizationBusinessHour {
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String   @db.Uuid
+  dayOfWeek      Int
+  isWorkingDay   Boolean  @default(true)
+  /// "HH:mm" in the organization time zone; null when not a working day
+  opensAt        String?
+  closesAt       String?
+  updatedAt      DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, dayOfWeek])
+  @@map("organization_business_hours")
+}
+
+model Holiday {
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String   @db.Uuid
+  name           String
+  date           DateTime @db.Date
+  /// Repeats every year on the same month/day
+  recurring      Boolean  @default(false)
+  description    String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, date, name])
+  @@index([organizationId, date])
+  @@map("holidays")
+}
+
+model OrganizationSettings {
+  organizationId       String   @id @db.Uuid
+  /// e.g. "DD/MM/YYYY"
+  dateFormat           String   @default("YYYY-MM-DD")
+  /// "12h" | "24h"
+  timeFormat           String   @default("24h")
+  /// 0 = Sunday … 6 = Saturday
+  weekStartsOn         Int      @default(1)
+  /// 1 = January … 12 = December
+  fiscalYearStartMonth Int      @default(1)
+  allowMemberInvites   Boolean  @default(true)
+  /// Only these email domains may join (empty = any)
+  allowedEmailDomains  String[] @default([])
+  updatedAt            DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@map("organization_settings")
+}
+
+model Workspace {
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String   @db.Uuid
+  name           String
+  slug           String
+  createdById    String?  @db.Uuid
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, slug])
+  @@index([organizationId])
+  @@map("workspaces")
+}
+
+model Membership {
+  id             String         @id @default(uuid()) @db.Uuid
+  userId         String         @db.Uuid
+  organizationId String         @db.Uuid
+  role           MembershipRole @default(MEMBER)
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, organizationId])
+  @@index([organizationId])
+  @@map("memberships")
+}

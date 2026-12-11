@@ -1,12 +1,24 @@
 {
   "name": "wavenexa-ai",
   "private": true,
-  "workspaces": ["apps/*", "packages/*", "services/*"],
+  "workspaces": [
+    "apps/*",
+    "packages/*",
+    "services/*"
+  ],
   "packageManager": "pnpm@9.15.0",
   "scripts": {
-    "dev:auth": "pnpm --filter @wavenexa/authentication-portal dev",
-    "build:auth": "pnpm --filter @wavenexa/authentication-portal build",
-    "typecheck:auth": "pnpm --filter @wavenexa/authentication-portal typecheck"
+    "dev:auth": "npm run dev -w @wavenexa/authentication-portal",
+    "build:auth": "npm run build -w @wavenexa/authentication-portal",
+    "typecheck:auth": "npm run typecheck -w @wavenexa/authentication-portal",
+    "test:auth": "npm run test -w @wavenexa/authentication-portal",
+    "dev:auth-api": "npm run dev -w @wavenexa/authentication-service",
+    "build:auth-api": "npm run build -w @wavenexa/authentication-service",
+    "test:auth-api": "npm run test -w @wavenexa/authentication-service",
+    "dev:ds": "npm run dev -w @wavenexa/design-system",
+    "build:ds": "npm run build -w @wavenexa/design-system",
+    "typecheck:ui": "npm run typecheck -w @wavenexa/ui-components",
+    "typecheck:agents": "tsc -p services/tsconfig.json"
   },
   "devDependencies": {
     "typescript": "^5.7.2"
