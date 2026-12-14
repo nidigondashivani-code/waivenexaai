@@ -263,7 +263,7 @@ function routes(r: Router) {
   );
 }
 
-export const module: MockModule = {
+const mockModule: MockModule = {
   name: "auth",
   seed: (db) => {
     // A little sign-in history for the demo accounts (account-level activity).
@@ -294,3 +294,5 @@ export const module: MockModule = {
 
 /** True while a mock session is stored (used by the auth adapter). */
 export const hasMockSession = () => readSession() !== null;
+
+export { mockModule as module };

@@ -205,7 +205,9 @@ function routes(r: Router) {
   );
 }
 
-export const module: MockModule = {
+const mockModule: MockModule = {
   name: "dashboard",
   routes,
 };
+
+export { mockModule as module };

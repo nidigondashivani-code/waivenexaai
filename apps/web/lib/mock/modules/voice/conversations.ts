@@ -224,4 +224,6 @@ function routes(r: Router) {
   );
 }
 
-export const module: MockModule = { name: "voice-conversations", routes };
+const mockModule: MockModule = { name: "voice-conversations", routes };
+
+export { mockModule as module };

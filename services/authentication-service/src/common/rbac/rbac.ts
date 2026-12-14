@@ -112,6 +112,9 @@ export const PERMISSION_CATALOG = [
   def('ai:access', 'AI', 'AI access', 'Use AI employees, agents and AI features in every module.'),
   def('analytics:read', 'Analytics', 'View analytics', 'See dashboards and reports.'),
   // Voice Platform
+  def('knowledge:read', 'Knowledge Platform', 'Read knowledge', 'Read and retrieve accessible organizational knowledge.'),
+  def('knowledge:manage', 'Knowledge Platform', 'Manage knowledge', 'Manage knowledge sources, processing and configuration.'),
+  def('knowledge:analytics', 'Knowledge Platform', 'Read knowledge analytics', 'See organization-wide usage and search queries.'),
   def('voice:read', 'Voice Platform', 'View Voice Platform', 'See voice providers, voices, profiles, agents, calls, conversations and analytics.'),
   def('voice:create', 'Voice Platform', 'Build with voice', 'Create and edit voice profiles, agents, presets, workflows and test calls.'),
   def('voice:delete', 'Voice Platform', 'Delete voice resources', 'Delete voice profiles, agents, presets, workflows and recordings.'),
@@ -141,6 +144,7 @@ const VIEWER: Permission[] = [
   'settings:read',
   'analytics:read',
   'voice:read',
+  'knowledge:read',
 ];
 const MEMBER: Permission[] = [...VIEWER, 'storage:create', 'integration:read', 'ai:access', 'voice:create'];
 const MANAGER: Permission[] = [

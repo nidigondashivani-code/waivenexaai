@@ -14,6 +14,7 @@ import { DEMO_ORG_ID } from "../../core/seed";
 import type { MockDb } from "../../core/tables";
 import data from "../../data/voice/workflows.json";
 import { assertAgentIds, hashString, textField } from "./knowledge";
+import { retrieveDemoKnowledge } from "../knowledge";
 import { ofOrg, voiceTables, type VoiceWorkflowRow } from "./tables";
 
 const MODULE = "Voice Workflows";
@@ -144,15 +145,8 @@ export function detectIntent(text: string): DetectedIntent & { confidence: numbe
     : { key: "general_question", label: "General question", reply: "Happy to help — based on our help center, here's what you need to know. Is there anything else I can do for you?", confidence };
 }
 
-function knowledgeNames(db: MockDb, wf: VoiceWorkflowRow, step: WorkflowStep): string[] {
-  const sources = ofOrg(voiceTables.knowledge(db), wf.organizationId).filter((k) => k.agentIds.some((a) => wf.agentIds.includes(a)));
-  if (sources.length) return sources.map((k) => k.name);
-  const configured = typeof step.config.sources === "string" ? step.config.sources.split(",").map((s) => s.trim()).filter(Boolean) : [];
-  return configured.length ? configured : ["agent knowledge"];
-}
-
 /** A simulated run of every enabled step for `input`. */
-export function simulateRun(db: MockDb, wf: VoiceWorkflowRow, input: string): WorkflowRunTrace {
+export function simulateRun(ctx: OrgContext, wf: VoiceWorkflowRow, input: string): WorkflowRunTrace {
   const rand = prng(hashString(`${wf.id}|${input}`));
   const intent = detectIntent(input);
   const words = input.split(/\s+/).filter(Boolean).length;
@@ -166,9 +160,12 @@ export function simulateRun(db: MockDb, wf: VoiceWorkflowRow, input: string): Wo
       case "agent_input":
         return { ...base, status: "ok", durationMs: rand.int(180, 320), detail: `Transcribed ${words} word${words === 1 ? "" : "s"} · intent "${intent.label}" (${intent.confidence.toFixed(2)})` };
       case "knowledge_search": {
-        const names = knowledgeNames(db, wf, s);
-        const topK = Number(c.topK) || 3;
-        return { ...base, status: "ok", durationMs: rand.int(60, 170), detail: `Searched ${names.slice(0, 3).join(", ")}${names.length > 3 ? ` +${names.length - 3}` : ""}: ${topK} passages, top score ${(0.82 + rand.next() * 0.15).toFixed(2)}` };
+        const topK = Math.max(1, Math.min(50, Math.trunc(Number(c.topK) || 3)));
+        const result = retrieveDemoKnowledge(ctx, true, { query: input, topK, consumer: "workflow",
+          ...(typeof c.baseId === "string" ? { baseId: c.baseId } : {}) });
+        return { ...base, status: "ok", durationMs: result.latencyMs, detail: result.hits.length
+          ? `Retrieved ${result.hits.length} passages from ${[...new Set(result.hits.map((hit) => hit.title))].join(", ")}`
+          : "No matching passages in the Knowledge Platform" };
       }
       case "tool":
         return { ...base, status: "ok", durationMs: rand.int(40, 130), detail: `Ran ${String(c.tool || "tool")} → ok` };
@@ -342,7 +339,7 @@ function routes(r: Router) {
     (ctx): WorkflowRunTrace => {
       const row = requireWorkflow(ctx, ctx.params.id!);
       const input = textField((ctx.body as Record<string, unknown>)?.input, "input", { required: true, max: 500, label: "Test input" });
-      const trace = simulateRun(ctx.db, row, input);
+      const trace = simulateRun(ctx, row, input);
       row.stats = {
         runsToday: row.stats.runsToday + 1,
         successRate: Math.round(((row.stats.successRate * row.stats.runsToday + (trace.steps.some((s) => s.status === "error") ? 0 : 1)) / (row.stats.runsToday + 1)) * 1000) / 1000,
@@ -354,4 +351,6 @@ function routes(r: Router) {
   );
 }
 
-export const module: MockModule = { name: "voice-workflows", seed, routes };
+const mockModule: MockModule = { name: "voice-workflows", seed, routes };
+
+export { mockModule as module };

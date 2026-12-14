@@ -1,8 +1,10 @@
 import { Module } from '@nestjs/common';
+import { KnowledgeModule } from './knowledge/knowledge.module.js';
 import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { RedisThrottlerStorage } from './common/cache/redis-throttler.storage.js';
 import { FoundationModule } from './foundation/foundation.module.js';
+import { VoiceModule } from './voice/voice.module.js';
 import { AppConfigModule } from './config/config.module.js';
 import { AppConfigService } from './config/app-config.service.js';
 import { PrismaModule } from './prisma/prisma.module.js';
@@ -37,6 +39,8 @@ import { AllExceptionsFilter } from './common/filters/all-exceptions.filter.js';
     WorkspacesModule,
     OrganizationManagementModule,
     FoundationModule,
+    KnowledgeModule,
+    VoiceModule,
   ],
   controllers: [HealthController],
   providers: [

@@ -115,7 +115,7 @@ function routes(r: Router) {
   r.org.post("/settings/ai/reset", (ctx) => write(ctx, structuredClone(DEFAULT_AI_SETTINGS), "AI defaults (reset)"), { permission: "settings:update" });
 }
 
-export const module: MockModule = {
+const mockModule: MockModule = {
   name: "settings",
   seed: (db) => {
     Object.assign(aiSettings(db, DEMO_ORG_ID), {
@@ -140,3 +140,5 @@ export const module: MockModule = {
   },
   routes,
 };
+
+export { mockModule as module };

@@ -2,6 +2,8 @@
 
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useApiMutation } from "@/foundation/shared/hooks/use-api-mutation";
+import { useOrg } from "@/foundation/shared/hooks/use-organization";
+import { retrieveKnowledgeContext } from "@/modules/knowledge-platform/shared/api";
 import type { Paginated } from "@/foundation/shared/types";
 import { useVoiceApi } from "../shared/services/api";
 import type { KnowledgeSourceType, VoiceKnowledgeSource } from "../shared/types";
@@ -26,10 +28,16 @@ export function useKnowledgeSources() {
 }
 
 export function useKnowledgeSearch(id: string | null, q: string) {
-  const { api, key } = useVoiceApi();
+  const { key } = useVoiceApi();
+  const { organizationId } = useOrg();
   return useQuery({
     queryKey: key("knowledge", "search", id, q),
-    queryFn: () => api.get<KnowledgeSearchResponse>(`/knowledge/${id}/search`, { q }),
+    queryFn: async (): Promise<KnowledgeSearchResponse> => {
+      const response = await retrieveKnowledgeContext(organizationId, { query: q, tag: `voice-source:${id}`, consumer: "voice", topK: 5 });
+      return { query: q, latencyMs: response.latencyMs, results: response.hits.map((hit) => ({
+        title: hit.title, snippet: hit.text, score: hit.score, source: hit.sourceUrl ?? hit.title,
+      })) };
+    },
     enabled: !!id && q.trim().length > 0,
     retry: false,
   });

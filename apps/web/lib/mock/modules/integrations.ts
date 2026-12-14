@@ -406,4 +406,6 @@ function seed(db: MockDb) {
   });
 }
 
-export const module: MockModule = { name: "integrations", seed, routes };
+const mockModule: MockModule = { name: "integrations", seed, routes };
+
+export { mockModule as module };

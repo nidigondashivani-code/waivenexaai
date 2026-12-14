@@ -470,4 +470,6 @@ function seed(db: MockDb) {
   rows.push({ ...newProviderRow(DEMO_ORG_ID, "elevenlabs", VOICE_SEED.provider.elevenlabs), isDefault: true });
 }
 
-export const module: MockModule = { name: "voice-providers", seed, routes };
+const mockModule: MockModule = { name: "voice-providers", seed, routes };
+
+export { mockModule as module };

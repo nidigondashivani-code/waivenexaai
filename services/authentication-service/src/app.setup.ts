@@ -32,7 +32,11 @@ export function configureApp(app: NestExpressApplication, opts: { swagger?: bool
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization', 'x-request-id', 'x-organization-id', 'x-workspace-id', 'x-api-key'],
-    exposedHeaders: ['x-request-id', 'retry-after', 'content-disposition'],
+    exposedHeaders: [
+      'x-request-id', 'retry-after', 'content-disposition',
+      // Voice Platform audio responses
+      'x-voice-provider', 'x-voice-id', 'x-voice-characters', 'x-voice-latency-ms', 'x-voice-generation-id', 'x-voice-request-id',
+    ],
   });
 
   app.setGlobalPrefix(API_PREFIX);

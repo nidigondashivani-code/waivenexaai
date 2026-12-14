@@ -749,4 +749,6 @@ function seed(db: MockDb) {
   db.activity.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
-export const module: MockModule = { name: "security", seed, routes };
+const mockModule: MockModule = { name: "security", seed, routes };
+
+export { mockModule as module };
