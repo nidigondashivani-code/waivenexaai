@@ -1,16 +1,20 @@
-import { Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import { Injectable, NotFoundException, Optional, UnauthorizedException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AppConfigService } from '../config/app-config.service.js';
 import { generateOpaqueToken, sha256 } from '../common/security/crypto.js';
 import type { RequestMeta } from '../common/http/request-meta.js';
 import type { Session } from '../generated/prisma/client.js';
+import { AccountPolicyService } from './account-policy.service.js';
 
 export type RevokeReason =
   | 'LOGOUT'
   | 'USER_REVOKED'
   | 'REVOKE_OTHERS'
   | 'PASSWORD_RESET'
-  | 'REFRESH_TOKEN_REUSE';
+  | 'REFRESH_TOKEN_REUSE'
+  | 'IDLE_TIMEOUT'
+  | 'SESSION_LIMIT'
+  | 'ADMIN_REVOKED';
 
 export interface CreatedSession {
   session: Session;
@@ -33,6 +37,7 @@ export class SessionService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly config: AppConfigService,
+    @Optional() private readonly policy?: AccountPolicyService,
   ) {}
 
   ttlMs(rememberMe: boolean): number {
@@ -45,7 +50,7 @@ export class SessionService {
   async create(userId: string, meta: RequestMeta, rememberMe: boolean): Promise<CreatedSession> {
     const expiresAt = new Date(Date.now() + this.ttlMs(rememberMe));
     const refreshToken = generateOpaqueToken();
-    return this.prisma.$transaction(async (tx) => {
+    const created = await this.prisma.$transaction(async (tx) => {
       const session = await tx.session.create({
         data: { userId, userAgent: meta.userAgent, ip: meta.ip, rememberMe, expiresAt },
       });
@@ -54,6 +59,20 @@ export class SessionService {
       });
       return { session, refreshToken };
     });
+    await this.enforceSessionLimit(userId, created.session.id);
+    return created;
+  }
+
+  /** Organization policy "max sessions per user": the least recently used sessions are signed out. */
+  private async enforceSessionLimit(userId: string, keepId: string): Promise<void> {
+    if (!this.policy) return;
+    const { maxSessionsPerUser } = await this.policy.forUser(userId);
+    if (!maxSessionsPerUser) return;
+    const active = await this.prisma.session.findMany({
+      where: { userId, revokedAt: null, expiresAt: { gt: new Date() }, id: { not: keepId } },
+      orderBy: { lastUsedAt: 'desc' },
+    });
+    for (const s of active.slice(Math.max(0, maxSessionsPerUser - 1))) await this.revokeFamily(s.id, 'SESSION_LIMIT');
   }
 
   /**
@@ -75,6 +94,14 @@ export class SessionService {
     const session = token.session;
     if (token.revokedAt || session.revokedAt) throw invalidRefresh('Session has been revoked', 'SESSION_REVOKED');
     if (token.expiresAt <= now || session.expiresAt <= now) throw invalidRefresh('Session expired', 'SESSION_EXPIRED');
+    if (this.policy) {
+      // Organization policy "session timeout": a session idle for longer than the strictest timeout ends.
+      const { sessionTimeoutMinutes } = await this.policy.forUser(session.userId);
+      if (sessionTimeoutMinutes && now.getTime() - session.lastUsedAt.getTime() > sessionTimeoutMinutes * 60_000) {
+        await this.revokeFamily(session.id, 'IDLE_TIMEOUT');
+        throw invalidRefresh('Your session timed out after a period of inactivity', 'SESSION_EXPIRED');
+      }
+    }
 
     // Atomically claim the token so two concurrent refreshes cannot both succeed.
     const claimed = await this.prisma.refreshToken.updateMany({

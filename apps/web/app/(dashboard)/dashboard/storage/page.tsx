@@ -1,8 +1,13 @@
 import type { Metadata } from "next";
-import { ModulePlaceholder } from "@/foundation/shared";
+import { Suspense } from "react";
+import { StoragePage } from "@/foundation/storage";
 
 export const metadata: Metadata = { title: "Storage" };
 
 export default function Page() {
-  return <ModulePlaceholder title="Storage" description="Files, usage and quota." permission="storage:read" />;
+  return (
+    <Suspense>
+      <StoragePage />
+    </Suspense>
+  );
 }

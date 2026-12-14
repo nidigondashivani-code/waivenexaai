@@ -1,8 +1,13 @@
 import type { Metadata } from "next";
-import { ModulePlaceholder } from "@/foundation/shared";
+import { Suspense } from "react";
+import { TeamsPage } from "@/foundation/teams";
 
 export const metadata: Metadata = { title: "Teams" };
 
 export default function Page() {
-  return <ModulePlaceholder title="Teams" description="Cross-functional teams with a manager and members." permission="team:read" />;
+  return (
+    <Suspense>
+      <TeamsPage />
+    </Suspense>
+  );
 }

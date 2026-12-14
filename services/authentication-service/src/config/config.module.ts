@@ -9,7 +9,10 @@ import { AppConfigService } from './app-config.service.js';
     ConfigModule.forRoot({
       isGlobal: true,
       cache: true,
+      // .env.local (secrets, gitignored) wins over .env; real environment variables win over both.
       envFilePath: ['.env.local', '.env'],
+      // Tests must never pick up a developer's real database or keys.
+      ignoreEnvFile: process.env.NODE_ENV === 'test',
       validate: validateEnv,
     }),
   ],

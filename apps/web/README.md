@@ -37,9 +37,13 @@ app/
     login, register, verify-email, forgot-password, reset-password, auth/callback
     onboarding/              Protected · organization setup wizard
   (dashboard)/               Protected · Dashboard layout (sidebar, top bar, client guard)
-    dashboard/page.tsx       Foundation Dashboard
-    dashboard/<module>/      agents, voice, whatsapp, crm, knowledge, analytics, workflows
-    dashboard/settings/      Profile, organizations, sessions
+    dashboard/page.tsx       Foundation Dashboard (widgets, charts, recent activity, system health)
+    dashboard/<foundation>/  organization, workspaces, users, departments, teams, roles, permissions, api-keys,
+                             webhooks, integrations, notifications, activity, audit, storage, billing, security,
+                             developer, settings
+    dashboard/account/       My account: profile, password, 2FA, sessions
+    dashboard/<module>/      Business modules (agents, voice, whatsapp, crm, …): landing pages only, not built yet
+  (auth)/invite/             Public · accept an invitation
 config/
   routes.ts                  Route map + access rules (public / guest-only / protected), safeNext, loginUrl
   modules.ts                 Module registry: feature slug ↔ dashboard path, icons, groups
@@ -50,7 +54,12 @@ components/
   marketing/                 Navbar, footer, landing sections, feature-page sections, animated visuals
   auth/                      AuthShell, OAuth buttons, password field, onboarding steps
   onboarding/                Wizard steps + draft persistence
-  dashboard/                 Shell + guard, sidebar, top bar, organization context, module home
+  dashboard/                 Shell + guard, sidebar, top bar (org/workspace switchers, Ctrl K search, quick actions,
+                             notifications, Ctrl J assistant panel, help, apps, profile), org + workspace context
+foundation/
+  shared/                    Reused by every module: DataTable, FormBuilder/FormDrawer, confirm modal, pickers,
+                             file upload, display + state components, useOrg/useCan, org-scoped API client, query keys
+  <module>/                  types.ts, schemas.ts (Zod), api.ts (React Query hooks), components/ (see departments/)
 lib/
   api/                       Typed client for services/authentication-service
   auth/                      AuthProvider, useAuth, useRequireAuth, session-hint cookie
@@ -58,7 +67,10 @@ lib/
 middleware.ts                Route guards (see below)
 ```
 
-To add a module, add it to `config/modules.ts`, `config/module-guides.ts` and `lib/feature-pages.ts`, and create
+To add a Foundation-based business module, build its screens from `foundation/shared` (copy the structure of
+`foundation/departments`), gate it with permissions from `useCan`, and never re-implement auth, users, roles or settings.
+
+To add a business module landing page, add it to `config/modules.ts`, `config/module-guides.ts` and `lib/feature-pages.ts`, and create
 `app/(dashboard)/dashboard/<id>/page.tsx`. The sidebar, feature page, sitemap and middleware redirect pick it up automatically.
 
 ## Routing and guards
@@ -76,7 +88,7 @@ authorises every request with the in-memory access token and the httpOnly refres
 `useRequireAuth` confirm the session with the API on the client. If the hint was stale they clear it and send the user to
 `/login?next=…`. `safeNext` only accepts same-origin relative paths, which prevents open redirects.
 
-Legacy URLs redirect permanently: `/account` goes to `/dashboard/settings`, and `/onboarding/organization` and `/onboarding/workspace` go to `/onboarding`.
+Legacy URLs redirect permanently: `/account` goes to `/dashboard/account`, and `/onboarding/organization` and `/onboarding/workspace` go to `/onboarding`.
 
 ## Sign-up flow
 
@@ -92,5 +104,5 @@ creates duplicates. When it finishes, the user lands on `/dashboard?welcome=1`, 
 
 ## Theme
 
-`<html data-accent="blue">` is set statically, so there's no accent flash. Marketing pages are always light. Auth and dashboard
-pages follow the user's light/dark choice (the toggle is in the top bar). Animations respect `prefers-reduced-motion`.
+`<html data-accent="blue">` is set statically, so there's no accent flash. The platform uses the white theme only
+(there is no dark mode). Animations respect `prefers-reduced-motion`.

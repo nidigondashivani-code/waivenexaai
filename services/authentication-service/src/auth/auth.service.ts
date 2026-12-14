@@ -1,4 +1,4 @@
-import { ConflictException, ForbiddenException, Injectable, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, Optional, UnauthorizedException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { getDummyPasswordHash, hashPassword, verifyPassword } from '../common/security/crypto.js';
 import { isUniqueViolation } from '../prisma/prisma-errors.js';
@@ -10,6 +10,8 @@ import { EmailVerificationService } from './email-verification.service.js';
 import { SessionService } from './session.service.js';
 import { TokenService } from './token.service.js';
 import { toPublicUser, type IssuedAuth, type PublicUser } from './auth.types.js';
+import { AccountPolicyService } from './account-policy.service.js';
+import { MfaService, type MfaChallenge, type MfaCodeInput } from './mfa/mfa.service.js';
 
 export interface RegisterInput {
   name: string;
@@ -35,6 +37,8 @@ export class AuthService {
     private readonly emailVerification: EmailVerificationService,
     private readonly events: DomainEventsService,
     private readonly permissions: PermissionResolver,
+    @Optional() private readonly mfa?: MfaService,
+    @Optional() private readonly accountPolicy?: AccountPolicyService,
   ) {}
 
   async register(input: RegisterInput) {
@@ -74,7 +78,20 @@ export class AuthService {
     return { message: RESEND_OTP_MESSAGE, resendAvailableInSeconds: cooldown, expiresInSeconds: ttl };
   }
 
+  /**
+   * Password sign-in for callers that cannot handle a second step. Accounts with 2FA must use
+   * `authenticate()` (what POST /auth/login does).
+   */
   async login(input: LoginInput, meta: RequestMeta): Promise<IssuedAuth> {
+    const result = await this.authenticate(input, meta);
+    if ('mfaRequired' in result) {
+      throw new UnauthorizedException({ message: 'Two-factor authentication required', code: 'MFA_REQUIRED' });
+    }
+    return result;
+  }
+
+  /** Checks the password; returns a session, or a 2FA challenge when the account has 2FA on. */
+  async authenticate(input: LoginInput, meta: RequestMeta): Promise<IssuedAuth | MfaChallenge> {
     const user = await this.prisma.user.findUnique({ where: { email: input.email } });
     // Always run a hash comparison so response time does not reveal whether the email exists.
     const ok = await verifyPassword(input.password, user?.passwordHash ?? (await getDummyPasswordHash()));
@@ -93,7 +110,52 @@ export class AuthService {
         details: { email: user.email },
       });
     }
+    if (user.mfaEnabledAt) return this.challenge(user, input.rememberMe ?? false, 'password');
     return this.startSession(user, meta, input.rememberMe ?? false, 'password');
+  }
+
+  /** Issues the 2FA step for an account whose first factor (password / OAuth) just succeeded. */
+  challenge(user: User, rememberMe: boolean, method: string): Promise<MfaChallenge> {
+    if (!this.mfa) throw new Error('MfaService is not available');
+    return this.mfa.createChallenge(user.id, rememberMe, method);
+  }
+
+  /** Second step of a 2FA sign-in: a TOTP code or a recovery code. */
+  async completeMfaLogin(mfaToken: string, input: MfaCodeInput, meta: RequestMeta): Promise<IssuedAuth> {
+    if (!this.mfa) throw new Error('MfaService is not available');
+    if (!input.code && !input.recoveryCode) {
+      throw new BadRequestException({ message: 'Enter the code from your authenticator app or a recovery code', code: 'MFA_CODE_REQUIRED' });
+    }
+    const { user, rememberMe, method } = await this.mfa.completeChallenge(mfaToken, input);
+    return this.startSession(user, meta, rememberMe, `${method} + 2FA`);
+  }
+
+  /**
+   * Changes (or, for OAuth-only accounts, sets) the password. Enforces the platform policy plus the
+   * strictest policy of the person's organizations, and signs out every other session.
+   */
+  async changePassword(userId: string, currentSessionId: string, input: { currentPassword?: string; newPassword: string }) {
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user) throw new UnauthorizedException({ message: 'User no longer exists', code: 'UNAUTHENTICATED' });
+    if (user.passwordHash) {
+      if (!input.currentPassword || !(await verifyPassword(input.currentPassword, user.passwordHash))) {
+        throw new BadRequestException({ message: 'Your current password is incorrect', code: 'INVALID_CURRENT_PASSWORD' });
+      }
+      if (await verifyPassword(input.newPassword, user.passwordHash)) {
+        throw new BadRequestException({ message: 'Choose a password different from your current one', code: 'PASSWORD_REUSED' });
+      }
+    }
+    const errors = this.accountPolicy
+      ? await this.accountPolicy.passwordErrors(input.newPassword, { id: user.id, email: user.email })
+      : [];
+    if (errors.length) throw new BadRequestException({ message: errors, code: 'WEAK_PASSWORD' });
+    await this.prisma.user.update({
+      where: { id: user.id },
+      data: { passwordHash: await hashPassword(input.newPassword), passwordChangedAt: new Date() },
+    });
+    const revokedSessions = await this.sessions.revokeAll(user.id, 'REVOKE_OTHERS', currentSessionId || undefined);
+    this.events.publish('auth.password_changed', null, {}, { actor: { type: 'user', id: user.id, label: user.email } });
+    return { success: true, revokedSessions };
   }
 
   /** Rotates the refresh token and returns a fresh access token. */

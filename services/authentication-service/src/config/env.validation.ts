@@ -6,6 +6,7 @@ import {
   IsOptional,
   IsString,
   IsUrl,
+  Matches,
   Max,
   Min,
   MinLength,
@@ -32,8 +33,37 @@ export class EnvironmentVariables {
   @Transform(toInt) @IsInt() @Min(1) @Max(65535)
   PORT = 4000;
 
-  @IsString() @MinLength(1)
+  // --- database (PostgreSQL / Supabase) ----------------------------------
+  /** Runtime connection. Supabase: transaction pooler, port 6543. */
+  @IsString() @MinLength(1) @Matches(/^postgres(ql)?:\/\//, { message: 'DATABASE_URL must be a postgresql:// connection string' })
   DATABASE_URL!: string;
+
+  /** Prisma CLI / migrations connection (session pooler or direct host). Falls back to DATABASE_URL. */
+  @IsOptional() @Transform(emptyToUndefined) @Matches(/^postgres(ql)?:\/\//, { message: 'DIRECT_URL must be a postgresql:// connection string' })
+  DIRECT_URL?: string;
+
+  /** CA certificate used to verify the database server (Supabase: certs/supabase-ca-2021.crt). */
+  @IsOptional() @Transform(emptyToUndefined) @IsString()
+  DATABASE_SSL_CA?: string;
+
+  @Transform(toInt) @IsInt() @Min(1) @Max(100)
+  DATABASE_POOL_MAX = 10;
+
+  @Transform(toInt) @IsInt() @Min(1000) @Max(120_000)
+  DATABASE_CONNECT_TIMEOUT_MS = 10_000;
+
+  // --- Supabase project (server-side only — never sent to the browser) ----
+  @IsOptional() @Transform(emptyToUndefined) @IsUrl(URL_OPTS)
+  SUPABASE_URL?: string;
+
+  @IsOptional() @Transform(emptyToUndefined) @IsString()
+  SUPABASE_ANON_KEY?: string;
+
+  @IsOptional() @Transform(emptyToUndefined) @IsString()
+  SUPABASE_SERVICE_ROLE_KEY?: string;
+
+  @IsOptional() @Transform(emptyToUndefined) @IsUrl(URL_OPTS)
+  SUPABASE_JWKS_URL?: string;
 
   @IsUrl(URL_OPTS)
   FRONTEND_URL = 'http://localhost:3000';
@@ -157,6 +187,10 @@ export class EnvironmentVariables {
   @Transform(toInt) @IsInt() @Min(0)
   WEBHOOK_WORKER_INTERVAL_MS = 5000;
 
+  /** Consecutive failed deliveries after which a webhook endpoint is disabled automatically. */
+  @Transform(toInt) @IsInt() @Min(1)
+  WEBHOOK_DISABLE_AFTER_FAILURES = 15;
+
   /** "manual" issues invoices to be settled offline; gateway adapters plug in here. */
   @IsIn(['manual', 'stripe', 'razorpay'])
   BILLING_PROVIDER: 'manual' | 'stripe' | 'razorpay' = 'manual';
@@ -164,6 +198,18 @@ export class EnvironmentVariables {
   /** Days activity, API request and webhook delivery logs are kept. */
   @Transform(toInt) @IsInt() @Min(1)
   LOG_RETENTION_DAYS = 90;
+
+  // --- Notification channels (Twilio). SMS / WhatsApp are offered only when configured. ---
+  @Transform(emptyToUndefined) @IsOptional() @IsString()
+  TWILIO_ACCOUNT_SID?: string;
+  @Transform(emptyToUndefined) @IsOptional() @IsString()
+  TWILIO_AUTH_TOKEN?: string;
+  /** E.164 sender number (or a Messaging Service SID "MG…") for SMS. */
+  @Transform(emptyToUndefined) @IsOptional() @IsString()
+  TWILIO_SMS_FROM?: string;
+  /** E.164 WhatsApp-enabled sender number (without the "whatsapp:" prefix). */
+  @Transform(emptyToUndefined) @IsOptional() @IsString()
+  TWILIO_WHATSAPP_FROM?: string;
 }
 
 export function validateEnv(raw: Record<string, unknown>): EnvironmentVariables {

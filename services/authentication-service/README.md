@@ -32,6 +32,33 @@ npm run prisma:deploy         # applies prisma/migrations (or `npm run prisma:mi
 npm run dev                   # nest start --watch on :4000
 ```
 
+### Supabase PostgreSQL
+
+Put the connection settings in `.env.local` (gitignored; loaded before `.env` by the API and the Prisma CLI):
+
+| Variable | Used by | Supabase value |
+| --- | --- | --- |
+| `DATABASE_URL` | the running API (Prisma Client over `pg`) | transaction pooler, `…pooler.supabase.com:6543/postgres?pgbouncer=true&sslmode=require` |
+| `DIRECT_URL` | Prisma CLI: migrate, `db pull`, studio | session pooler `…:5432` (IPv4) or `db.<ref>.supabase.co:5432` (IPv6 only) |
+| `DATABASE_SSL_CA` | both | `certs/supabase-ca-2021.crt`: strict TLS verification against Supabase's root CA |
+| `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_JWKS_URL` | server only | Project Settings → API. Never sent to the web app |
+
+Prisma 7 no longer reads `url`/`directUrl` from `schema.prisma`: `prisma.config.ts` gives the CLI `DIRECT_URL`
+(falling back to `DATABASE_URL`, and refusing a transaction-pooler URL for migrations), and `src/prisma/prisma.service.ts`
+gives the API `DATABASE_URL`. URL-encode special characters in the password (`@` → `%40`, `#` → `%23`).
+
+```bash
+npm run db:check            # env vars, both connections (with TLS), migration state; changes nothing
+npm run db:migrate:status   # Prisma's view of pending migrations
+npm run db:migrate:deploy   # apply prisma/migrations (production / CI)
+npm run db:migrate:create   # new migration from schema changes, without applying it
+npm run db:pull             # print the live database schema (introspection, read-only)
+```
+
+`GET /api/v1/health/db` is the readiness probe (503 with an error code when the database is unreachable). In production the API
+refuses to start without a database. In development it starts and logs the reason: `DATABASE_UNAVAILABLE`,
+`DATABASE_INVALID_CREDENTIALS`, `DATABASE_TIMEOUT`, `DATABASE_TLS_ERROR`, `DATABASE_ENV_MISSING`, and others.
+
 > npm 12 blocks dependency install scripts by default. Prisma does not need them: the CLI and the
 > generated client work without them because the driver adapter replaces the query engine.
 
@@ -475,22 +502,57 @@ class-validator decorator. The `scorePassword()` util gives the meter.
 
 ## RBAC
 
-Roles: `OWNER > ADMIN > MEMBER > VIEWER` (hierarchical). Permissions per role (`src/common/rbac/rbac.ts`):
+System roles: `OWNER (50) > ADMIN "Organization Admin" (40) > MANAGER (30) > MEMBER "Employee" (20) > VIEWER (10)`.
+The permission catalog and role maps live in `src/common/rbac/rbac.ts` (`PERMISSION_CATALOG`; keys are `module:action`).
 
-| Permission | VIEWER | MEMBER | ADMIN | OWNER |
-| --- | :-: | :-: | :-: | :-: |
-| `org:read`, `member:read`, `workspace:read` | ✓ | ✓ | ✓ | ✓ |
-| `org:update`, `member:invite`, `member:update-role`, `member:remove`, `workspace:create`, `workspace:update`, `workspace:delete` | | | ✓ | ✓ |
-| `org:delete`, `billing:manage` | | | | ✓ |
+**Effective permissions** = base role ∪ custom roles (`Role`/`UserRole`) ∪ per-user `ALLOW` − per-user `DENY`.
+OWNER can never lose a permission. Results are cached per organization "generation" (`PermissionResolver`);
+call `invalidate(orgId)` after changing roles, overrides or memberships. Future modules register their own keys
+as custom permissions (`POST /organizations/:id/permissions/custom`, pattern `/^[a-z][a-z0-9-]{1,39}:[a-z][a-z0-9-]{1,39}$/`).
+
+**API keys** (`wnk_…`, sent as `x-api-key` or `Authorization: Bearer wnk_…`): organization keys act with their scopes only;
+personal access tokens act with the owner's permissions ∩ scopes. Keys are stored as SHA-256 hashes.
 
 Building blocks for new routes:
 - `@Public()`: skip the global `JwtAuthGuard`.
-- `@CurrentUser()`: returns `{ id, email, sessionId }`.
+- `@CurrentUser()`: returns `{ id, email, sessionId }` (403 `USER_CONTEXT_REQUIRED` for organization API keys).
 - `@Roles('ADMIN')`: minimum role.
 - `@Permissions('workspace:create')`: all listed permissions are required.
+- `@OrgId()` / `UuidParam('id')` from `src/foundation/shared/org-param.ts`.
 
 The organization is resolved from the `:organizationId` (or `:orgId`) route param, or else from the `x-organization-id` header.
-The resolved membership is available as `req.membership`.
+The resolved membership (`role`, `permissions`, `principal: 'user' | 'api_key'`) is available as `req.membership`.
+Deactivated members, pending invitations, blocked IPs, the IP allowlist and "require 2FA" are enforced by `MembershipResolver`
++ `AccessPolicyService` (codes `MEMBERSHIP_DEACTIVATED`, `INVITATION_PENDING`, `IP_BLOCKED`, `IP_NOT_ALLOWED`, `MFA_REQUIRED`).
+
+## Foundation Platform modules
+
+Every module lives in `src/foundation/<module>/` as controller → service → repository, with class-validator DTOs and Swagger
+docs (`/docs`). All routes are under `/api/v1/organizations/:organizationId/…`. Every write is audited (`AuditService`: field-level
+old/new values with secrets redacted, user, IP, browser, request id) and publishes a domain event (`DomainEventsService`,
+catalog in `src/common/events/event-catalog.ts`). Activity logs, webhooks and notifications are fed from those events.
+
+| Module | Path | Highlights |
+| --- | --- | --- |
+| Users | `users`, `invitations` | create/invite (7-day tokens), accept (`/invite?token=`), roles, custom roles, teams, deactivate, password reset, CSV export/import |
+| Workspaces | `workspaces` | CRUD, archive/restore, members, settings |
+| Organization | `/`, `locations`, `branding/logo` | profile, branding, hours, holidays, localization, locations |
+| Departments / Teams | `departments`, `teams` | head/manager, members |
+| Roles / Permissions | `roles`, `permissions` | custom roles, matrix, custom permissions, per-user ALLOW/DENY, escalation guard |
+| API keys | `api-keys` | scopes, expiry, regenerate, revoke, daily usage + request log |
+| Webhooks | `webhooks` | HMAC-SHA256 signatures, retries with backoff, auto-disable, SSRF guard, delivery log, redeliver |
+| Developer | `developer` | OAuth apps, personal access tokens, request logs |
+| Integrations | `integrations` | 16-provider catalog, encrypted credentials, generic OAuth2 (PKCE), test/reconnect/disconnect |
+| Notifications | `notifications` | in-app center, per-category channel preferences, email/SMS/WhatsApp (Twilio), event rules |
+| Storage | `storage` | local driver (S3-ready interface), plan quota, categories, checksums |
+| Billing | `billing` | plans in code (`billing/plans.ts`), subscription, invoices, payments, payment methods, coupons, usage; manual / Stripe / Razorpay |
+| Security | `security`, `/auth/mfa`, `/sso` | TOTP 2FA + recovery codes, password policy, sessions, login history, IP rules, domains, OIDC SSO, security score |
+| Settings | `settings/ai` | AI defaults stored for future modules (model, temperature, prompt, guardrails…) |
+| Activity / Audit | `activity`, `audit` | filters, detail, CSV export |
+| Dashboard / Search | `dashboard/overview`, `search` | permission-trimmed widgets; global search across 9 entity types |
+
+Infrastructure: Redis (`REDIS_URL`) backs the cache and the rate limiter, with an in-memory fallback in development.
+Secrets at rest (webhook secrets, integration credentials, TOTP seeds, SSO secrets) use AES-256-GCM (`DATA_ENCRYPTION_KEY`, required in production).
 
 ## Project layout
 
@@ -509,6 +571,7 @@ src/common/                     decorators, guards (JWT/Roles/Permissions), exce
 src/auth/                       auth/session/OTP/reset services, controllers, JWT strategy, DTOs
 src/auth/oauth/                 OAuth strategies (conditional), cookie state store, guard, service, controller
 src/organizations/, src/workspaces/
+src/foundation/                 Foundation Platform modules (see the table above) + core (audit, activity, usage, API-key auth)
 src/organization-management/    profile, localization, branding, business hours/working days, holidays, settings, reference data
 src/common/locale/              ICU-backed country/timezone/currency/language lists + validators
 test/                           e2e test + in-memory Prisma fake, mail mock, harness
@@ -526,5 +589,4 @@ Implemented:
 Not implemented yet:
 - A real mail provider: implement `MailService` and bind it in `MailModule`.
 - Account lockout beyond rate limiting.
-- Member invitations.
 - A refresh "grace window" for multi-tab races: the frontend should serialise refreshes instead.

@@ -76,18 +76,29 @@ export const EVENT_CATALOG: readonly EventDefinition[] = [
   e('role.deleted', 'Roles & permissions', 'SECURITY', 'A custom role was deleted', (d) => `deleted role ${q(d.name)}`),
   e('permission.created', 'Roles & permissions', 'SECURITY', 'A custom permission was created', (d) => `created permission ${d.key}`),
   e('permission.deleted', 'Roles & permissions', 'SECURITY', 'A custom permission was deleted', (d) => `deleted permission ${d.key}`),
+  e('permission.updated', 'Roles & permissions', 'SECURITY', 'A custom permission was changed', (d) => `updated permission ${d.key}`),
+  e('role.assigned', 'Roles & permissions', 'SECURITY', 'A custom role was assigned to a user', (d) => `gave ${d.email ?? 'a member'} the role ${q(d.name)}`),
+  e('role.unassigned', 'Roles & permissions', 'SECURITY', 'A custom role was taken away from a user', (d) => `removed the role ${q(d.name)} from ${d.email ?? 'a member'}`),
+  e('user.permission_overridden', 'Roles & permissions', 'SECURITY', "A user's permission was explicitly allowed or denied", (d) => `${d.effect === 'DENY' ? 'denied' : 'allowed'} ${d.permission} for ${d.email ?? 'a member'}`),
+  e('user.permission_override_removed', 'Roles & permissions', 'SECURITY', 'A per-user permission override was removed', (d) => `removed the ${d.permission} override of ${d.email ?? 'a member'}`),
   // Developer platform
   e('apikey.created', 'API keys', 'API', 'An API key was generated', (d) => `generated API key ${q(d.name)}`),
   e('apikey.updated', 'API keys', 'API', 'An API key was changed', (d) => `updated API key ${q(d.name)}`),
   e('apikey.regenerated', 'API keys', 'API', 'An API key was regenerated', (d) => `regenerated API key ${q(d.name)}`),
   e('apikey.revoked', 'API keys', 'API', 'An API key was deactivated', (d) => `deactivated API key ${q(d.name)}`),
+  e('apikey.deleted', 'API keys', 'API', 'An API key was deleted', (d) => `deleted API key ${q(d.name)}`),
   e('webhook.created', 'Webhooks', 'API', 'A webhook endpoint was added', (d) => `added webhook ${d.url}`),
   e('webhook.updated', 'Webhooks', 'API', 'A webhook endpoint was changed', (d) => `updated webhook ${d.url}`),
   e('webhook.deleted', 'Webhooks', 'API', 'A webhook endpoint was removed', (d) => `removed webhook ${d.url}`),
+  e('webhook.secret_rotated', 'Webhooks', 'SECURITY', 'A webhook signing secret was rotated', (d) => `rotated the signing secret of webhook ${d.url}`),
   e('webhook.disabled', 'Webhooks', 'SYSTEM', 'A webhook was disabled after repeated failures', (d) => `webhook ${d.url} was disabled after ${d.failures} failed deliveries`),
   e('webhook.test', 'Webhooks', 'API', 'Test event sent from the dashboard', () => 'sent a test webhook'),
   e('oauth_app.created', 'Developer', 'API', 'An OAuth app was registered', (d) => `registered OAuth app ${q(d.name)}`),
   e('oauth_app.deleted', 'Developer', 'API', 'An OAuth app was deleted', (d) => `deleted OAuth app ${q(d.name)}`),
+  e('oauth_app.updated', 'Developer', 'API', 'An OAuth app was changed', (d) => `updated OAuth app ${q(d.name)}`),
+  e('oauth_app.secret_rotated', 'Developer', 'SECURITY', 'An OAuth app client secret was rotated', (d) => `rotated the client secret of OAuth app ${q(d.name)}`),
+  e('personal_token.created', 'Developer', 'API', 'A personal access token was created', (d) => `created personal access token ${q(d.name)}`, false),
+  e('personal_token.revoked', 'Developer', 'API', 'A personal access token was revoked', (d) => `revoked personal access token ${q(d.name)}`, false),
   e('integration.connected', 'Integrations', 'API', 'An integration was connected', (d) => `connected ${d.providerName ?? d.provider}`),
   e('integration.disconnected', 'Integrations', 'API', 'An integration was disconnected', (d) => `disconnected ${d.providerName ?? d.provider}`),
   e('integration.error', 'Integrations', 'SYSTEM', 'An integration stopped working', (d) => `${d.providerName ?? d.provider} reported an error: ${d.error ?? 'unknown'}`),
@@ -101,6 +112,11 @@ export const EVENT_CATALOG: readonly EventDefinition[] = [
   e('billing.invoice_paid', 'Billing', 'ORGANIZATION', 'An invoice was paid', (d) => `invoice ${d.number} was paid`),
   e('billing.payment_failed', 'Billing', 'ORGANIZATION', 'A payment failed', (d) => `a payment for invoice ${d.number ?? ''} failed`),
   e('billing.usage_threshold', 'Billing', 'SYSTEM', 'A usage limit is nearly reached', (d) => `${d.metric} usage reached ${d.percent}% of the plan limit`),
+  e('billing.subscription_resumed', 'Billing', 'ORGANIZATION', 'A scheduled cancellation was undone', (d) => `resumed the ${d.planName ?? d.planKey ?? ''} subscription`),
+  e('billing.coupon_applied', 'Billing', 'ORGANIZATION', 'A coupon was applied', (d) => `applied coupon ${d.code}`),
+  e('billing.payment_method_added', 'Billing', 'ORGANIZATION', 'A payment method was added', (d) => `added payment method ${d.label ?? ''}`),
+  e('billing.payment_method_removed', 'Billing', 'ORGANIZATION', 'A payment method was removed', (d) => `removed payment method ${d.label ?? ''}`),
+  e('billing.account_updated', 'Billing', 'ORGANIZATION', 'Billing details changed', () => 'updated the billing details'),
   // Security
   e('security.settings_updated', 'Security', 'SECURITY', 'Security policies changed', (d) => `updated security settings${d.section ? ` (${d.section})` : ''}`),
   e('security.ip_blocked', 'Security', 'SECURITY', 'An IP address was blocked', (d) => `blocked ${d.cidr}`),
@@ -108,6 +124,10 @@ export const EVENT_CATALOG: readonly EventDefinition[] = [
   e('security.session_revoked', 'Security', 'SECURITY', 'A session was signed out remotely', (d) => `signed out a session${d.email ? ` of ${d.email}` : ''}`),
   // Settings
   e('settings.updated', 'Settings', 'ORGANIZATION', 'Organization or AI settings changed', (d) => `updated ${d.section ?? 'settings'}`),
+  // Notifications
+  e('notification.announcement', 'Notifications', 'ORGANIZATION', 'An announcement was sent to members', (d) => `sent the announcement ${q(d.title)} to ${d.recipients} ${d.recipients === 1 ? 'member' : 'members'}`),
+  // Integrations (reconnect / credential update)
+  e('integration.updated', 'Integrations', 'API', 'An integration was reconnected or its settings changed', (d) => `updated the ${d.providerName ?? d.provider} integration`),
 ];
 
 const BY_TYPE = new Map(EVENT_CATALOG.map((d) => [d.type, d]));

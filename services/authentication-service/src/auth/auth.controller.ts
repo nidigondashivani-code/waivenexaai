@@ -18,6 +18,8 @@ import { AuthService } from './auth.service.js';
 import { PasswordResetService } from './password-reset.service.js';
 import { RefreshCookieService } from './refresh-cookie.service.js';
 import type { AuthResponse, IssuedAuth } from './auth.types.js';
+import type { MfaChallenge } from './mfa/mfa.service.js';
+import { MfaLoginDto } from './dto/account-security.dto.js';
 import {
   EmailOnlyDto,
   LoginDto,
@@ -88,12 +90,33 @@ export class AuthController {
   @AuthThrottle()
   @Post('login')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Email/password login. Sets the httpOnly refresh cookie.' })
+  @ApiOperation({
+    summary: 'Email/password login. Sets the httpOnly refresh cookie.',
+    description:
+      'Accounts with two-factor authentication get `{ mfaRequired: true, mfaToken, expiresIn }` instead of tokens; ' +
+      'complete the sign-in with POST /auth/login/mfa.',
+  })
   @ApiOkResponse({ type: AuthResponseDto })
   @ApiResponse({ status: 401, type: ErrorResponseDto, description: 'INVALID_CREDENTIALS' })
   @ApiResponse({ status: 403, type: ErrorResponseDto, description: 'EMAIL_NOT_VERIFIED' })
-  async login(@Body() dto: LoginDto, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
-    return this.send(res, await this.auth.login(dto, getRequestMeta(req)));
+  async login(
+    @Body() dto: LoginDto,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<AuthResponse | MfaChallenge> {
+    const result = await this.auth.authenticate(dto, getRequestMeta(req));
+    return 'mfaRequired' in result ? result : this.send(res, result);
+  }
+
+  @Public()
+  @AuthThrottle()
+  @Post('login/mfa')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Second sign-in step: a TOTP code or a recovery code for the mfaToken. Sets the refresh cookie.' })
+  @ApiOkResponse({ type: AuthResponseDto })
+  @ApiResponse({ status: 401, type: ErrorResponseDto, description: 'MFA_CODE_INVALID / MFA_TOKEN_INVALID' })
+  async loginMfa(@Body() dto: MfaLoginDto, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    return this.send(res, await this.auth.completeMfaLogin(dto.mfaToken, dto, getRequestMeta(req)));
   }
 
   @Public()

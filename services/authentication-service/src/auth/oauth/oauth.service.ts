@@ -5,6 +5,7 @@ import type { User } from '../../generated/prisma/client.js';
 import type { RequestMeta } from '../../common/http/request-meta.js';
 import { AuthService } from '../auth.service.js';
 import type { IssuedAuth } from '../auth.types.js';
+import type { MfaChallenge } from '../mfa/mfa.service.js';
 import type { OAuthProfile } from './oauth.types.js';
 
 export class OAuthLoginError extends Error {
@@ -27,7 +28,7 @@ export class OAuthService {
   ) {}
 
   /** Upserts the user + OAuthAccount link and starts a session. */
-  async login(profile: OAuthProfile, meta: RequestMeta): Promise<IssuedAuth> {
+  async login(profile: OAuthProfile, meta: RequestMeta): Promise<IssuedAuth | MfaChallenge> {
     const provider = PROVIDER_ENUM[profile.provider];
     const linked = await this.prisma.oAuthAccount.findUnique({
       where: { provider_providerAccountId: { provider, providerAccountId: profile.providerAccountId } },
@@ -68,6 +69,8 @@ export class OAuthService {
         data: { userId: user.id, provider, providerAccountId: profile.providerAccountId, email: profile.email },
       });
     }
+    // Accounts with 2FA still need their second factor after the provider vouches for them.
+    if (user.mfaEnabledAt) return this.auth.challenge(user, true, provider);
     // OAuth sign-ins are persistent ("remember me") sessions.
     return this.auth.startSession(user, meta, true, provider);
   }

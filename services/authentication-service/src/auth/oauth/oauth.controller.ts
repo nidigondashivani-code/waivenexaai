@@ -67,6 +67,14 @@ export class OAuthController {
 
     try {
       const issued = await this.oauth.login(profile, getRequestMeta(req));
+      if ('mfaRequired' in issued) {
+        // Second factor pending: the login page completes it. The token is single-use, short-lived and
+        // worthless without the person's authenticator code.
+        const login = new URL(`${this.config.frontendUrl}/login`);
+        login.searchParams.set('mfa', issued.mfaToken);
+        login.searchParams.set('provider', provider);
+        return res.redirect(302, login.toString());
+      }
       this.cookie.set(res, issued.refreshToken, issued.rememberMe, issued.refreshExpiresAt);
       target.searchParams.set('status', 'success');
     } catch (err) {

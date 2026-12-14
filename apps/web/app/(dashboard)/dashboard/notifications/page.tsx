@@ -1,8 +1,13 @@
 import type { Metadata } from "next";
-import { ModulePlaceholder } from "@/foundation/shared";
+import { Suspense } from "react";
+import { NotificationsPage } from "@/foundation/notifications";
 
 export const metadata: Metadata = { title: "Notifications" };
 
 export default function Page() {
-  return <ModulePlaceholder title="Notifications" description="Your notifications and delivery preferences." permission="notification:read" />;
+  return (
+    <Suspense>
+      <NotificationsPage />
+    </Suspense>
+  );
 }

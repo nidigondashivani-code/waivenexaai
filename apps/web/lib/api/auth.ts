@@ -16,6 +16,16 @@ import type {
   Workspace,
 } from "./types";
 
+/** Returned by login instead of tokens when the account has two-factor authentication on. */
+export interface MfaChallenge {
+  mfaRequired: true;
+  mfaToken: string;
+  expiresIn: number;
+  methods: ("totp" | "recovery_code")[];
+}
+
+export const isMfaChallenge = (r: AuthResponse | MfaChallenge): r is MfaChallenge => "mfaRequired" in r && r.mfaRequired === true;
+
 export const authApi = {
   register: (body: { name: string; email: string; password: string }) =>
     request<RegisterResponse>("/auth/register", { method: "POST", body, auth: false }),
@@ -31,7 +41,11 @@ export const authApi = {
     }),
 
   login: (body: { email: string; password: string; rememberMe?: boolean }) =>
-    request<AuthResponse>("/auth/login", { method: "POST", body, auth: false }),
+    request<AuthResponse | MfaChallenge>("/auth/login", { method: "POST", body, auth: false }),
+
+  /** Second sign-in step: a code from the authenticator app or a recovery code. */
+  loginMfa: (body: { mfaToken: string; code?: string; recoveryCode?: string }) =>
+    request<AuthResponse>("/auth/login/mfa", { method: "POST", body, auth: false }),
 
   logout: () => request<{ success: boolean }>("/auth/logout", { method: "POST" }),
 

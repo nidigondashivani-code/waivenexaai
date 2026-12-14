@@ -1,10 +1,11 @@
-import { BadRequestException, Injectable, Logger } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger, Optional } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AppConfigService } from '../config/app-config.service.js';
 import { MailService } from '../mail/mail.service.js';
 import { generateOpaqueToken, hashPassword, sha256 } from '../common/security/crypto.js';
 import { checkPasswordPolicy } from '../common/password/password-policy.js';
 import { SessionService } from './session.service.js';
+import { AccountPolicyService } from './account-policy.service.js';
 
 export const FORGOT_PASSWORD_MESSAGE =
   'If an account exists for that email, a password reset link has been sent.';
@@ -18,6 +19,7 @@ export class PasswordResetService {
     private readonly config: AppConfigService,
     private readonly mail: MailService,
     private readonly sessions: SessionService,
+    @Optional() private readonly accountPolicy?: AccountPolicyService,
   ) {}
 
   /** Always resolves with the same message so callers cannot enumerate accounts. */
@@ -64,9 +66,12 @@ export class PasswordResetService {
     const user = await this.prisma.user.findUnique({ where: { id: token.userId } });
     if (!user) throw new BadRequestException({ message: 'Reset link is invalid', code: 'RESET_TOKEN_INVALID' });
 
-    const policy = checkPasswordPolicy(newPassword, { email: user.email });
-    if (!policy.valid) {
-      throw new BadRequestException({ message: policy.errors, code: 'WEAK_PASSWORD' });
+    // Platform policy plus the strictest policy of the person's organizations.
+    const errors = this.accountPolicy
+      ? await this.accountPolicy.passwordErrors(newPassword, { id: user.id, email: user.email })
+      : checkPasswordPolicy(newPassword, { email: user.email }).errors;
+    if (errors.length) {
+      throw new BadRequestException({ message: errors, code: 'WEAK_PASSWORD' });
     }
 
     const now = new Date();

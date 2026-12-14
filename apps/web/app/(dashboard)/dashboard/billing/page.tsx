@@ -1,8 +1,13 @@
 import type { Metadata } from "next";
-import { ModulePlaceholder } from "@/foundation/shared";
+import { Suspense } from "react";
+import { BillingPage } from "@/foundation/billing";
 
 export const metadata: Metadata = { title: "Billing" };
 
 export default function Page() {
-  return <ModulePlaceholder title="Billing" description="Plan, invoices, payments and usage." permission="billing:read" />;
+  return (
+    <Suspense>
+      <BillingPage />
+    </Suspense>
+  );
 }

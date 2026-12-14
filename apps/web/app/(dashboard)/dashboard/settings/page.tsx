@@ -1,8 +1,13 @@
 import type { Metadata } from "next";
-import { ModulePlaceholder } from "@/foundation/shared";
+import { Suspense } from "react";
+import { SettingsPage } from "@/foundation/settings";
 
 export const metadata: Metadata = { title: "Settings" };
 
 export default function Page() {
-  return <ModulePlaceholder title="Settings" description="Organization, workspace, localization, notification and AI defaults." permission="settings:read" />;
+  return (
+    <Suspense>
+      <SettingsPage />
+    </Suspense>
+  );
 }

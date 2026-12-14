@@ -1,8 +1,13 @@
 import type { Metadata } from "next";
-import { ModulePlaceholder } from "@/foundation/shared";
+import { Suspense } from "react";
+import { SecurityPage } from "@/foundation/security";
 
 export const metadata: Metadata = { title: "Security" };
 
 export default function Page() {
-  return <ModulePlaceholder title="Security" description="2FA, password policy, sessions, IP rules and SSO." permission="security:read" />;
+  return (
+    <Suspense>
+      <SecurityPage />
+    </Suspense>
+  );
 }

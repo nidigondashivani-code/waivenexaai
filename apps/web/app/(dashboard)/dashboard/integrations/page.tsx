@@ -1,8 +1,13 @@
 import type { Metadata } from "next";
-import { ModulePlaceholder } from "@/foundation/shared";
+import { Suspense } from "react";
+import { IntegrationsPage } from "@/foundation/integrations";
 
 export const metadata: Metadata = { title: "Integrations" };
 
 export default function Page() {
-  return <ModulePlaceholder title="Integrations" description="Connect the tools your organization already uses." permission="integration:read" />;
+  return (
+    <Suspense>
+      <IntegrationsPage />
+    </Suspense>
+  );
 }

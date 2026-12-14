@@ -34,6 +34,8 @@ COPY --from=prod-deps /repo/node_modules ./node_modules
 COPY --from=prod-deps /repo/services/authentication-service/package.json services/authentication-service/
 COPY --from=prod-deps /repo/services/authentication-service/node_modules services/authentication-service/node_modules
 COPY --from=build /repo/services/authentication-service/dist services/authentication-service/dist
+# Database CA certificates referenced by DATABASE_SSL_CA (public certificates, not secrets).
+COPY services/authentication-service/certs services/authentication-service/certs
 RUN mkdir -p /data/storage && chown -R node:node /data
 USER node
 WORKDIR /repo/services/authentication-service

@@ -6,6 +6,7 @@ import { BrandingService } from './branding.service.js';
 import { BusinessHoursService } from './business-hours.service.js';
 import { HolidaysService } from './holidays.service.js';
 import { OrganizationSettingsService } from './organization-settings.service.js';
+import { OrganizationChangeRecorder } from './organization-change-recorder.service.js';
 
 @Module({
   controllers: [OrganizationManagementController, ReferenceDataController],
@@ -15,6 +16,7 @@ import { OrganizationSettingsService } from './organization-settings.service.js'
     BusinessHoursService,
     HolidaysService,
     OrganizationSettingsService,
+    OrganizationChangeRecorder,
   ],
 })
 export class OrganizationManagementModule {}

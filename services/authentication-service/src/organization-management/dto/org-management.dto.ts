@@ -221,3 +221,13 @@ export class UpdateSettingsDto {
   @IsArray() @ArrayMaxSize(50) @ArrayUnique() @IsFQDN({}, { each: true })
   allowedEmailDomains?: string[];
 }
+
+// ── Branding assets (logo upload) ────────────────────────────────────────
+export const BRANDING_ASSETS = ['logo', 'logoDark', 'favicon'] as const;
+export type BrandingAsset = (typeof BRANDING_ASSETS)[number];
+
+export class BrandingAssetQueryDto {
+  @ApiPropertyOptional({ enum: BRANDING_ASSETS, default: 'logo' })
+  @IsOptional() @IsIn(BRANDING_ASSETS)
+  variant?: BrandingAsset;
+}
