@@ -1,15 +1,19 @@
 "use client";
 
 import * as React from "react";
+import dynamic from "next/dynamic";
 import { Alert, Button } from "@wavenexa/ui-components";
 import { Ban, Plus, Trash2, UserRound } from "lucide-react";
+import { MountOnOpen } from "@/components/lazy";
 import { DataTable, StatusBadge, TimeAgo, formatDate, formatNumber, useConfirm, useListState, type DataTableColumn } from "../../shared";
 import { useGrantableScopes } from "../../apikeys/api";
-import { ApiKeyFormDialog } from "../../apikeys/components/api-key-form";
 import { ScopeBadges } from "../../apikeys/components/scope-picker";
 import type { RevealedSecret } from "../../apikeys/components/secret-reveal-dialog";
 import type { ApiKey } from "../../apikeys/types";
 import { useDeveloperMutations, usePersonalTokens } from "../api";
+
+// On-demand overlay: downloads the first time the create dialog opens.
+const ApiKeyFormDialog = dynamic(() => import("../../apikeys/components/api-key-form").then((m) => m.ApiKeyFormDialog), { loading: () => null });
 
 const STATUS_FILTER = {
   id: "status",
@@ -115,28 +119,30 @@ export function TokensTab({ onSecret }: { onSecret: (s: RevealedSecret) => void 
           </div>
         }
       />
-      <ApiKeyFormDialog
-        open={open}
-        onOpenChange={setOpen}
-        apiKey={null}
-        noun="access token"
-        requireScopes
-        groups={scopes.data}
-        groupsLoading={scopes.isLoading}
-        onSave={async (body) => {
-          const r = await m.createToken.mutateAsync({ name: body.name!, scopes: body.scopes ?? [], description: body.description, expiresAt: body.expiresAt });
-          onSecret({
-            title: "Your new access token",
-            label: "Access token",
-            value: r.key,
-            description: (
-              <>
-                Send it as <code className="font-mono">x-api-key</code> or <code className="font-mono">Authorization: Bearer</code>. It acts as you.
-              </>
-            ),
-          });
-        }}
-      />
+      <MountOnOpen open={open}>
+        <ApiKeyFormDialog
+          open={open}
+          onOpenChange={setOpen}
+          apiKey={null}
+          noun="access token"
+          requireScopes
+          groups={scopes.data}
+          groupsLoading={scopes.isLoading}
+          onSave={async (body) => {
+            const r = await m.createToken.mutateAsync({ name: body.name!, scopes: body.scopes ?? [], description: body.description, expiresAt: body.expiresAt });
+            onSecret({
+              title: "Your new access token",
+              label: "Access token",
+              value: r.key,
+              description: (
+                <>
+                  Send it as <code className="font-mono">x-api-key</code> or <code className="font-mono">Authorization: Bearer</code>. It acts as you.
+                </>
+              ),
+            });
+          }}
+        />
+      </MountOnOpen>
     </div>
   );
 }

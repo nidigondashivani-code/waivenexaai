@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import dynamic from "next/dynamic";
 import { Badge, Button, toast } from "@wavenexa/ui-components";
 import { Download, Eye, FileUp, MailPlus, Pencil, Trash2, UserCheck, UserPlus, Users, UserX } from "lucide-react";
 import {
@@ -20,13 +21,18 @@ import {
   type DataTableColumn,
   type DataTableFilter,
 } from "../../shared";
+import { MountOnOpen } from "@/components/lazy";
 import { ROLE_LABELS } from "../../shared/types";
 import { useExportUsers, useUserFilterOptions, useUserMutations, useUsers } from "../api";
 import { ROLE_BADGE, ROLE_ORDER, canManageRole } from "../roles";
 import type { Member } from "../types";
-import { ImportUsersDialog } from "./import-dialog";
-import { UserDetailSheet } from "./user-detail";
-import { CreateUserDrawer, EditUserDrawer, InviteUserDialog } from "./user-forms";
+
+// On-demand overlays: each chunk downloads the first time it opens (the three forms share one).
+const ImportUsersDialog = dynamic(() => import("./import-dialog").then((m) => m.ImportUsersDialog), { loading: () => null });
+const UserDetailSheet = dynamic(() => import("./user-detail").then((m) => m.UserDetailSheet), { loading: () => null });
+const CreateUserDrawer = dynamic(() => import("./user-forms").then((m) => m.CreateUserDrawer), { loading: () => null });
+const EditUserDrawer = dynamic(() => import("./user-forms").then((m) => m.EditUserDrawer), { loading: () => null });
+const InviteUserDialog = dynamic(() => import("./user-forms").then((m) => m.InviteUserDialog), { loading: () => null });
 
 /** CSV of the selected rows (bulk export), built in the browser from what is on screen. */
 function downloadSelected(rows: Member[]) {
@@ -294,18 +300,28 @@ export function UsersPage() {
           </div>
         }
       />
-      <InviteUserDialog open={inviteOpen} onOpenChange={setInviteOpen} />
-      <CreateUserDrawer open={createOpen} onOpenChange={setCreateOpen} />
-      <EditUserDrawer member={editing} onOpenChange={(o) => !o && setEditing(null)} />
-      <ImportUsersDialog open={importOpen} onOpenChange={setImportOpen} />
-      <UserDetailSheet
-        id={detailId}
-        onClose={() => setDetailId(null)}
-        onEdit={(u) => {
-          setDetailId(null);
-          setEditing(u);
-        }}
-      />
+      <MountOnOpen open={inviteOpen}>
+        <InviteUserDialog open={inviteOpen} onOpenChange={setInviteOpen} />
+      </MountOnOpen>
+      <MountOnOpen open={createOpen}>
+        <CreateUserDrawer open={createOpen} onOpenChange={setCreateOpen} />
+      </MountOnOpen>
+      <MountOnOpen open={!!editing}>
+        <EditUserDrawer member={editing} onOpenChange={(o) => !o && setEditing(null)} />
+      </MountOnOpen>
+      <MountOnOpen open={importOpen}>
+        <ImportUsersDialog open={importOpen} onOpenChange={setImportOpen} />
+      </MountOnOpen>
+      <MountOnOpen open={!!detailId}>
+        <UserDetailSheet
+          id={detailId}
+          onClose={() => setDetailId(null)}
+          onEdit={(u) => {
+            setDetailId(null);
+            setEditing(u);
+          }}
+        />
+      </MountOnOpen>
     </PageShell>
   );
 }

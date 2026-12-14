@@ -160,12 +160,13 @@ export function breadcrumbFor(pathname: string): { label: string; href?: string 
   const home = { label: "Dashboard", href: routes.dashboard };
   if (pathname === routes.dashboard) return [{ label: "Dashboard" }];
   if (isVoicePath(pathname)) {
+    // The voice sidebar has "Back to Foundation", so the trail starts at the platform (it must fit the top bar).
     const root = { label: "Voice Platform", href: routes.voice.root };
     if (pathname === routes.voice.root) return [home, { label: root.label }];
     const item = voiceItems().find((i) => i.href !== routes.voice.root && matchesPrefix(pathname, i.href));
     if (!item) return [home, root];
     const deeper = pathname !== item.href;
-    return [home, root, deeper ? { label: item.label, href: item.href } : { label: item.label }, ...(deeper ? [{ label: pathname.endsWith("/new") ? "New" : "Details" }] : [])];
+    return [root, deeper ? { label: item.label, href: item.href } : { label: item.label }, ...(deeper ? [{ label: pathname.endsWith("/new") ? "New" : "Details" }] : [])];
   }
   const moduleItems = modules.map((m) => ({ label: m.name, href: modulePath(m.id) }));
   const item = [...allNavItems(), ...moduleItems].find((i) => !("exact" in i && i.exact) && matchesPrefix(pathname, i.href));

@@ -1,14 +1,8 @@
 "use client";
 
-import * as React from "react";
 import {
   Badge,
   Button,
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
   Sheet,
   SheetContent,
   SheetDescription,
@@ -22,29 +16,13 @@ import {
 } from "@wavenexa/ui-components";
 import { KeyRound, Pencil, Send } from "lucide-react";
 import { CodeValue, ErrorState, KeyValue, StatWidget, StatusBadge, TimeAgo, formatDateTime, humanize, useCan } from "../../shared";
-import { useWebhook, useWebhookMutations } from "../api";
-import type { Webhook, WebhookDeliveryDetail } from "../types";
-import { DeliveryInspector, DeliveryLog } from "./delivery-log";
+import { useWebhook } from "../api";
+import type { Webhook } from "../types";
+import { DeliveryLog } from "./delivery-log";
 import { SignatureSnippet } from "./signature-snippet";
+import { useTestSend } from "./use-test-send";
 
-/** Runs a test send and shows the full result (used by the detail sheet and the developer console). */
-export function useTestSend() {
-  const { test } = useWebhookMutations();
-  const [result, setResult] = React.useState<WebhookDeliveryDetail | null>(null);
-  const send = (id: string, data?: Record<string, unknown>) => test.mutate({ id, data }, { onSuccess: setResult });
-  const dialog = (
-    <Dialog open={!!result} onOpenChange={(o) => !o && setResult(null)}>
-      <DialogContent size="lg">
-        <DialogHeader>
-          <DialogTitle>{result?.status === "SUCCEEDED" ? "Test event delivered" : "Test event failed"}</DialogTitle>
-          <DialogDescription className="break-all">{result?.webhookUrl}</DialogDescription>
-        </DialogHeader>
-        {result && <DeliveryInspector delivery={result} />}
-      </DialogContent>
-    </Dialog>
-  );
-  return { send, pending: test.isPending, dialog };
-}
+export { useTestSend };
 
 export interface WebhookDetailSheetProps {
   id: string | null;

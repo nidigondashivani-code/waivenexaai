@@ -68,7 +68,6 @@ describe("dashboard navigation", () => {
     expect(breadcrumbFor("/dashboard")).toEqual([{ label: "Dashboard" }]);
     expect(breadcrumbFor("/dashboard/voice")).toEqual([{ label: "Dashboard", href: "/dashboard" }, { label: "Voice Platform" }]);
     expect(breadcrumbFor("/dashboard/voice/library")).toEqual([
-      { label: "Dashboard", href: "/dashboard" },
       { label: "Voice Platform", href: "/dashboard/voice" },
       { label: "Voice Library" },
     ]);

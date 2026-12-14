@@ -1,20 +1,26 @@
 "use client";
 
 import * as React from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Alert, Button, Checkbox, FormField, Input, Label } from "@wavenexa/ui-components";
 import { ArrowRight, Mail, Rocket, User } from "lucide-react";
 import { AuthHeading } from "@/components/auth/auth-shell";
 import { NewPasswordField } from "@/components/auth/password-field";
-import { OAuthButtons } from "@/components/auth/oauth-buttons";
 import { authApi } from "@/lib/api/auth";
 import { ApiError } from "@/lib/api/client";
 import { validateEmail, validateName, validatePassword } from "@/lib/validation";
+import { AuthFormSkeleton, PanelSkeleton } from "@/components/lazy";
+
+/** Social sign-up sits below the form, so its code loads after the form is interactive. */
+const OAuthButtons = dynamic(() => import("@/components/auth/oauth-buttons").then((m) => m.OAuthButtons), {
+  loading: () => <PanelSkeleton rows={1} className="mt-6" label="Loading sign-up options" />,
+});
 
 type Errors = Partial<Record<"name" | "email" | "password" | "terms" | "form", React.ReactNode>>;
 
-export default function RegisterPage() {
+function Register() {
   const router = useRouter();
   const [form, setForm] = React.useState({ name: "", email: "", password: "" });
   const [terms, setTerms] = React.useState(false);
@@ -115,5 +121,13 @@ export default function RegisterPage() {
         </Link>
       </p>
     </>
+  );
+}
+
+export default function RegisterPage() {
+  return (
+    <React.Suspense fallback={<AuthFormSkeleton fields={3} label="Loading sign-up" />}>
+      <Register />
+    </React.Suspense>
   );
 }

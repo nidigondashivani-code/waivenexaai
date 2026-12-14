@@ -102,6 +102,8 @@ export interface VoiceUsageRow {
   /** "provider" = real call through the gateway, "simulated" = demo mode. */
   mode: "provider" | "simulated";
   agentId: string | null;
+  /** Provider requests the row stands for (history is stored as per-day roll-ups). Default 1. */
+  requests?: number;
 }
 
 export const voiceTables = {

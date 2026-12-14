@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import dynamic from "next/dynamic";
 import {
   Badge,
   Button,
@@ -17,12 +18,15 @@ import {
   TabsTrigger,
 } from "@wavenexa/ui-components";
 import { Archive, ArchiveRestore, Boxes, Eye, MoreHorizontal, Pencil, Plus, Trash2, Users } from "lucide-react";
+import { MountOnOpen } from "@/components/lazy";
 import { EmptyCard, ErrorState, PageShell, TimeAgo, useActionParam, useCan, useConfirm, useDebouncedValue, useIdParam } from "../../shared";
 import { useWorkspaceMutations, useWorkspaces } from "../api";
 import type { Workspace, WorkspaceStatus } from "../types";
-import { WorkspaceDetailSheet } from "./workspace-detail";
 import { WorkspaceFormDrawer } from "./workspace-form";
 import { WorkspaceGlyph } from "./workspace-glyph";
+
+// On-demand overlay: downloads the first time a workspace is opened.
+const WorkspaceDetailSheet = dynamic(() => import("./workspace-detail").then((m) => m.WorkspaceDetailSheet), { loading: () => null });
 
 function WorkspaceCard({ w, onOpen, onEdit }: { w: Workspace; onOpen: () => void; onEdit: () => void }) {
   const m = useWorkspaceMutations();
@@ -215,7 +219,9 @@ export function WorkspacesPage() {
       )}
 
       <WorkspaceFormDrawer open={formOpen} onOpenChange={setFormOpen} workspace={editing} />
-      <WorkspaceDetailSheet id={detailId} onClose={() => setDetailId(null)} />
+      <MountOnOpen open={!!detailId}>
+        <WorkspaceDetailSheet id={detailId} onClose={() => setDetailId(null)} />
+      </MountOnOpen>
     </PageShell>
   );
 }

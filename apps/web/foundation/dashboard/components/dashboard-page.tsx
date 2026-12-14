@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
@@ -24,14 +25,24 @@ import {
   X,
 } from "lucide-react";
 import { routes } from "@/config/routes";
+import { ChartSkeleton } from "@/components/lazy";
 import { useAuth } from "@/lib/auth/auth-provider";
 import { formatBytes, formatDate, formatNumber, relativeTime, useCan, useOrg } from "../../shared";
 import { ActivityTimeline } from "../../activity/components/activity-timeline";
 import { useDashboardOverview } from "../api";
-import { ApiUsageChart, WebhookChart } from "./charts";
 import { SecurityScore, SystemHealth } from "./panels";
 import { NotificationsCard, QuickActionsCard } from "./home-cards";
 import { KpiWidget, PanelWidget, percentOf, type WidgetState } from "./widget";
+
+// Recharts is client-only and heavy: load each chart in its own chunk, behind a same-size skeleton.
+const ApiUsageChart = dynamic(() => import("./charts").then((m) => m.ApiUsageChart), {
+  ssr: false,
+  loading: () => <ChartSkeleton className="h-52" label="Loading API usage chart" />,
+});
+const WebhookChart = dynamic(() => import("./charts").then((m) => m.WebhookChart), {
+  ssr: false,
+  loading: () => <ChartSkeleton className="h-48" label="Loading webhook chart" />,
+});
 
 function greeting(date = new Date()) {
   const h = date.getHours();

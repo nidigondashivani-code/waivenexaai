@@ -4,6 +4,8 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  // Lets a test build (NEXT_DIST_DIR=.next-e2e) run next to a `next dev` server without sharing .next.
+  distDir: process.env.NEXT_DIST_DIR || ".next",
   // Self-contained server bundle for the Docker image (apps/web/Dockerfile).
   output: "standalone",
   outputFileTracingRoot: path.join(__dirname, "../.."),

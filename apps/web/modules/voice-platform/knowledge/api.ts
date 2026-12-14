@@ -1,0 +1,63 @@
+"use client";
+
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useApiMutation } from "@/foundation/shared/hooks/use-api-mutation";
+import type { Paginated } from "@/foundation/shared/types";
+import { useVoiceApi } from "../shared/services/api";
+import type { KnowledgeSourceType, VoiceKnowledgeSource } from "../shared/types";
+import type { KnowledgeSearchResponse } from "./constants";
+
+export interface KnowledgeSourceInput {
+  name: string;
+  type: KnowledgeSourceType;
+  description?: string;
+  config: Record<string, string>;
+  agentIds?: string[];
+}
+
+/** Every knowledge source of the organization (lists are small: filtered on the client by type). */
+export function useKnowledgeSources() {
+  const { api, key } = useVoiceApi();
+  return useQuery({
+    queryKey: key("knowledge", "list"),
+    queryFn: () => api.get<Paginated<VoiceKnowledgeSource>>("/knowledge", { page: 1, pageSize: 100, sort: "name", order: "asc" }),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useKnowledgeSearch(id: string | null, q: string) {
+  const { api, key } = useVoiceApi();
+  return useQuery({
+    queryKey: key("knowledge", "search", id, q),
+    queryFn: () => api.get<KnowledgeSearchResponse>(`/knowledge/${id}/search`, { q }),
+    enabled: !!id && q.trim().length > 0,
+    retry: false,
+  });
+}
+
+export function useKnowledgeMutations() {
+  const { api, key } = useVoiceApi();
+  const invalidate = [key("knowledge"), key("agents")];
+  return {
+    create: useApiMutation<KnowledgeSourceInput, VoiceKnowledgeSource>({
+      mutationFn: (body) => api.post("/knowledge", body),
+      invalidate,
+      success: (s) => `${s.name} added · ${s.itemLabel} indexed`,
+    }),
+    sync: useApiMutation<VoiceKnowledgeSource, VoiceKnowledgeSource>({
+      mutationFn: (s) => api.post(`/knowledge/${s.id}/sync`),
+      invalidate,
+      success: (s) => `${s.name} synced · ${s.itemLabel}`,
+    }),
+    setAgents: useApiMutation<{ id: string; agentIds: string[] }, VoiceKnowledgeSource>({
+      mutationFn: ({ id, agentIds }) => api.put(`/knowledge/${id}/agents`, { agentIds }),
+      invalidate,
+      success: (s) => `${s.name}: ${s.agentIds.length} agent${s.agentIds.length === 1 ? "" : "s"} connected`,
+    }),
+    remove: useApiMutation<VoiceKnowledgeSource, { success: boolean }>({
+      mutationFn: (s) => api.delete(`/knowledge/${s.id}`),
+      invalidate,
+      success: (_r, s) => `${s.name} deleted`,
+    }),
+  };
+}

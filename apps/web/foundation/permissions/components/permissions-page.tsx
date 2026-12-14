@@ -1,13 +1,17 @@
 "use client";
 
 import * as React from "react";
+import dynamic from "next/dynamic";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@wavenexa/ui-components";
 import { BookKey, Grid3x3, KeyRound, UserCog } from "lucide-react";
+import { PanelSkeleton } from "@/components/lazy";
 import { PageShell, useCan } from "../../shared";
-import { PermissionCatalogPanel } from "./permission-catalog";
 import { PermissionMatrix } from "./permission-matrix";
-import { UserOverridesPanel } from "./user-overrides";
+
+// Only one tab shows at a time: the default tab stays in the page chunk, the others load when first opened.
+const PermissionCatalogPanel = dynamic(() => import("./permission-catalog").then((m) => m.PermissionCatalogPanel), { loading: () => <PanelSkeleton rows={5} label="Loading permission catalog" /> });
+const UserOverridesPanel = dynamic(() => import("./user-overrides").then((m) => m.UserOverridesPanel), { loading: () => <PanelSkeleton rows={5} label="Loading user overrides" /> });
 
 const TABS = ["matrix", "catalog", "users"] as const;
 type Tab = (typeof TABS)[number];

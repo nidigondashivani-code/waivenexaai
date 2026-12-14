@@ -37,14 +37,16 @@ const monthStart = () => {
 export function providerUsage(db: MockDb, organizationId: string, key: VoiceProviderKey): ProviderUsage {
   const since = monthStart();
   const rows = voiceTables.usage(db).filter((u) => u.organizationId === organizationId && u.providerKey === key && u.at >= since);
-  const failed = rows.filter((u) => !u.success).length;
   const sum = (f: (u: (typeof rows)[number]) => number) => rows.reduce((a, u) => a + f(u), 0);
+  // Rows may be roll-ups: weight by the requests each one stands for.
+  const requests = sum((u) => u.requests ?? 1);
+  const failed = sum((u) => (u.success ? 0 : (u.requests ?? 1)));
   return {
-    requestsThisMonth: rows.length,
+    requestsThisMonth: requests,
     charactersThisMonth: sum((u) => u.characters),
     audioSecondsThisMonth: Math.round(sum((u) => u.audioSec)),
     costThisMonth: Math.round(sum((u) => u.cost) * 100) / 100,
-    errorRate: rows.length ? Math.round((failed / rows.length) * 10_000) / 10_000 : 0,
+    errorRate: requests ? Math.round((failed / requests) * 10_000) / 10_000 : 0,
   };
 }
 
