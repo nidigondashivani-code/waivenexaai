@@ -175,26 +175,31 @@ model PasswordResetToken {
 }
 
 model Organization {
-  id              String            @id @default(uuid()) @db.Uuid
-  name            String
-  slug            String            @unique
-  size            OrganizationSize?
-  industry        String?
-  legalName       String?
-  website         String?
-  description     String?
+  knowledgeBases         KnowledgeBase[]
+  knowledgeSettings      KnowledgeSettings?
+  knowledgeSearchLogs    KnowledgeSearchLog[]
+  knowledgeRetrievalLogs KnowledgeRetrievalLog[]
+  knowledgeAuditEvents   KnowledgeAuditEvent[]
+  id                     String                  @id @default(uuid()) @db.Uuid
+  name                   String
+  slug                   String                  @unique
+  size                   OrganizationSize?
+  industry               String?
+  legalName              String?
+  website                String?
+  description            String?
   /// ISO 3166-1 alpha-2, e.g. "IN"
-  country         String?
+  country                String?
   /// IANA time zone, e.g. "Asia/Kolkata"
-  timezone        String            @default("UTC")
+  timezone               String                  @default("UTC")
   /// ISO 4217, e.g. "INR"
-  currency        String            @default("USD")
+  currency               String                  @default("USD")
   /// BCP 47 tag, always contained in languages
-  defaultLanguage String            @default("en")
-  languages       String[]          @default(["en"])
-  createdById     String?           @db.Uuid
-  createdAt       DateTime          @default(now())
-  updatedAt       DateTime          @updatedAt
+  defaultLanguage        String                  @default("en")
+  languages              String[]                @default(["en"])
+  createdById            String?                 @db.Uuid
+  createdAt              DateTime                @default(now())
+  updatedAt              DateTime                @updatedAt
 
   memberships             Membership[]
   workspaces              Workspace[]
@@ -243,6 +248,7 @@ model Organization {
   voiceRecordings         VoiceRecording[]
   voiceSettings           VoiceSettings?
   voiceAnalytics          VoiceAnalytics[]
+  voiceGenerations        VoiceGeneration[]
 
   @@map("organizations")
 }
@@ -1451,6 +1457,7 @@ model VoiceProvider {
   voices       Voice[]
   clones       VoiceClone[]
   analytics    VoiceAnalytics[]
+  generations  VoiceGeneration[]
 
   @@unique([organizationId, key])
   @@index([organizationId])
@@ -1477,6 +1484,8 @@ model Voice {
   category        VoiceCategory @default(PREMADE)
   quality         VoiceQuality  @default(HIGH)
   tags            String[]      @default([])
+  /// Raw provider labels (accent, age, gender, use case …)
+  labels          Json          @default("{}")
   previewText     String        @default("")
   previewUrl      String?
   /// True when the voice exists at the provider (synthesis possible)
@@ -1619,6 +1628,7 @@ model VoiceAgent {
   calls            VoiceCall[]
   sessions         VoiceSession[]
   analytics        VoiceAnalytics[]
+  generations      VoiceGeneration[]
 
   @@index([organizationId, status])
   @@map("voice_agents")
@@ -1874,4 +1884,249 @@ model VoiceAnalytics {
   @@index([providerId, periodStart])
   @@index([agentId, periodStart])
   @@map("voice_analytics")
+}
+
+enum VoiceGenerationStatus {
+  SUCCEEDED
+  FAILED
+  CANCELLED
+}
+
+/// One synthesis (TTS, stream, preview, test): who asked, which provider and voice, what it cost, where the audio is.
+model VoiceGeneration {
+  id                String                @id @default(uuid()) @db.Uuid
+  organizationId    String                @db.Uuid
+  userId            String?               @db.Uuid
+  agentId           String?               @db.Uuid
+  providerId        String?               @db.Uuid
+  providerKey       VoiceProviderKey
+  /// Library voice (voices.id) when known
+  voiceId           String?               @db.Uuid
+  providerVoiceId   String
+  voiceName         String                @default("")
+  profileId         String?               @db.Uuid
+  kind              VoiceUsageKind
+  status            VoiceGenerationStatus @default(SUCCEEDED)
+  errorCode         String?
+  model             String                @default("")
+  outputFormat      String                @default("")
+  contentType       String                @default("audio/mpeg")
+  characters        Int                   @default(0)
+  /// Estimated from the byte count and the output format's bitrate
+  durationSec       Float                 @default(0)
+  sizeBytes         Int                   @default(0)
+  /// Time to first byte
+  latencyMs         Int                   @default(0)
+  /// Request start to last byte (for streams: the streaming time)
+  totalMs           Int                   @default(0)
+  streamed          Boolean               @default(false)
+  retries           Int                   @default(0)
+  /// Estimated USD cost (provider list price)
+  cost              Decimal               @default(0) @db.Decimal(12, 6)
+  /// SHA-256 of the synthesized text (the text itself is not stored)
+  textSha256        String                @default("")
+  /// none | local (VOICE_AUDIO_STORAGE at generation time)
+  storage           String                @default("none")
+  storageKey        String?
+  providerRequestId String?
+  createdAt         DateTime              @default(now())
+
+  organization Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  provider     VoiceProvider? @relation(fields: [providerId], references: [id], onDelete: SetNull)
+  agent        VoiceAgent?    @relation(fields: [agentId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, createdAt])
+  @@index([organizationId, voiceId])
+  @@index([agentId, createdAt])
+  @@map("voice_generations")
+}
+
+enum KnowledgeVisibility {
+  ORGANIZATION
+  PUBLIC
+  PRIVATE
+  TEAM
+  DEPARTMENT
+}
+
+enum KnowledgeIndexStatus {
+  QUEUED
+  PROCESSING
+  INDEXED
+  FAILED
+}
+
+model KnowledgeBase {
+  id             String                @id @default(uuid()) @db.Uuid
+  organizationId String                @db.Uuid
+  organization   Organization          @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  name           String
+  description    String                @default("")
+  ownerId        String                @db.Uuid
+  departmentId   String?               @db.Uuid
+  visibility     KnowledgeVisibility   @default(ORGANIZATION)
+  language       String                @default("und")
+  tags           String[]              @default([])
+  archivedAt     DateTime?
+  createdAt      DateTime              @default(now())
+  collections    KnowledgeCollection[]
+  documents      KnowledgeDocument[]
+
+  @@unique([organizationId, id])
+  @@index([organizationId, archivedAt, id])
+  @@map("knowledge_bases")
+}
+
+model KnowledgeCollection {
+  id             String              @id @default(uuid()) @db.Uuid
+  organizationId String              @db.Uuid
+  baseId         String              @db.Uuid
+  base           KnowledgeBase       @relation(fields: [organizationId, baseId], references: [organizationId, id], onDelete: Cascade)
+  name           String
+  ownerId        String              @db.Uuid
+  visibility     KnowledgeVisibility @default(ORGANIZATION)
+  teamId         String?             @db.Uuid
+  departmentId   String?             @db.Uuid
+  documents      KnowledgeDocument[]
+
+  @@unique([organizationId, baseId, id])
+  @@index([organizationId, baseId, id])
+  @@map("collections")
+}
+
+model KnowledgeDocument {
+  id              String                     @id @default(uuid()) @db.Uuid
+  organizationId  String                     @db.Uuid
+  baseId          String                     @db.Uuid
+  base            KnowledgeBase              @relation(fields: [organizationId, baseId], references: [organizationId, id], onDelete: Cascade)
+  collectionId    String?                    @db.Uuid
+  collection      KnowledgeCollection?       @relation(fields: [organizationId, baseId, collectionId], references: [organizationId, baseId, id], onDelete: Cascade)
+  title           String
+  kind            String
+  sourceUrl       String?
+  language        String                     @default("und")
+  tags            String[]                   @default([])
+  metadata        Json                       @default("{}")
+  currentRevision Int                        @default(1)
+  createdAt       DateTime                   @default(now())
+  versions        KnowledgeDocumentVersion[]
+  faq             KnowledgeFaq?
+
+  @@index([organizationId, id])
+  @@index([organizationId, createdAt])
+  @@index([organizationId, baseId, collectionId, id])
+  @@map("documents")
+}
+
+model KnowledgeDocumentVersion {
+  id         String               @id @default(uuid()) @db.Uuid
+  documentId String               @db.Uuid
+  document   KnowledgeDocument    @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  revision   Int
+  text       String               @db.Text
+  bytes      Int
+  actorId    String?              @db.Uuid
+  status     KnowledgeIndexStatus @default(QUEUED)
+  error      String?
+  leaseUntil DateTime?
+  leaseToken String?              @db.Uuid
+  runAfter   DateTime             @default(now())
+  createdAt  DateTime             @default(now())
+  chunks     KnowledgeChunk[]
+  faq        KnowledgeFaq?
+
+  @@unique([documentId, revision])
+  @@index([status, runAfter, leaseUntil])
+  @@map("document_versions")
+}
+
+model KnowledgeChunk {
+  id          String                   @id @default(uuid()) @db.Uuid
+  versionId   String                   @db.Uuid
+  version     KnowledgeDocumentVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  ordinal     Int
+  startOffset Int
+  endOffset   Int
+  text        String                   @db.Text
+  embeddings  KnowledgeEmbedding[]
+
+  @@unique([versionId, ordinal])
+  @@map("chunks")
+}
+
+model KnowledgeEmbedding {
+  chunkId String                     @db.Uuid
+  chunk   KnowledgeChunk             @relation(fields: [chunkId], references: [id], onDelete: Cascade)
+  model   String
+  vector  Unsupported("vector(384)")
+
+  @@id([chunkId, model])
+  @@map("embeddings")
+}
+
+model KnowledgeFaq {
+  documentId String                   @id @db.Uuid
+  document   KnowledgeDocument        @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  versionId  String                   @unique @db.Uuid
+  version    KnowledgeDocumentVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  question   String
+  answer     String                   @db.Text
+  category   String
+
+  @@map("faq_items")
+}
+
+model KnowledgeSearchLog {
+  id             String       @id @default(uuid()) @db.Uuid
+  organizationId String       @db.Uuid
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  query          String
+  resultCount    Int
+  documentIds    String[]     @default([])
+  collectionIds  String[]     @default([])
+  createdAt      DateTime     @default(now())
+
+  @@index([organizationId, createdAt])
+  @@map("search_logs")
+}
+
+model KnowledgeRetrievalLog {
+  id             String       @id @default(uuid()) @db.Uuid
+  organizationId String       @db.Uuid
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  consumer       String
+  resultCount    Int
+  latencyMs      Int
+  createdAt      DateTime     @default(now())
+
+  @@index([organizationId, createdAt])
+  @@map("retrieval_logs")
+}
+
+model KnowledgeSettings {
+  organizationId String       @id @db.Uuid
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  embeddingModel String       @default("")
+  chunkSize      Int          @default(1200)
+  chunkOverlap   Int          @default(150)
+  detectLanguage Boolean      @default(true)
+  enableOcr      Boolean      @default(false)
+  indexingDelay  Int          @default(0)
+  retentionDays  Int          @default(90)
+  versionRetentionDays Int    @default(0)
+
+  @@map("knowledge_settings")
+}
+
+model KnowledgeAuditEvent {
+  id             String       @id @default(uuid()) @db.Uuid
+  organizationId String       @db.Uuid
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  actorId        String?      @db.Uuid
+  resourceId     String       @db.Uuid
+  action         String
+  createdAt      DateTime     @default(now())
+
+  @@index([organizationId, createdAt, id])
+  @@map("knowledge_audit_events")
 }

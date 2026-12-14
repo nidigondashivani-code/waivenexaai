@@ -181,3 +181,10 @@ creates duplicates. When it finishes, the user lands on `/dashboard?welcome=1`, 
 
 `<html data-accent="blue">` is set statically, so there's no accent flash. The platform uses the white theme only
 (there is no dark mode). Animations respect `prefers-reduced-motion`.
+
+## Knowledge Platform
+
+Open the Knowledge Platform from the dashboard sidebar or at `/dashboard/knowledge`.
+The default local demo stores records in browser storage and supports keyword retrieval
+against uploaded text and FAQs. Use the Foundation API for PostgreSQL persistence and
+provider-backed indexing. See [Knowledge Platform operation and API](../../docs/architecture/knowledge-platform.md).

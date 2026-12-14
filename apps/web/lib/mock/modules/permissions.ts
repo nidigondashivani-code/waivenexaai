@@ -390,4 +390,6 @@ function seed(db: MockDb) {
   }
 }
 
-export const module: MockModule = { name: "permissions", seed, routes };
+const mockModule: MockModule = { name: "permissions", seed, routes };
+
+export { mockModule as module };

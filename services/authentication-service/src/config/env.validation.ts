@@ -199,6 +199,47 @@ export class EnvironmentVariables {
   @Transform(toInt) @IsInt() @Min(1)
   LOG_RETENTION_DAYS = 90;
 
+  // ── Voice Platform ──────────────────────────────────────────────────────────
+
+  /**
+   * Platform ElevenLabs API key (server side only). Used by every organization that has not stored
+   * its own key. Leave empty to require per-organization keys (stored encrypted).
+   */
+  @IsOptional() @Transform(emptyToUndefined) @IsString() @MinLength(20)
+  ELEVENLABS_API_KEY?: string;
+
+  /** Override for data residency / proxies; must be an https ElevenLabs API host. */
+  @IsOptional() @Transform(emptyToUndefined) @Matches(/^https:\/\/api(\.[a-z0-9-]+)*\.elevenlabs\.io\/?$/, { message: 'ELEVENLABS_BASE_URL must be an https ElevenLabs API host' })
+  ELEVENLABS_BASE_URL?: string;
+
+  /** Provider request timeout (time to response headers). */
+  @Transform(toInt) @IsInt() @Min(1000) @Max(120_000)
+  VOICE_PROVIDER_TIMEOUT_MS = 30_000;
+
+  /** Retries for retryable provider failures (rate limits, timeouts, 5xx), with exponential backoff. */
+  @Transform(toInt) @IsInt() @Min(0) @Max(5)
+  VOICE_PROVIDER_MAX_RETRIES = 2;
+
+  /** A stream with no audio for this long is cancelled. */
+  @Transform(toInt) @IsInt() @Min(1000) @Max(300_000)
+  VOICE_STREAM_IDLE_TIMEOUT_MS = 20_000;
+
+  /** Longest text one text-to-speech request accepts (split into provider-sized chunks). */
+  @Transform(toInt) @IsInt() @Min(100) @Max(100_000)
+  VOICE_TTS_MAX_CHARS = 20_000;
+
+  /** Seconds the provider voice list is cached (Redis, or memory without REDIS_URL). */
+  @Transform(toInt) @IsInt() @Min(0)
+  VOICE_LIBRARY_CACHE_TTL_SECONDS = 600;
+
+  /** Synthesis requests (preview, TTS, stream, speech) per THROTTLE_TTL_MS per client. */
+  @Transform(toInt) @IsInt() @Min(1)
+  VOICE_SYNTHESIS_RATE_LIMIT = 30;
+
+  /** Where generated audio is kept: "none" stores metadata only, "local" also writes the audio under STORAGE_DIR. */
+  @IsIn(['none', 'local'])
+  VOICE_AUDIO_STORAGE: 'none' | 'local' = 'none';
+
   // --- Notification channels (Twilio). SMS / WhatsApp are offered only when configured. ---
   @Transform(emptyToUndefined) @IsOptional() @IsString()
   TWILIO_ACCOUNT_SID?: string;

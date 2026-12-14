@@ -163,4 +163,6 @@ function seed(db: MockDb) {
   }
 }
 
-export const module: MockModule = { name: "voice-library", seed, routes };
+const mockModule: MockModule = { name: "voice-library", seed, routes };
+
+export { mockModule as module };

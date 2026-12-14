@@ -554,6 +554,64 @@ catalog in `src/common/events/event-catalog.ts`). Activity logs, webhooks and no
 Infrastructure: Redis (`REDIS_URL`) backs the cache and the rate limiter, with an in-memory fallback in development.
 Secrets at rest (webhook secrets, integration credentials, TOTP seeds, SSO secrets) use AES-256-GCM (`DATA_ENCRYPTION_KEY`, required in production).
 
+## Voice providers (ElevenLabs)
+
+`src/voice/` connects the Voice Platform to speech providers. Calls go only one way:
+controllers → services → `VoiceProviderManager` → `VoiceProvider` interface → `ElevenLabsProvider` → ElevenLabs REST API.
+Only `src/voice/elevenlabs/` talks to ElevenLabs, and only from the server: the browser never sees a key.
+
+**Credentials.** For each organization, the key it saves on its provider (`PUT …/voice/providers/:id/api-key`) is encrypted with
+AES-256-GCM, and the API only ever returns `sk_••••last4`. Without one, the platform key `ELEVENLABS_API_KEY` is used. With
+neither, the provider is in **demo** mode: speech requests return a simulated result instead of calling the provider.
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `ELEVENLABS_API_KEY` | empty | Platform key used when an organization has not saved its own |
+| `ELEVENLABS_BASE_URL` | `https://api.elevenlabs.io` | Must be an `*.elevenlabs.io` https host (for example the EU residency endpoint) |
+| `VOICE_PROVIDER_TIMEOUT_MS` | `30000` | Timeout for each provider request (until headers) |
+| `VOICE_PROVIDER_MAX_RETRIES` | `2` | Retries on 429, 5xx, timeouts and network errors, with backoff that honours `Retry-After` |
+| `VOICE_STREAM_IDLE_TIMEOUT_MS` | `20000` | A stream that sends no audio for this long is aborted |
+| `VOICE_TTS_MAX_CHARS` | `20000` | Longest text accepted (413 above it); longer text is split into chunks of up to 4500 characters, at sentence boundaries |
+| `VOICE_LIBRARY_CACHE_TTL_SECONDS` | `600` | How long the provider's voice list stays cached (Redis or memory) |
+| `VOICE_SYNTHESIS_RATE_LIMIT` | `30` | Synthesis requests per minute per client |
+| `VOICE_AUDIO_STORAGE` | `none` | `local` keeps generated audio (`voice/<org>/generations/<id>.mp3`); `none` keeps metadata only |
+
+Routes are under `/api/v1/organizations/:organizationId/voice/`:
+
+| Area | Routes |
+| --- | --- |
+| Providers | `GET/POST providers`, `GET providers/status[?live=true]`, `POST providers/test`, `GET/PATCH/DELETE providers/:id`, `PUT/DELETE providers/:id/api-key`, `POST providers/:id/{test,health,enable,disable,default,sync}` |
+| Library | `GET library` (search, filters, pagination, `refresh=true`), `GET library/facets`, `POST library/refresh`, `GET library/:voiceId[?live=true]`, `POST library/:voiceId/favorite` |
+| Speech | `POST preview`, `POST preview/stream`, `POST text-to-speech` (MP3), `POST stream` (chunked MP3), `POST speech` (JSON with a data URL) |
+| Generations | `GET generations`, `GET generations/:id`, `GET generations/:id/audio`, `GET usage` |
+| Clones | `GET clones/capabilities`, `GET/POST clones` (multipart `files`), `GET/PATCH/DELETE clones/:id`, `POST clones/:id/{retry,preview}` (also served under `cloning`) |
+| Profiles | `GET/POST profiles`, `GET/PUT/PATCH/DELETE profiles/:id`, `POST profiles/:id/{duplicate,default,test}` |
+| Agents | `GET/PUT agents/:agentId/voice`, `POST agents/:agentId/voice/{preview,test}`, `POST agents/:agentId/speech[/stream]` |
+
+Every generation is stored in `voice_generations`, with:
+
+- organization, user, agent, provider, voice and profile
+- characters, duration, size, latency and retries
+- an estimated cost and a SHA-256 of the text (never the text itself)
+
+`GET usage` reports these totals overall and by provider, by voice, by kind and by day. Audio responses carry `X-Voice-*`
+headers (provider, voice, characters, latency, generation id). Streams end with an `X-Voice-Status` trailer: `complete`, or
+`error:<CODE>`. Provider errors come back as `VOICE_<CODE>` (for example `VOICE_INVALID_CREDENTIALS`, `VOICE_QUOTA_EXCEEDED`,
+`VOICE_RATE_LIMITED` or `VOICE_FEATURE_UNAVAILABLE`), with `retryable` and `retryAfterSec` in `details`.
+
+Cloning notes:
+
+- Instant cloning requires a consent confirmation and is checked against the account's plan first.
+- Uploaded samples are sent to the provider and not kept.
+- Professional cloning returns 501: create it in the ElevenLabs console, then sync the library.
+
+**Adding a provider** (Azure, Google, Polly, OpenAI, Cartesia, Deepgram, a WaiveNexa engine):
+
+1. Implement `VoiceProvider` (`src/voice/interfaces/voice-provider.interface.ts`) and export a `VoiceProviderFactory`.
+2. Add it to `BUILT_IN_PROVIDERS` in `src/voice/providers/voice-provider.registry.ts`.
+
+Nothing else changes. `voice-provider.registry.spec.ts` shows a complete example.
+
 ## Project layout
 
 ```

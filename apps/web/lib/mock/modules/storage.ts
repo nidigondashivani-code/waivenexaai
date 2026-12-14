@@ -299,7 +299,7 @@ interface SeedFile {
   daysAgo: number;
 }
 
-export const module: MockModule = {
+const mockModule: MockModule = {
   name: "storage",
   seed: (db) => {
     const rand = prng(7);
@@ -326,3 +326,5 @@ export const module: MockModule = {
   },
   routes,
 };
+
+export { mockModule as module };

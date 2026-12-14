@@ -172,7 +172,9 @@ function routes(r: Router) {
   );
 }
 
-export const module: MockModule = {
+const mockModule: MockModule = {
   name: "search",
   routes,
 };
+
+export { mockModule as module };

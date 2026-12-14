@@ -349,8 +349,10 @@ function seedAudit(db: MockDb) {
   db.audit.sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0));
 }
 
-export const module: MockModule = {
+const mockModule: MockModule = {
   name: "audit",
   seed: seedAudit,
   routes,
 };
+
+export { mockModule as module };

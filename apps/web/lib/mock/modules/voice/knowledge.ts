@@ -10,6 +10,7 @@ import { KNOWLEDGE_TYPE_SPECS, SECRET_CONFIG_KEY, knowledgeItemLabel, type Knowl
 import { badRequest, daysAgo, matchesSearch, notFound, nowIso, paginate, qs, uid } from "../../http";
 import type { MockModule, OrgContext, Router } from "../../router";
 import { logActivity, logAudit } from "../../core/logs";
+import { retrieveDemoKnowledge } from "../knowledge";
 import { DEMO_ORG_ID } from "../../core/seed";
 import type { MockDb } from "../../core/tables";
 import data from "../../data/voice/knowledge.json";
@@ -134,48 +135,6 @@ function indexedCount(type: KnowledgeSourceType, config: Record<string, string>,
 
 /* --------------------------------------------------------------- retrieval */
 
-type Topic = [title: string, snippet: string];
-const SEED_TOPICS = new Map<string, Topic[]>(data.sources.map((s) => [s.id, s.topics as Topic[]]));
-
-function genericTopics(row: VoiceKnowledgeRow): Topic[] {
-  const n = row.name;
-  const items = listOf(row.config.documents ?? row.config.tables ?? row.config.endpoints);
-  if (items.length) return items.map((it) => [it, `${it} — indexed from ${n}.`]);
-  const by: Record<KnowledgeSourceType, Topic[]> = {
-    knowledge_base: [[`${n}: Getting started`, "Set up your account, invite your team and connect your first channel."], [`${n}: Billing`, "Plans, invoices, payment methods and refunds."], [`${n}: Troubleshooting`, "Common problems and how to fix them step by step."]],
-    document: [[`${n}: Overview`, "Summary of the document set and its key sections."]],
-    faq: [[`${n}: Opening hours`, "We are open Monday to Friday, 9 am to 6 pm."], [`${n}: Contact`, "Reach us by phone, email or WhatsApp."], [`${n}: Pricing`, "See the plans page for current prices."]],
-    policy: [[`${n}: Refunds`, "Refunds are available within 30 days of purchase."], [`${n}: Privacy`, "Personal data is processed according to the privacy notice."]],
-    database: [[`${n}: records`, "Rows matched by caller phone number."]],
-    api: [[`${n}: lookup`, "Looks up a record by id or phone number."]],
-    workflow: [[`${n}: rules`, "Business rules used to route and schedule."]],
-    rag: [[`${n}: passage`, "Most similar passages from the vector collection."]],
-  };
-  return by[row.type];
-}
-
-const tokens = (s: string) => s.toLowerCase().split(/[^a-z0-9]+/).filter((t) => t.length > 2);
-
-/** Simulated retrieval: ranks the source's passages by token overlap with the query (deterministic). */
-export function searchSource(row: VoiceKnowledgeRow, q: string, limit = 5): KnowledgeSearchResponse {
-  const query = q.trim();
-  const qTokens = tokens(query);
-  const topics = SEED_TOPICS.get(row.id) ?? genericTopics(row);
-  const results = topics
-    .map(([title, snippet]) => {
-      const words = new Set(tokens(`${title} ${snippet}`));
-      const hits = qTokens.filter((t) => words.has(t) || [...words].some((w) => w.startsWith(t) || t.startsWith(w))).length;
-      const overlap = qTokens.length ? hits / qTokens.length : 0;
-      const jitter = (hashString(`${query}|${title}`) % 1000) / 1000;
-      const score = Math.min(0.99, 0.42 + overlap * 0.5 + jitter * 0.07);
-      return { title, snippet, score: Math.round(score * 100) / 100, source: row.name };
-    })
-    .sort((a, b) => b.score - a.score)
-    .slice(0, limit);
-  const latencyMs = 38 + (hashString(query + row.id) % 140) + (row.type === "rag" ? 60 : row.type === "api" || row.type === "database" ? 90 : 0);
-  return { query, results, latencyMs };
-}
-
 /* ------------------------------------------------------------------- seed */
 
 function seed(db: MockDb) {
@@ -236,7 +195,10 @@ function routes(r: Router) {
       const row = requireKnowledge(ctx, ctx.params.id!);
       const q = textField(qs.str(ctx.query, "q"), "q", { required: true, max: 300, label: "Query" });
       if (row.status === "ERROR") throw badRequest(`${row.name} is not reachable. Sync it again before searching.`, "KNOWLEDGE_UNAVAILABLE");
-      return searchSource(row, q, qs.int(ctx.query, "limit", 5));
+      const result = retrieveDemoKnowledge(ctx, true, { query: q, tag: `voice-source:${row.id}`, consumer: "voice", topK: qs.int(ctx.query, "limit", 5) });
+      return { query: q, latencyMs: 38 + (hashString(q + row.id) % 140), results: result.hits.map((hit) => ({
+        title: hit.title, snippet: hit.text, score: hit.score, source: hit.sourceUrl ?? hit.title,
+      })) };
     },
     { permission: "voice:read" },
   );
@@ -361,4 +323,6 @@ export function assertAgentIds(ctx: OrgContext, ids: unknown, field = "agentIds"
 }
 
 
-export const module: MockModule = { name: "voice-knowledge", seed, routes };
+const mockModule: MockModule = { name: "voice-knowledge", seed, routes };
+
+export { mockModule as module };

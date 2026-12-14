@@ -8,6 +8,7 @@
 import type { IconName } from "@/lib/icons";
 import { matchesPrefix, routes } from "./routes";
 import { modulePath, modules } from "./modules";
+import { isKnowledgePath, knowledgeNav, knowledgePath } from "@/modules/knowledge-platform/shared/navigation";
 
 export interface NavItem {
   label: string;
@@ -142,7 +143,8 @@ export const dashboardFooterNav: NavItem[] = [];
 
 const voiceItems = () => voiceNav.flatMap((s) => s.items).map((i) => (i.href === routes.voice.root ? { ...i, label: "Voice Platform" } : i));
 
-export const allNavItems = (): NavItem[] => [...dashboardNav.flatMap((s) => s.items), ...secondaryNav, ...voiceItems()];
+export const allNavItems = (): NavItem[] => [...dashboardNav.flatMap((s) => s.items), ...secondaryNav, ...voiceItems(),
+  ...knowledgeNav.map((item) => item.href === knowledgePath ? { ...item, label: "Knowledge Platform" } : item)];
 
 /** Sections with the items this member may open (empty sections dropped). */
 export function visibleNav(permissions: ReadonlySet<string>, sections: NavSection[] = dashboardNav): NavSection[] {
@@ -159,6 +161,11 @@ export function isNavItemActive(item: NavItem, pathname: string) {
 export function breadcrumbFor(pathname: string): { label: string; href?: string }[] {
   const home = { label: "Dashboard", href: routes.dashboard };
   if (pathname === routes.dashboard) return [{ label: "Dashboard" }];
+  if (isKnowledgePath(pathname)) {
+    const root = { label: "Knowledge Platform", href: knowledgePath };
+    const item = knowledgeNav.find((entry) => entry.href === pathname && entry.href !== knowledgePath);
+    return item ? [root, { label: item.label }] : [home, { label: root.label }];
+  }
   if (isVoicePath(pathname)) {
     // The voice sidebar has "Back to Foundation", so the trail starts at the platform (it must fit the top bar).
     const root = { label: "Voice Platform", href: routes.voice.root };

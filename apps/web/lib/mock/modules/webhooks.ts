@@ -625,4 +625,6 @@ function seed(db: MockDb) {
   dels.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
-export const module: MockModule = { name: "webhooks", seed, routes };
+const mockModule: MockModule = { name: "webhooks", seed, routes };
+
+export { mockModule as module };

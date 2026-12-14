@@ -1444,8 +1444,10 @@ function routes(r: Router) {
   );
 }
 
-export const module: MockModule = {
+const mockModule: MockModule = {
   name: "voice-calls",
   seed: (db) => seedDemo(db),
   routes,
 };
+
+export { mockModule as module };

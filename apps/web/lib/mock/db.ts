@@ -6,6 +6,7 @@ import { nowIso } from "./http";
 import { seedCore } from "./core/seed";
 import type { MockDb } from "./core/tables";
 import { mockModules } from "./modules";
+import { seedKnowledgeDemo } from "./modules/knowledge";
 
 const STORAGE_KEY = "wn_mock_db";
 export const DB_VERSION = 3;
@@ -24,7 +25,11 @@ export function getDb(): MockDb {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       const saved = raw ? (JSON.parse(raw) as MockDb) : null;
-      if (saved?.version === DB_VERSION) return (db = saved);
+      if (saved?.version === DB_VERSION) {
+        db = saved;
+        if (seedKnowledgeDemo(db)) persist();
+        return db;
+      }
     } catch {
       // Corrupt or unreadable: fall through and reseed.
     }

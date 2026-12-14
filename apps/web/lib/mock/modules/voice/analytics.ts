@@ -210,4 +210,6 @@ function routes(r: Router) {
   );
 }
 
-export const module: MockModule = { name: "voice-analytics", routes };
+const mockModule: MockModule = { name: "voice-analytics", routes };
+
+export { mockModule as module };

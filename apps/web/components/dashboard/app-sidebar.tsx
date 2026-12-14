@@ -17,6 +17,7 @@ import {
 } from "@wavenexa/ui-components";
 import { isNavItemActive, isVoicePath, secondaryNav, visibleNav, voiceNav, type NavItem } from "@/config/navigation";
 import { routes } from "@/config/routes";
+import { isKnowledgePath, knowledgeNav, knowledgePath } from "@/modules/knowledge-platform/shared/navigation";
 import { SiteIcon } from "@/lib/icons";
 import { useAuth } from "@/lib/auth/auth-provider";
 import { useConfirm } from "@/foundation/shared/components/confirm-dialog";
@@ -72,13 +73,18 @@ export function AppSidebar() {
   // The sidebar footer keeps the personal page; the rest of secondaryNav is reached from pages and search.
   const footer = secondaryNav.filter((i) => i.href === routes.account);
   const inVoice = isVoicePath(pathname);
-  const sections = visibleNav(permissions, inVoice ? voiceNav : undefined);
+  const inKnowledge = isKnowledgePath(pathname);
+  const inPlatform = inVoice || inKnowledge;
+  const sections = visibleNav(permissions, inKnowledge
+    ? [{ id: "knowledge", label: "Knowledge Platform", items: knowledgeNav }]
+    : inVoice ? voiceNav : undefined);
   // Business platforms open from here and swap the sidebar to their own navigation.
-  const apps: NavItem[] = inVoice
+  const apps: NavItem[] = inPlatform
     ? [{ label: "Back to Foundation", href: routes.dashboard, icon: "ArrowLeft", exact: true }]
-    : permissions.has("voice:read")
-      ? [{ label: "Voice Platform", href: routes.voice.root, icon: "AudioLines" }]
-      : [];
+    : [
+      ...(permissions.has("voice:read") ? [{ label: "Voice Platform", href: routes.voice.root, icon: "AudioLines" as const }] : []),
+      ...(permissions.has("knowledge:read") ? [{ label: "Knowledge Platform", href: knowledgePath, icon: "BookOpen" as const }] : []),
+    ];
 
   return (
     <Sidebar label="Dashboard navigation">
@@ -93,7 +99,7 @@ export function AppSidebar() {
         </div>
       )}
       <SidebarContent>
-        {inVoice && apps.length > 0 && (
+        {inPlatform && apps.length > 0 && (
           <SidebarGroup>
             <SidebarMenu>
               {apps.map((item) => (
@@ -112,7 +118,7 @@ export function AppSidebar() {
             </SidebarMenu>
           </SidebarGroup>
         ))}
-        {!inVoice && apps.length > 0 && (
+        {!inPlatform && apps.length > 0 && (
           <SidebarGroup>
             <SidebarGroupLabel>Apps</SidebarGroupLabel>
             <SidebarMenu>

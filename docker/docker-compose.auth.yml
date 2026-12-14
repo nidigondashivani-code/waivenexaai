@@ -6,8 +6,16 @@
 name: wavenexa-auth
 
 services:
+  knowledge-ingestion:
+    build: ../services/knowledge-ingestion
+    ports:
+      - "127.0.0.1:4101:4101"
+    mem_limit: 512m
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+
   auth-postgres:
-    image: postgres:17-alpine
+    image: pgvector/pgvector:pg17
     container_name: wavenexa-auth-postgres
     restart: unless-stopped
     environment:

@@ -483,4 +483,6 @@ function seed(db: MockDb) {
   requestLogs(db).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
-export const module: MockModule = { name: "apikeys", seed, routes };
+const mockModule: MockModule = { name: "apikeys", seed, routes };
+
+export { mockModule as module };

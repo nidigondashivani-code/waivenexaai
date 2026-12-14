@@ -88,4 +88,6 @@ function routes(r: Router) {
   r.org.get("/voice/dashboard", (ctx) => computeDashboard(ctx.db, ctx.organizationId), { permission: "voice:read" });
 }
 
-export const module: MockModule = { name: "voice-dashboard", routes };
+const mockModule: MockModule = { name: "voice-dashboard", routes };
+
+export { mockModule as module };

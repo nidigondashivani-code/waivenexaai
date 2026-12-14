@@ -12,6 +12,10 @@ const nextConfig: NextConfig = {
   transpilePackages: ["@wavenexa/ui-components"],
   // Tree-shake the design-system barrel so each page ships only the components it uses.
   experimental: { optimizePackageImports: ["@wavenexa/ui-components"] },
+  async rewrites() {
+    const foundation = (process.env.KNOWLEDGE_API_ORIGIN || process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api/v1").replace(/\/$/, "");
+    return [{ source: "/api/knowledge/:path*", destination: `${foundation}/knowledge/:path*` }];
+  },
   async redirects() {
     return [
       // Routes from the separate auth portal, before the platform became one app.

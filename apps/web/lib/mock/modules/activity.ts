@@ -428,8 +428,10 @@ function seedActivity(db: MockDb) {
   sortByDateDesc(db.activity);
 }
 
-export const module: MockModule = {
+const mockModule: MockModule = {
   name: "activity",
   seed: seedActivity,
   routes,
 };
+
+export { mockModule as module };

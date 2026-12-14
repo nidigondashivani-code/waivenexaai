@@ -181,4 +181,6 @@ function seed(db: MockDb) {
   s.policies.allowedLanguages = [];
 }
 
-export const module: MockModule = { name: "voice-settings", seed, routes };
+const mockModule: MockModule = { name: "voice-settings", seed, routes };
+
+export { mockModule as module };
