@@ -9,6 +9,7 @@ import { AuthHeading } from "@/components/auth/auth-shell";
 import { authApi } from "@/lib/api/auth";
 import { ApiError } from "@/lib/api/client";
 import { useAuth } from "@/lib/auth/auth-provider";
+import { AuthFormSkeleton } from "@/components/lazy";
 
 function useCountdown(initial: number) {
   const [seconds, setSeconds] = React.useState(initial);
@@ -145,7 +146,7 @@ function VerifyEmail() {
 
 export default function VerifyEmailPage() {
   return (
-    <React.Suspense>
+    <React.Suspense fallback={<AuthFormSkeleton fields={1} />}>
       <VerifyEmail />
     </React.Suspense>
   );

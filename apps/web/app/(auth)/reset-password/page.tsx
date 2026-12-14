@@ -10,6 +10,7 @@ import { NewPasswordField } from "@/components/auth/password-field";
 import { authApi } from "@/lib/api/auth";
 import { ApiError } from "@/lib/api/client";
 import { validatePassword } from "@/lib/validation";
+import { AuthFormSkeleton } from "@/components/lazy";
 
 function ResetPassword() {
   const router = useRouter();
@@ -81,7 +82,7 @@ function ResetPassword() {
 
 export default function ResetPasswordPage() {
   return (
-    <React.Suspense>
+    <React.Suspense fallback={<AuthFormSkeleton fields={2} />}>
       <ResetPassword />
     </React.Suspense>
   );

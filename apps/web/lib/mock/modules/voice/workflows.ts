@@ -208,7 +208,7 @@ export function simulateRun(db: MockDb, wf: VoiceWorkflowRow, input: string): Wo
 function seed(db: MockDb) {
   const rows = voiceTables.workflows(db);
   for (const w of data.workflows) {
-    const steps = canonicalSteps(w.enabled as WorkflowStepType[], w.config as Partial<Record<WorkflowStepType, Record<string, string | number | boolean>>>).map((s) => ({ ...s, id: `${w.id}_${s.type}` }));
+    const steps = canonicalSteps(w.enabled as WorkflowStepType[], w.config as unknown as Partial<Record<WorkflowStepType, Record<string, string | number | boolean>>>).map((s) => ({ ...s, id: `${w.id}_${s.type}` }));
     rows.push({
       id: w.id,
       organizationId: DEMO_ORG_ID,

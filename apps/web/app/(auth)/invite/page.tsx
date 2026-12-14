@@ -12,6 +12,7 @@ import { ApiError, request } from "@/lib/api/client";
 import type { AuthResponse } from "@/lib/api/types";
 import { useAuth } from "@/lib/auth/auth-provider";
 import { loginUrl, routes } from "@/config/routes";
+import { AuthFormSkeleton } from "@/components/lazy";
 
 interface InvitationPreview {
   email: string;
@@ -245,7 +246,7 @@ function InvalidState({ title, body }: { title: string; body: string }) {
 
 export default function InvitePage() {
   return (
-    <React.Suspense>
+    <React.Suspense fallback={<AuthFormSkeleton fields={3} />}>
       <Invite />
     </React.Suspense>
   );

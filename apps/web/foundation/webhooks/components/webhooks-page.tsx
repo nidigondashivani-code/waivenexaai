@@ -1,15 +1,20 @@
 "use client";
 
 import * as React from "react";
+import dynamic from "next/dynamic";
 import { Badge, Button, Tabs, TabsContent, TabsList, TabsTrigger } from "@wavenexa/ui-components";
 import { Eye, KeyRound, Pause, Pencil, Play, Plus, Send, Trash2, Webhook as WebhookIcon } from "lucide-react";
+import { MountOnOpen } from "@/components/lazy";
 import { DataTable, PageShell, StatusBadge, TimeAgo, useActionParam, useCan, useConfirm, useIdParam, useListState, type DataTableColumn } from "../../shared";
 import { SecretRevealDialog, type RevealedSecret } from "../../apikeys/components/secret-reveal-dialog";
 import { useWebhookMutations, useWebhooks } from "../api";
 import type { Webhook } from "../types";
 import { DeliveryLog } from "./delivery-log";
-import { WebhookDetailSheet, useTestSend } from "./webhook-detail";
-import { WebhookFormDrawer } from "./webhook-form";
+import { useTestSend } from "./use-test-send";
+
+// On-demand overlays: each chunk downloads the first time it opens.
+const WebhookDetailSheet = dynamic(() => import("./webhook-detail").then((m) => m.WebhookDetailSheet), { loading: () => null });
+const WebhookFormDrawer = dynamic(() => import("./webhook-form").then((m) => m.WebhookFormDrawer), { loading: () => null });
 
 const STATUS_FILTER = {
   id: "status",
@@ -202,16 +207,20 @@ export function WebhooksPage() {
           <DeliveryLog showEndpoint />
         </TabsContent>
       </Tabs>
-      <WebhookFormDrawer open={formOpen} onOpenChange={setFormOpen} webhook={editing} onCreated={(s, w) => revealSecret("Your webhook signing secret", s, w.url)} />
-      <WebhookDetailSheet
-        id={detailId}
-        onClose={() => setDetailId(null)}
-        onEdit={(w) => {
-          setDetailId(null);
-          openEdit(w);
-        }}
-        onRotate={rotate}
-      />
+      <MountOnOpen open={formOpen}>
+        <WebhookFormDrawer open={formOpen} onOpenChange={setFormOpen} webhook={editing} onCreated={(s, w) => revealSecret("Your webhook signing secret", s, w.url)} />
+      </MountOnOpen>
+      <MountOnOpen open={!!detailId}>
+        <WebhookDetailSheet
+          id={detailId}
+          onClose={() => setDetailId(null)}
+          onEdit={(w) => {
+            setDetailId(null);
+            openEdit(w);
+          }}
+          onRotate={rotate}
+        />
+      </MountOnOpen>
       <SecretRevealDialog secret={secret} onClose={() => setSecret(null)} />
       {tester.dialog}
     </PageShell>

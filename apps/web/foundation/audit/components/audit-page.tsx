@@ -1,8 +1,10 @@
 "use client";
 
 import * as React from "react";
+import dynamic from "next/dynamic";
 import { Button, Input } from "@wavenexa/ui-components";
 import { Download, Eye, ScrollText } from "lucide-react";
+import { MountOnOpen } from "@/components/lazy";
 import { Can, DataTable, PageShell, TimeAgo, useIdParam, useListState, type DataTableColumn } from "../../shared";
 import { useCsvExport } from "../../activity/api";
 import { ActorCell } from "../../activity/components/actor-cell";
@@ -11,7 +13,9 @@ import { LogPagination } from "../../activity/components/log-pagination";
 import { useAuditFacets, useAuditLog } from "../api";
 import type { AuditEntry } from "../types";
 import { AUDIT_ACTION_LABELS, AuditActionBadge, humanModule } from "./audit-action";
-import { AuditDetailSheet } from "./audit-detail";
+
+// On-demand overlay (detail drawer + diff viewer): downloads the first time a log entry is opened.
+const AuditDetailSheet = dynamic(() => import("./audit-detail").then((m) => m.AuditDetailSheet), { loading: () => null });
 
 const FILTER_KEYS = ["module", "entityType", "action", "actorUserId", "entityId", "from", "to"] as const;
 
@@ -135,14 +139,16 @@ export function AuditPage() {
         }
       />
       {data && <LogPagination page={data.page} pageSize={data.pageSize} total={data.total} pageCount={data.pageCount} onChange={list.set} />}
-      <AuditDetailSheet
-        id={detailId}
-        onClose={() => setDetailId(null)}
-        onShowHistory={(id) => {
-          setDetailId(null);
-          list.set({ entityId: id });
-        }}
-      />
+      <MountOnOpen open={!!detailId}>
+        <AuditDetailSheet
+          id={detailId}
+          onClose={() => setDetailId(null)}
+          onShowHistory={(id) => {
+            setDetailId(null);
+            list.set({ entityId: id });
+          }}
+        />
+      </MountOnOpen>
     </PageShell>
   );
 }

@@ -10,6 +10,7 @@ import { authApi } from "@/lib/api/auth";
 import { ApiError } from "@/lib/api/client";
 import { validateEmail } from "@/lib/validation";
 import { isMockAuth } from "@/config/runtime";
+import { AuthFormSkeleton } from "@/components/lazy";
 
 function ForgotPassword() {
   const params = useSearchParams();
@@ -95,7 +96,7 @@ function ForgotPassword() {
 
 export default function ForgotPasswordPage() {
   return (
-    <React.Suspense>
+    <React.Suspense fallback={<AuthFormSkeleton fields={1} />}>
       <ForgotPassword />
     </React.Suspense>
   );

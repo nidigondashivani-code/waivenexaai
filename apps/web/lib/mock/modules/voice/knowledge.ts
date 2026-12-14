@@ -194,7 +194,7 @@ function seed(db: MockDb) {
       itemLabel: knowledgeItemLabel(type, s.itemCount),
       lastSyncedAt: daysAgo(0, s.syncedHoursAgo),
       agentIds: [...s.agentIds],
-      config: { ...(s.config as Record<string, string>) },
+      config: Object.fromEntries(Object.entries(s.config).filter(([, v]) => typeof v === "string")) as Record<string, string>,
       createdAt,
       updatedAt: daysAgo(0, s.syncedHoursAgo),
     });

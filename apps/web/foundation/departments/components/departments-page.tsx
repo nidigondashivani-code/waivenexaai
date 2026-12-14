@@ -1,13 +1,17 @@
 "use client";
 
 import * as React from "react";
+import dynamic from "next/dynamic";
 import { Button } from "@wavenexa/ui-components";
 import { Eye, Network, Pencil, Plus, Trash2 } from "lucide-react";
+import { MountOnOpen } from "@/components/lazy";
 import { DataTable, PageShell, TimeAgo, UserCell, useActionParam, useCan, useConfirm, useIdParam, useListState, type DataTableColumn } from "../../shared";
 import { useDepartmentMutations, useDepartments } from "../api";
 import type { Department } from "../types";
-import { DepartmentDetailSheet } from "./department-detail";
 import { DepartmentFormDrawer } from "./department-form";
+
+// On-demand overlay: downloads the first time a department is opened.
+const DepartmentDetailSheet = dynamic(() => import("./department-detail").then((m) => m.DepartmentDetailSheet), { loading: () => null });
 
 /**
  * Departments — the reference Foundation module screen: server-side DataTable (search, sort,
@@ -116,14 +120,16 @@ export function DepartmentsPage() {
         }
       />
       <DepartmentFormDrawer open={formOpen} onOpenChange={setFormOpen} department={editing} />
-      <DepartmentDetailSheet
-        id={detailId}
-        onClose={() => setDetailId(null)}
-        onEdit={(d) => {
-          setDetailId(null);
-          openEdit(d);
-        }}
-      />
+      <MountOnOpen open={!!detailId}>
+        <DepartmentDetailSheet
+          id={detailId}
+          onClose={() => setDetailId(null)}
+          onEdit={(d) => {
+            setDetailId(null);
+            openEdit(d);
+          }}
+        />
+      </MountOnOpen>
     </PageShell>
   );
 }

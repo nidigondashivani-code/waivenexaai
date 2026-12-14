@@ -1,18 +1,22 @@
 "use client";
 
 import * as React from "react";
+import dynamic from "next/dynamic";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Alert, Tabs, TabsContent, TabsList, TabsTrigger } from "@wavenexa/ui-components";
 import { CreditCard } from "lucide-react";
+import { PanelSkeleton } from "@/components/lazy";
 import { PageShell, useCan } from "../../shared";
 import { useTabParam } from "../../security/components/use-tab-param";
 import { useBillingMutations } from "../api";
-import { BillingDetailsTab } from "./billing-details-tab";
-import { InvoicesTab } from "./invoices-tab";
-import { PaymentMethodsTab } from "./payment-methods-tab";
 import { PlanCard } from "./plan-card";
-import { PlansTab } from "./plans-tab";
 import { UsageMeters } from "./usage-meters";
+
+// Only one tab shows at a time: the default tab stays in the page chunk, the others load when first opened.
+const BillingDetailsTab = dynamic(() => import("./billing-details-tab").then((m) => m.BillingDetailsTab), { loading: () => <PanelSkeleton rows={5} label="Loading billing details" /> });
+const InvoicesTab = dynamic(() => import("./invoices-tab").then((m) => m.InvoicesTab), { loading: () => <PanelSkeleton rows={5} label="Loading invoices" /> });
+const PaymentMethodsTab = dynamic(() => import("./payment-methods-tab").then((m) => m.PaymentMethodsTab), { loading: () => <PanelSkeleton rows={5} label="Loading payment methods" /> });
+const PlansTab = dynamic(() => import("./plans-tab").then((m) => m.PlansTab), { loading: () => <PanelSkeleton rows={5} label="Loading plans" /> });
 
 const TABS = ["overview", "plans", "invoices", "payment-methods", "details"] as const;
 const LABELS: Record<(typeof TABS)[number], string> = {

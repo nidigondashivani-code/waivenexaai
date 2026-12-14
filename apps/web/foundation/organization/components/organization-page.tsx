@@ -1,15 +1,19 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@wavenexa/ui-components";
 import { Building2, Clock, Globe2, MapPin, Palette } from "lucide-react";
 import { useSearchParams, useRouter, usePathname } from "next/navigation";
+import { PanelSkeleton } from "@/components/lazy";
 import { PageShell } from "../../shared";
-import { BrandingTab } from "./branding-tab";
 import { DangerZone } from "./danger-zone";
-import { HoursTab } from "./hours-tab";
 import { LocalizationTab } from "./localization-tab";
-import { LocationsTab } from "./locations-tab";
 import { ProfileTab } from "./profile-tab";
+
+// Only one tab shows at a time: the default tab stays in the page chunk, the others load when first opened.
+const BrandingTab = dynamic(() => import("./branding-tab").then((m) => m.BrandingTab), { loading: () => <PanelSkeleton rows={5} label="Loading branding" /> });
+const HoursTab = dynamic(() => import("./hours-tab").then((m) => m.HoursTab), { loading: () => <PanelSkeleton rows={5} label="Loading hours and holidays" /> });
+const LocationsTab = dynamic(() => import("./locations-tab").then((m) => m.LocationsTab), { loading: () => <PanelSkeleton rows={5} label="Loading locations" /> });
 
 const TABS = [
   { id: "profile", label: "Profile", icon: Building2, Panel: ProfileTab },

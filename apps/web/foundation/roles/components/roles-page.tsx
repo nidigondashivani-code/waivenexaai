@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import dynamic from "next/dynamic";
 import {
   Badge,
   Button,
@@ -14,12 +15,15 @@ import {
   Skeleton,
 } from "@wavenexa/ui-components";
 import { Copy, Crown, Eye, KeyRound, Lock, Pencil, Plus, ShieldCheck, Trash2, Users } from "lucide-react";
+import { MountOnOpen } from "@/components/lazy";
 import { DataTable, ErrorState, PageShell, SectionCard, TimeAgo, useActionParam, useCan, useConfirm, useIdParam, type DataTableColumn } from "../../shared";
 import { useRoleMutations, useRoles } from "../api";
 import type { CustomRole, RoleRef, SystemRoleInfo } from "../types";
 import { PermissionChecklist } from "./permission-checklist";
-import { RoleEditorDrawer } from "./role-editor";
-import { RoleMembersSheet } from "./role-members";
+
+// On-demand overlays: each chunk downloads the first time it opens.
+const RoleEditorDrawer = dynamic(() => import("./role-editor").then((m) => m.RoleEditorDrawer), { loading: () => null });
+const RoleMembersSheet = dynamic(() => import("./role-members").then((m) => m.RoleMembersSheet), { loading: () => null });
 
 const SYSTEM_ICONS: Record<string, React.ReactNode> = {
   OWNER: <Crown />,
@@ -226,14 +230,18 @@ export function RolesPage() {
         </>
       )}
 
-      <RoleEditorDrawer open={editorOpen} onOpenChange={setEditorOpen} role={editing} template={template} />
-      <RoleMembersSheet
-        target={membersTarget}
-        onClose={() => {
-          setSystemMembers(null);
-          if (idParam) setIdParam(null);
-        }}
-      />
+      <MountOnOpen open={editorOpen}>
+        <RoleEditorDrawer open={editorOpen} onOpenChange={setEditorOpen} role={editing} template={template} />
+      </MountOnOpen>
+      <MountOnOpen open={!!membersTarget}>
+        <RoleMembersSheet
+          target={membersTarget}
+          onClose={() => {
+            setSystemMembers(null);
+            if (idParam) setIdParam(null);
+          }}
+        />
+      </MountOnOpen>
       <Dialog open={!!viewing} onOpenChange={(o) => !o && setViewing(null)}>
         <DialogContent size="lg">
           <DialogHeader>

@@ -8,7 +8,7 @@ import type { MockDb } from "./core/tables";
 import { mockModules } from "./modules";
 
 const STORAGE_KEY = "wn_mock_db";
-export const DB_VERSION = 2;
+export const DB_VERSION = 3;
 
 let db: MockDb | null = null;
 

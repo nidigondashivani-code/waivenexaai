@@ -1,24 +1,38 @@
 import type { Metadata } from "next";
+import dynamic from "next/dynamic";
 import { FeatureSplit } from "@/components/marketing/feature-split";
 import { JsonLd } from "@/components/marketing/json-ld";
 import { Analytics } from "@/components/marketing/sections/analytics";
-import { Faq } from "@/components/marketing/sections/faq";
 import { FinalCta } from "@/components/marketing/sections/final-cta";
 import { Hero } from "@/components/marketing/sections/hero";
 import { Integrations } from "@/components/marketing/sections/integrations";
 import { PlatformOverview } from "@/components/marketing/sections/platform-overview";
-import { Pricing } from "@/components/marketing/sections/pricing";
 import { ProductEcosystem } from "@/components/marketing/sections/product-ecosystem";
 import { Security } from "@/components/marketing/sections/security";
 import { Testimonials } from "@/components/marketing/sections/testimonials";
 import { TrustedBy } from "@/components/marketing/sections/trusted-by";
-import { AgentBuilderVisual } from "@/components/marketing/visuals/agent-builder-visual";
-import { RagVisual } from "@/components/marketing/visuals/rag-visual";
-import { VoiceVisual } from "@/components/marketing/visuals/voice-visual";
-import { WhatsAppVisual } from "@/components/marketing/visuals/whatsapp-visual";
-import { WorkflowVisual } from "@/components/marketing/visuals/workflow-visual";
+import {
+  AgentBuilderVisualLazy as AgentBuilderVisual,
+  RagVisualLazy as RagVisual,
+  VoiceVisualLazy as VoiceVisual,
+  WhatsAppVisualLazy as WhatsAppVisual,
+  WorkflowVisualLazy as WorkflowVisual,
+} from "@/components/marketing/visuals/lazy-visuals";
+import { SectionSkeleton } from "@/components/lazy";
 import { featurePath, getModule } from "@/config/modules";
 import { featureSections } from "@/lib/site";
+
+/*
+ * Code splitting on the landing page: the hero renders immediately; the product visuals below it load
+ * as the visitor scrolls near them (lazy-visuals.tsx); Pricing and FAQ are interactive client sections,
+ * so their JavaScript is split into separate chunks. Their text is still server-rendered for SEO.
+ */
+const Pricing = dynamic(() => import("@/components/marketing/sections/pricing").then((m) => m.Pricing), {
+  loading: () => <SectionSkeleton label="Loading pricing" />,
+});
+const Faq = dynamic(() => import("@/components/marketing/sections/faq").then((m) => m.Faq), {
+  loading: () => <SectionSkeleton label="Loading questions" />,
+});
 
 export const metadata: Metadata = {
   alternates: { canonical: "/" },
