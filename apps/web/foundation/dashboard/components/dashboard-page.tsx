@@ -6,8 +6,11 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Avatar, Badge, Button, Card, PageHeader, Skeleton, Stagger, StaggerItem, cn } from "@wavenexa/ui-components";
 import {
+  AudioLines,
   Building2,
   CreditCard,
+  MessageCircle,
+  Sparkles,
   HardDrive,
   KeyRound,
   Layers,
@@ -26,7 +29,8 @@ import { formatBytes, formatDate, formatNumber, relativeTime, useCan, useOrg } f
 import { ActivityTimeline } from "../../activity/components/activity-timeline";
 import { useDashboardOverview } from "../api";
 import { ApiUsageChart, WebhookChart } from "./charts";
-import { SecurityScore, SystemHealth, UsageMeters } from "./panels";
+import { SecurityScore, SystemHealth } from "./panels";
+import { NotificationsCard, QuickActionsCard } from "./home-cards";
 import { KpiWidget, PanelWidget, percentOf, type WidgetState } from "./widget";
 
 function greeting(date = new Date()) {
@@ -165,7 +169,7 @@ export function DashboardPage() {
       <Stagger className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" interval={0.04}>
         {can.workspaces && (
           <KpiWidget
-            label="Workspaces"
+            label="Workspace"
             icon={<Layers />}
             state={state}
             value={formatNumber(data?.workspaces?.active ?? 0)}
@@ -175,7 +179,7 @@ export function DashboardPage() {
         )}
         {can.billing && (
           <KpiWidget
-            label="Subscription"
+            label="Current plan"
             icon={<CreditCard />}
             tone="info"
             state={state}
@@ -293,14 +297,38 @@ export function DashboardPage() {
         </Stagger>
       )}
 
-      {/* Usage, security, health */}
-      {(can.billing || can.security || can.system) && (
-        <Stagger className="grid gap-4 lg:grid-cols-3" interval={0.06}>
-          {can.billing && (
-            <PanelWidget title="Usage this month" description="AI credits, voice minutes and WhatsApp messages against your plan" href={routes.billing} hrefLabel="Billing" state={state}>
-              {data?.usage && <UsageMeters data={data.usage} />}
-            </PanelWidget>
-          )}
+      {/* Consumption this billing period */}
+      {can.billing && (
+        <Stagger className="grid gap-4 sm:grid-cols-3" interval={0.05}>
+          {(
+            [
+              { key: "aiCredits", label: "AI credits", icon: <Sparkles />, tone: "primary", unit: "credits" },
+              { key: "voiceMinutes", label: "Voice minutes", icon: <AudioLines />, tone: "info", unit: "min" },
+              { key: "whatsappMessages", label: "WhatsApp usage", icon: <MessageCircle />, tone: "success", unit: "messages" },
+            ] as const
+          ).map((u) => {
+            const used = data?.usage?.[u.key] ?? 0;
+            const limit = data?.usage?.limits[u.key] ?? null;
+            return (
+              <KpiWidget
+                key={u.key}
+                label={u.label}
+                icon={u.icon}
+                tone={u.tone}
+                state={state}
+                value={formatNumber(used)}
+                meter={data?.usage ? percentOf(used, limit) : null}
+                hint={data?.usage ? (limit === null ? `Unlimited ${u.unit} this month` : `of ${formatNumber(limit)} ${u.unit} this month`) : null}
+                href={`${routes.billing}?tab=usage`}
+              />
+            );
+          })}
+        </Stagger>
+      )}
+
+      {/* Security and platform health */}
+      {(can.security || can.system) && (
+        <Stagger className={cn("grid gap-4", can.security && can.system && "lg:grid-cols-2")} interval={0.06}>
           {can.security && (
             <PanelWidget title="Security score" description="Based on your organization's security policies" href={routes.security} hrefLabel="Improve" state={state}>
               {data?.security && <SecurityScore data={data.security} />}
@@ -314,17 +342,23 @@ export function DashboardPage() {
         </Stagger>
       )}
 
-      {can.activity && (
-        <Stagger>
-          <PanelWidget title="Recent activity" description="The latest sign-ins and changes across the organization" href={routes.activity} state={state} skeleton={<ActivityTimeline items={undefined} loading compact />}>
-            <ActivityTimeline
-              items={data?.recentActivity}
-              compact
-              empty={<p className="py-8 text-center text-sm text-muted-foreground">No activity yet.</p>}
-            />
+      {/* Activity, notifications and shortcuts */}
+      <Stagger className="grid gap-4 lg:grid-cols-3" interval={0.06}>
+        {can.activity && (
+          <PanelWidget
+            className="lg:col-span-2 lg:row-span-2"
+            title="Recent activities"
+            description="The latest sign-ins and changes across the organization"
+            href={routes.activity}
+            state={state}
+            skeleton={<ActivityTimeline items={undefined} loading compact />}
+          >
+            <ActivityTimeline items={data?.recentActivity} compact empty={<p className="py-8 text-center text-sm text-muted-foreground">No activity yet.</p>} />
           </PanelWidget>
-        </Stagger>
-      )}
+        )}
+        <NotificationsCard />
+        <QuickActionsCard />
+      </Stagger>
 
       {!isLoading && data && !Object.values(can).some(Boolean) && (
         <Card className="items-center gap-2 py-10 text-center">

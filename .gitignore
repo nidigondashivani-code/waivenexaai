@@ -4,6 +4,14 @@ out/
 coverage/
 *.log
 *.tsbuildinfo
+# Environment files: secrets live here and must never be committed.
 .env
 .env.local
+.env.*.local
+.env.production
+.env.development
+.env.test
 .env.docker
+# Templates with placeholders only are committed.
+!.env.example
+!.env.docker.example

@@ -1,0 +1,114 @@
+{
+  "profile": {
+    "legalName": "WaiveNexa Technologies Private Limited",
+    "website": "https://waivenexa.ai",
+    "description": "WaiveNexa builds AI employees for customer-facing teams: voice agents, WhatsApp assistants and support copilots that work in English and 10 Indian languages.",
+    "country": "IN",
+    "timezone": "Asia/Kolkata",
+    "currency": "INR",
+    "defaultLanguage": "en",
+    "languages": ["en", "hi", "kn", "ta"]
+  },
+  "branding": {
+    "primaryColor": "#2563EB",
+    "secondaryColor": "#0EA5E9",
+    "accentColor": "#F59E0B",
+    "fontFamily": "Inter",
+    "emailFooter": "WaiveNexa Technologies Pvt. Ltd. · 4th Floor, Prestige Tech Park, Outer Ring Road, Bengaluru 560103 · support@waivenexa.ai",
+    "updatedDaysAgo": 41
+  },
+  "settings": {
+    "dateFormat": "DD/MM/YYYY",
+    "timeFormat": "12h",
+    "weekStartsOn": 1,
+    "fiscalYearStartMonth": 4,
+    "allowMemberInvites": true,
+    "allowedEmailDomains": ["waivenexa.ai"]
+  },
+  "businessHours": {
+    "opensAt": "09:30",
+    "closesAt": "18:30",
+    "saturday": { "opensAt": "10:00", "closesAt": "14:00", "isWorkingDay": false }
+  },
+  "holidays": [
+    { "name": "New Year's Day", "md": "01-01", "recurring": true, "description": null },
+    { "name": "Republic Day", "md": "01-26", "recurring": true, "description": "National holiday" },
+    { "name": "May Day", "md": "05-01", "recurring": true, "description": "Karnataka state holiday" },
+    { "name": "Independence Day", "md": "08-15", "recurring": true, "description": "National holiday" },
+    { "name": "Gandhi Jayanti", "md": "10-02", "recurring": true, "description": "National holiday" },
+    { "name": "Kannada Rajyotsava", "md": "11-01", "recurring": true, "description": "Bengaluru office only" },
+    { "name": "Christmas Day", "md": "12-25", "recurring": true, "description": null },
+    { "name": "Makar Sankranti", "md": "01-14", "yearOffset": 0, "description": "Pongal / Sankranti" },
+    { "name": "Holi", "md": "03-04", "yearOffset": 0, "description": null },
+    { "name": "Ugadi", "md": "03-19", "yearOffset": 0, "description": "Kannada and Telugu New Year" },
+    { "name": "Eid al-Fitr", "md": "03-20", "yearOffset": 0, "description": "Date confirmed closer to the day" },
+    { "name": "Good Friday", "md": "04-03", "yearOffset": 0, "description": null },
+    { "name": "Ganesh Chaturthi", "md": "09-14", "yearOffset": 0, "description": null },
+    { "name": "Dussehra (Vijayadashami)", "md": "10-20", "yearOffset": 0, "description": null },
+    { "name": "Diwali (Deepavali)", "md": "11-08", "yearOffset": 0, "description": "Office closed; support on rota" },
+    { "name": "Makar Sankranti", "md": "01-14", "yearOffset": 1, "description": "Pongal / Sankranti" },
+    { "name": "Holi", "md": "03-22", "yearOffset": 1, "description": null },
+    { "name": "Good Friday", "md": "03-26", "yearOffset": 1, "description": null },
+    { "name": "Ugadi", "md": "04-07", "yearOffset": 1, "description": "Kannada and Telugu New Year" },
+    { "name": "Ganesh Chaturthi", "md": "09-04", "yearOffset": 1, "description": null },
+    { "name": "Diwali (Deepavali)", "md": "10-29", "yearOffset": 1, "description": "Office closed; support on rota" }
+  ],
+  "locations": [
+    {
+      "id": "loc_blr",
+      "name": "Bengaluru HQ",
+      "addressLine1": "4th Floor, Prestige Tech Park, Outer Ring Road",
+      "addressLine2": "Marathahalli – Sarjapur",
+      "city": "Bengaluru",
+      "region": "Karnataka",
+      "postalCode": "560103",
+      "country": "IN",
+      "timezone": "Asia/Kolkata",
+      "phone": "+918041234500",
+      "isPrimary": true,
+      "createdDaysAgo": 418
+    },
+    {
+      "id": "loc_bom",
+      "name": "Mumbai Sales Office",
+      "addressLine1": "WeWork BKC, C-20 G Block, Bandra Kurla Complex",
+      "addressLine2": null,
+      "city": "Mumbai",
+      "region": "Maharashtra",
+      "postalCode": "400051",
+      "country": "IN",
+      "timezone": "Asia/Kolkata",
+      "phone": "+912261234500",
+      "isPrimary": false,
+      "createdDaysAgo": 260
+    },
+    {
+      "id": "loc_sin",
+      "name": "Singapore (APAC)",
+      "addressLine1": "71 Robinson Road, #14-01",
+      "addressLine2": null,
+      "city": "Singapore",
+      "region": null,
+      "postalCode": "068895",
+      "country": "SG",
+      "timezone": "Asia/Singapore",
+      "phone": "+6563001200",
+      "isPrimary": false,
+      "createdDaysAgo": 190
+    },
+    {
+      "id": "loc_sfo",
+      "name": "San Francisco",
+      "addressLine1": "535 Mission Street, 14th Floor",
+      "addressLine2": null,
+      "city": "San Francisco",
+      "region": "California",
+      "postalCode": "94105",
+      "country": "US",
+      "timezone": "America/Los_Angeles",
+      "phone": "+14155550142",
+      "isPrimary": false,
+      "createdDaysAgo": 95
+    }
+  ]
+}

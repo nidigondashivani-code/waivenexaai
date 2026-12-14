@@ -1,0 +1,489 @@
+{
+  "events": [
+    {
+      "type": "organization.updated",
+      "group": "Organization",
+      "description": "Organization profile or settings changed"
+    },
+    {
+      "type": "organization.location_created",
+      "group": "Organization",
+      "description": "A location was added"
+    },
+    {
+      "type": "organization.location_updated",
+      "group": "Organization",
+      "description": "A location was changed"
+    },
+    {
+      "type": "organization.location_deleted",
+      "group": "Organization",
+      "description": "A location was removed"
+    },
+    {
+      "type": "workspace.created",
+      "group": "Workspaces",
+      "description": "A workspace was created"
+    },
+    {
+      "type": "workspace.updated",
+      "group": "Workspaces",
+      "description": "A workspace was changed"
+    },
+    {
+      "type": "workspace.archived",
+      "group": "Workspaces",
+      "description": "A workspace was archived"
+    },
+    {
+      "type": "workspace.restored",
+      "group": "Workspaces",
+      "description": "A workspace was restored"
+    },
+    {
+      "type": "workspace.deleted",
+      "group": "Workspaces",
+      "description": "A workspace was deleted"
+    },
+    {
+      "type": "workspace.member_added",
+      "group": "Workspaces",
+      "description": "A member was added to a workspace"
+    },
+    {
+      "type": "workspace.member_removed",
+      "group": "Workspaces",
+      "description": "A member was removed from a workspace"
+    },
+    {
+      "type": "user.created",
+      "group": "Users",
+      "description": "A user was created"
+    },
+    {
+      "type": "user.invited",
+      "group": "Users",
+      "description": "A user was invited"
+    },
+    {
+      "type": "user.invitation_accepted",
+      "group": "Users",
+      "description": "An invitation was accepted"
+    },
+    {
+      "type": "user.invitation_revoked",
+      "group": "Users",
+      "description": "An invitation was revoked"
+    },
+    {
+      "type": "user.updated",
+      "group": "Users",
+      "description": "A user profile was changed"
+    },
+    {
+      "type": "user.role_changed",
+      "group": "Users",
+      "description": "A user's role or permissions changed"
+    },
+    {
+      "type": "user.deactivated",
+      "group": "Users",
+      "description": "A user was deactivated"
+    },
+    {
+      "type": "user.reactivated",
+      "group": "Users",
+      "description": "A user was reactivated"
+    },
+    {
+      "type": "user.removed",
+      "group": "Users",
+      "description": "A user was removed"
+    },
+    {
+      "type": "user.password_reset_sent",
+      "group": "Users",
+      "description": "An admin sent a password reset"
+    },
+    {
+      "type": "department.created",
+      "group": "Departments",
+      "description": "A department was created"
+    },
+    {
+      "type": "department.updated",
+      "group": "Departments",
+      "description": "A department was changed"
+    },
+    {
+      "type": "department.deleted",
+      "group": "Departments",
+      "description": "A department was deleted"
+    },
+    {
+      "type": "department.members_changed",
+      "group": "Departments",
+      "description": "Department membership changed"
+    },
+    {
+      "type": "team.created",
+      "group": "Teams",
+      "description": "A team was created"
+    },
+    {
+      "type": "team.updated",
+      "group": "Teams",
+      "description": "A team was changed"
+    },
+    {
+      "type": "team.deleted",
+      "group": "Teams",
+      "description": "A team was deleted"
+    },
+    {
+      "type": "team.members_changed",
+      "group": "Teams",
+      "description": "Team membership changed"
+    },
+    {
+      "type": "role.created",
+      "group": "Roles & permissions",
+      "description": "A custom role was created"
+    },
+    {
+      "type": "role.updated",
+      "group": "Roles & permissions",
+      "description": "A custom role was changed"
+    },
+    {
+      "type": "role.deleted",
+      "group": "Roles & permissions",
+      "description": "A custom role was deleted"
+    },
+    {
+      "type": "permission.created",
+      "group": "Roles & permissions",
+      "description": "A custom permission was created"
+    },
+    {
+      "type": "permission.deleted",
+      "group": "Roles & permissions",
+      "description": "A custom permission was deleted"
+    },
+    {
+      "type": "permission.updated",
+      "group": "Roles & permissions",
+      "description": "A custom permission was changed"
+    },
+    {
+      "type": "role.assigned",
+      "group": "Roles & permissions",
+      "description": "A custom role was assigned to a user"
+    },
+    {
+      "type": "role.unassigned",
+      "group": "Roles & permissions",
+      "description": "A custom role was taken away from a user"
+    },
+    {
+      "type": "user.permission_overridden",
+      "group": "Roles & permissions",
+      "description": "A user's permission was explicitly allowed or denied"
+    },
+    {
+      "type": "user.permission_override_removed",
+      "group": "Roles & permissions",
+      "description": "A per-user permission override was removed"
+    },
+    {
+      "type": "apikey.created",
+      "group": "API keys",
+      "description": "An API key was generated"
+    },
+    {
+      "type": "apikey.updated",
+      "group": "API keys",
+      "description": "An API key was changed"
+    },
+    {
+      "type": "apikey.regenerated",
+      "group": "API keys",
+      "description": "An API key was regenerated"
+    },
+    {
+      "type": "apikey.revoked",
+      "group": "API keys",
+      "description": "An API key was deactivated"
+    },
+    {
+      "type": "apikey.deleted",
+      "group": "API keys",
+      "description": "An API key was deleted"
+    },
+    {
+      "type": "webhook.created",
+      "group": "Webhooks",
+      "description": "A webhook endpoint was added"
+    },
+    {
+      "type": "webhook.updated",
+      "group": "Webhooks",
+      "description": "A webhook endpoint was changed"
+    },
+    {
+      "type": "webhook.deleted",
+      "group": "Webhooks",
+      "description": "A webhook endpoint was removed"
+    },
+    {
+      "type": "webhook.secret_rotated",
+      "group": "Webhooks",
+      "description": "A webhook signing secret was rotated"
+    },
+    {
+      "type": "webhook.disabled",
+      "group": "Webhooks",
+      "description": "A webhook was disabled after repeated failures"
+    },
+    {
+      "type": "webhook.test",
+      "group": "Webhooks",
+      "description": "Test event sent from the dashboard"
+    },
+    {
+      "type": "oauth_app.created",
+      "group": "Developer",
+      "description": "An OAuth app was registered"
+    },
+    {
+      "type": "oauth_app.deleted",
+      "group": "Developer",
+      "description": "An OAuth app was deleted"
+    },
+    {
+      "type": "oauth_app.updated",
+      "group": "Developer",
+      "description": "An OAuth app was changed"
+    },
+    {
+      "type": "oauth_app.secret_rotated",
+      "group": "Developer",
+      "description": "An OAuth app client secret was rotated"
+    },
+    {
+      "type": "integration.connected",
+      "group": "Integrations",
+      "description": "An integration was connected"
+    },
+    {
+      "type": "integration.disconnected",
+      "group": "Integrations",
+      "description": "An integration was disconnected"
+    },
+    {
+      "type": "integration.error",
+      "group": "Integrations",
+      "description": "An integration stopped working"
+    },
+    {
+      "type": "file.uploaded",
+      "group": "Storage",
+      "description": "A file was uploaded"
+    },
+    {
+      "type": "file.deleted",
+      "group": "Storage",
+      "description": "A file was deleted"
+    },
+    {
+      "type": "billing.subscription_updated",
+      "group": "Billing",
+      "description": "The plan or billing cycle changed"
+    },
+    {
+      "type": "billing.subscription_canceled",
+      "group": "Billing",
+      "description": "The subscription was canceled"
+    },
+    {
+      "type": "billing.invoice_created",
+      "group": "Billing",
+      "description": "An invoice was issued"
+    },
+    {
+      "type": "billing.invoice_paid",
+      "group": "Billing",
+      "description": "An invoice was paid"
+    },
+    {
+      "type": "billing.payment_failed",
+      "group": "Billing",
+      "description": "A payment failed"
+    },
+    {
+      "type": "billing.usage_threshold",
+      "group": "Billing",
+      "description": "A usage limit is nearly reached"
+    },
+    {
+      "type": "billing.subscription_resumed",
+      "group": "Billing",
+      "description": "A scheduled cancellation was undone"
+    },
+    {
+      "type": "billing.coupon_applied",
+      "group": "Billing",
+      "description": "A coupon was applied"
+    },
+    {
+      "type": "billing.payment_method_added",
+      "group": "Billing",
+      "description": "A payment method was added"
+    },
+    {
+      "type": "billing.payment_method_removed",
+      "group": "Billing",
+      "description": "A payment method was removed"
+    },
+    {
+      "type": "billing.account_updated",
+      "group": "Billing",
+      "description": "Billing details changed"
+    },
+    {
+      "type": "security.settings_updated",
+      "group": "Security",
+      "description": "Security policies changed"
+    },
+    {
+      "type": "security.ip_blocked",
+      "group": "Security",
+      "description": "An IP address was blocked"
+    },
+    {
+      "type": "security.ip_unblocked",
+      "group": "Security",
+      "description": "An IP address was unblocked"
+    },
+    {
+      "type": "security.session_revoked",
+      "group": "Security",
+      "description": "A session was signed out remotely"
+    },
+    {
+      "type": "settings.updated",
+      "group": "Settings",
+      "description": "Organization or AI settings changed"
+    },
+    {
+      "type": "notification.announcement",
+      "group": "Notifications",
+      "description": "An announcement was sent to members"
+    },
+    {
+      "type": "integration.updated",
+      "group": "Integrations",
+      "description": "An integration was reconnected or its settings changed"
+    }
+  ],
+  "endpoints": [
+    {
+      "id": "whk_crm",
+      "url": "https://hooks.waivenexa-crm.com/inbound/users",
+      "description": "Keeps the CRM contact list in step with our member directory.",
+      "events": [
+        "user.created",
+        "user.deactivated",
+        "user.invited",
+        "user.updated"
+      ],
+      "status": "ACTIVE",
+      "simulate": "ok",
+      "createdBy": "usr_priya",
+      "createdDaysAgo": 120,
+      "headers": {
+        "X-Source": "waivenexa"
+      },
+      "maxAttempts": 6,
+      "backoff": "EXPONENTIAL",
+      "backoffBaseSeconds": 30,
+      "timeoutMs": 10000
+    },
+    {
+      "id": "whk_analytics",
+      "url": "https://api.acme-analytics.io/webhooks/waivenexa",
+      "description": "Streams every event to the analytics warehouse.",
+      "events": [
+        "*"
+      ],
+      "status": "ACTIVE",
+      "simulate": "flaky",
+      "createdBy": "usr_vikram",
+      "createdDaysAgo": 85,
+      "headers": {
+        "Authorization": "Bearer acme_live_7Hq2"
+      },
+      "maxAttempts": 8,
+      "backoff": "EXPONENTIAL",
+      "backoffBaseSeconds": 60,
+      "timeoutMs": 15000
+    },
+    {
+      "id": "whk_billing",
+      "url": "https://n8n.internal.waivenexa.ai/webhook/billing-events",
+      "description": "Finance automation: invoices and failed payments.",
+      "events": [
+        "billing.invoice_paid",
+        "billing.payment_failed",
+        "billing.subscription_updated"
+      ],
+      "status": "ACTIVE",
+      "simulate": "ok",
+      "createdBy": "usr_aarav",
+      "createdDaysAgo": 60,
+      "headers": {},
+      "maxAttempts": 6,
+      "backoff": "LINEAR",
+      "backoffBaseSeconds": 30,
+      "timeoutMs": 10000
+    },
+    {
+      "id": "whk_security_slack",
+      "url": "https://hooks.slack.com/services/T04WNXA/B07SECOPS/security-alerts",
+      "description": "Security alerts to #sec-ops.",
+      "events": [
+        "apikey.created",
+        "apikey.revoked",
+        "security.ip_blocked",
+        "security.settings_updated",
+        "webhook.secret_rotated"
+      ],
+      "status": "PAUSED",
+      "simulate": "ok",
+      "createdBy": "usr_siddharth",
+      "createdDaysAgo": 40,
+      "headers": {},
+      "maxAttempts": 3,
+      "backoff": "FIXED",
+      "backoffBaseSeconds": 60,
+      "timeoutMs": 5000
+    },
+    {
+      "id": "whk_legacy_erp",
+      "url": "https://erp-legacy.waivenexa-partners.com/hooks/new-user",
+      "description": "Old ERP connector (auto-disabled after repeated failures).",
+      "events": [
+        "user.created"
+      ],
+      "status": "DISABLED",
+      "simulate": "down",
+      "createdBy": "usr_priya",
+      "createdDaysAgo": 200,
+      "headers": {},
+      "maxAttempts": 6,
+      "backoff": "EXPONENTIAL",
+      "backoffBaseSeconds": 30,
+      "timeoutMs": 10000
+    }
+  ]
+}

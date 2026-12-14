@@ -1,0 +1,55 @@
+{
+  "demoSettings": {
+    "require2fa": false,
+    "passwordMinLength": 12,
+    "passwordRequireUpper": true,
+    "passwordRequireLower": true,
+    "passwordRequireNumber": true,
+    "passwordRequireSymbol": true,
+    "passwordExpiryDays": 180,
+    "sessionTimeoutMinutes": 480,
+    "maxSessionsPerUser": 10,
+    "allowedDomains": ["waivenexa.ai", "waivenexa.com"],
+    "ipAllowlist": [],
+    "allowedLoginMethods": ["password", "google", "microsoft"],
+    "updatedDaysAgo": 9
+  },
+  "blockedIps": [
+    { "cidr": "185.220.101.34", "reason": "Tor exit node: 14 failed sign-ins against admin accounts", "createdBy": "usr_siddharth", "daysAgo": 3, "expiresInDays": null },
+    { "cidr": "45.155.205.0/24", "reason": "Credential-stuffing campaign reported by our WAF", "createdBy": "usr_priya", "daysAgo": 21, "expiresInDays": null },
+    { "cidr": "91.240.118.172", "reason": "Repeated password spraying on employee@ accounts", "createdBy": "usr_siddharth", "daysAgo": 1, "expiresInDays": 6 },
+    { "cidr": "198.51.100.77", "reason": "Temporary block during an investigation (closed)", "createdBy": "usr_priya", "daysAgo": 40, "expiresInDays": -10 },
+    { "cidr": "2001:db8:85a3::/48", "reason": "Abusive scraping of the public API", "createdBy": "usr_vikram", "daysAgo": 64, "expiresInDays": null }
+  ],
+  "memberSessions": [
+    { "userId": "usr_vikram", "device": "macbook-chrome", "place": 0, "createdDaysAgo": 4, "lastUsedMinutesAgo": 15, "rememberMe": true },
+    { "userId": "usr_vikram", "device": "iphone-safari", "place": 0, "createdDaysAgo": 9, "lastUsedMinutesAgo": 300, "rememberMe": true },
+    { "userId": "usr_siddharth", "device": "linux-firefox", "place": 2, "createdDaysAgo": 1, "lastUsedMinutesAgo": 8, "rememberMe": false },
+    { "userId": "usr_siddharth", "device": "android-chrome", "place": 2, "createdDaysAgo": 7, "lastUsedMinutesAgo": 900, "rememberMe": true },
+    { "userId": "usr_meera", "device": "windows-chrome", "place": 4, "createdDaysAgo": 2, "lastUsedMinutesAgo": 64, "rememberMe": true },
+    { "userId": "usr_arjun", "device": "macbook-safari", "place": 0, "createdDaysAgo": 3, "lastUsedMinutesAgo": 27, "rememberMe": true },
+    { "userId": "usr_arjun", "device": "linux-firefox", "place": 3, "createdDaysAgo": 12, "lastUsedMinutesAgo": 4300, "rememberMe": true },
+    { "userId": "usr_kavya", "device": "macbook-chrome", "place": 3, "createdDaysAgo": 5, "lastUsedMinutesAgo": 190, "rememberMe": true },
+    { "userId": "usr_daniel", "device": "windows-firefox", "place": 6, "createdDaysAgo": 2, "lastUsedMinutesAgo": 480, "rememberMe": false },
+    { "userId": "usr_liam", "device": "iphone-safari", "place": 5, "createdDaysAgo": 1, "lastUsedMinutesAgo": 95, "rememberMe": true },
+    { "userId": "usr_liam", "device": "windows-edge", "place": 5, "createdDaysAgo": 8, "lastUsedMinutesAgo": 2900, "rememberMe": true },
+    { "userId": "usr_zara", "device": "windows-chrome", "place": 1, "createdDaysAgo": 6, "lastUsedMinutesAgo": 1500, "rememberMe": true },
+    { "userId": "usr_divya", "device": "android-chrome", "place": 4, "createdDaysAgo": 3, "lastUsedMinutesAgo": 240, "rememberMe": true },
+    { "userId": "usr_emma", "device": "windows-edge", "place": 6, "createdDaysAgo": 10, "lastUsedMinutesAgo": 5000, "rememberMe": true },
+    { "userId": "usr_tanvi", "device": "ipad-safari", "place": 0, "createdDaysAgo": 4, "lastUsedMinutesAgo": 720, "rememberMe": true },
+    { "userId": "usr_rahul", "device": "windows-chrome", "place": 1, "createdDaysAgo": 2, "lastUsedMinutesAgo": 2200, "rememberMe": false }
+  ],
+  "failedLogins": [
+    { "userId": "usr_priya", "daysAgo": 0, "hours": 2, "ip": "185.220.101.34", "device": "windows-firefox", "reason": "invalid password" },
+    { "userId": "usr_priya", "daysAgo": 0, "hours": 3, "ip": "185.220.101.34", "device": "windows-firefox", "reason": "invalid password" },
+    { "userId": "usr_ananya", "daysAgo": 1, "hours": 1, "ip": "91.240.118.172", "device": "linux-firefox", "reason": "invalid password" },
+    { "userId": "usr_ananya", "daysAgo": 1, "hours": 2, "ip": "91.240.118.172", "device": "linux-firefox", "reason": "invalid password" },
+    { "userId": "usr_rohan", "daysAgo": 2, "hours": 5, "ip": "103.21.58.77", "device": "macbook-chrome", "reason": "invalid password" },
+    { "userId": "usr_vikram", "daysAgo": 3, "hours": 8, "ip": "49.205.112.18", "device": "iphone-safari", "reason": "invalid 2FA code" },
+    { "userId": "usr_liam", "daysAgo": 4, "hours": 4, "ip": "94.200.14.66", "device": "windows-edge", "reason": "invalid password" },
+    { "userId": "usr_aarav", "daysAgo": 5, "hours": 10, "ip": "45.155.205.18", "device": "linux-firefox", "reason": "invalid password" },
+    { "userId": "usr_nikhil", "daysAgo": 9, "hours": 3, "ip": "117.99.41.8", "device": "windows-chrome", "reason": "account deactivated" },
+    { "userId": "usr_zara", "daysAgo": 11, "hours": 6, "ip": "103.21.58.77", "device": "windows-chrome", "reason": "invalid password" },
+    { "userId": "usr_siddharth", "daysAgo": 13, "hours": 2, "ip": "106.51.73.120", "device": "android-chrome", "reason": "invalid 2FA code" }
+  ]
+}

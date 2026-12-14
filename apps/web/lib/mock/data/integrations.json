@@ -1,0 +1,553 @@
+{
+  "providers": [
+    {
+      "key": "google",
+      "name": "Google Workspace",
+      "category": "Productivity",
+      "description": "Sign in with Google accounts and use Gmail, Calendar and Drive data in your workflows.",
+      "authType": "oauth2",
+      "fields": [],
+      "scopes": [
+        "openid",
+        "email",
+        "profile"
+      ],
+      "docsUrl": "https://developers.google.com/identity/protocols/oauth2/web-server",
+      "brandColor": "#4285F4",
+      "supportsTest": true
+    },
+    {
+      "key": "microsoft",
+      "name": "Microsoft 365",
+      "category": "Productivity",
+      "description": "Connect Microsoft 365 accounts for Outlook mail, calendar and OneDrive access.",
+      "authType": "oauth2",
+      "fields": [],
+      "scopes": [
+        "openid",
+        "email",
+        "profile",
+        "offline_access",
+        "User.Read"
+      ],
+      "docsUrl": "https://learn.microsoft.com/entra/identity-platform/v2-oauth2-auth-code-flow",
+      "brandColor": "#0078D4",
+      "supportsTest": true
+    },
+    {
+      "key": "slack",
+      "name": "Slack",
+      "category": "Communication",
+      "description": "Post alerts and updates to Slack channels and look up workspace members.",
+      "authType": "oauth2",
+      "fields": [],
+      "scopes": [
+        "chat:write",
+        "channels:read",
+        "users:read"
+      ],
+      "docsUrl": "https://api.slack.com/authentication/oauth-v2",
+      "brandColor": "#4A154B",
+      "supportsTest": true
+    },
+    {
+      "key": "microsoft-teams",
+      "name": "Microsoft Teams",
+      "category": "Communication",
+      "description": "Send messages to Teams channels and read your teams and channels.",
+      "authType": "oauth2",
+      "fields": [],
+      "scopes": [
+        "offline_access",
+        "User.Read",
+        "Team.ReadBasic.All",
+        "Channel.ReadBasic.All",
+        "ChannelMessage.Send"
+      ],
+      "docsUrl": "https://learn.microsoft.com/graph/teams-concept-overview",
+      "brandColor": "#5059C9",
+      "supportsTest": true
+    },
+    {
+      "key": "zoom",
+      "name": "Zoom",
+      "category": "Meetings",
+      "description": "Create Zoom meetings and read meeting details for your users.",
+      "authType": "oauth2",
+      "fields": [],
+      "scopes": [
+        "user:read:user",
+        "meeting:write:meeting",
+        "meeting:read:meeting"
+      ],
+      "docsUrl": "https://developers.zoom.us/docs/integrations/oauth/",
+      "brandColor": "#0B5CFF",
+      "supportsTest": true
+    },
+    {
+      "key": "meta",
+      "name": "Meta (Facebook & Instagram)",
+      "category": "Messaging",
+      "description": "Connect Facebook Pages and Instagram business accounts for messaging and lead forms.",
+      "authType": "oauth2",
+      "fields": [],
+      "scopes": [
+        "public_profile",
+        "pages_show_list",
+        "pages_messaging",
+        "business_management"
+      ],
+      "docsUrl": "https://developers.facebook.com/docs/facebook-login/guides/advanced/manual-flow",
+      "brandColor": "#0866FF",
+      "supportsTest": true
+    },
+    {
+      "key": "whatsapp",
+      "name": "WhatsApp Business",
+      "category": "Messaging",
+      "description": "Send and receive WhatsApp messages through the WhatsApp Business Cloud API.",
+      "authType": "api_key",
+      "fields": [
+        {
+          "key": "accessToken",
+          "label": "Permanent access token",
+          "type": "password",
+          "required": true,
+          "secret": true,
+          "help": "System user token from Meta Business Settings with whatsapp_business_messaging permission."
+        },
+        {
+          "key": "phoneNumberId",
+          "label": "Phone number ID",
+          "type": "text",
+          "required": true,
+          "secret": false,
+          "placeholder": "106540352242922",
+          "pattern": "^\\d{5,20}$",
+          "patternFlags": "",
+          "patternMessage": "Phone number ID is numeric"
+        },
+        {
+          "key": "businessAccountId",
+          "label": "WhatsApp Business account ID",
+          "type": "text",
+          "required": false,
+          "secret": false,
+          "pattern": "^\\d{5,20}$",
+          "patternFlags": "",
+          "patternMessage": "Account ID is numeric"
+        }
+      ],
+      "scopes": [
+        "whatsapp_business_messaging",
+        "whatsapp_business_management"
+      ],
+      "docsUrl": "https://developers.facebook.com/docs/whatsapp/cloud-api/get-started",
+      "brandColor": "#25D366",
+      "supportsTest": true
+    },
+    {
+      "key": "twilio",
+      "name": "Twilio",
+      "category": "Communication",
+      "description": "Programmable SMS, voice and WhatsApp messaging through your Twilio account.",
+      "authType": "basic",
+      "fields": [
+        {
+          "key": "accountSid",
+          "label": "Account SID",
+          "type": "text",
+          "required": true,
+          "secret": false,
+          "placeholder": "AC…",
+          "pattern": "^AC[0-9a-fA-F]{32}$",
+          "patternFlags": "",
+          "patternMessage": "Account SID starts with AC followed by 32 hex characters"
+        },
+        {
+          "key": "authToken",
+          "label": "Auth token",
+          "type": "password",
+          "required": true,
+          "secret": true,
+          "pattern": "^[0-9a-zA-Z]{32}$",
+          "patternFlags": "",
+          "patternMessage": "Auth token is 32 characters"
+        }
+      ],
+      "scopes": [],
+      "docsUrl": "https://www.twilio.com/docs/iam/api/account",
+      "brandColor": "#F22F46",
+      "supportsTest": true
+    },
+    {
+      "key": "stripe",
+      "name": "Stripe",
+      "category": "Payments",
+      "description": "Accept card payments and sync customers, invoices and payouts from Stripe.",
+      "authType": "api_key",
+      "fields": [
+        {
+          "key": "secretKey",
+          "label": "Secret key",
+          "type": "password",
+          "required": true,
+          "secret": true,
+          "placeholder": "sk_live_…",
+          "pattern": "^(sk|rk)_(live|test)_[0-9a-zA-Z]{10,}$",
+          "patternFlags": "",
+          "patternMessage": "Use a secret (sk_…) or restricted (rk_…) key"
+        }
+      ],
+      "scopes": [],
+      "docsUrl": "https://docs.stripe.com/keys",
+      "brandColor": "#635BFF",
+      "supportsTest": true
+    },
+    {
+      "key": "razorpay",
+      "name": "Razorpay",
+      "category": "Payments",
+      "description": "Collect payments in India with UPI, cards and netbanking through Razorpay.",
+      "authType": "basic",
+      "fields": [
+        {
+          "key": "keyId",
+          "label": "Key ID",
+          "type": "text",
+          "required": true,
+          "secret": false,
+          "placeholder": "rzp_live_…",
+          "pattern": "^rzp_(live|test)_[0-9a-zA-Z]{8,}$",
+          "patternFlags": "",
+          "patternMessage": "Key ID starts with rzp_live_ or rzp_test_"
+        },
+        {
+          "key": "keySecret",
+          "label": "Key secret",
+          "type": "password",
+          "required": true,
+          "secret": true
+        }
+      ],
+      "scopes": [],
+      "docsUrl": "https://razorpay.com/docs/api/authentication/",
+      "brandColor": "#0C2451",
+      "supportsTest": true
+    },
+    {
+      "key": "salesforce",
+      "name": "Salesforce",
+      "category": "CRM",
+      "description": "Sync leads, contacts, accounts and opportunities with Salesforce.",
+      "authType": "oauth2",
+      "fields": [],
+      "scopes": [
+        "api",
+        "refresh_token",
+        "openid",
+        "email"
+      ],
+      "docsUrl": "https://help.salesforce.com/s/articleView?id=sf.remoteaccess_oauth_web_server_flow.htm",
+      "brandColor": "#00A1E0",
+      "supportsTest": true
+    },
+    {
+      "key": "hubspot",
+      "name": "HubSpot",
+      "category": "CRM",
+      "description": "Sync contacts, companies and deals with HubSpot CRM.",
+      "authType": "oauth2",
+      "fields": [],
+      "scopes": [
+        "oauth",
+        "crm.objects.contacts.read",
+        "crm.objects.contacts.write",
+        "crm.objects.companies.read"
+      ],
+      "docsUrl": "https://developers.hubspot.com/docs/api/oauth-quickstart-guide",
+      "brandColor": "#FF7A59",
+      "supportsTest": true
+    },
+    {
+      "key": "zoho",
+      "name": "Zoho CRM",
+      "category": "CRM",
+      "description": "Sync leads, contacts and deals with Zoho CRM.",
+      "authType": "oauth2",
+      "fields": [],
+      "scopes": [
+        "ZohoCRM.modules.ALL",
+        "ZohoCRM.users.READ"
+      ],
+      "docsUrl": "https://www.zoho.com/crm/developer/docs/api/v6/oauth-overview.html",
+      "brandColor": "#E42527",
+      "supportsTest": true
+    },
+    {
+      "key": "rest-api",
+      "name": "REST API",
+      "category": "Developer",
+      "description": "Call any HTTPS JSON API with a base URL and an API key header.",
+      "authType": "api_key",
+      "fields": [
+        {
+          "key": "baseUrl",
+          "label": "Base URL",
+          "type": "url",
+          "required": true,
+          "secret": false,
+          "placeholder": "https://api.example.com/v1",
+          "pattern": "^https?:\\/\\/[^\\s/$.?#].[^\\s]*$",
+          "patternFlags": "i",
+          "patternMessage": "Enter a full URL starting with https://"
+        },
+        {
+          "key": "headerName",
+          "label": "Auth header name",
+          "type": "text",
+          "required": false,
+          "secret": false,
+          "placeholder": "Authorization",
+          "pattern": "^[A-Za-z0-9-]{1,60}$",
+          "patternFlags": "",
+          "patternMessage": "Letters, digits and dashes only"
+        },
+        {
+          "key": "apiKey",
+          "label": "API key / header value",
+          "type": "password",
+          "required": false,
+          "secret": true,
+          "help": "Sent as the value of the auth header, e.g. \"Bearer abc123\"."
+        }
+      ],
+      "scopes": [],
+      "docsUrl": "https://developer.mozilla.org/docs/Web/HTTP/Headers/Authorization",
+      "brandColor": "#334155",
+      "supportsTest": false
+    },
+    {
+      "key": "webhook",
+      "name": "Webhook",
+      "category": "Developer",
+      "description": "Send data to any HTTPS endpoint from workflows and AI agents.",
+      "authType": "none",
+      "fields": [
+        {
+          "key": "url",
+          "label": "Endpoint URL",
+          "type": "url",
+          "required": true,
+          "secret": false,
+          "placeholder": "https://hooks.example.com/incoming",
+          "pattern": "^https?:\\/\\/[^\\s/$.?#].[^\\s]*$",
+          "patternFlags": "i",
+          "patternMessage": "Enter a full URL starting with https://"
+        },
+        {
+          "key": "signingSecret",
+          "label": "Signing secret",
+          "type": "password",
+          "required": false,
+          "secret": true,
+          "help": "Optional. Used to sign outgoing requests (HMAC-SHA256)."
+        }
+      ],
+      "scopes": [],
+      "docsUrl": "https://en.wikipedia.org/wiki/Webhook",
+      "brandColor": "#0F766E",
+      "supportsTest": false
+    },
+    {
+      "key": "custom-oauth",
+      "name": "Custom OAuth 2.0",
+      "category": "Developer",
+      "description": "Connect any service that supports the OAuth 2.0 authorization-code flow.",
+      "authType": "oauth2",
+      "fields": [
+        {
+          "key": "authorizeUrl",
+          "label": "Authorization URL",
+          "type": "url",
+          "required": true,
+          "secret": false,
+          "placeholder": "https://auth.example.com/oauth/authorize",
+          "pattern": "^https?:\\/\\/[^\\s/$.?#].[^\\s]*$",
+          "patternFlags": "i",
+          "patternMessage": "Enter a full URL starting with https://"
+        },
+        {
+          "key": "tokenUrl",
+          "label": "Token URL",
+          "type": "url",
+          "required": true,
+          "secret": false,
+          "placeholder": "https://auth.example.com/oauth/token",
+          "pattern": "^https?:\\/\\/[^\\s/$.?#].[^\\s]*$",
+          "patternFlags": "i",
+          "patternMessage": "Enter a full URL starting with https://"
+        },
+        {
+          "key": "clientId",
+          "label": "Client ID",
+          "type": "text",
+          "required": true,
+          "secret": false
+        },
+        {
+          "key": "clientSecret",
+          "label": "Client secret",
+          "type": "password",
+          "required": true,
+          "secret": true
+        },
+        {
+          "key": "scopes",
+          "label": "Scopes",
+          "type": "text",
+          "required": false,
+          "secret": false,
+          "placeholder": "read write",
+          "help": "Space-separated."
+        }
+      ],
+      "scopes": [],
+      "docsUrl": "https://www.oauth.com/oauth2-servers/authorization/the-authorization-request/",
+      "brandColor": "#7C3AED",
+      "supportsTest": false
+    }
+  ],
+  "connections": [
+    {
+      "provider": "google",
+      "status": "CONNECTED",
+      "accountLabel": "admin@waivenexa.ai",
+      "connectedBy": "usr_priya",
+      "connectedDaysAgo": 210,
+      "lastCheckedMinutesAgo": 35,
+      "tokenExpiresInMinutes": 42,
+      "config": {},
+      "credentialHints": {},
+      "lastError": null
+    },
+    {
+      "provider": "microsoft-teams",
+      "status": "CONNECTED",
+      "accountLabel": "it-admin@waivenexa.onmicrosoft.com",
+      "connectedBy": "usr_siddharth",
+      "connectedDaysAgo": 96,
+      "lastCheckedMinutesAgo": 180,
+      "tokenExpiresInMinutes": 15,
+      "config": {},
+      "credentialHints": {},
+      "lastError": null
+    },
+    {
+      "provider": "slack",
+      "status": "CONNECTED",
+      "accountLabel": "WaiveNexa",
+      "connectedBy": "usr_vikram",
+      "connectedDaysAgo": 150,
+      "lastCheckedMinutesAgo": 60,
+      "tokenExpiresInMinutes": null,
+      "config": {
+        "teamName": "WaiveNexa",
+        "teamId": "T04WNXA2K"
+      },
+      "credentialHints": {},
+      "lastError": null
+    },
+    {
+      "provider": "twilio",
+      "status": "CONNECTED",
+      "accountLabel": "WaiveNexa Voice (Prod)",
+      "connectedBy": "usr_vikram",
+      "connectedDaysAgo": 130,
+      "lastCheckedMinutesAgo": 720,
+      "tokenExpiresInMinutes": null,
+      "config": {
+        "accountSid": "YOUR_TWILIO_ACCOUNT_SID"
+      },
+      "credentialHints": {
+        "authToken": "demo••••0000"
+      },
+      "lastError": null
+    },
+    {
+      "provider": "stripe",
+      "status": "CONNECTED",
+      "accountLabel": "Live mode",
+      "connectedBy": "usr_aarav",
+      "connectedDaysAgo": 300,
+      "lastCheckedMinutesAgo": 240,
+      "tokenExpiresInMinutes": null,
+      "config": {},
+      "credentialHints": {
+        "secretKey": "sk_l••••9XkQ"
+      },
+      "lastError": null
+    },
+    {
+      "provider": "razorpay",
+      "status": "ERROR",
+      "accountLabel": "Live mode",
+      "connectedBy": "usr_aarav",
+      "connectedDaysAgo": 180,
+      "lastCheckedMinutesAgo": 95,
+      "tokenExpiresInMinutes": null,
+      "config": {
+        "keyId": "YOUR_RAZORPAY_KEY_ID"
+      },
+      "credentialHints": {
+        "keySecret": "demo••••0000"
+      },
+      "lastError": "Razorpay rejected the credentials (HTTP 401). The key secret may have been regenerated in the Razorpay dashboard.",
+      "failing": true
+    },
+    {
+      "provider": "hubspot",
+      "status": "ERROR",
+      "accountLabel": "Portal 48213377",
+      "connectedBy": "usr_rohan",
+      "connectedDaysAgo": 88,
+      "lastCheckedMinutesAgo": 400,
+      "tokenExpiresInMinutes": -2880,
+      "config": {},
+      "credentialHints": {},
+      "lastError": "The access token expired and no refresh token was granted. Reconnect the integration.",
+      "failing": true
+    },
+    {
+      "provider": "whatsapp",
+      "status": "DISCONNECTED",
+      "accountLabel": "WaiveNexa Support · +91 80 4718 2290",
+      "connectedBy": "usr_rohan",
+      "connectedDaysAgo": 140,
+      "lastCheckedMinutesAgo": 30240,
+      "tokenExpiresInMinutes": null,
+      "config": {
+        "phoneNumberId": "106540352242922",
+        "businessAccountId": "102290129340398"
+      },
+      "credentialHints": {},
+      "lastError": null
+    },
+    {
+      "provider": "webhook",
+      "status": "CONNECTED",
+      "accountLabel": "hooks.zapier.com",
+      "connectedBy": "usr_arjun",
+      "connectedDaysAgo": 45,
+      "lastCheckedMinutesAgo": null,
+      "tokenExpiresInMinutes": null,
+      "config": {
+        "url": "https://hooks.zapier.com/hooks/catch/1840221/3xq7lm/"
+      },
+      "credentialHints": {
+        "signingSecret": "whs_••••a91c"
+      },
+      "lastError": null
+    }
+  ]
+}

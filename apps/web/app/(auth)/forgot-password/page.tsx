@@ -9,6 +9,7 @@ import { AuthHeading } from "@/components/auth/auth-shell";
 import { authApi } from "@/lib/api/auth";
 import { ApiError } from "@/lib/api/client";
 import { validateEmail } from "@/lib/validation";
+import { isMockAuth } from "@/config/runtime";
 
 function ForgotPassword() {
   const params = useSearchParams();
@@ -51,6 +52,13 @@ function ForgotPassword() {
               If an account exists for <strong className="text-foreground">{email.trim()}</strong>, you&apos;ll get a link to reset your password. It
               expires in 30 minutes.
             </p>
+            {isMockAuth && (
+              <Alert variant="info" className="mt-6 text-left" title="Development mode: no email is sent.">
+                <Link href={`/reset-password?token=${encodeURIComponent(email.trim().toLowerCase())}`} className="font-semibold text-primary hover:underline">
+                  Open the reset link
+                </Link>
+              </Alert>
+            )}
             <Button variant="outline" size="lg" fullWidth className="mt-8" onClick={() => setSent(false)}>
               Use a different email
             </Button>

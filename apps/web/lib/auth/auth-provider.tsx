@@ -2,19 +2,26 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { authApi } from "../api/auth";
-import { refreshSession, tokenStore } from "../api/client";
 import type { AuthResponse, MeResponse, Membership, PublicUser } from "../api/types";
 import { loginUrl, routes, safeNext } from "@/config/routes";
-import { clearSessionHint, hasSessionHint, setSessionHint } from "./session-hint";
+import { clearSessionHint, setSessionHint } from "./session-hint";
+import { authAdapter, type SignInInput, type SignInResult } from "./adapters";
+import type { AppRole } from "./roles";
 
 type Status = "loading" | "authenticated" | "unauthenticated";
 
+/** The signed-in person. `appRole` is set by providers that know it (dummy auth). */
+export type SessionUser = PublicUser & { appRole?: AppRole | null };
+
 interface AuthContextValue {
   status: Status;
-  user: PublicUser | null;
+  user: SessionUser | null;
   memberships: Membership[];
-  /** Store tokens from login / verify-email / OAuth and load the profile. */
+  /** Which provider signs people in ("mock" = dummy development accounts). */
+  provider: typeof authAdapter.kind;
+  /** Email + password sign-in. Throws ApiError on failure; may ask for a 2FA code. */
+  signIn: (input: SignInInput) => Promise<SignInResult>;
+  /** Adopt tokens from verify-email / invitations / 2FA / OAuth and load the profile. */
   establish: (auth: AuthResponse) => Promise<MeResponse | null>;
   /** Reload user + memberships (e.g. after creating an organization). */
   reload: () => Promise<MeResponse | null>;
@@ -25,80 +32,57 @@ interface AuthContextValue {
 
 const AuthContext = React.createContext<AuthContextValue | null>(null);
 
+/**
+ * Session state for the whole app. Who actually signs people in is the auth adapter
+ * (lib/auth/adapters: dummy accounts, the JWT API, later Supabase); this provider only keeps React
+ * state and the middleware's session-hint cookie in step with it.
+ */
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [status, setStatus] = React.useState<Status>("loading");
   const [me, setMe] = React.useState<MeResponse | null>(null);
 
-  const loadMe = React.useCallback(async () => {
-    try {
-      const data = await authApi.me();
-      setMe(data);
-      setStatus("authenticated");
-      return data;
-    } catch {
-      setMe(null);
-      setStatus("unauthenticated");
-      clearSessionHint();
-      return null;
-    }
+  const apply = React.useCallback((data: MeResponse | null, rememberMe = true) => {
+    setMe(data);
+    setStatus(data ? "authenticated" : "unauthenticated");
+    if (data) setSessionHint(rememberMe);
+    else clearSessionHint();
+    return data;
   }, []);
 
-  // Restore the session from the refresh cookie on first load. Visitors without the session hint
-  // (most marketing traffic) are anonymous straight away, with no request to the API.
+  // Restore the session on first load.
   React.useEffect(() => {
-    if (!hasSessionHint()) {
-      setStatus("unauthenticated");
-      return;
-    }
     let cancelled = false;
-    refreshSession().then((auth) => {
-      if (cancelled) return;
-      if (auth) {
-        setSessionHint(auth.session.rememberMe);
-        void loadMe();
-      } else {
-        clearSessionHint();
-        setStatus("unauthenticated");
-      }
-    });
+    authAdapter
+      .restore()
+      .catch(() => null)
+      .then((data) => {
+        if (!cancelled) apply(data);
+      });
     return () => {
       cancelled = true;
     };
-  }, [loadMe]);
+  }, [apply]);
 
-  // A failed background refresh (expired / revoked session) signs the user out locally.
-  React.useEffect(
-    () =>
-      tokenStore.subscribe((auth) => {
-        if (!auth) {
-          setMe(null);
-          setStatus("unauthenticated");
-          clearSessionHint();
-        }
-      }),
-    [],
-  );
+  // The provider ended the session (expired, revoked, signed out elsewhere): sign out locally.
+  React.useEffect(() => authAdapter.onSessionEnded(() => apply(null)), [apply]);
 
-  const establish = React.useCallback(
-    async (auth: AuthResponse) => {
-      tokenStore.set(auth.accessToken);
-      setSessionHint(auth.session.rememberMe);
-      return loadMe();
+  const signIn = React.useCallback(
+    async (input: SignInInput) => {
+      const result = await authAdapter.signIn(input);
+      if (result.status === "signed-in") apply(result.me, input.rememberMe);
+      return result;
     },
-    [loadMe],
+    [apply],
   );
+
+  const establish = React.useCallback(async (auth: AuthResponse) => apply(await authAdapter.establish(auth), auth.session.rememberMe), [apply]);
+
+  const reload = React.useCallback(async () => apply(await authAdapter.loadProfile().catch(() => null)), [apply]);
 
   const logout = React.useCallback(async () => {
-    try {
-      await authApi.logout();
-    } catch {
-      // Server session may already be gone; clear locally regardless.
-    }
-    tokenStore.set(null);
-    clearSessionHint();
-    setMe(null);
-    setStatus("unauthenticated");
-  }, []);
+    await authAdapter.signOut();
+    apply(null);
+  }, [apply]);
 
   const routeAfterAuth = React.useCallback((data: MeResponse | null, next?: string | null) => {
     // New accounts set up their organization first; the wizard ends on the dashboard.
@@ -107,8 +91,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const value = React.useMemo<AuthContextValue>(
-    () => ({ status, user: me?.user ?? null, memberships: me?.memberships ?? [], establish, reload: loadMe, logout, routeAfterAuth }),
-    [status, me, establish, loadMe, logout, routeAfterAuth],
+    () => ({
+      status,
+      user: (me?.user as SessionUser | undefined) ?? null,
+      memberships: me?.memberships ?? [],
+      provider: authAdapter.kind,
+      signIn,
+      establish,
+      reload,
+      logout,
+      routeAfterAuth,
+    }),
+    [status, me, signIn, establish, reload, logout, routeAfterAuth],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   Logo,
   Sidebar,
@@ -18,6 +18,8 @@ import {
 import { isNavItemActive, secondaryNav, visibleNav, type NavItem } from "@/config/navigation";
 import { routes } from "@/config/routes";
 import { SiteIcon } from "@/lib/icons";
+import { useAuth } from "@/lib/auth/auth-provider";
+import { useConfirm } from "@/foundation/shared/components/confirm-dialog";
 import { useOrg } from "@/foundation/shared/hooks/use-organization";
 import { OrganizationSwitcher } from "./header/switchers";
 
@@ -34,12 +36,41 @@ function NavLink({ item, pathname }: { item: NavItem; pathname: string }) {
   );
 }
 
+function LogoutItem() {
+  const router = useRouter();
+  const { logout } = useAuth();
+  const confirm = useConfirm();
+  return (
+    <SidebarMenuItem>
+      <SidebarMenuButton
+        tooltip="Logout"
+        className="text-muted-foreground hover:text-destructive"
+        onClick={() =>
+          confirm({
+            title: "Log out of WaiveNexa?",
+            description: "You'll need to sign in again to open the dashboard.",
+            confirmLabel: "Log out",
+            onConfirm: async () => {
+              await logout();
+              router.replace(routes.login);
+            },
+          })
+        }
+      >
+        <SiteIcon name="LogOut" />
+        <span>Logout</span>
+      </SidebarMenuButton>
+    </SidebarMenuItem>
+  );
+}
+
 /** Sticky sidebar: brand and the foundation modules this member may open (filtered by permission). */
 export function AppSidebar() {
   const pathname = usePathname();
   const { collapsed, isMobile } = useSidebar();
   const { permissions } = useOrg();
-  const footer = secondaryNav.filter((i) => !i.permission || permissions.has(i.permission));
+  // The sidebar footer keeps the personal page; the rest of secondaryNav is reached from pages and search.
+  const footer = secondaryNav.filter((i) => i.href === routes.account);
 
   return (
     <Sidebar label="Dashboard navigation">
@@ -70,6 +101,7 @@ export function AppSidebar() {
           {footer.map((item) => (
             <NavLink key={item.href} item={item} pathname={pathname} />
           ))}
+          <LogoutItem />
         </SidebarMenu>
       </SidebarFooter>
     </Sidebar>

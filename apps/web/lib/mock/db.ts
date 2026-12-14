@@ -1,0 +1,50 @@
+/**
+ * The mock database: seeded on first use, kept in localStorage so changes survive reloads, and
+ * resettable from the UI (`resetMockDb()`). Bump DB_VERSION when seed shapes change.
+ */
+import { nowIso } from "./http";
+import { seedCore } from "./core/seed";
+import type { MockDb } from "./core/tables";
+import { mockModules } from "./modules";
+
+const STORAGE_KEY = "wn_mock_db";
+export const DB_VERSION = 1;
+
+let db: MockDb | null = null;
+
+function seed(): MockDb {
+  const fresh = { version: DB_VERSION, seededAt: nowIso(), ...seedCore() } as MockDb;
+  for (const m of mockModules) m.seed?.(fresh);
+  return fresh;
+}
+
+export function getDb(): MockDb {
+  if (db) return db;
+  if (typeof window !== "undefined") {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      const saved = raw ? (JSON.parse(raw) as MockDb) : null;
+      if (saved?.version === DB_VERSION) return (db = saved);
+    } catch {
+      // Corrupt or unreadable: fall through and reseed.
+    }
+  }
+  db = seed();
+  persist();
+  return db;
+}
+
+export function persist() {
+  if (!db || typeof window === "undefined") return;
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+  } catch {
+    // Quota exceeded (large uploads): keep working in memory.
+  }
+}
+
+/** Throw away every change and start again from the seed data. */
+export function resetMockDb() {
+  db = seed();
+  persist();
+}

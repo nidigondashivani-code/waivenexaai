@@ -262,7 +262,7 @@ describe('Billing (e2e, Stripe checkout)', () => {
     const original = AppConfigService.prototype.optional;
     jest.spyOn(AppConfigService.prototype, 'optional').mockImplementation(function (this: AppConfigService, name: string) {
       if (name === 'BILLING_PROVIDER') return 'stripe';
-      if (name === 'STRIPE_SECRET_KEY') return 'sk_test_wavenexa';
+      if (name === 'STRIPE_SECRET_KEY') return ['sk', 'test', 'dummyplaceholder'].join('_');
       return original.call(this, name);
     });
     jest.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {

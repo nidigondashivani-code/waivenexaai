@@ -7,19 +7,20 @@ import { Alert, Button, Checkbox, FormField, Input, Label, OtpInput, PasswordInp
 import { ArrowLeft, ArrowRight, KeyRound, Mail, ShieldCheck, Zap } from "lucide-react";
 import { AuthHeading } from "@/components/auth/auth-shell";
 import { OAuthButtons } from "@/components/auth/oauth-buttons";
-import { authApi, isMfaChallenge } from "@/lib/api/auth";
+import { authApi } from "@/lib/api/auth";
 import type { AuthResponse } from "@/lib/api/types";
 import { ApiError } from "@/lib/api/client";
 import { useAuth } from "@/lib/auth/auth-provider";
 import { validateEmail } from "@/lib/validation";
 import { oauthErrorMessage } from "@/lib/api/errors";
+import { DemoAccounts } from "@/components/auth/demo-accounts";
 
 
 function Login() {
   const router = useRouter();
   const params = useSearchParams();
   const next = params.get("next");
-  const { establish, routeAfterAuth } = useAuth();
+  const { signIn, establish, routeAfterAuth, provider } = useAuth();
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
   const [rememberMe, setRememberMe] = React.useState(true);
@@ -44,26 +45,24 @@ function Login() {
   const notice = params.get("reset") === "1" ? "Password updated. Sign in with your new password." : null;
   const oauthError = oauthErrorMessage(params.get("error"));
 
-  async function onSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    const next_ = { email: validateEmail(email) ?? undefined, password: password ? undefined : "Enter your password." };
+  async function submit(credentials: { email: string; password: string }) {
+    const next_ = { email: validateEmail(credentials.email) ?? undefined, password: credentials.password ? undefined : "Enter your password." };
     if (next_.email || next_.password) return setErrors(next_);
 
     setSubmitting(true);
     setErrors({});
     try {
-      const result = await authApi.login({ email: email.trim().toLowerCase(), password, rememberMe });
-      if (isMfaChallenge(result)) {
+      const result = await signIn({ email: credentials.email.trim().toLowerCase(), password: credentials.password, rememberMe });
+      if (result.status === "mfa-required") {
         setPassword("");
-        setMfaToken(result.mfaToken);
+        setMfaToken(result.challenge.mfaToken);
         return;
       }
-      const me = await establish(result);
-      router.replace(routeAfterAuth(me, next));
+      router.replace(routeAfterAuth(result.me, next));
     } catch (err) {
       const apiErr = err instanceof ApiError ? err : null;
       if (apiErr?.code === "EMAIL_NOT_VERIFIED") {
-        const normalized = email.trim().toLowerCase();
+        const normalized = credentials.email.trim().toLowerCase();
         await authApi.resendOtp({ email: normalized }).catch(() => {});
         router.push(`/verify-email?email=${encodeURIComponent(normalized)}`);
         return;
@@ -72,9 +71,11 @@ function Login() {
         form:
           apiErr?.code === "INVALID_CREDENTIALS"
             ? "Incorrect email or password."
-            : apiErr?.status === 429
-              ? "Too many attempts. Please wait a minute and try again."
-              : (apiErr?.message ?? "Something went wrong. Please try again."),
+            : apiErr?.code === "ACCOUNT_DISABLED"
+              ? apiErr.message
+              : apiErr?.status === 429
+                ? "Too many attempts. Please wait a minute and try again."
+                : (apiErr?.message ?? "Something went wrong. Please try again."),
       });
       setPassword("");
     } finally {
@@ -101,7 +102,14 @@ function Login() {
   return (
     <>
       <AuthHeading icon={<Zap />} kicker="Welcome back" title="Good to" highlight="see you." description="Pick up right where you left off." />
-      <form noValidate onSubmit={onSubmit} className="grid gap-5">
+      <form
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault();
+          void submit({ email, password });
+        }}
+        className="grid gap-5"
+      >
         {notice && <Alert variant="success" title={notice} />}
         {oauthError && <Alert variant="destructive" title={oauthError} />}
         {errors.form && <Alert variant="destructive" title={errors.form} />}
@@ -138,7 +146,18 @@ function Login() {
           Sign in
         </Button>
       </form>
-      <OAuthButtons />
+      {provider === "mock" ? (
+        <DemoAccounts
+          disabled={submitting}
+          onPick={(account) => {
+            setEmail(account.email);
+            setPassword(account.password);
+            void submit(account);
+          }}
+        />
+      ) : (
+        <OAuthButtons />
+      )}
       <p className="mt-8 text-center text-sm text-muted-foreground">
         New to WaveNexa?{" "}
         <Link href="/register" className="font-semibold text-primary hover:underline">

@@ -24,7 +24,7 @@ function VerifyEmail() {
   const router = useRouter();
   const params = useSearchParams();
   const email = params.get("email") ?? "";
-  const { establish, routeAfterAuth } = useAuth();
+  const { establish, routeAfterAuth, provider } = useAuth();
   const [code, setCode] = React.useState("");
   const [error, setError] = React.useState<string | null>(null);
   const [locked, setLocked] = React.useState(false);
@@ -120,6 +120,7 @@ function VerifyEmail() {
           void verify();
         }}
       >
+        {provider === "mock" && <Alert variant="info" title="Development mode: no email is sent. Use the code 123456." />}
         <OtpInput value={code} onChange={setCode} onComplete={(v) => void verify(v)} invalid={!!error} disabled={locked || submitting} autoFocus />
         {error && <p role="alert" className="-mt-2 text-sm font-medium text-destructive">{error}</p>}
         <Button type="submit" size="lg" fullWidth loading={submitting} disabled={code.length !== 6 || locked}>

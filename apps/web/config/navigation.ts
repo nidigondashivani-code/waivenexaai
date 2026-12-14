@@ -38,7 +38,8 @@ export const dashboardNav: NavSection[] = [
     id: "organization",
     label: "Organization",
     items: [
-      { label: "Organization", href: routes.organization, icon: "Building2", permission: "org:read", description: "Company profile, branding, hours, locations", keywords: ["company", "branding", "logo", "locations", "business hours", "workspaces"] },
+      { label: "Organization", href: routes.organization, icon: "Building2", permission: "org:read", description: "Company profile, hours, localization, branding, offices", keywords: ["company", "branding", "logo", "locations", "business hours", "timezone", "currency", "languages"] },
+      { label: "Workspace", href: routes.workspaces, icon: "Layers", permission: "workspace:read", description: "Workspaces, members, preferences and status", keywords: ["workspaces", "projects"] },
       { label: "Users", href: routes.users, icon: "Users", permission: "member:read", description: "Invite, manage and export people", keywords: ["people", "members", "invite", "employees"] },
       { label: "Departments", href: routes.departments, icon: "Network", permission: "department:read", description: "Departments, heads and members" },
       { label: "Teams", href: routes.teams, icon: "UsersRound", permission: "team:read", description: "Teams, managers and members" },
@@ -50,43 +51,42 @@ export const dashboardNav: NavSection[] = [
     items: [
       { label: "Roles", href: routes.roles, icon: "ShieldCheck", permission: "role:read", description: "System and custom roles" },
       { label: "Permissions", href: routes.permissions, icon: "Fingerprint", permission: "role:read", description: "Permission matrix and custom permissions", keywords: ["rbac", "matrix"] },
-      { label: "Security", href: routes.security, icon: "Lock", permission: "security:read", description: "2FA, password policy, IPs, SSO, sessions", keywords: ["2fa", "mfa", "sso", "password", "sessions", "ip"] },
     ],
   },
   {
-    id: "developers",
-    label: "Developers",
+    id: "platform",
+    label: "Platform",
     items: [
       { label: "API Keys", href: routes.apiKeys, icon: "KeyRound", permission: "apikey:read", description: "Generate and manage API keys" },
-      { label: "Webhooks", href: routes.webhooks, icon: "Webhook", permission: "webhook:read", description: "Endpoints, events and delivery logs" },
-      { label: "Integrations", href: routes.integrations, icon: "Plug", permission: "integration:read", description: "Connect Google, Slack, Stripe and more", keywords: ["slack", "google", "stripe", "twilio", "whatsapp", "hubspot", "salesforce"] },
-      { label: "Developer", href: routes.developer, icon: "Code2", permission: "developer:access", description: "API docs, SDK, OAuth apps, tokens, logs", keywords: ["api", "sdk", "oauth", "tokens", "logs"] },
+      { label: "Integrations", href: routes.integrations, icon: "Plug", permission: "integration:read", description: "Google, Microsoft, Slack, Stripe and more", keywords: ["slack", "google", "stripe", "twilio", "whatsapp", "razorpay", "teams", "meta"] },
+      { label: "Notifications", href: routes.notifications, icon: "Bell", permission: "notification:read", description: "Notification center and channels", keywords: ["email", "sms", "push", "whatsapp"] },
     ],
   },
   {
-    id: "operations",
-    label: "Operations",
+    id: "monitoring",
+    label: "Logs & data",
     items: [
-      { label: "Notifications", href: routes.notifications, icon: "Bell", permission: "notification:read", description: "Notification center and channels" },
       { label: "Activity Logs", href: routes.activity, icon: "Activity", permission: "activity:read", description: "Logins, user actions, API calls" },
       { label: "Audit Logs", href: routes.audit, icon: "ScrollText", permission: "audit:read", description: "Every data change with old and new values" },
-      { label: "Storage", href: routes.storage, icon: "HardDrive", permission: "storage:read", description: "Documents, images, voice, video, exports", keywords: ["files", "uploads", "documents"] },
+      { label: "Storage", href: routes.storage, icon: "HardDrive", permission: "storage:read", description: "Documents, images, voice and knowledge files", keywords: ["files", "uploads", "documents"] },
     ],
   },
   {
-    id: "account",
+    id: "administration",
     label: "Administration",
     items: [
       { label: "Billing", href: routes.billing, icon: "CreditCard", permission: "billing:read", description: "Plan, usage, invoices and payments", keywords: ["plan", "invoice", "subscription", "upgrade"] },
-      { label: "Settings", href: routes.settings, icon: "Settings", permission: "settings:read", description: "Organization, workspace, localization and AI defaults", keywords: ["ai", "prompt", "localization", "appearance"] },
+      { label: "Security", href: routes.security, icon: "Lock", permission: "security:read", description: "2FA, password policy, sessions, devices, IPs", keywords: ["2fa", "mfa", "sso", "password", "sessions", "ip", "devices"] },
+      { label: "Developer", href: routes.developer, icon: "Code2", permission: "developer:access", description: "API docs, webhooks, tokens, logs", keywords: ["api", "sdk", "oauth", "tokens", "logs", "webhooks"] },
+      { label: "Settings", href: routes.settings, icon: "Settings", permission: "settings:read", description: "Organization, workspace, localization, appearance, AI defaults", keywords: ["ai", "prompt", "localization", "appearance"] },
     ],
   },
 ];
 
-/** Pages reachable from menus but not the sidebar. */
+/** Pages reachable from menus, search and in-page links but not the sidebar. */
 export const secondaryNav: NavItem[] = [
-  { label: "Workspaces", href: routes.workspaces, icon: "Layers", permission: "workspace:read", description: "Workspaces, members and preferences" },
-  { label: "My account", href: routes.account, icon: "UserPlus", description: "Your profile, password, 2FA and sessions", keywords: ["profile", "password", "2fa"] },
+  { label: "Webhooks", href: routes.webhooks, icon: "Webhook", permission: "webhook:read", description: "Endpoints, events and delivery logs" },
+  { label: "My account", href: routes.account, icon: "UserRound", description: "Your profile, password, 2FA and sessions", keywords: ["profile", "password", "2fa"] },
 ];
 
 /** @deprecated kept for older imports — settings now lives in the Administration group. */

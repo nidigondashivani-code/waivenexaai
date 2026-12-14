@@ -1,0 +1,15 @@
+{
+  "customPermissions": [
+    { "id": "perm_reports_approve", "key": "reports:approve", "name": "Approve reports", "module": "Reports", "description": "Sign off monthly revenue and usage reports before they are shared with the board.", "createdDaysAgo": 160 },
+    { "id": "perm_reports_schedule", "key": "reports:schedule", "name": "Schedule reports", "module": "Reports", "description": "Schedule recurring report emails to customers and stakeholders.", "createdDaysAgo": 158 },
+    { "id": "perm_crm_export", "key": "crm:export-leads", "name": "Export leads", "module": "CRM", "description": "Download lead and contact lists from the CRM module.", "createdDaysAgo": 150 },
+    { "id": "perm_voice_recordings", "key": "voice:listen-recordings", "name": "Listen to call recordings", "module": "AI", "description": "Play back AI voice agent call recordings and transcripts.", "createdDaysAgo": 120 },
+    { "id": "perm_kb_publish", "key": "knowledge-base:publish", "name": "Publish knowledge base articles", "module": "Knowledge base", "description": "Publish and unpublish help-centre articles used by AI support agents.", "createdDaysAgo": 75 }
+  ],
+  "overrides": [
+    { "userId": "usr_kavya", "permission": "webhook:read", "daysAgo": 40 },
+    { "userId": "usr_rahul", "permission": "member:read", "daysAgo": 25 },
+    { "userId": "usr_harsh", "permission": "voice:listen-recordings", "effect": "ALLOW", "daysAgo": 12 },
+    { "userId": "usr_zara", "permission": "storage:create", "effect": "DENY", "daysAgo": 8 }
+  ]
+}

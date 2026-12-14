@@ -24,7 +24,7 @@ import {
   PopoverTrigger,
   SimpleTooltip,
 } from "@wavenexa/ui-components";
-import { BookOpen, Code2, ExternalLink, Grip, Keyboard, LifeBuoy, LogOut, MessageSquare, Settings, ShieldCheck, UserRound } from "lucide-react";
+import { BookOpen, Code2, Crown, DatabaseZap, ExternalLink, Grip, Keyboard, LifeBuoy, LogOut, MessageSquare, Settings, ShieldCheck, UserRound } from "lucide-react";
 import { modulePath, modules } from "@/config/modules";
 import { routes } from "@/config/routes";
 import { API_URL } from "@/lib/api/client";
@@ -32,6 +32,9 @@ import { useAuth } from "@/lib/auth/auth-provider";
 import { SiteIcon } from "@/lib/icons";
 import { useActiveOrganization } from "../organization-context";
 import { ROLE_LABELS, type SystemRole } from "@/foundation/shared/types";
+import { APP_ROLE_LABELS } from "@/lib/auth/roles";
+import { isMockData } from "@/config/runtime";
+import { useConfirm } from "@/foundation/shared/components/confirm-dialog";
 
 /** Swagger UI of the Foundation API (served next to /api/v1). */
 export const API_DOCS_URL = `${API_URL.replace(/\/api\/v\d+$/, "")}/docs`;
@@ -143,7 +146,9 @@ export function UserMenu() {
   const router = useRouter();
   const { user, logout } = useAuth();
   const { active } = useActiveOrganization();
+  const confirm = useConfirm();
   if (!user) return null;
+  const superAdmin = user.appRole === "SUPER_ADMIN";
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -155,8 +160,9 @@ export function UserMenu() {
         <DropdownMenuLabel className="font-normal">
           <span className="block truncate text-sm font-semibold text-foreground">{user.name}</span>
           <span className="block truncate text-xs text-muted-foreground">{user.email}</span>
-          <span className="mt-1 block text-2xs text-muted-foreground">
-            {ROLE_LABELS[active.role as SystemRole] ?? active.role} · {active.organization.name}
+          <span className="mt-1 flex items-center gap-1 text-2xs text-muted-foreground">
+            {superAdmin && <Crown className="size-3 text-amber-500" aria-hidden />}
+            {superAdmin ? APP_ROLE_LABELS.SUPER_ADMIN : (ROLE_LABELS[active.role as SystemRole] ?? active.role)} · {active.organization.name}
           </span>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
@@ -178,6 +184,26 @@ export function UserMenu() {
             Organization settings
           </Link>
         </DropdownMenuItem>
+        {isMockData && (
+          <DropdownMenuItem
+            onSelect={() =>
+              confirm({
+                title: "Reset demo data?",
+                description: "Every change you made (users, roles, files, settings …) is discarded and the sample data is restored. You stay signed in.",
+                confirmLabel: "Reset data",
+                destructive: true,
+                onConfirm: async () => {
+                  const { resetMockDb } = await import("@/lib/mock");
+                  resetMockDb();
+                  window.location.reload();
+                },
+              })
+            }
+          >
+            <DatabaseZap />
+            Reset demo data
+          </DropdownMenuItem>
+        )}
         <DropdownMenuSeparator />
         <DropdownMenuItem
           variant="destructive"

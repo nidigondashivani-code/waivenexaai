@@ -70,3 +70,29 @@ describe("dashboard navigation", () => {
     expect(breadcrumbFor("/dashboard/settings")).toEqual([{ label: "Dashboard", href: "/dashboard" }, { label: "Settings" }]);
   });
 });
+
+describe("foundation sidebar", () => {
+  it("lists the Foundation modules in the agreed order", async () => {
+    const { dashboardNav } = await import("@/config/navigation");
+    expect(dashboardNav.flatMap((s) => s.items.map((i) => i.label))).toEqual([
+      "Dashboard",
+      "Organization",
+      "Workspace",
+      "Users",
+      "Departments",
+      "Teams",
+      "Roles",
+      "Permissions",
+      "API Keys",
+      "Integrations",
+      "Notifications",
+      "Activity Logs",
+      "Audit Logs",
+      "Storage",
+      "Billing",
+      "Security",
+      "Developer",
+      "Settings",
+    ]);
+  });
+});

@@ -1,0 +1,132 @@
+{
+  "oauthApps": [
+    {
+      "id": "oap_zapier",
+      "name": "Zapier connector",
+      "description": "Lets Zapier zaps read the member directory and react to new teams.",
+      "homepageUrl": "https://zapier.com/apps/waivenexa/integrations",
+      "redirectUris": ["https://zapier.com/dashboard/auth/oauth/return/WaiveNexaCLIAPI/"],
+      "scopes": ["member:read", "team:read", "department:read"],
+      "createdBy": "usr_priya",
+      "createdDaysAgo": 74
+    },
+    {
+      "id": "oap_bi_dashboard",
+      "name": "Internal BI dashboard",
+      "description": "Metabase-based dashboards for leadership.",
+      "homepageUrl": "https://bi.waivenexa.ai",
+      "redirectUris": ["https://bi.waivenexa.ai/auth/oauth/callback", "http://localhost:3001/auth/callback"],
+      "scopes": ["analytics:read", "activity:read"],
+      "createdBy": "usr_vikram",
+      "createdDaysAgo": 33
+    },
+    {
+      "id": "oap_mobile",
+      "name": "WaiveNexa mobile companion",
+      "description": null,
+      "homepageUrl": null,
+      "redirectUris": ["https://app.waivenexa.ai/mobile/oauth/callback"],
+      "scopes": ["member:read", "notification:read", "storage:read"],
+      "createdBy": "usr_aarav",
+      "createdDaysAgo": 12
+    }
+  ],
+  "personalTokens": [
+    {
+      "id": "pat_priya_cli",
+      "userId": "usr_priya",
+      "name": "CLI on work laptop",
+      "description": "waivenexa-cli for scripted user provisioning.",
+      "scopes": ["member:read", "member:invite", "team:read"],
+      "createdDaysAgo": 48,
+      "expiresInDays": 42,
+      "lastUsedMinutesAgo": 260,
+      "lastUsedIp": "49.205.112.18",
+      "requestsPerDay": 24,
+      "errorRate": 0.04,
+      "revokedDaysAgo": null
+    },
+    {
+      "id": "pat_priya_terraform",
+      "userId": "usr_priya",
+      "name": "Terraform provider",
+      "description": "Manages webhooks and roles as code.",
+      "scopes": ["webhook:read", "webhook:create", "webhook:update", "role:read"],
+      "createdDaysAgo": 120,
+      "expiresInDays": null,
+      "lastUsedMinutesAgo": 10080,
+      "lastUsedIp": "49.205.112.18",
+      "requestsPerDay": 6,
+      "errorRate": 0.0,
+      "revokedDaysAgo": null
+    },
+    {
+      "id": "pat_priya_old",
+      "userId": "usr_priya",
+      "name": "Old laptop",
+      "description": null,
+      "scopes": ["member:read"],
+      "createdDaysAgo": 260,
+      "expiresInDays": null,
+      "lastUsedMinutesAgo": 260000,
+      "lastUsedIp": "103.21.58.77",
+      "requestsPerDay": 0,
+      "errorRate": 0,
+      "revokedDaysAgo": 150
+    },
+    {
+      "id": "pat_aarav_scripts",
+      "userId": "usr_aarav",
+      "name": "Local scripts",
+      "description": "Jupyter notebooks for board reporting.",
+      "scopes": ["analytics:read", "billing:read", "member:read"],
+      "createdDaysAgo": 20,
+      "expiresInDays": 70,
+      "lastUsedMinutesAgo": 1500,
+      "lastUsedIp": "122.172.85.40",
+      "requestsPerDay": 12,
+      "errorRate": 0.02,
+      "revokedDaysAgo": null
+    },
+    {
+      "id": "pat_arjun_postman",
+      "userId": "usr_arjun",
+      "name": "Postman collection",
+      "description": null,
+      "scopes": ["member:read", "webhook:read", "apikey:read"],
+      "createdDaysAgo": 15,
+      "expiresInDays": 15,
+      "lastUsedMinutesAgo": 75,
+      "lastUsedIp": "49.205.112.18",
+      "requestsPerDay": 30,
+      "errorRate": 0.08,
+      "revokedDaysAgo": null
+    }
+  ],
+  "endpoints": [
+    { "method": "GET", "path": "/users", "weight": 30 },
+    { "method": "GET", "path": "/users/{userId}", "weight": 14 },
+    { "method": "GET", "path": "/teams", "weight": 9 },
+    { "method": "GET", "path": "/departments", "weight": 6 },
+    { "method": "GET", "path": "/activity", "weight": 6 },
+    { "method": "GET", "path": "/audit", "weight": 3 },
+    { "method": "GET", "path": "/storage/files", "weight": 5 },
+    { "method": "POST", "path": "/users/invite", "weight": 4 },
+    { "method": "PATCH", "path": "/users/{userId}", "weight": 4 },
+    { "method": "POST", "path": "/teams/{teamId}/members", "weight": 2 },
+    { "method": "DELETE", "path": "/teams/{teamId}/members/{userId}", "weight": 1 },
+    { "method": "GET", "path": "/webhooks", "weight": 3 },
+    { "method": "PUT", "path": "/webhooks/{webhookId}", "weight": 1 },
+    { "method": "GET", "path": "/integrations", "weight": 2 },
+    { "method": "GET", "path": "/analytics/summary", "weight": 3 }
+  ],
+  "clients": [
+    "waivenexa-node/1.4.2 node/20.11.1",
+    "python-requests/2.32.3",
+    "waivenexa-cli/0.9.0 (darwin; arm64)",
+    "HubSpot-Integration/2.1",
+    "PostmanRuntime/7.42.0",
+    "axios/1.7.7",
+    "Terraform/1.9.8 terraform-provider-waivenexa/0.3.1"
+  ]
+}

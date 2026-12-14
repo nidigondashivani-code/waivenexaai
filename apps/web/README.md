@@ -9,20 +9,54 @@ Framer Motion presets.
 ## Run locally
 
 ```bash
-# 1. API (see services/authentication-service/README.md): Postgres, .env, migrate
-npm run db:up -w @wavenexa/authentication-service
-npm run prisma:deploy -w @wavenexa/authentication-service
-npm run dev:auth-api                       # http://localhost:4000/api/v1, Swagger at /docs
-
-# 2. Platform
-cp apps/web/.env.example apps/web/.env.local
-npm run dev:web                            # http://localhost:3000
+npm run dev:web                            # http://localhost:3000, no backend needed
 npm run test:web                           # Vitest
 npm run build:web
 ```
 
+By default the platform runs on **dummy authentication and mock data**. It needs no database or API.
+
+### Demo accounts (password `Admin@123`)
+
+| Email | Role | Can |
+| --- | --- | --- |
+| superadmin@waivenexa.ai | Super Admin (organization owner) | Everything, including billing and deleting the organization |
+| admin@waivenexa.ai | Organization Admin | People, security, integrations, developer settings |
+| manager@waivenexa.ai | Manager | Departments, teams, invitations, activity |
+| employee@waivenexa.ai | Employee | Day-to-day use, read-only organization data |
+
+The login page shows these accounts as one-click buttons. In development:
+- sign-up verification codes are always `123456`;
+- the forgot-password screen links straight to the reset page.
+
+Data lives in the browser:
+- **Mock data:** seeded from `lib/mock/data/*.json` and generated seeds, saved in `localStorage` (`wn_mock_db`).
+- **Session:** saved in `localStorage` as `wn_session`.
+
+Changes persist across reloads. Use **Profile menu → Reset demo data** to start over.
+
+### Switching to a real backend
+
+Two variables in `.env.local` (see `.env.example`) choose the backends. Pages, hooks and modules don't change.
+
+| Variable | `mock` (default) | `api` |
+| --- | --- | --- |
+| `NEXT_PUBLIC_AUTH_PROVIDER` | Dummy accounts, session in localStorage | services/authentication-service (JWT access token + refresh cookie) |
+| `NEXT_PUBLIC_DATA_SOURCE` | In-browser mock API (`lib/mock`) | `NEXT_PUBLIC_API_URL` |
+
+- **Auth seam:** `lib/auth/adapters`. Every sign-in goes through the `AuthAdapter` interface (`restore`, `signIn`, `establish`, `loadProfile`, `signOut`, `onSessionEnded`). For Supabase Auth, add `adapters/supabase.ts` and select it in `adapters/index.ts`.
+- **Data seam:** `lib/api/client.ts`. Every module calls `request()` / `orgApi(orgId)`. With mock data these are answered by `lib/mock`, a router with the same routes, response shapes, permission checks and error codes as the API. To move a module to Supabase, swap the `queryFn`s in `foundation/<module>/api.ts`. Components only use the hooks.
+
+With the real API:
+
+```bash
+npm run db:up -w @wavenexa/authentication-service
+npm run prisma:deploy -w @wavenexa/authentication-service
+npm run dev:auth-api                       # http://localhost:4000/api/v1, Swagger at /docs
+# apps/web/.env.local: NEXT_PUBLIC_AUTH_PROVIDER=api, NEXT_PUBLIC_DATA_SOURCE=api
+```
+
 The API's `FRONTEND_URL` must be `http://localhost:3000`. CORS, OAuth callbacks and password-reset links depend on it.
-In development, OTP codes and reset links are printed to the API console.
 
 ## Structure
 
@@ -61,8 +95,11 @@ foundation/
                              file upload, display + state components, useOrg/useCan, org-scoped API client, query keys
   <module>/                  types.ts, schemas.ts (Zod), api.ts (React Query hooks), components/ (see departments/)
 lib/
-  api/                       Typed client for services/authentication-service
-  auth/                      AuthProvider, useAuth, useRequireAuth, session-hint cookie
+  api/                       Typed client (real API, or the mock API when DATA_SOURCE=mock)
+  auth/                      AuthProvider, useAuth, useRequireAuth, session-hint cookie, roles, demo accounts
+  auth/adapters/             AuthAdapter interface + mock (dummy) and api (JWT) implementations
+  mock/                      Mock API: router, core tables + seed, one module per Foundation module, data/*.json
+config/runtime.ts            NEXT_PUBLIC_AUTH_PROVIDER / NEXT_PUBLIC_DATA_SOURCE
   site.ts, feature-pages.ts  Marketing copy (sample figures, customers and testimonials: replace before launch)
 middleware.ts                Route guards (see below)
 ```

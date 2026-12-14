@@ -1,0 +1,94 @@
+{
+  "workspaces": [
+    {
+      "id": "ws_support",
+      "name": "Customer Support",
+      "slug": "customer-support",
+      "description": "AI support agents, ticket triage and the help-centre knowledge base for WaiveNexa customers.",
+      "color": "#0EA5E9",
+      "icon": "🎧",
+      "createdBy": "usr_aarav",
+      "createdDaysAgo": 380,
+      "updatedDaysAgo": 6,
+      "timezone": "Asia/Kolkata",
+      "defaultLanguage": "en",
+      "allowMemberInvites": true,
+      "preferences": { "slaFirstResponseMinutes": 15, "escalationChannel": "#support-escalations", "autoTranslate": true },
+      "members": [
+        ["usr_meera", "ADMIN"], ["usr_aarav", "ADMIN"], ["usr_ananya", "MEMBER"], ["usr_divya", "MEMBER"],
+        ["usr_karan", "MEMBER"], ["usr_priya", "ADMIN"], ["usr_rahul", "VIEWER"]
+      ]
+    },
+    {
+      "id": "ws_sales",
+      "name": "Sales",
+      "slug": "sales",
+      "description": "Outbound voice campaigns, lead qualification and the enterprise pipeline.",
+      "color": "#10B981",
+      "icon": "💼",
+      "createdBy": "usr_aarav",
+      "createdDaysAgo": 360,
+      "updatedDaysAgo": 12,
+      "timezone": null,
+      "defaultLanguage": null,
+      "allowMemberInvites": false,
+      "preferences": { "defaultCurrency": "INR", "dealStages": 6 },
+      "members": [
+        ["usr_rohan", "ADMIN"], ["usr_aarav", "ADMIN"], ["usr_ishaan", "MEMBER"], ["usr_zara", "MEMBER"],
+        ["usr_liam", "MEMBER"], ["usr_sofia", "VIEWER"]
+      ]
+    },
+    {
+      "id": "ws_engineering",
+      "name": "Engineering",
+      "slug": "engineering",
+      "description": "Platform, AI & Voice and DevOps: model evaluations, runbooks and integration sandboxes.",
+      "color": "#6366F1",
+      "icon": "🛠️",
+      "createdBy": "usr_vikram",
+      "createdDaysAgo": 340,
+      "updatedDaysAgo": 2,
+      "timezone": "Asia/Kolkata",
+      "defaultLanguage": "en",
+      "allowMemberInvites": true,
+      "preferences": { "defaultBranch": "main", "evalSuite": "nightly", "requireCodeReview": true },
+      "members": [
+        ["usr_vikram", "ADMIN"], ["usr_priya", "ADMIN"], ["usr_arjun", "MEMBER"], ["usr_kavya", "MEMBER"],
+        ["usr_daniel", "MEMBER"], ["usr_neha", "MEMBER"], ["usr_tanvi", "MEMBER"], ["usr_siddharth", "MEMBER"]
+      ]
+    },
+    {
+      "id": "ws_marketing",
+      "name": "Marketing",
+      "slug": "marketing",
+      "description": "Campaign content, WhatsApp broadcasts and brand assets.",
+      "color": "#F59E0B",
+      "icon": "📣",
+      "createdBy": "usr_sofia",
+      "createdDaysAgo": 210,
+      "updatedDaysAgo": 20,
+      "timezone": null,
+      "defaultLanguage": null,
+      "allowMemberInvites": true,
+      "preferences": {},
+      "members": [["usr_sofia", "ADMIN"], ["usr_aisha", "MEMBER"], ["usr_emma", "VIEWER"], ["usr_rohan", "MEMBER"]]
+    },
+    {
+      "id": "ws_voice_pilot",
+      "name": "Voice AI Pilot",
+      "slug": "voice-ai-pilot",
+      "description": "Closed beta of the Hindi/English voice agent with three design partners. Wrapped up after GA.",
+      "color": "#EC4899",
+      "icon": "🎙️",
+      "createdBy": "usr_daniel",
+      "createdDaysAgo": 300,
+      "updatedDaysAgo": 75,
+      "archivedDaysAgo": 75,
+      "timezone": "Asia/Kolkata",
+      "defaultLanguage": "hi",
+      "allowMemberInvites": false,
+      "preferences": { "pilotCustomers": 3 },
+      "members": [["usr_daniel", "ADMIN"], ["usr_arjun", "MEMBER"], ["usr_meera", "MEMBER"]]
+    }
+  ]
+}

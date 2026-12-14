@@ -1,0 +1,31 @@
+{
+  "teams": [
+    {
+      "id": "team_partnerships",
+      "name": "Partnerships",
+      "description": "Channel partners, resellers and the UK partner programme.",
+      "departmentId": "dep_sales",
+      "managerUserId": "usr_james",
+      "members": ["usr_james", "usr_grace", "usr_liam"],
+      "createdDaysAgo": 130
+    },
+    {
+      "id": "team_data",
+      "name": "Data & Analytics",
+      "description": "Dashboards, revenue reporting and product analytics.",
+      "departmentId": "dep_ops",
+      "managerUserId": "usr_lakshmi",
+      "members": ["usr_lakshmi", "usr_harsh", "usr_rahul", "usr_grace"],
+      "createdDaysAgo": 175
+    },
+    {
+      "id": "team_culture",
+      "name": "Culture Committee",
+      "description": "Offsites, onboarding buddies and the monthly all-hands. Open to everyone.",
+      "departmentId": null,
+      "managerUserId": "usr_emma",
+      "members": ["usr_emma", "usr_tanvi", "usr_aisha", "usr_pooja", "usr_sneha"],
+      "createdDaysAgo": 210
+    }
+  ]
+}

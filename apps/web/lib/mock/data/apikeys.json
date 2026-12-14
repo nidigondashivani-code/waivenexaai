@@ -1,0 +1,88 @@
+{
+  "keys": [
+    {
+      "id": "key_prod_backend",
+      "name": "Production backend",
+      "description": "Server-to-server key used by the customer portal backend to sync members and teams.",
+      "scopes": ["member:read", "department:read", "team:read", "webhook:read", "storage:read"],
+      "createdBy": "usr_priya",
+      "createdDaysAgo": 140,
+      "expiresInDays": null,
+      "lastUsedMinutesAgo": 3,
+      "lastUsedIp": "13.234.88.19",
+      "requestsPerDay": 1180,
+      "errorRate": 0.012,
+      "revokedDaysAgo": null
+    },
+    {
+      "id": "key_crm_sync",
+      "name": "CRM sync (HubSpot)",
+      "description": "Nightly and on-demand contact sync between WaiveNexa and HubSpot.",
+      "scopes": ["member:read", "member:export", "integration:read"],
+      "createdBy": "usr_arjun",
+      "createdDaysAgo": 92,
+      "expiresInDays": 273,
+      "lastUsedMinutesAgo": 118,
+      "lastUsedIp": "3.110.42.201",
+      "requestsPerDay": 310,
+      "errorRate": 0.035,
+      "revokedDaysAgo": null
+    },
+    {
+      "id": "key_analytics_export",
+      "name": "Analytics export",
+      "description": "Pulls activity and audit logs into the data warehouse every hour.",
+      "scopes": ["analytics:read", "activity:read", "activity:export", "audit:read"],
+      "createdBy": "usr_aarav",
+      "createdDaysAgo": 61,
+      "expiresInDays": 25,
+      "lastUsedMinutesAgo": 2900,
+      "lastUsedIp": "35.154.12.77",
+      "requestsPerDay": 46,
+      "errorRate": 0.02,
+      "revokedDaysAgo": null
+    },
+    {
+      "id": "key_staging_qa",
+      "name": "Staging / QA",
+      "description": "Used by the QA automation suite against staging. Candidate for cleanup.",
+      "scopes": ["member:read", "storage:read", "storage:create"],
+      "createdBy": "usr_neha",
+      "createdDaysAgo": 230,
+      "expiresInDays": null,
+      "lastUsedMinutesAgo": 174240,
+      "lastUsedIp": "49.205.112.18",
+      "requestsPerDay": 0,
+      "errorRate": 0,
+      "revokedDaysAgo": null
+    },
+    {
+      "id": "key_legacy_zapier",
+      "name": "Legacy Zapier zap",
+      "description": "Replaced by the Zapier OAuth app.",
+      "scopes": ["member:read", "member:invite"],
+      "createdBy": "usr_priya",
+      "createdDaysAgo": 310,
+      "expiresInDays": null,
+      "lastUsedMinutesAgo": 47520,
+      "lastUsedIp": "54.86.50.139",
+      "requestsPerDay": 0,
+      "errorRate": 0,
+      "revokedDaysAgo": 30
+    },
+    {
+      "id": "key_partner_pilot",
+      "name": "Partner pilot (Acme)",
+      "description": "Time-boxed key for the Acme integration pilot.",
+      "scopes": ["member:read", "team:read"],
+      "createdBy": "usr_aarav",
+      "createdDaysAgo": 35,
+      "expiresInDays": -5,
+      "lastUsedMinutesAgo": 8700,
+      "lastUsedIp": "52.66.201.14",
+      "requestsPerDay": 85,
+      "errorRate": 0.05,
+      "revokedDaysAgo": null
+    }
+  ]
+}

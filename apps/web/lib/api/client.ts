@@ -1,4 +1,5 @@
 import type { ApiErrorBody, AuthResponse } from "./types";
+import { isMockData } from "@/config/runtime";
 
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000/api/v1").replace(/\/$/, "");
 
@@ -78,6 +79,12 @@ export interface RequestOptions {
 }
 
 export async function request<T>(path: string, { method = "GET", body, auth = true, headers = {}, signal }: RequestOptions = {}): Promise<T> {
+  // Mock data source: answered in the browser from seeded JSON (lib/mock). Loaded on demand so the
+  // mock never ships in builds that talk to a real API.
+  if (isMockData) {
+    const { mockRequest } = await import("@/lib/mock");
+    return mockRequest<T>(method, path, body);
+  }
   const isForm = typeof FormData !== "undefined" && body instanceof FormData;
   const send = () =>
     fetch(`${API_URL}${path}`, {
@@ -117,6 +124,10 @@ export async function request<T>(path: string, { method = "GET", body, auth = tr
  * the blob under the server's Content-Disposition filename (or `fallbackName`).
  */
 export async function download(path: string, fallbackName: string): Promise<void> {
+  if (isMockData) {
+    const { mockDownload } = await import("@/lib/mock");
+    return mockDownload(path, fallbackName);
+  }
   const get = () =>
     fetch(`${API_URL}${path}`, {
       credentials: "include",

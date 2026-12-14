@@ -1,0 +1,28 @@
+{
+  "roles": [
+    {
+      "id": "role_sales_ops",
+      "key": "sales-ops",
+      "name": "Sales Ops",
+      "description": "Owns CRM hygiene and pipeline reporting: exports people, leads and analytics.",
+      "color": "#F59E0B",
+      "permissions": ["analytics:read", "member:export", "activity:read", "crm:export-leads", "reports:schedule"],
+      "members": ["usr_grace", "usr_liam"],
+      "createdDaysAgo": 150
+    },
+    {
+      "id": "role_auditor",
+      "key": "compliance-auditor",
+      "name": "Compliance Auditor",
+      "description": "Read-only access to audit trails, security posture and billing for SOC 2 reviews.",
+      "color": "#475569",
+      "permissions": ["audit:read", "audit:export", "activity:read", "security:read", "billing:read"],
+      "members": ["usr_lakshmi"],
+      "createdDaysAgo": 90
+    }
+  ],
+  "extraPermissions": {
+    "role_finance": ["reports:approve", "reports:schedule"],
+    "role_support_lead": ["voice:listen-recordings", "knowledge-base:publish"]
+  }
+}

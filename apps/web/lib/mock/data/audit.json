@@ -1,0 +1,261 @@
+{
+  "templates": [
+    {
+      "module": "Organization",
+      "entityType": "Organization",
+      "entityId": "org_waivenexa",
+      "weight": 8,
+      "actions": ["UPDATE"],
+      "updates": [
+        { "old": { "industry": "Software" }, "new": { "industry": "Software & SaaS" } },
+        { "old": { "primaryColor": "#1d4ed8" }, "new": { "primaryColor": "#2563eb" } },
+        { "old": { "website": "https://waivenexa.com" }, "new": { "website": "https://waivenexa.ai" } },
+        { "old": { "size": "SIZE_11_50" }, "new": { "size": "SIZE_51_200" } },
+        { "old": { "supportEmail": "help@waivenexa.ai", "phone": null }, "new": { "supportEmail": "support@waivenexa.ai", "phone": "+91 80 4718 2200" } },
+        { "old": { "businessHours": { "mon-fri": "09:00-18:00" } }, "new": { "businessHours": { "mon-fri": "09:00-19:00", "sat": "10:00-14:00" } } }
+      ]
+    },
+    {
+      "module": "Organization",
+      "entityType": "Location",
+      "entityId": "loc_singapore_hub",
+      "weight": 2,
+      "actions": ["CREATE", "UPDATE", "DELETE"],
+      "record": { "id": "loc_singapore_hub", "name": "Singapore hub", "city": "Singapore", "country": "SG", "timezone": "Asia/Singapore", "isPrimary": false },
+      "updates": [{ "old": { "name": "Singapore office" }, "new": { "name": "Singapore hub" } }]
+    },
+    {
+      "module": "Workspaces",
+      "entityType": "Workspace",
+      "entityId": "ws_ai_voice_lab",
+      "weight": 4,
+      "actions": ["CREATE", "UPDATE"],
+      "record": { "id": "ws_ai_voice_lab", "name": "AI Voice Lab", "slug": "ai-voice-lab", "description": "Experiments with voice agents and call flows.", "status": "ACTIVE", "color": "#8b5cf6" },
+      "updates": [
+        { "old": { "description": "Voice experiments." }, "new": { "description": "Experiments with voice agents and call flows." } },
+        { "old": { "color": "#6366f1" }, "new": { "color": "#8b5cf6" } }
+      ]
+    },
+    {
+      "module": "Workspaces",
+      "entityType": "Workspace",
+      "entityId": "ws_marketing_campaigns",
+      "weight": 4,
+      "actions": ["UPDATE", "DELETE"],
+      "record": { "id": "ws_marketing_campaigns", "name": "Marketing Campaigns", "slug": "marketing-campaigns", "description": "Campaign assets and lifecycle automations.", "status": "ARCHIVED", "color": "#f97316" },
+      "updates": [
+        { "old": { "status": "ACTIVE" }, "new": { "status": "ARCHIVED" } },
+        { "old": { "name": "Campaigns" }, "new": { "name": "Marketing Campaigns" } }
+      ]
+    },
+    {
+      "module": "Workspaces",
+      "entityType": "WorkspaceMember",
+      "entityId": "wsm_sales_operations_zara",
+      "weight": 3,
+      "actions": ["CREATE", "UPDATE", "DELETE"],
+      "record": { "id": "wsm_sales_operations_zara", "workspace": "Sales Operations", "userId": "usr_zara", "role": "MEMBER" },
+      "updates": [{ "old": { "role": "MEMBER" }, "new": { "role": "ADMIN" } }]
+    },
+    {
+      "module": "API Keys",
+      "entityType": "ApiKey",
+      "entityId": "key_prod_crm",
+      "weight": 5,
+      "actions": ["CREATE", "UPDATE"],
+      "record": { "id": "key_prod_crm", "name": "Production CRM sync", "prefix": "wn_live_8f2a", "scopes": ["member:read", "team:read", "department:read"], "expiresAt": "2026-06-30T00:00:00.000Z", "keyHash": "[redacted]", "revokedAt": null },
+      "updates": [
+        { "old": { "scopes": ["member:read"] }, "new": { "scopes": ["member:read", "team:read", "department:read"] } },
+        { "old": { "keyHash": "[redacted]", "prefix": "wn_live_2d90" }, "new": { "keyHash": "[redacted]", "prefix": "wn_live_8f2a" } },
+        { "old": { "expiresAt": "2025-12-31T00:00:00.000Z" }, "new": { "expiresAt": "2026-06-30T00:00:00.000Z" } }
+      ]
+    },
+    {
+      "module": "API Keys",
+      "entityType": "ApiKey",
+      "entityId": "key_staging",
+      "weight": 3,
+      "actions": ["UPDATE", "DELETE"],
+      "record": { "id": "key_staging", "name": "Staging test key", "prefix": "wn_test_19ea", "scopes": ["*"], "expiresAt": null, "keyHash": "[redacted]", "revokedAt": null },
+      "updates": [
+        { "old": { "revokedAt": null }, "new": { "revokedAt": "2025-11-20T10:12:00.000Z" } },
+        { "old": { "name": "Staging" }, "new": { "name": "Staging test key" } }
+      ]
+    },
+    {
+      "module": "Webhooks",
+      "entityType": "Webhook",
+      "entityId": "wh_seed_1",
+      "weight": 5,
+      "actions": ["CREATE", "UPDATE", "DELETE"],
+      "record": { "id": "wh_seed_1", "url": "https://hooks.waivenexa-crm.com/inbound/events", "description": "CRM event sync", "events": ["user.invited", "user.updated", "team.members_changed"], "status": "ACTIVE", "secret": "[redacted]" },
+      "updates": [
+        { "old": { "events": ["user.invited"] }, "new": { "events": ["user.invited", "user.updated", "team.members_changed"] } },
+        { "old": { "secret": "[redacted]" }, "new": { "secret": "[redacted]" } },
+        { "old": { "status": "DISABLED", "failureCount": 15 }, "new": { "status": "ACTIVE", "failureCount": 0 } }
+      ]
+    },
+    {
+      "module": "Webhooks",
+      "entityType": "Webhook",
+      "entityId": "wh_seed_3",
+      "weight": 2,
+      "actions": ["UPDATE"],
+      "updates": [
+        { "old": { "status": "ACTIVE" }, "new": { "status": "DISABLED" } },
+        { "old": { "url": "https://ops.waivenexa.ai/hooks/billing" }, "new": { "url": "https://ops.waivenexa.ai/webhooks/billing" } }
+      ]
+    },
+    {
+      "module": "Security",
+      "entityType": "SecuritySettings",
+      "entityId": "sec_org_waivenexa",
+      "weight": 9,
+      "actions": ["UPDATE"],
+      "updates": [
+        { "old": { "passwordMinLength": 8 }, "new": { "passwordMinLength": 12 } },
+        { "old": { "passwordRequireSymbol": false }, "new": { "passwordRequireSymbol": true } },
+        { "old": { "sessionTimeoutMinutes": null }, "new": { "sessionTimeoutMinutes": 480 } },
+        { "old": { "require2fa": false }, "new": { "require2fa": true } },
+        { "old": { "require2fa": true }, "new": { "require2fa": false } },
+        { "old": { "allowedDomains": [] }, "new": { "allowedDomains": ["waivenexa.ai"] } },
+        { "old": { "ipAllowlist": [] }, "new": { "ipAllowlist": ["103.21.58.0/24", "49.205.112.0/24"] } },
+        { "old": { "maxLoginAttempts": 10, "lockoutMinutes": 5 }, "new": { "maxLoginAttempts": 5, "lockoutMinutes": 15 } }
+      ]
+    },
+    {
+      "module": "Security",
+      "entityType": "BlockedIp",
+      "entityId": "bip_185_220_101_0_24",
+      "weight": 3,
+      "actions": ["CREATE", "DELETE"],
+      "record": { "id": "bip_185_220_101_0_24", "cidr": "185.220.101.0/24", "reason": "Repeated failed sign-ins (Tor exit node)", "expiresAt": null }
+    },
+    {
+      "module": "Security",
+      "entityType": "UserSessions",
+      "entityId": "usr_kavya",
+      "weight": 2,
+      "actions": ["UPDATE"],
+      "updates": [{ "old": { "activeSessions": 3 }, "new": { "activeSessions": 0 } }, { "old": { "activeSessions": 2 }, "new": { "activeSessions": 1 } }]
+    },
+    {
+      "module": "Billing",
+      "entityType": "Subscription",
+      "entityId": "sub_waivenexa",
+      "weight": 4,
+      "actions": ["UPDATE"],
+      "updates": [
+        { "old": { "planKey": "starter", "seats": 10 }, "new": { "planKey": "growth", "seats": 50 } },
+        { "old": { "billingCycle": "MONTHLY" }, "new": { "billingCycle": "YEARLY" } },
+        { "old": { "cancelAtPeriodEnd": true }, "new": { "cancelAtPeriodEnd": false } },
+        { "old": { "status": "PAST_DUE" }, "new": { "status": "ACTIVE" } }
+      ]
+    },
+    {
+      "module": "Billing",
+      "entityType": "BillingAccount",
+      "entityId": "bac_waivenexa",
+      "weight": 3,
+      "actions": ["UPDATE"],
+      "updates": [
+        { "old": { "billingEmail": "accounts@waivenexa.ai" }, "new": { "billingEmail": "finance@waivenexa.ai" } },
+        { "old": { "taxId": null }, "new": { "taxId": "29ABCDE1234F1Z5" } },
+        { "old": { "address": { "city": "Bengaluru", "line1": "4th Floor, Prestige Tech Park" } }, "new": { "address": { "city": "Bengaluru", "line1": "7th Floor, Prestige Tech Park" } } }
+      ]
+    },
+    {
+      "module": "Billing",
+      "entityType": "PaymentMethod",
+      "entityId": "pm_visa_4242",
+      "weight": 2,
+      "actions": ["CREATE", "UPDATE", "DELETE"],
+      "record": { "id": "pm_visa_4242", "brand": "visa", "last4": "4242", "expMonth": 8, "expYear": 2028, "isDefault": true },
+      "updates": [{ "old": { "isDefault": false }, "new": { "isDefault": true } }]
+    },
+    {
+      "module": "Settings",
+      "entityType": "AiSettings",
+      "entityId": "ais_org_waivenexa",
+      "weight": 5,
+      "actions": ["UPDATE"],
+      "updates": [
+        { "old": { "defaultModel": "gpt-4o-mini" }, "new": { "defaultModel": "claude-sonnet-4-5" } },
+        { "old": { "temperature": 0.7 }, "new": { "temperature": 0.4 } },
+        { "old": { "defaultVoice": "alloy", "language": "en-US" }, "new": { "defaultVoice": "aria", "language": "en-IN" } },
+        { "old": { "piiRedaction": false }, "new": { "piiRedaction": true } },
+        { "old": { "apiKey": "[redacted]" }, "new": { "apiKey": "[redacted]" } }
+      ]
+    },
+    {
+      "module": "Settings",
+      "entityType": "OrganizationSettings",
+      "entityId": "set_org_waivenexa",
+      "weight": 4,
+      "actions": ["UPDATE"],
+      "updates": [
+        { "old": { "timezone": "UTC" }, "new": { "timezone": "Asia/Kolkata" } },
+        { "old": { "currency": "USD" }, "new": { "currency": "INR" } },
+        { "old": { "dateFormat": "MM/DD/YYYY" }, "new": { "dateFormat": "DD/MM/YYYY" } },
+        { "old": { "dataRetentionDays": 365 }, "new": { "dataRetentionDays": 730 } },
+        { "old": { "language": "en" }, "new": { "language": "en-IN" } }
+      ]
+    },
+    {
+      "module": "Permissions",
+      "entityType": "RolePermissions",
+      "entityId": "MANAGER",
+      "weight": 4,
+      "actions": ["UPDATE"],
+      "updates": [
+        { "old": { "permissions": ["activity:read", "member:invite", "team:update"] }, "new": { "permissions": ["activity:read", "member:invite", "team:update", "billing:read"] } },
+        { "old": { "permissions": ["webhook:read", "apikey:read"] }, "new": { "permissions": ["webhook:read"] } }
+      ]
+    },
+    {
+      "module": "Permissions",
+      "entityType": "CustomPermission",
+      "entityId": "perm_crm_leads_export",
+      "weight": 2,
+      "actions": ["CREATE", "UPDATE", "DELETE"],
+      "record": { "id": "perm_crm_leads_export", "key": "crm:leads:export", "name": "Export leads", "description": "Download CRM leads as CSV.", "module": "CRM" },
+      "updates": [{ "old": { "description": "Export leads." }, "new": { "description": "Download CRM leads as CSV." } }]
+    },
+    {
+      "module": "Permissions",
+      "entityType": "PermissionOverride",
+      "entityId": "mem_kavya",
+      "weight": 2,
+      "actions": ["UPDATE"],
+      "updates": [{ "old": { "allow": [] }, "new": { "allow": ["webhook:read"] } }, { "old": { "deny": [] }, "new": { "deny": ["member:read"] } }]
+    },
+    {
+      "module": "Storage",
+      "entityType": "File",
+      "entityId": "file_security_policy_v3_pdf",
+      "weight": 3,
+      "actions": ["CREATE", "DELETE"],
+      "record": { "id": "file_security_policy_v3_pdf", "name": "Security policy v3.pdf", "mimeType": "application/pdf", "size": 482113, "folder": "Policies", "visibility": "ORGANIZATION" }
+    },
+    {
+      "module": "Integrations",
+      "entityType": "Integration",
+      "entityId": "int_slack",
+      "weight": 3,
+      "actions": ["CREATE", "UPDATE", "DELETE"],
+      "record": { "id": "int_slack", "provider": "slack", "accountLabel": "waivenexa.slack.com", "status": "CONNECTED", "accessToken": "[redacted]" },
+      "updates": [{ "old": { "status": "ERROR" }, "new": { "status": "CONNECTED" } }, { "old": { "accessToken": "[redacted]" }, "new": { "accessToken": "[redacted]" } }]
+    },
+    {
+      "module": "Notifications",
+      "entityType": "Announcement",
+      "entityId": "ann_maintenance",
+      "weight": 1,
+      "actions": ["CREATE"],
+      "record": { "id": "ann_maintenance", "title": "Scheduled maintenance this Saturday", "severity": "WARNING", "roles": ["OWNER", "ADMIN", "MANAGER", "MEMBER", "VIEWER"], "recipients": 21 }
+    }
+  ],
+  "jobTitles": ["Senior Account Executive", "Team Lead, Support", "Staff Engineer", "Principal ML Engineer", "Customer Success Manager", "Product Designer II"],
+  "departmentDescriptions": ["Platform, AI and infrastructure engineering.", "Owns the platform, AI and infra roadmap.", "New business and enterprise accounts.", "Inbound and outbound sales."],
+  "teamDescriptions": ["Core APIs, auth and multi-tenancy.", "Tier 1 and tier 2 customer support.", "Qualify inbound leads and book demos.", "Identity, devices and compliance."]
+}

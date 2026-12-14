@@ -1,0 +1,30 @@
+{
+  "devices": {
+    "iphone-safari": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1",
+    "macbook-chrome": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+    "windows-edge": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.2903.70",
+    "android-chrome": "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36",
+    "ipad-safari": "Mozilla/5.0 (iPad; CPU OS 17_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.6 Mobile/15E148 Safari/604.1",
+    "windows-firefox": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:133.0) Gecko/20100101 Firefox/133.0",
+    "windows-chrome": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+    "macbook-safari": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15",
+    "linux-firefox": "Mozilla/5.0 (X11; Ubuntu; Linux x86_64; rv:133.0) Gecko/20100101 Firefox/133.0"
+  },
+  "places": [
+    { "ip": "49.205.112.18", "location": "Bengaluru, IN" },
+    { "ip": "103.21.58.77", "location": "Mumbai, IN" },
+    { "ip": "106.51.73.120", "location": "Hyderabad, IN" },
+    { "ip": "117.99.41.8", "location": "Pune, IN" },
+    { "ip": "122.172.85.40", "location": "Chennai, IN" },
+    { "ip": "94.200.14.66", "location": "Dubai, AE" },
+    { "ip": "81.2.69.160", "location": "London, GB" },
+    { "ip": "175.41.130.9", "location": "Singapore, SG" }
+  ],
+  "demoSessions": [
+    { "device": "iphone-safari", "place": 0, "createdDaysAgo": 6, "lastUsedMinutesAgo": 42, "rememberMe": true },
+    { "device": "macbook-chrome", "place": 1, "createdDaysAgo": 11, "lastUsedMinutesAgo": 1260, "rememberMe": true },
+    { "device": "windows-edge", "place": 2, "createdDaysAgo": 2, "lastUsedMinutesAgo": 3100, "rememberMe": false },
+    { "device": "ipad-safari", "place": 5, "createdDaysAgo": 18, "lastUsedMinutesAgo": 7300, "rememberMe": true }
+  ],
+  "demoSessionCounts": [4, 3, 3, 2]
+}

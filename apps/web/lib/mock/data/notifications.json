@@ -1,0 +1,50 @@
+{
+  "categories": [
+    { "key": "security", "name": "Security", "description": "Security policy changes, blocked IPs, revoked sessions and role or permission changes.", "email": true },
+    { "key": "team", "name": "People & teams", "description": "Invitations, new members and changes to your own role.", "email": false },
+    { "key": "developer", "name": "Developer", "description": "API keys generated or revoked and webhooks disabled after failures.", "email": true },
+    { "key": "integrations", "name": "Integrations", "description": "Apps connected or disconnected and integrations that stop working.", "email": true },
+    { "key": "billing", "name": "Billing", "description": "Plan changes, invoices, failed payments and usage limits.", "email": true },
+    { "key": "system", "name": "Announcements & system", "description": "Announcements from your administrators and platform notices.", "email": false }
+  ],
+  "channels": [
+    { "key": "inApp", "name": "In-app" },
+    { "key": "email", "name": "Email" },
+    { "key": "sms", "name": "SMS" },
+    { "key": "push", "name": "Push" },
+    { "key": "whatsapp", "name": "WhatsApp" }
+  ],
+  "templates": [
+    { "type": "auth.new_login", "category": "security", "severity": "INFO", "audience": "all", "title": "New sign-in from Chrome on Windows", "body": "Your account was signed in from Bengaluru, IN (103.21.58.77). If this wasn't you, sign out the session and change your password.", "link": "/dashboard/account?tab=sessions" },
+    { "type": "auth.new_login", "category": "security", "severity": "WARNING", "audience": "all", "title": "New sign-in from a new device", "body": "Safari on iOS signed in to your account from Mumbai, IN (152.58.11.203).", "link": "/dashboard/account?tab=sessions" },
+    { "type": "auth.login_failed", "category": "security", "severity": "CRITICAL", "audience": "all", "title": "5 failed sign-in attempts on your account", "body": "Someone tried to sign in from 185.220.101.47 (Frankfurt, DE). The address was blocked for 15 minutes.", "link": "/dashboard/account?tab=security" },
+    { "type": "auth.password_changed", "category": "security", "severity": "SUCCESS", "audience": "all", "title": "Your password was changed", "body": "Your password was updated successfully. Other sessions were signed out.", "link": "/dashboard/account?tab=security" },
+    { "type": "security.mfa_reminder", "category": "security", "severity": "WARNING", "audience": "all", "title": "Turn on two-factor authentication", "body": "Your organization recommends 2FA for every member. It takes less than a minute.", "link": "/dashboard/account?tab=security" },
+    { "type": "security.settings_updated", "category": "security", "severity": "WARNING", "audience": "security:read", "title": "Password policy updated", "body": "Priya Sharma raised the minimum password length to 12 characters and now requires a symbol.", "link": "/dashboard/security" },
+    { "type": "security.ip_blocked", "category": "security", "severity": "WARNING", "audience": "security:read", "title": "IP range 185.220.101.0/24 was blocked", "body": "Blocked after repeated failed sign-ins (known Tor exit node).", "link": "/dashboard/security?tab=ip" },
+    { "type": "user.role_changed", "category": "security", "severity": "INFO", "audience": "all", "title": "Your permissions were updated", "body": "An administrator changed the roles assigned to you. Some pages may look different.", "link": "/dashboard/account" },
+    { "type": "user.invitation_accepted", "category": "team", "severity": "SUCCESS", "audience": "member:invite", "title": "Tanvi Joshi accepted your invitation", "body": "Tanvi joined WaiveNexa Technologies as Employee in Engineering.", "link": "/dashboard/users" },
+    { "type": "user.invitation_accepted", "category": "team", "severity": "SUCCESS", "audience": "member:invite", "title": "Emma Wilson joined the organization", "body": "Emma accepted the invitation and joined IT & Operations.", "link": "/dashboard/users" },
+    { "type": "user.invitation_expiring", "category": "team", "severity": "INFO", "audience": "member:invite", "title": "2 invitations expire this week", "body": "Olivia Chen and Farhan Ali haven't accepted yet. Resend the invitations to give them more time.", "link": "/dashboard/users?status=INVITED" },
+    { "type": "team.members_changed", "category": "team", "severity": "INFO", "audience": "all", "title": "You were added to the Onboarding team", "body": "Karan Malhotra added you to Onboarding (Customer Success).", "link": "/dashboard/teams" },
+    { "type": "workspace.member_added", "category": "team", "severity": "INFO", "audience": "all", "title": "You were added to the Customer Support workspace", "body": "You can now see its files, agents and conversations.", "link": "/dashboard/workspaces" },
+    { "type": "file.shared", "category": "team", "severity": "INFO", "audience": "all", "title": "Meera Krishnan shared \"Onboarding checklist.docx\"", "body": "Shared with the Support team.", "link": "/dashboard/storage" },
+    { "type": "billing.invoice_paid", "category": "billing", "severity": "SUCCESS", "audience": "billing:read", "title": "Invoice WN-2025-1202 paid", "body": "₹6,999.00 was charged to Visa •••• 4242. Thanks for your payment!", "link": "/dashboard/billing?tab=invoices" },
+    { "type": "billing.invoice_paid", "category": "billing", "severity": "SUCCESS", "audience": "billing:read", "title": "Invoice WN-2025-1104 paid", "body": "₹6,999.00 was charged to Visa •••• 4242.", "link": "/dashboard/billing?tab=invoices" },
+    { "type": "billing.usage_threshold", "category": "billing", "severity": "WARNING", "audience": "billing:read", "title": "AI credits usage at 80%", "body": "You've used 80,000 of 100,000 AI credits this month. Upgrade or buy a top-up to avoid interruptions.", "link": "/dashboard/billing?tab=usage" },
+    { "type": "billing.usage_threshold", "category": "billing", "severity": "WARNING", "audience": "billing:read", "title": "WhatsApp messages at 90% of your plan", "body": "9,000 of 10,000 messages used. Limits reset on the 1st.", "link": "/dashboard/billing?tab=usage" },
+    { "type": "billing.payment_failed", "category": "billing", "severity": "CRITICAL", "audience": "billing:manage", "title": "Payment for invoice WN-2025-1007 failed", "body": "Your card was declined. We'll retry in 3 days — update your payment method to avoid service interruption.", "link": "/dashboard/billing?tab=payment-methods" },
+    { "type": "billing.subscription_updated", "category": "billing", "severity": "INFO", "audience": "billing:read", "title": "Plan changed to Growth (yearly)", "body": "Your new plan includes 50 seats, 100 GB storage and 100,000 AI credits a month.", "link": "/dashboard/billing" },
+    { "type": "apikey.expiring", "category": "developer", "severity": "WARNING", "audience": "apikey:read", "title": "API key \"Production CRM sync\" expires in 7 days", "body": "Regenerate the key and update your integration before it stops working.", "link": "/dashboard/api-keys" },
+    { "type": "apikey.created", "category": "developer", "severity": "INFO", "audience": "apikey:read", "title": "New API key \"Analytics export job\" generated", "body": "Vikram Nair generated a key with read-only scopes.", "link": "/dashboard/api-keys" },
+    { "type": "webhook.failures", "category": "developer", "severity": "WARNING", "audience": "webhook:read", "title": "Webhook deliveries are failing", "body": "https://api.zapier.com/hooks/catch/1849302/bx7k2/ returned 500 for the last 6 deliveries. We'll keep retrying.", "link": "/dashboard/webhooks" },
+    { "type": "webhook.disabled", "category": "developer", "severity": "CRITICAL", "audience": "webhook:read", "title": "Webhook disabled after 15 failed deliveries", "body": "https://n8n.internal.waivenexa.ai/webhook/user-sync was turned off. Fix the endpoint and re-enable it.", "link": "/dashboard/webhooks" },
+    { "type": "integration.error", "category": "integrations", "severity": "CRITICAL", "audience": "integration:read", "title": "Salesforce stopped syncing", "body": "The access token expired. Reconnect Salesforce to resume the sync.", "link": "/dashboard/integrations" },
+    { "type": "integration.connected", "category": "integrations", "severity": "SUCCESS", "audience": "integration:read", "title": "Slack connected", "body": "Notifications can now be posted to #waivenexa-alerts.", "link": "/dashboard/integrations" },
+    { "type": "system.maintenance", "category": "system", "severity": "WARNING", "audience": "all", "title": "Scheduled maintenance this Saturday", "body": "The platform will be read-only on Saturday from 01:00 to 02:00 IST while we upgrade the database.", "link": null },
+    { "type": "notification.announcement", "category": "system", "severity": "INFO", "audience": "all", "title": "New: AI voice agents are live", "body": "Build voice agents that answer calls 24/7. Find them under Apps → Voice.", "link": "/dashboard" },
+    { "type": "notification.announcement", "category": "system", "severity": "INFO", "audience": "all", "title": "Quarterly all-hands on Friday", "body": "Join us at 4 pm IST in the Bengaluru office or on Zoom.", "link": null },
+    { "type": "system.release", "category": "system", "severity": "SUCCESS", "audience": "all", "title": "What's new: faster search and audit exports", "body": "Press Ctrl K to search people, teams and files from anywhere.", "link": null },
+    { "type": "system.incident_resolved", "category": "system", "severity": "SUCCESS", "audience": "all", "title": "Resolved: delayed email delivery", "body": "Emails queued between 10:05 and 10:40 IST have now been delivered.", "link": null }
+  ]
+}
