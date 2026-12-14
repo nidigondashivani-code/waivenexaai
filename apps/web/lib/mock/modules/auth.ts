@@ -276,7 +276,7 @@ export const module: MockModule = {
           userId: a.id,
           category: "AUTH",
           action: "auth.login",
-          description: `${a.name} signed in`,
+          description: "signed in with password",
           actor: { type: "user", user: { id: a.id, name: a.name, email: a.email, avatarUrl: a.avatarUrl }, apiKeyId: null, label: a.email },
           target: null,
           ip: i % 2 ? "49.205.112.18" : "103.21.58.77",

@@ -22,8 +22,10 @@ export interface RequestContext {
   /** JSON body, or the non-file fields of a multipart upload. */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   body: any;
-  /** The uploaded file of a multipart request. */
+  /** The uploaded file of a multipart request (the last one when several were sent). */
   file: File | null;
+  /** Every uploaded file of a multipart request, in order. */
+  files: File[];
   session: MockSession | null;
   /** The signed-in account. Throws 401 when signed out. */
   user: AccountRow;
@@ -114,11 +116,15 @@ export class Router {
 
     let body: unknown = payload;
     let file: File | null = null;
+    const files: File[] = [];
     if (typeof FormData !== "undefined" && payload instanceof FormData) {
       const fields: Record<string, string> = {};
       payload.forEach((v, k) => {
         if (typeof v === "string") fields[k] = v;
-        else file = v as File;
+        else {
+          file = v as File;
+          files.push(v as File);
+        }
       });
       body = fields;
     }
@@ -136,6 +142,7 @@ export class Router {
       query,
       body: body ?? {},
       file,
+      files,
       session: account ? session : null,
       get user() {
         if (!account) throw unauthorized();

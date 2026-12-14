@@ -1,0 +1,319 @@
+{
+  "files": [
+    {
+      "name": "WaiveNexa Master Services Agreement v4.pdf",
+      "mimeType": "application/pdf",
+      "size": 1843200,
+      "category": "DOCUMENT",
+      "workspace": null,
+      "by": "usr_aarav",
+      "daysAgo": 210
+    },
+    {
+      "name": "Data Processing Addendum (DPDP Act 2023).pdf",
+      "mimeType": "application/pdf",
+      "size": 912384,
+      "category": "DOCUMENT",
+      "workspace": null,
+      "by": "usr_priya",
+      "daysAgo": 160
+    },
+    {
+      "name": "Q3 FY26 Board Deck.pptx",
+      "mimeType": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+      "size": 14680064,
+      "category": "DOCUMENT",
+      "workspace": null,
+      "by": "usr_aarav",
+      "daysAgo": 48
+    },
+    {
+      "name": "Enterprise Pricing Calculator FY27.xlsx",
+      "mimeType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "size": 486400,
+      "category": "DOCUMENT",
+      "workspace": "ws_sales",
+      "by": "usr_rohan",
+      "daysAgo": 6
+    },
+    {
+      "name": "Tata Motors – Voice AI Proposal.docx",
+      "mimeType": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "size": 2359296,
+      "category": "DOCUMENT",
+      "workspace": "ws_sales",
+      "by": "usr_liam",
+      "daysAgo": 3
+    },
+    {
+      "name": "Security Whitepaper 2026.pdf",
+      "mimeType": "application/pdf",
+      "size": 3250585,
+      "category": "DOCUMENT",
+      "workspace": null,
+      "by": "usr_siddharth",
+      "daysAgo": 72
+    },
+    {
+      "name": "Support Runbook – Escalations.md",
+      "mimeType": "text/markdown",
+      "size": 38912,
+      "category": "DOCUMENT",
+      "workspace": "ws_support",
+      "by": "usr_meera",
+      "daysAgo": 15
+    },
+    {
+      "name": "Employee Handbook 2026.pdf",
+      "mimeType": "application/pdf",
+      "size": 5452595,
+      "category": "DOCUMENT",
+      "workspace": null,
+      "by": "usr_emma",
+      "daysAgo": 120
+    },
+    {
+      "name": "waivenexa-logo-primary.png",
+      "mimeType": "image/png",
+      "size": 184320,
+      "category": "IMAGE",
+      "workspace": null,
+      "by": "usr_sofia",
+      "daysAgo": 300
+    },
+    {
+      "name": "waivenexa-logo-dark.png",
+      "mimeType": "image/png",
+      "size": 176128,
+      "category": "IMAGE",
+      "workspace": null,
+      "by": "usr_sofia",
+      "daysAgo": 300
+    },
+    {
+      "name": "Diwali campaign banner 1200x628.jpg",
+      "mimeType": "image/jpeg",
+      "size": 742400,
+      "category": "IMAGE",
+      "workspace": "ws_marketing",
+      "by": "usr_aisha",
+      "daysAgo": 40
+    },
+    {
+      "name": "Product screenshot – agent builder.png",
+      "mimeType": "image/png",
+      "size": 1258291,
+      "category": "IMAGE",
+      "workspace": "ws_marketing",
+      "by": "usr_tanvi",
+      "daysAgo": 22
+    },
+    {
+      "name": "Team offsite Coorg 2026.jpg",
+      "mimeType": "image/jpeg",
+      "size": 4718592,
+      "category": "IMAGE",
+      "workspace": null,
+      "by": "usr_emma",
+      "daysAgo": 65
+    },
+    {
+      "name": "WhatsApp template header.webp",
+      "mimeType": "image/webp",
+      "size": 96256,
+      "category": "IMAGE",
+      "workspace": "ws_marketing",
+      "by": "usr_aisha",
+      "daysAgo": 9
+    },
+    {
+      "name": "call-recording-HDFC-onboarding-2026-12-02.mp3",
+      "mimeType": "audio/mpeg",
+      "size": 9437184,
+      "category": "VOICE",
+      "workspace": "ws_support",
+      "by": "usr_ananya",
+      "daysAgo": 12
+    },
+    {
+      "name": "call-recording-Swiggy-escalation.wav",
+      "mimeType": "audio/wav",
+      "size": 31457280,
+      "category": "VOICE",
+      "workspace": "ws_support",
+      "by": "usr_divya",
+      "daysAgo": 7
+    },
+    {
+      "name": "Hindi voice agent – greeting sample.mp3",
+      "mimeType": "audio/mpeg",
+      "size": 1153434,
+      "category": "VOICE",
+      "workspace": "ws_engineering",
+      "by": "usr_daniel",
+      "daysAgo": 30
+    },
+    {
+      "name": "Kannada TTS evaluation set.zip",
+      "mimeType": "application/zip",
+      "size": 62914560,
+      "category": "VOICE",
+      "workspace": "ws_engineering",
+      "by": "usr_daniel",
+      "daysAgo": 26
+    },
+    {
+      "name": "Outbound campaign – renewal reminder.m4a",
+      "mimeType": "audio/mp4",
+      "size": 2516582,
+      "category": "VOICE",
+      "workspace": "ws_sales",
+      "by": "usr_zara",
+      "daysAgo": 4
+    },
+    {
+      "name": "call-recordings-archive-2026-Q3.zip",
+      "mimeType": "application/zip",
+      "size": 2040109465,
+      "category": "VOICE",
+      "workspace": "ws_support",
+      "by": "usr_meera",
+      "daysAgo": 74
+    },
+    {
+      "name": "Product demo – AI Employees (Dec 2026).mp4",
+      "mimeType": "video/mp4",
+      "size": 248512512,
+      "category": "VIDEO",
+      "workspace": "ws_marketing",
+      "by": "usr_sofia",
+      "daysAgo": 5
+    },
+    {
+      "name": "Onboarding walkthrough for admins.mp4",
+      "mimeType": "video/mp4",
+      "size": 134217728,
+      "category": "VIDEO",
+      "workspace": "ws_support",
+      "by": "usr_karan",
+      "daysAgo": 55
+    },
+    {
+      "name": "Webinar – Voice AI for BFSI.webm",
+      "mimeType": "video/webm",
+      "size": 412090368,
+      "category": "VIDEO",
+      "workspace": "ws_marketing",
+      "by": "usr_aisha",
+      "daysAgo": 90
+    },
+    {
+      "name": "Help Centre – Billing FAQs.md",
+      "mimeType": "text/markdown",
+      "size": 24576,
+      "category": "KNOWLEDGE",
+      "workspace": "ws_support",
+      "by": "usr_meera",
+      "daysAgo": 11
+    },
+    {
+      "name": "Refund & Cancellation Policy.pdf",
+      "mimeType": "application/pdf",
+      "size": 348160,
+      "category": "KNOWLEDGE",
+      "workspace": "ws_support",
+      "by": "usr_meera",
+      "daysAgo": 44
+    },
+    {
+      "name": "API integration guide (v2).pdf",
+      "mimeType": "application/pdf",
+      "size": 2097152,
+      "category": "KNOWLEDGE",
+      "workspace": "ws_engineering",
+      "by": "usr_arjun",
+      "daysAgo": 19
+    },
+    {
+      "name": "Product catalogue – SKUs and plans.csv",
+      "mimeType": "text/csv",
+      "size": 131072,
+      "category": "KNOWLEDGE",
+      "workspace": "ws_sales",
+      "by": "usr_ishaan",
+      "daysAgo": 8
+    },
+    {
+      "name": "Troubleshooting – WhatsApp delivery failures.docx",
+      "mimeType": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "size": 655360,
+      "category": "KNOWLEDGE",
+      "workspace": "ws_support",
+      "by": "usr_divya",
+      "daysAgo": 2
+    },
+    {
+      "name": "members-export-2026-11-30.csv",
+      "mimeType": "text/csv",
+      "size": 18432,
+      "category": "EXPORT",
+      "workspace": null,
+      "by": "usr_priya",
+      "daysAgo": 14
+    },
+    {
+      "name": "audit-log-export-Q3.csv",
+      "mimeType": "text/csv",
+      "size": 2883584,
+      "category": "EXPORT",
+      "workspace": null,
+      "by": "usr_siddharth",
+      "daysAgo": 70
+    },
+    {
+      "name": "knowledge-base-embeddings-snapshot.tar.gz",
+      "mimeType": "application/gzip",
+      "size": 1717986918,
+      "category": "EXPORT",
+      "workspace": "ws_engineering",
+      "by": "usr_neha",
+      "daysAgo": 17
+    },
+    {
+      "name": "conversation-transcripts-nov.ndjson",
+      "mimeType": "application/x-ndjson",
+      "size": 47185920,
+      "category": "EXPORT",
+      "workspace": "ws_support",
+      "by": "usr_meera",
+      "daysAgo": 13
+    },
+    {
+      "name": "crm-backup-2026-12-01.zip",
+      "mimeType": "application/zip",
+      "size": 157286400,
+      "category": "EXPORT",
+      "workspace": "ws_sales",
+      "by": "usr_rohan",
+      "daysAgo": 13
+    },
+    {
+      "name": "brand-fonts.woff2",
+      "mimeType": "font/woff2",
+      "size": 53248,
+      "category": "OTHER",
+      "workspace": "ws_marketing",
+      "by": "usr_sofia",
+      "daysAgo": 150
+    },
+    {
+      "name": "ivr-flow.drawio",
+      "mimeType": "application/octet-stream",
+      "size": 212992,
+      "category": "OTHER",
+      "workspace": "ws_engineering",
+      "by": "usr_neha",
+      "daysAgo": 36
+    }
+  ]
+}

@@ -30,7 +30,7 @@ export function PageShell({ title, description, icon, eyebrow, actions, permissi
       initial={reduce ? false : { opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.25, ease: [0.2, 0, 0, 1] }}
-      className={cn("grid gap-6", className)}
+      className={cn("grid grid-cols-[minmax(0,1fr)] gap-6", className)}
     >
       <PageHeader
         className="mb-0"

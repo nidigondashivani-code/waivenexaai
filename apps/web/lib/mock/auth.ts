@@ -42,7 +42,7 @@ export function startSession(db: MockDb, account: AccountRow, rememberMe: boolea
     userId: account.id,
     category: "AUTH",
     action: "auth.login",
-    description: `${account.name} signed in`,
+    description: "signed in with password",
     actor: { type: "user", user: { id: account.id, name: account.name, email: account.email, avatarUrl: account.avatarUrl }, apiKeyId: null, label: account.email },
     target: null,
     ip: MOCK_IP,

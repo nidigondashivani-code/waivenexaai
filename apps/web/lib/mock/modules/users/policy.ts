@@ -6,7 +6,7 @@
 import type { SystemRole, UserSummary } from "@/foundation/shared/types";
 import { badRequest, conflict, forbidden, MockHttpError, uid } from "../../http";
 import type { OrgContext } from "../../router";
-import { ROLE_INFO, ROLE_RANK } from "../../core/rbac";
+import { isSystemPermission, ROLE_INFO, ROLE_RANK } from "../../core/rbac";
 import { logActivity } from "../../core/logs";
 import type { ActivityCategory } from "@/foundation/activity/types";
 import { table, type MembershipRow, type MockDb } from "../../core/tables";
@@ -159,9 +159,11 @@ export function setCustomRoleIds(db: MockDb, m: MembershipRow, roleIds: string[]
  */
 export function assertCanHandOut(ctx: OrgContext, roleIds: string[], alreadyAssigned: string[] = []) {
   if (ctx.membership.role === "OWNER") return;
+  // Like the permission catalog's guard: admins may also hand out custom (non-system) permissions.
+  const adminForCustom = rankOf(ctx.membership.role) >= ROLE_RANK.ADMIN;
   for (const id of roleIds.filter((r) => !alreadyAssigned.includes(r))) {
     const role = ctx.db.customRoles.find((r) => r.id === id && r.organizationId === ctx.organizationId);
-    const beyond = role?.permissions.filter((p) => !ctx.permissions.has(p)) ?? [];
+    const beyond = role?.permissions.filter((p) => !ctx.permissions.has(p) && !(adminForCustom && !isSystemPermission(p))) ?? [];
     if (role && beyond.length) {
       throw new MockHttpError(403, "ROLE_HIERARCHY", `You can't assign "${role.name}": it grants permissions you don't have`, { roleId: role.id, permissions: beyond });
     }

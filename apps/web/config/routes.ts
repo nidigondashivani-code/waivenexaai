@@ -43,6 +43,27 @@ export const routes = {
   settings: "/dashboard/settings",
   /** The signed-in person's own profile, password, 2FA and sessions. */
   account: "/dashboard/account",
+
+  // Voice Platform
+  voice: {
+    root: "/dashboard/voice",
+    providers: "/dashboard/voice/providers",
+    library: "/dashboard/voice/library",
+    profiles: "/dashboard/voice/profiles",
+    agents: "/dashboard/voice/agents",
+    newAgent: "/dashboard/voice/agents/new",
+    agent: (id: string) => `/dashboard/voice/agents/${id}`,
+    cloning: "/dashboard/voice/cloning",
+    changer: "/dashboard/voice/changer",
+    calls: "/dashboard/voice/calls",
+    conversations: "/dashboard/voice/conversations",
+    conversation: (id: string) => `/dashboard/voice/conversations/${id}`,
+    recordings: "/dashboard/voice/recordings",
+    analytics: "/dashboard/voice/analytics",
+    knowledge: "/dashboard/voice/knowledge",
+    workflow: "/dashboard/voice/workflow",
+    settings: "/dashboard/voice/settings",
+  },
 } as const;
 
 /** Public marketing pages. These always render in light mode, whatever the dashboard theme is. */

@@ -111,6 +111,13 @@ export const PERMISSION_CATALOG = [
   // Capabilities consumed by business modules
   def('ai:access', 'AI', 'AI access', 'Use AI employees, agents and AI features in every module.'),
   def('analytics:read', 'Analytics', 'View analytics', 'See dashboards and reports.'),
+  // Voice Platform
+  def('voice:read', 'Voice Platform', 'View Voice Platform', 'See voice providers, voices, profiles, agents, calls, conversations and analytics.'),
+  def('voice:create', 'Voice Platform', 'Build with voice', 'Create and edit voice profiles, agents, presets, workflows and test calls.'),
+  def('voice:delete', 'Voice Platform', 'Delete voice resources', 'Delete voice profiles, agents, presets, workflows and recordings.'),
+  def('voice:publish', 'Voice Platform', 'Publish voice agents', 'Publish, pause and deploy voice agents to channels.'),
+  def('voice:clone', 'Voice Platform', 'Clone voices', 'Create, share and delete cloned voices.'),
+  def('voice:manage', 'Voice Platform', 'Manage voice platform', 'Register providers, manage provider API keys and change voice settings and policies.'),
 ] as const satisfies readonly PermissionDefinition[];
 
 export type Permission = (typeof PERMISSION_CATALOG)[number]['key'];
@@ -133,8 +140,9 @@ const VIEWER: Permission[] = [
   'storage:read',
   'settings:read',
   'analytics:read',
+  'voice:read',
 ];
-const MEMBER: Permission[] = [...VIEWER, 'storage:create', 'integration:read', 'ai:access'];
+const MEMBER: Permission[] = [...VIEWER, 'storage:create', 'integration:read', 'ai:access', 'voice:create'];
 const MANAGER: Permission[] = [
   ...MEMBER,
   'member:invite',
@@ -148,6 +156,9 @@ const MANAGER: Permission[] = [
   'webhook:read',
   'apikey:read',
   'billing:read',
+  'voice:delete',
+  'voice:publish',
+  'voice:clone',
 ];
 /** Everything except deleting the organization and changing billing. */
 const ADMIN: Permission[] = PERMISSIONS.filter((p) => p !== 'org:delete' && p !== 'billing:manage');

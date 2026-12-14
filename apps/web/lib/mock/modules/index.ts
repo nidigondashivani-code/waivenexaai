@@ -22,5 +22,21 @@ import { module as audit } from "./audit";
 import { module as notifications } from "./notifications";
 import { module as dashboard } from "./dashboard";
 import { module as search } from "./search";
+import { module as voiceProviders } from "./voice/providers";
+import { module as voiceLibrary } from "./voice/library";
+import { module as voiceProfiles } from "./voice/profiles";
+import { module as voiceSettings } from "./voice/settings";
+import { module as voiceKnowledge } from "./voice/knowledge";
+import { module as voiceWorkflows } from "./voice/workflows";
+import { module as voiceAgents } from "./voice/agents";
+import { module as voiceCloning } from "./voice/cloning";
+import { module as voiceChanger } from "./voice/changer";
+import { module as voiceCalls } from "./voice/calls";
+import { module as voiceConversations } from "./voice/conversations";
+import { module as voiceAnalytics } from "./voice/analytics";
+import { module as voiceDashboard } from "./voice/dashboard";
 
-export const mockModules: MockModule[] = [auth, account, users, departments, teams, roles, permissions, workspace, organization, settings, storage, billing, integrations, apikeys, webhooks, developer, security, activity, audit, notifications, dashboard, search];
+export const mockModules: MockModule[] = [auth, account, users, departments, teams, roles, permissions, workspace, organization, settings, storage, billing, integrations, apikeys, webhooks, developer, security, activity, audit, notifications, dashboard, search,
+  // Voice Platform (seed order: providers → voices → profiles → knowledge/workflows → agents → calls …)
+  voiceProviders, voiceLibrary, voiceProfiles, voiceSettings, voiceKnowledge, voiceWorkflows, voiceAgents, voiceCloning, voiceChanger, voiceCalls, voiceConversations, voiceAnalytics, voiceDashboard,
+];

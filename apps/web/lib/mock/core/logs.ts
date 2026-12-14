@@ -41,7 +41,8 @@ export function logActivity(
     userId: ctx.actor.user?.id ?? null,
     category: entry.category,
     action: entry.action,
-    description: entry.description,
+    // The timeline renders "<actor> <description>", so descriptions read as a predicate ("updated …").
+    description: /^[A-Z][a-z]/.test(entry.description) ? entry.description[0]!.toLowerCase() + entry.description.slice(1) : entry.description,
     actor: ctx.actor,
     target: entry.target ?? null,
     ip: MOCK_IP,
@@ -53,7 +54,8 @@ export function logActivity(
   });
 }
 
-const SECRET_KEYS = /password|secret|token|hash/i;
+/** Values that must never reach a log: secrets themselves, not settings about them (passwordMinLength, tokenExpiresAt …). */
+const SECRET_KEYS = /^(password|passwordHash|secret|token|hash|accessToken|refreshToken|clientSecret|apiKey|.*(Secret|Hash))$/i;
 const redact = (v: Record<string, unknown> | null | undefined) =>
   v ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, SECRET_KEYS.test(k) ? "[redacted]" : x])) : null;
 

@@ -23,7 +23,7 @@ export const workspaceSchema = z.object({
   description: optionalText(500),
   color: hexColor,
   icon,
-  memberIds: z.array(z.string().uuid()).max(500).optional(),
+  memberIds: z.array(z.string().min(1)).max(500).optional(),
 });
 export type WorkspaceInput = z.input<typeof workspaceSchema>;
 export type WorkspaceValues = z.output<typeof workspaceSchema>;

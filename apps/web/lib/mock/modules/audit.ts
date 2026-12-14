@@ -208,7 +208,7 @@ function coreChange(db: MockDb, r: Rand, kind: "users" | "departments" | "teams"
       return { module: "Users", entityType: "Invitation", entityId: `inv_${r.int(10000, 99999)}`, action: "CREATE", oldValue: null, newValue: { email, role: r.pick(["MEMBER", "MEMBER", "MANAGER", "VIEWER"]), departmentId: r.pick(depts).id, expiresAt: new Date(Date.now() + 7 * 86_400_000).toISOString() }, by: "manager" };
     }
     if (variant === 1) {
-      const from = m.role === "MANAGER" ? "MEMBER" : "VIEWER";
+      const from = m.role === "ADMIN" ? "MANAGER" : m.role === "MANAGER" || m.role === "VIEWER" ? "MEMBER" : "VIEWER";
       return { module: "Users", entityType: "Membership", entityId: m.id, action: "UPDATE", oldValue: { role: from }, newValue: { role: m.role }, by: "admin" };
     }
     if (variant === 2) return { module: "Users", entityType: "Membership", entityId: m.id, action: "UPDATE", oldValue: { jobTitle: r.pick(data.jobTitles) }, newValue: { jobTitle: m.jobTitle }, by: "manager" };
@@ -219,7 +219,7 @@ function coreChange(db: MockDb, r: Rand, kind: "users" | "departments" | "teams"
     if (variant === 4) return { module: "Users", entityType: "Membership", entityId: m.id, action: "UPDATE", oldValue: { status: "ACTIVE", deactivatedAt: null }, newValue: { status: "DEACTIVATED", deactivatedAt: new Date(Date.now() - r.int(1, 40) * 86_400_000).toISOString() }, by: "admin" };
     if (variant === 5) {
       const a = db.accounts.find((x) => x.id === m.userId)!;
-      return { module: "Users", entityType: "User", entityId: a.id, action: "UPDATE", oldValue: { phone: null, lastName: a.lastName }, newValue: { phone: a.phone ?? "+91 98450 12345", lastName: a.lastName }, by: "manager" };
+      return { module: "Users", entityType: "User", entityId: a.id, action: "UPDATE", oldValue: { phone: null }, newValue: { phone: a.phone ?? "+91 98450 12345" }, by: "manager" };
     }
     return { module: "Users", entityType: "Membership", entityId: `mem_former_${r.int(100, 999)}`, action: "DELETE", oldValue: { userId: `usr_former_${r.int(100, 999)}`, email: `${r.pick(["intern", "contractor", "temp"])}${r.int(1, 9)}@waivenexa.ai`, role: "MEMBER", status: "DEACTIVATED", jobTitle: "Contractor" }, newValue: null, by: "admin" };
   }
@@ -310,8 +310,11 @@ function seedAudit(db: MockDb) {
   const now = Date.now();
   const rows: AuditRow[] = [];
 
-  for (let i = 0; i < 150; i++) {
+  for (let i = 0, attempts = 0; i < 150 && attempts < 1000; attempts++) {
     const c = pick();
+    const fields = changedFields(c.action, c.oldValue, c.newValue);
+    if (!fields.length) continue; // an UPDATE that changed nothing is never recorded
+    i++;
     const by = c.by ?? "admin";
     const useApiKey = by !== "system" && (c.module === "Users" || c.module === "Storage") && r.chance(0.08);
     let account: AccountRow | null = null;
@@ -324,13 +327,13 @@ function seedAudit(db: MockDb) {
     const place = account ? home.get(account.id)! : null;
     const client = useApiKey ? activityData.apiClient : place?.client ?? null;
     rows.push({
-      id: `aud_seed_${String(i + 1).padStart(4, "0")}`,
+      id: `aud_seed_${String(i).padStart(4, "0")}`,
       organizationId: org,
       module: c.module,
       action: c.action,
       entityType: c.entityType,
       entityId: c.entityId,
-      changedFields: changedFields(c.action, c.oldValue, c.newValue),
+      changedFields: fields,
       actor,
       ip: useApiKey ? "34.93.12.208" : (place?.ip ?? null),
       browser: client?.browser ?? null,

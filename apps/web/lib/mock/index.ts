@@ -46,6 +46,13 @@ export async function mockRequest<T>(method: Method, path: string, body?: unknow
   return result as T;
 }
 
+/** A route's response as a Blob (inline file previews). */
+export async function mockBlob(path: string): Promise<Blob> {
+  const result = await run("GET", path, undefined);
+  const f: MockFile = isFile(result) ? result : { __file: true, name: "file", type: "application/json", content: JSON.stringify(result) };
+  return new Blob([f.content], { type: f.type });
+}
+
 export async function mockDownload(path: string, fallbackName: string): Promise<void> {
   const result = await run("GET", path, undefined);
   const f: MockFile = isFile(result) ? result : { __file: true, name: fallbackName, type: "application/json", content: JSON.stringify(result, null, 2) };

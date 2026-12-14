@@ -1,0 +1,95 @@
+{
+  "workflows": [
+    {
+      "id": "vwf_inbound_support",
+      "name": "Inbound support",
+      "description": "Answers support calls from the knowledge base, looks up orders and sends a follow-up summary.",
+      "status": "ACTIVE",
+      "agentIds": ["vag_maya", "vag_zara"],
+      "stats": { "runsToday": 214, "successRate": 0.94, "avgLatencyMs": 1180 },
+      "createdDaysAgo": 110,
+      "updatedDaysAgo": 4,
+      "enabled": ["agent_input", "knowledge_search", "tool", "api_call", "crm", "email", "whatsapp", "generate_response", "voice_output"],
+      "config": {
+        "agent_input": { "interruptions": true, "endpointingMs": 450 },
+        "knowledge_search": { "sources": "Help Center, Customer FAQs, Support tickets (RAG)", "topK": 4, "minScore": 0.7 },
+        "tool": { "tool": "create_ticket", "when": "issue not resolved" },
+        "api_call": { "method": "GET", "endpoint": "https://api.shop.example.com/v2/orders?phone={caller}", "timeoutMs": 3000 },
+        "crm": { "action": "log_call", "object": "Contact" },
+        "email": { "template": "Support summary", "to": "{customer.email}" },
+        "whatsapp": { "template": "support_followup", "to": "{caller}" },
+        "generate_response": { "model": "gpt-4o-mini", "maxSentences": 3, "tone": "helpful" },
+        "voice_output": { "streaming": true, "profile": "agent default" }
+      }
+    },
+    {
+      "id": "vwf_lead_qualification",
+      "name": "Lead qualification",
+      "description": "Qualifies inbound leads with BANT questions, updates the CRM and books a demo with sales.",
+      "status": "ACTIVE",
+      "agentIds": ["vag_arjun"],
+      "stats": { "runsToday": 87, "successRate": 0.89, "avgLatencyMs": 1320 },
+      "createdDaysAgo": 90,
+      "updatedDaysAgo": 2,
+      "enabled": ["agent_input", "knowledge_search", "tool", "crm", "calendar", "email", "generate_response", "voice_output"],
+      "config": {
+        "agent_input": { "interruptions": true, "endpointingMs": 500 },
+        "knowledge_search": { "sources": "Product documentation, Customer FAQs", "topK": 3, "minScore": 0.72 },
+        "tool": { "tool": "score_lead", "framework": "BANT" },
+        "api_call": { "method": "POST", "endpoint": "https://api.example.com/enrichment", "timeoutMs": 2500 },
+        "crm": { "action": "upsert_lead", "object": "Lead", "pipeline": "Inbound" },
+        "calendar": { "calendar": "Sales team", "slotMinutes": 30, "lookaheadDays": 7 },
+        "email": { "template": "Demo confirmation", "to": "{lead.email}" },
+        "whatsapp": { "template": "demo_reminder", "to": "{caller}" },
+        "generate_response": { "model": "gpt-4o", "maxSentences": 3, "tone": "persuasive" },
+        "voice_output": { "streaming": true, "profile": "agent default" }
+      }
+    },
+    {
+      "id": "vwf_appointment_booking",
+      "name": "Appointment booking",
+      "description": "Finds open slots, books the appointment and confirms it by WhatsApp and email.",
+      "status": "ACTIVE",
+      "agentIds": ["vag_nisha", "vag_ira"],
+      "stats": { "runsToday": 132, "successRate": 0.96, "avgLatencyMs": 1040 },
+      "createdDaysAgo": 75,
+      "updatedDaysAgo": 6,
+      "enabled": ["agent_input", "knowledge_search", "crm", "calendar", "email", "whatsapp", "generate_response", "voice_output"],
+      "config": {
+        "agent_input": { "interruptions": true, "endpointingMs": 400 },
+        "knowledge_search": { "sources": "Appointment booking flow, Customer FAQs", "topK": 3, "minScore": 0.7 },
+        "tool": { "tool": "book_appointment" },
+        "api_call": { "method": "GET", "endpoint": "https://api.example.com/patients?phone={caller}", "timeoutMs": 3000 },
+        "crm": { "action": "find_contact", "object": "Patient" },
+        "calendar": { "calendar": "Clinic calendar", "slotMinutes": 30, "lookaheadDays": 14 },
+        "email": { "template": "Appointment confirmation", "to": "{customer.email}" },
+        "whatsapp": { "template": "appointment_confirmed", "to": "{caller}" },
+        "generate_response": { "model": "gpt-4o-mini", "maxSentences": 2, "tone": "friendly" },
+        "voice_output": { "streaming": true, "profile": "agent default" }
+      }
+    },
+    {
+      "id": "vwf_payment_reminder",
+      "name": "Payment reminder",
+      "description": "Reminds customers of overdue invoices, records promise-to-pay and sends a payment link.",
+      "status": "PAUSED",
+      "agentIds": ["vag_kabir"],
+      "stats": { "runsToday": 0, "successRate": 0.81, "avgLatencyMs": 1260 },
+      "createdDaysAgo": 64,
+      "updatedDaysAgo": 9,
+      "enabled": ["agent_input", "knowledge_search", "api_call", "crm", "whatsapp", "generate_response", "voice_output"],
+      "config": {
+        "agent_input": { "interruptions": false, "endpointingMs": 550 },
+        "knowledge_search": { "sources": "Company policies, Customer database", "topK": 2, "minScore": 0.75 },
+        "tool": { "tool": "record_promise_to_pay" },
+        "api_call": { "method": "GET", "endpoint": "https://api.example.com/invoices?customer={customer.id}", "timeoutMs": 3000 },
+        "crm": { "action": "update_account", "object": "Account", "field": "collection_status" },
+        "calendar": { "calendar": "Collections callbacks", "slotMinutes": 15, "lookaheadDays": 3 },
+        "email": { "template": "Payment receipt", "to": "{customer.email}" },
+        "whatsapp": { "template": "payment_link", "to": "{caller}" },
+        "generate_response": { "model": "gpt-4o-mini", "maxSentences": 2, "tone": "polite" },
+        "voice_output": { "streaming": true, "profile": "agent default" }
+      }
+    }
+  ]
+}

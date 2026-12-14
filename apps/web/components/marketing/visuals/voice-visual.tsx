@@ -15,6 +15,12 @@ const transcript = [
 
 const BARS = 36;
 
+// Match the browser's CSS serialization so the server and hydration styles agree.
+const barHeights = Array.from({ length: BARS }, (_, i) => {
+  const base = 0.25 + 0.6 * Math.abs(Math.sin(i * 0.7) * Math.cos(i * 0.23));
+  return `${Number((base * 100).toFixed(4))}%`;
+});
+
 export function VoiceVisual() {
   const { ref, step, reduce } = useSequence<HTMLDivElement>(transcript.length, { interval: 1700, hold: 3200 });
   const speaking = step > 0 && step <= transcript.length ? transcript[step - 1]!.who : null;
@@ -37,14 +43,13 @@ export function VoiceVisual() {
 
         {/* waveform */}
         <div className="flex h-20 items-center justify-center gap-[3px] rounded-2xl border border-primary/10 bg-gradient-to-b from-primary-soft/50 to-white px-4">
-          {Array.from({ length: BARS }, (_, i) => {
-            const base = 0.25 + 0.6 * Math.abs(Math.sin(i * 0.7) * Math.cos(i * 0.23));
+          {barHeights.map((height, i) => {
             const isAgent = speaking === "agent";
             return (
               <motion.span
                 key={i}
                 className={cn("w-[3px] rounded-full", isAgent ? "bg-primary" : "bg-sky-brand-400")}
-                style={{ height: `${base * 100}%` }}
+                style={{ height }}
                 animate={reduce || !speaking ? { scaleY: 0.35 } : { scaleY: [0.3, 1, 0.45, 0.9, 0.3] }}
                 transition={{ duration: 1.2, repeat: reduce || !speaking ? 0 : Infinity, delay: (i % 7) * 0.06, ease: "easeInOut" }}
               />

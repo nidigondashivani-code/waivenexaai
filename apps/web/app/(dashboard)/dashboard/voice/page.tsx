@@ -1,7 +1,13 @@
-import { ModuleHome, moduleMetadata } from "@/components/dashboard/module-home";
+import type { Metadata } from "next";
+import { Suspense } from "react";
+import { VoiceDashboardPage } from "@/modules/voice-platform/dashboard";
 
-export const metadata = moduleMetadata("voice");
+export const metadata: Metadata = { title: "Voice Platform" };
 
 export default function Page() {
-  return <ModuleHome id="voice" />;
+  return (
+    <Suspense>
+      <VoiceDashboardPage />
+    </Suspense>
+  );
 }

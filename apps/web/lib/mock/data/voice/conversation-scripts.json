@@ -1,0 +1,1741 @@
+{
+  "_doc": "Conversation templates for seeded and simulated voice calls. Turn speaker: a = agent, c = customer. m = customer mood (pos|neu|neg). d = AI decisions made after that turn [type, label, detail, ms]. Placeholders: {agent} {customer} {org} {date} {time} {order} {amount} {plan} {product} {city} {email} {ticket} {doctor}.",
+  "customers": {
+    "en-US": [
+      "Emily Carter",
+      "James Miller",
+      "Olivia Johnson",
+      "Michael Brown",
+      "Sophia Davis",
+      "Daniel Wilson",
+      "Ava Martinez",
+      "Ethan Anderson",
+      "Mia Thompson",
+      "Noah Garcia",
+      "Grace Lee",
+      "Lucas White"
+    ],
+    "en-IN": [
+      "Rahul Sharma",
+      "Priyanka Iyer",
+      "Aditya Verma",
+      "Sneha Kulkarni",
+      "Vivek Agarwal",
+      "Pooja Nair",
+      "Karthik Subramanian",
+      "Anjali Mehta",
+      "Rohit Bansal",
+      "Divya Reddy",
+      "Siddharth Jain",
+      "Neha Chopra"
+    ],
+    "hi-IN": [
+      "Amit Kumar",
+      "Sunita Devi",
+      "Rakesh Yadav",
+      "Kavita Singh",
+      "Manoj Tiwari",
+      "Rekha Gupta",
+      "Suresh Pandey",
+      "Anita Mishra"
+    ],
+    "es-ES": [
+      "Lucía García",
+      "Javier Fernández",
+      "Carmen López",
+      "Diego Martín",
+      "Elena Sánchez",
+      "Pablo Romero"
+    ],
+    "en-GB": [
+      "Oliver Hughes",
+      "Charlotte Evans",
+      "Harry Clarke",
+      "Amelia Wright",
+      "George Turner",
+      "Isla Robinson"
+    ]
+  },
+  "pools": {
+    "date": [
+      "Monday the 16th",
+      "Tuesday the 17th",
+      "Wednesday",
+      "this Friday",
+      "next Monday",
+      "the 22nd",
+      "tomorrow"
+    ],
+    "time": [
+      "10:30 AM",
+      "11 AM",
+      "2:15 PM",
+      "3 PM",
+      "4:45 PM",
+      "9:30 AM"
+    ],
+    "order": [
+      "WN-48213",
+      "WN-50177",
+      "WN-51932",
+      "WN-47706",
+      "WN-52418",
+      "WN-49961"
+    ],
+    "amount": [
+      "$249",
+      "$1,180",
+      "₹18,500",
+      "$86.40",
+      "₹7,200",
+      "$412"
+    ],
+    "plan": [
+      "Growth",
+      "Business",
+      "Enterprise",
+      "Starter"
+    ],
+    "product": [
+      "AI Receptionist",
+      "Voice Analytics",
+      "WaiveNexa CRM",
+      "the Sales Agent add-on",
+      "WhatsApp automation"
+    ],
+    "city": [
+      "Bengaluru",
+      "Mumbai",
+      "Austin",
+      "Pune",
+      "London",
+      "Madrid",
+      "Hyderabad"
+    ],
+    "email": [
+      "accounts@brightpath.io",
+      "ops@kirana.in",
+      "hello@northwind.co",
+      "finance@meridian.com",
+      "it@lumen.health"
+    ],
+    "ticket": [
+      "CS-10482",
+      "CS-10517",
+      "CS-10563",
+      "CS-10601"
+    ],
+    "doctor": [
+      "Dr. Mehra",
+      "Dr. Patel",
+      "Dr. Iyer",
+      "Dr. Collins"
+    ]
+  },
+  "templates": {
+    "receptionist": [
+      {
+        "id": "rx_route_sales",
+        "intent": "speak_to_sales",
+        "intents": [
+          [
+            "speak_to_sales",
+            0.93
+          ],
+          [
+            "pricing_question",
+            0.48
+          ]
+        ],
+        "sentiment": "positive",
+        "escalate": false,
+        "entities": [
+          [
+            "person",
+            "{customer}"
+          ],
+          [
+            "product",
+            "{product}"
+          ],
+          [
+            "city",
+            "{city}"
+          ]
+        ],
+        "summary": "{customer} from {city} asked about {product}. {agent} answered basic pricing, captured contact details and booked a sales callback for {date} at {time}.",
+        "turns": [
+          {
+            "s": "a",
+            "t": "Thank you for calling {org}, this is {agent}. How can I help you today?"
+          },
+          {
+            "s": "c",
+            "t": "Hi, I'm {customer}. I'd like to know more about {product} for our office in {city}.",
+            "m": "neu",
+            "d": [
+              [
+                "intent",
+                "Intent detected",
+                "speak_to_sales (0.93)",
+                120
+              ]
+            ]
+          },
+          {
+            "s": "a",
+            "t": "Happy to help, {customer}. Is this for a single location or several offices?",
+            "d": [
+              [
+                "knowledge_search",
+                "Searched product docs",
+                "3 passages about {product} plans",
+                210
+              ]
+            ]
+          },
+          {
+            "s": "c",
+            "t": "Just the one for now, about forty people. What does it usually cost?",
+            "m": "neu"
+          },
+          {
+            "s": "a",
+            "t": "For a team of that size most customers start on the {plan} plan. Exact pricing depends on call volume, so a specialist can tailor a quote."
+          },
+          {
+            "s": "c",
+            "t": "That makes sense. Can someone call me back?",
+            "m": "pos"
+          },
+          {
+            "s": "a",
+            "t": "Of course. I have {date} at {time} available with our sales team. Does that work?",
+            "d": [
+              [
+                "tool_call",
+                "Checked calendar availability",
+                "calendar.find_slots → 4 open slots",
+                340
+              ]
+            ]
+          },
+          {
+            "s": "c",
+            "t": "Yes, that's perfect.",
+            "m": "pos"
+          },
+          {
+            "s": "a",
+            "t": "Great, you're booked. I'll send a confirmation to the email on file. Anything else I can help with?",
+            "d": [
+              [
+                "api_call",
+                "Created CRM lead",
+                "POST /crm/leads → 201",
+                280
+              ],
+              [
+                "tool_call",
+                "Booked callback",
+                "calendar.book {date} {time}",
+                190
+              ]
+            ]
+          },
+          {
+            "s": "c",
+            "t": "No, that's all. Thanks a lot!",
+            "m": "pos"
+          },
+          {
+            "s": "a",
+            "t": "You're welcome, {customer}. Have a wonderful day!"
+          }
+        ]
+      },
+      {
+        "id": "rx_message",
+        "intent": "leave_message",
+        "intents": [
+          [
+            "leave_message",
+            0.9
+          ],
+          [
+            "speak_to_person",
+            0.62
+          ]
+        ],
+        "sentiment": "neutral",
+        "escalate": false,
+        "entities": [
+          [
+            "person",
+            "{customer}"
+          ],
+          [
+            "email",
+            "{email}"
+          ]
+        ],
+        "summary": "{customer} wanted to reach the accounts team, who were unavailable. {agent} took a message with callback details ({email}) and created a follow-up task.",
+        "turns": [
+          {
+            "s": "a",
+            "t": "Good morning, {org}, {agent} speaking. How may I direct your call?"
+          },
+          {
+            "s": "c",
+            "t": "I need to talk to someone in accounts about an invoice.",
+            "m": "neu",
+            "d": [
+              [
+                "intent",
+                "Intent detected",
+                "speak_to_person: accounts (0.88)",
+                110
+              ]
+            ]
+          },
+          {
+            "s": "a",
+            "t": "Let me check if the accounts team is available.",
+            "d": [
+              [
+                "api_call",
+                "Checked team presence",
+                "GET /teams/accounts/presence → all busy",
+                260
+              ]
+            ]
+          },
+          {
+            "s": "a",
+            "t": "They're all on other calls right now. Would you like to leave a message? They usually call back within the hour."
+          },
+          {
+            "s": "c",
+            "t": "Okay, sure. It's {customer}, and the best email is {email}.",
+            "m": "neu"
+          },
+          {
+            "s": "a",
+            "t": "Thanks, {customer}. And what should I tell them it's regarding?"
+          },
+          {
+            "s": "c",
+            "t": "Invoice {order}, the amount looks higher than we expected.",
+            "m": "neg"
+          },
+          {
+            "s": "a",
+            "t": "Understood. I've noted invoice {order} and flagged it as a billing question.",
+            "d": [
+              [
+                "tool_call",
+                "Created follow-up task",
+                "tasks.create → accounts queue",
+                230
+              ]
+            ]
+          },
+          {
+            "s": "c",
+            "t": "Thanks. Please make sure they call today.",
+            "m": "neu"
+          },
+          {
+            "s": "a",
+            "t": "I've marked it as priority. You'll hear from them today. Is there anything else?"
+          },
+          {
+            "s": "c",
+            "t": "No, that's it.",
+            "m": "neu"
+          },
+          {
+            "s": "a",
+            "t": "Thank you for calling {org}. Goodbye!"
+          }
+        ]
+      },
+      {
+        "id": "rx_escalate",
+        "intent": "complaint",
+        "intents": [
+          [
+            "complaint",
+            0.91
+          ],
+          [
+            "speak_to_manager",
+            0.77
+          ]
+        ],
+        "sentiment": "negative",
+        "escalate": true,
+        "escalationReason": "Caller asked for a manager after repeated negative sentiment.",
+        "entities": [
+          [
+            "person",
+            "{customer}"
+          ],
+          [
+            "order",
+            "{order}"
+          ]
+        ],
+        "summary": "{customer} was unhappy about a delayed installation for order {order} and asked for a manager. {agent} apologised, logged the complaint and warm-transferred to the duty manager.",
+        "turns": [
+          {
+            "s": "a",
+            "t": "Thank you for calling {org}. This is {agent}, how can I help?"
+          },
+          {
+            "s": "c",
+            "t": "This is the third time I'm calling about order {order}. Nobody has come to set it up.",
+            "m": "neg",
+            "d": [
+              [
+                "intent",
+                "Intent detected",
+                "complaint (0.91)",
+                130
+              ]
+            ]
+          },
+          {
+            "s": "a",
+            "t": "I'm really sorry about that, {customer}. Let me look up the order right away.",
+            "d": [
+              [
+                "api_call",
+                "Looked up order",
+                "GET /orders/{order} → installation overdue 6 days",
+                310
+              ]
+            ]
+          },
+          {
+            "s": "a",
+            "t": "I can see the installation was scheduled last week and missed. That shouldn't have happened."
+          },
+          {
+            "s": "c",
+            "t": "I don't want another apology. I want to talk to a manager.",
+            "m": "neg",
+            "d": [
+              [
+                "escalation",
+                "Escalation triggered",
+                "keyword: manager · sentiment -0.72",
+                90
+              ]
+            ]
+          },
+          {
+            "s": "a",
+            "t": "Absolutely. I'm connecting you to our duty manager now and sharing the details so you won't have to repeat yourself."
+          },
+          {
+            "s": "c",
+            "t": "Fine. Thank you.",
+            "m": "neu"
+          },
+          {
+            "s": "a",
+            "t": "Transferring you now. Thank you for your patience, {customer}.",
+            "d": [
+              [
+                "transfer",
+                "Warm transfer",
+                "→ Duty manager (Operations)",
+                450
+              ]
+            ]
+          }
+        ]
+      }
+    ],
+    "sales": [
+      {
+        "id": "sl_qualify_demo",
+        "intent": "book_demo",
+        "intents": [
+          [
+            "book_demo",
+            0.92
+          ],
+          [
+            "pricing_question",
+            0.55
+          ]
+        ],
+        "sentiment": "positive",
+        "escalate": false,
+        "entities": [
+          [
+            "person",
+            "{customer}"
+          ],
+          [
+            "product",
+            "{product}"
+          ],
+          [
+            "date",
+            "{date}"
+          ],
+          [
+            "time",
+            "{time}"
+          ]
+        ],
+        "summary": "Outbound follow-up with {customer} about {product}. Qualified the lead (40+ seats, budget approved this quarter) and booked a demo for {date} at {time}.",
+        "turns": [
+          {
+            "s": "a",
+            "t": "Hi {customer}, this is {agent} from {org}. You downloaded our guide on {product} last week. Is now a good time?"
+          },
+          {
+            "s": "c",
+            "t": "Sure, I have a few minutes.",
+            "m": "neu"
+          },
+          {
+            "s": "a",
+            "t": "Great. What made you look at {product}?"
+          },
+          {
+            "s": "c",
+            "t": "Our support team is drowning in calls. We need something that can answer the routine ones.",
+            "m": "neu",
+            "d": [
+              [
+                "intent",
+                "Intent detected",
+                "evaluate_product (0.86)",
+                120
+              ]
+            ]
+          },
+          {
+            "s": "a",
+            "t": "That's exactly where customers see the fastest results. Roughly how many agents are on the team?",
+            "d": [
+              [
+                "knowledge_search",
+                "Searched case studies",
+                "2 matching customer stories",
+                240
+              ]
+            ]
+          },
+          {
+            "s": "c",
+            "t": "About forty-five, and we've got budget approved for this quarter.",
+            "m": "pos"
+          },
+          {
+            "s": "a",
+            "t": "Perfect. A similar team cut wait times by sixty percent in the first month. Would a thirty-minute demo be useful?"
+          },
+          {
+            "s": "c",
+            "t": "Yes, that would help me make the case internally.",
+            "m": "pos",
+            "d": [
+              [
+                "intent",
+                "Intent detected",
+                "book_demo (0.92)",
+                100
+              ]
+            ]
+          },
+          {
+            "s": "a",
+            "t": "I have {date} at {time}. Shall I lock that in?",
+            "d": [
+              [
+                "tool_call",
+                "Checked calendar",
+                "calendar.find_slots → 3 slots",
+                300
+              ]
+            ]
+          },
+          {
+            "s": "c",
+            "t": "Works for me.",
+            "m": "pos"
+          },
+          {
+            "s": "a",
+            "t": "Done. You'll get an invite with a short agenda. Thanks, {customer}, talk soon!",
+            "d": [
+              [
+                "api_call",
+                "Updated CRM opportunity",
+                "PATCH /crm/deals → stage: Demo booked",
+                260
+              ],
+              [
+                "tool_call",
+                "Sent invite",
+                "email.send → calendar invite",
+                180
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "id": "sl_objection",
+        "intent": "pricing_question",
+        "intents": [
+          [
+            "pricing_question",
+            0.89
+          ],
+          [
+            "not_interested",
+            0.41
+          ]
+        ],
+        "sentiment": "neutral",
+        "escalate": false,
+        "entities": [
+          [
+            "person",
+            "{customer}"
+          ],
+          [
+            "plan",
+            "{plan}"
+          ],
+          [
+            "amount",
+            "{amount}"
+          ]
+        ],
+        "summary": "{customer} raised a pricing objection on the {plan} plan. {agent} explained ROI and usage-based pricing; customer asked for a written quote, follow-up scheduled.",
+        "turns": [
+          {
+            "s": "a",
+            "t": "Hello {customer}, it's {agent} from {org}, following up on the quote for the {plan} plan."
+          },
+          {
+            "s": "c",
+            "t": "Right. Honestly, {amount} a month is more than we planned.",
+            "m": "neg",
+            "d": [
+              [
+                "intent",
+                "Intent detected",
+                "pricing_question (0.89)",
+                110
+              ]
+            ]
+          },
+          {
+            "s": "a",
+            "t": "I understand. Can I ask what you're comparing it against?",
+            "d": [
+              [
+                "knowledge_search",
+                "Searched pricing policy",
+                "Discount policy · annual billing",
+                220
+              ]
+            ]
+          },
+          {
+            "s": "c",
+            "t": "Mostly the cost of hiring two more people for the phones.",
+            "m": "neu"
+          },
+          {
+            "s": "a",
+            "t": "That's a fair comparison. Two hires typically cost several times this, and the agent covers evenings and weekends too."
+          },
+          {
+            "s": "c",
+            "t": "Hmm, that's true. Is there any discount for annual billing?",
+            "m": "neu"
+          },
+          {
+            "s": "a",
+            "t": "Yes, annual billing saves fifteen percent. I can send a written quote with both options.",
+            "d": [
+              [
+                "tool_call",
+                "Generated quote",
+                "quotes.create → annual + monthly",
+                380
+              ]
+            ]
+          },
+          {
+            "s": "c",
+            "t": "Please do. I'll need to run it by finance.",
+            "m": "neu"
+          },
+          {
+            "s": "a",
+            "t": "Of course. I'll check in on {date}. Thanks for your time, {customer}.",
+            "d": [
+              [
+                "api_call",
+                "Logged follow-up",
+                "POST /crm/tasks → {date}",
+                210
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "id": "sl_escalate",
+        "intent": "enterprise_inquiry",
+        "intents": [
+          [
+            "enterprise_inquiry",
+            0.9
+          ],
+          [
+            "security_question",
+            0.66
+          ]
+        ],
+        "sentiment": "neutral",
+        "escalate": true,
+        "escalationReason": "Enterprise security review requested: routed to an account executive.",
+        "entities": [
+          [
+            "person",
+            "{customer}"
+          ],
+          [
+            "plan",
+            "Enterprise"
+          ]
+        ],
+        "summary": "{customer} asked about SSO, data residency and a security review for an enterprise rollout. {agent} transferred to an account executive.",
+        "turns": [
+          {
+            "s": "a",
+            "t": "Hi {customer}, this is {agent} from {org}. Thanks for your interest in our Enterprise plan."
+          },
+          {
+            "s": "c",
+            "t": "We're evaluating vendors for two thousand seats. I need details on SSO and data residency.",
+            "m": "neu",
+            "d": [
+              [
+                "intent",
+                "Intent detected",
+                "enterprise_inquiry (0.90)",
+                120
+              ]
+            ]
+          },
+          {
+            "s": "a",
+            "t": "We support SAML SSO and regional data residency in India, the EU and the US.",
+            "d": [
+              [
+                "knowledge_search",
+                "Searched security docs",
+                "SSO · residency · SOC 2",
+                260
+              ]
+            ]
+          },
+          {
+            "s": "c",
+            "t": "Good. We'll also need your security team to fill in our questionnaire.",
+            "m": "neu"
+          },
+          {
+            "s": "a",
+            "t": "For a review at that scale, I'd like to bring in one of our account executives who can coordinate it.",
+            "d": [
+              [
+                "escalation",
+                "Escalation rule matched",
+                "intent: enterprise_inquiry → Enterprise Sales",
+                80
+              ]
+            ]
+          },
+          {
+            "s": "c",
+            "t": "That works.",
+            "m": "pos"
+          },
+          {
+            "s": "a",
+            "t": "Connecting you now. I've shared your requirements so far.",
+            "d": [
+              [
+                "transfer",
+                "Warm transfer",
+                "→ Enterprise Sales team",
+                420
+              ]
+            ]
+          },
+          {
+            "s": "c",
+            "t": "Great, thanks for the quick answers.",
+            "m": "pos"
+          }
+        ]
+      }
+    ],
+    "support": [
+      {
+        "id": "sp_order_status",
+        "intent": "order_status",
+        "intents": [
+          [
+            "order_status",
+            0.95
+          ],
+          [
+            "delivery_change",
+            0.32
+          ]
+        ],
+        "sentiment": "positive",
+        "escalate": false,
+        "entities": [
+          [
+            "order",
+            "{order}"
+          ],
+          [
+            "city",
+            "{city}"
+          ],
+          [
+            "date",
+            "{date}"
+          ]
+        ],
+        "summary": "{customer} asked about order {order}. {agent} confirmed it is out for delivery in {city}, expected {date}, and sent the tracking link by SMS.",
+        "turns": [
+          {
+            "s": "a",
+            "t": "Hi, you've reached {org} support. I'm {agent}. What can I do for you?"
+          },
+          {
+            "s": "c",
+            "t": "Hi, I want to check on my order. The number is {order}.",
+            "m": "neu",
+            "d": [
+              [
+                "intent",
+                "Intent detected",
+                "order_status (0.95)",
+                100
+              ]
+            ]
+          },
+          {
+            "s": "a",
+            "t": "Thanks! Let me pull that up.",
+            "d": [
+              [
+                "api_call",
+                "Fetched order",
+                "GET /orders/{order} → shipped",
+                290
+              ]
+            ]
+          },
+          {
+            "s": "a",
+            "t": "Your order shipped yesterday and is out for delivery in {city}. It should arrive by {date}."
+          },
+          {
+            "s": "c",
+            "t": "Oh good. Can I get the tracking link?",
+            "m": "pos"
+          },
+          {
+            "s": "a",
+            "t": "Sure, I've just sent it to your phone by SMS.",
+            "d": [
+              [
+                "tool_call",
+                "Sent SMS",
+                "sms.send → tracking link",
+                170
+              ]
+            ]
+          },
+          {
+            "s": "c",
+            "t": "Got it, thank you!",
+            "m": "pos"
+          },
+          {
+            "s": "a",
+            "t": "You're welcome, {customer}. Anything else I can help with?"
+          },
+          {
+            "s": "c",
+            "t": "No, that's all.",
+            "m": "pos"
+          },
+          {
+            "s": "a",
+            "t": "Have a great day!"
+          }
+        ]
+      },
+      {
+        "id": "sp_password",
+        "intent": "account_access",
+        "intents": [
+          [
+            "account_access",
+            0.94
+          ],
+          [
+            "password_reset",
+            0.88
+          ]
+        ],
+        "sentiment": "positive",
+        "escalate": false,
+        "entities": [
+          [
+            "email",
+            "{email}"
+          ],
+          [
+            "ticket",
+            "{ticket}"
+          ]
+        ],
+        "summary": "{customer} was locked out after too many sign-in attempts. {agent} verified identity, unlocked the account for {email} and sent a reset link.",
+        "turns": [
+          {
+            "s": "a",
+            "t": "Thanks for calling {org} support, this is {agent}. How can I help?"
+          },
+          {
+            "s": "c",
+            "t": "I'm locked out of my account. It says too many attempts.",
+            "m": "neg",
+            "d": [
+              [
+                "intent",
+                "Intent detected",
+                "account_access (0.94)",
+                110
+              ]
+            ]
+          },
+          {
+            "s": "a",
+            "t": "Sorry about that! I can fix it. What's the email on the account?"
+          },
+          {
+            "s": "c",
+            "t": "It's {email}.",
+            "m": "neu"
+          },
+          {
+            "s": "a",
+            "t": "Thanks. For security, I've sent a six-digit code to that address. Could you read it to me?",
+            "d": [
+              [
+                "tool_call",
+                "Sent verification code",
+                "auth.send_otp → email",
+                220
+              ]
+            ]
+          },
+          {
+            "s": "c",
+            "t": "It's four eight two, nine one six.",
+            "m": "neu"
+          },
+          {
+            "s": "a",
+            "t": "Verified. I've unlocked the account and sent a password reset link.",
+            "d": [
+              [
+                "api_call",
+                "Unlocked account",
+                "POST /auth/unlock → 200",
+                260
+              ],
+              [
+                "knowledge_search",
+                "Checked lockout policy",
+                "Policy: 5 attempts / 15 min",
+                150
+              ]
+            ]
+          },
+          {
+            "s": "c",
+            "t": "Perfect, I'm in. That was quick.",
+            "m": "pos"
+          },
+          {
+            "s": "a",
+            "t": "Glad to hear it! I've logged this as ticket {ticket} in case you need it. Anything else?"
+          },
+          {
+            "s": "c",
+            "t": "Nope. Thanks!",
+            "m": "pos"
+          },
+          {
+            "s": "a",
+            "t": "Take care, {customer}!"
+          }
+        ]
+      },
+      {
+        "id": "sp_billing",
+        "intent": "billing",
+        "intents": [
+          [
+            "billing",
+            0.92
+          ],
+          [
+            "refund_request",
+            0.58
+          ]
+        ],
+        "sentiment": "neutral",
+        "escalate": false,
+        "entities": [
+          [
+            "order",
+            "{order}"
+          ],
+          [
+            "amount",
+            "{amount}"
+          ],
+          [
+            "plan",
+            "{plan}"
+          ]
+        ],
+        "summary": "{customer} questioned a {amount} charge on invoice {order}. {agent} explained the mid-cycle upgrade to {plan} (prorated) and emailed a breakdown.",
+        "turns": [
+          {
+            "s": "a",
+            "t": "Hello, {org} support, {agent} here. How can I help today?"
+          },
+          {
+            "s": "c",
+            "t": "There's a charge of {amount} on my latest invoice that I don't recognise.",
+            "m": "neg",
+            "d": [
+              [
+                "intent",
+                "Intent detected",
+                "billing (0.92)",
+                120
+              ]
+            ]
+          },
+          {
+            "s": "a",
+            "t": "Let me take a look. Is that invoice {order}?",
+            "d": [
+              [
+                "api_call",
+                "Fetched invoice",
+                "GET /billing/invoices/{order}",
+                300
+              ]
+            ]
+          },
+          {
+            "s": "c",
+            "t": "Yes, that's the one.",
+            "m": "neu"
+          },
+          {
+            "s": "a",
+            "t": "I see you upgraded to the {plan} plan mid-cycle, so the charge is the prorated difference for the rest of the month.",
+            "d": [
+              [
+                "knowledge_search",
+                "Searched billing FAQ",
+                "Proration rules",
+                180
+              ]
+            ]
+          },
+          {
+            "s": "c",
+            "t": "Ah, I forgot about the upgrade. That makes sense.",
+            "m": "neu"
+          },
+          {
+            "s": "a",
+            "t": "I'll email you a line-by-line breakdown so it's easy to share with your finance team.",
+            "d": [
+              [
+                "tool_call",
+                "Emailed breakdown",
+                "email.send → invoice breakdown",
+                200
+              ]
+            ]
+          },
+          {
+            "s": "c",
+            "t": "Thanks, that'd help.",
+            "m": "pos"
+          },
+          {
+            "s": "a",
+            "t": "Sent! Anything else I can do for you?"
+          },
+          {
+            "s": "c",
+            "t": "That's all, thanks.",
+            "m": "neu"
+          }
+        ]
+      },
+      {
+        "id": "sp_escalate",
+        "intent": "technical_issue",
+        "intents": [
+          [
+            "technical_issue",
+            0.9
+          ],
+          [
+            "outage_report",
+            0.72
+          ]
+        ],
+        "sentiment": "negative",
+        "escalate": true,
+        "escalationReason": "Possible outage affecting a production integration: escalated to tier 2.",
+        "entities": [
+          [
+            "ticket",
+            "{ticket}"
+          ],
+          [
+            "product",
+            "{product}"
+          ]
+        ],
+        "summary": "{customer} reported {product} failing for all users since the morning. {agent} ran diagnostics, opened priority ticket {ticket} and escalated to tier 2 support.",
+        "turns": [
+          {
+            "s": "a",
+            "t": "Hi, this is {agent} with {org} support. What's going on?"
+          },
+          {
+            "s": "c",
+            "t": "{product} has been down for our whole team since this morning. This is costing us money.",
+            "m": "neg",
+            "d": [
+              [
+                "intent",
+                "Intent detected",
+                "technical_issue (0.90)",
+                120
+              ]
+            ]
+          },
+          {
+            "s": "a",
+            "t": "I'm sorry, that's serious. Let me check the system status and your workspace.",
+            "d": [
+              [
+                "api_call",
+                "Checked status page",
+                "GET /status → all systems operational",
+                240
+              ],
+              [
+                "api_call",
+                "Ran workspace diagnostics",
+                "diagnostics.run → webhook errors 503",
+                520
+              ]
+            ]
+          },
+          {
+            "s": "a",
+            "t": "Our platform is up, but I see your integration has been failing since 8:40 AM."
+          },
+          {
+            "s": "c",
+            "t": "So what do we do? We can't wait all day.",
+            "m": "neg"
+          },
+          {
+            "s": "a",
+            "t": "I've opened priority ticket {ticket} and I'm escalating to our tier 2 engineers now.",
+            "d": [
+              [
+                "tool_call",
+                "Created priority ticket",
+                "tickets.create → P1 {ticket}",
+                260
+              ],
+              [
+                "escalation",
+                "Escalation triggered",
+                "negative sentiment + P1 issue",
+                80
+              ]
+            ]
+          },
+          {
+            "s": "c",
+            "t": "Okay. Please hurry.",
+            "m": "neg"
+          },
+          {
+            "s": "a",
+            "t": "Connecting you to an engineer now. They'll have all the diagnostics.",
+            "d": [
+              [
+                "transfer",
+                "Warm transfer",
+                "→ Tier 2 Support",
+                400
+              ]
+            ]
+          }
+        ]
+      }
+    ],
+    "collections": [
+      {
+        "id": "cl_promise",
+        "intent": "promise_to_pay",
+        "intents": [
+          [
+            "promise_to_pay",
+            0.91
+          ],
+          [
+            "payment_plan",
+            0.52
+          ]
+        ],
+        "sentiment": "neutral",
+        "escalate": false,
+        "entities": [
+          [
+            "amount",
+            "{amount}"
+          ],
+          [
+            "order",
+            "{order}"
+          ],
+          [
+            "date",
+            "{date}"
+          ]
+        ],
+        "summary": "Reminder call for overdue invoice {order} ({amount}). {customer} promised to pay by {date}; payment link sent.",
+        "turns": [
+          {
+            "s": "a",
+            "t": "Hello, may I speak with {customer}? This is {agent} calling from {org} about your account."
+          },
+          {
+            "s": "c",
+            "t": "Speaking.",
+            "m": "neu"
+          },
+          {
+            "s": "a",
+            "t": "Thanks. This is a friendly reminder that invoice {order} for {amount} is now ten days overdue."
+          },
+          {
+            "s": "c",
+            "t": "Yes, I know. Things have been tight this month.",
+            "m": "neg",
+            "d": [
+              [
+                "intent",
+                "Intent detected",
+                "payment_difficulty (0.74)",
+                120
+              ]
+            ]
+          },
+          {
+            "s": "a",
+            "t": "I understand. Would you be able to pay it by {date}?",
+            "d": [
+              [
+                "knowledge_search",
+                "Checked collections policy",
+                "Grace period: up to 14 days",
+                190
+              ]
+            ]
+          },
+          {
+            "s": "c",
+            "t": "Yes, I can do it by then.",
+            "m": "neu",
+            "d": [
+              [
+                "intent",
+                "Intent detected",
+                "promise_to_pay (0.91)",
+                100
+              ]
+            ]
+          },
+          {
+            "s": "a",
+            "t": "Perfect. I'll send a secure payment link to your phone now.",
+            "d": [
+              [
+                "tool_call",
+                "Sent payment link",
+                "payments.link → SMS",
+                240
+              ],
+              [
+                "api_call",
+                "Recorded promise to pay",
+                "POST /collections/promises",
+                210
+              ]
+            ]
+          },
+          {
+            "s": "c",
+            "t": "Okay, thank you for being understanding.",
+            "m": "pos"
+          },
+          {
+            "s": "a",
+            "t": "Of course. Thanks, {customer}, have a good day."
+          }
+        ]
+      },
+      {
+        "id": "cl_dispute",
+        "intent": "dispute",
+        "intents": [
+          [
+            "dispute",
+            0.88
+          ],
+          [
+            "speak_to_person",
+            0.6
+          ]
+        ],
+        "sentiment": "negative",
+        "escalate": true,
+        "escalationReason": "Customer disputes the invoice: handed to the finance team.",
+        "entities": [
+          [
+            "amount",
+            "{amount}"
+          ],
+          [
+            "order",
+            "{order}"
+          ]
+        ],
+        "summary": "{customer} disputed invoice {order} ({amount}), saying the service was cancelled. {agent} paused reminders and transferred to finance.",
+        "turns": [
+          {
+            "s": "a",
+            "t": "Hi {customer}, it's {agent} from {org} regarding invoice {order} for {amount}."
+          },
+          {
+            "s": "c",
+            "t": "I cancelled that service two months ago. I shouldn't be paying anything.",
+            "m": "neg",
+            "d": [
+              [
+                "intent",
+                "Intent detected",
+                "dispute (0.88)",
+                110
+              ]
+            ]
+          },
+          {
+            "s": "a",
+            "t": "Thanks for telling me. Let me check the account history.",
+            "d": [
+              [
+                "api_call",
+                "Fetched account history",
+                "GET /billing/accounts → cancellation request found",
+                330
+              ]
+            ]
+          },
+          {
+            "s": "a",
+            "t": "I can see a cancellation request on file. I'll pause all reminders while this is reviewed."
+          },
+          {
+            "s": "c",
+            "t": "Good. I want this sorted properly.",
+            "m": "neg"
+          },
+          {
+            "s": "a",
+            "t": "Absolutely. I'm transferring you to our finance team, who can correct the invoice.",
+            "d": [
+              [
+                "tool_call",
+                "Paused reminders",
+                "collections.pause → 30 days",
+                160
+              ],
+              [
+                "escalation",
+                "Escalation rule matched",
+                "intent: dispute → Finance",
+                70
+              ],
+              [
+                "transfer",
+                "Warm transfer",
+                "→ Finance team",
+                390
+              ]
+            ]
+          },
+          {
+            "s": "c",
+            "t": "Okay, thanks.",
+            "m": "neu"
+          },
+          {
+            "s": "a",
+            "t": "Thank you for your patience, {customer}. Please hold while I connect you."
+          }
+        ]
+      }
+    ],
+    "appointments": [
+      {
+        "id": "ap_book",
+        "intent": "book_appointment",
+        "intents": [
+          [
+            "book_appointment",
+            0.95
+          ],
+          [
+            "check_availability",
+            0.6
+          ]
+        ],
+        "sentiment": "positive",
+        "escalate": false,
+        "entities": [
+          [
+            "date",
+            "{date}"
+          ],
+          [
+            "time",
+            "{time}"
+          ],
+          [
+            "person",
+            "{doctor}"
+          ]
+        ],
+        "summary": "{customer} booked a consultation with {doctor} for {date} at {time}. Confirmation sent on WhatsApp and SMS.",
+        "turns": [
+          {
+            "s": "a",
+            "t": "Namaste! {org} appointments mein aapka swagat hai, main {agent} bol rahi hoon. How can I help you?"
+          },
+          {
+            "s": "c",
+            "t": "Namaste, mujhe {doctor} ke saath appointment chahiye.",
+            "m": "neu",
+            "d": [
+              [
+                "intent",
+                "Intent detected",
+                "book_appointment (0.95)",
+                110
+              ]
+            ]
+          },
+          {
+            "s": "a",
+            "t": "Zaroor. Aap kaunsa din prefer karenge?",
+            "d": [
+              [
+                "tool_call",
+                "Checked availability",
+                "calendar.find_slots {doctor} → 5 slots",
+                320
+              ]
+            ]
+          },
+          {
+            "s": "c",
+            "t": "{date} ho sakta hai? Subah ya dopahar, dono chalega.",
+            "m": "neu"
+          },
+          {
+            "s": "a",
+            "t": "{date} ko {time} ka slot available hai. Kya main yeh book kar doon?"
+          },
+          {
+            "s": "c",
+            "t": "Haan, perfect. Please book kar dijiye.",
+            "m": "pos"
+          },
+          {
+            "s": "a",
+            "t": "Ho gaya! Aapka appointment {date}, {time} par confirm hai. Confirmation SMS aur WhatsApp par aa jayega.",
+            "d": [
+              [
+                "tool_call",
+                "Booked appointment",
+                "calendar.book → confirmed",
+                260
+              ],
+              [
+                "api_call",
+                "Sent confirmation",
+                "POST /notify → SMS + WhatsApp",
+                230
+              ]
+            ]
+          },
+          {
+            "s": "c",
+            "t": "Bahut dhanyavaad!",
+            "m": "pos"
+          },
+          {
+            "s": "a",
+            "t": "Aapka din shubh ho, {customer} ji!"
+          }
+        ]
+      },
+      {
+        "id": "ap_reschedule",
+        "intent": "reschedule",
+        "intents": [
+          [
+            "reschedule",
+            0.93
+          ],
+          [
+            "cancel_appointment",
+            0.4
+          ]
+        ],
+        "sentiment": "positive",
+        "escalate": false,
+        "entities": [
+          [
+            "date",
+            "{date}"
+          ],
+          [
+            "time",
+            "{time}"
+          ]
+        ],
+        "summary": "{customer} rescheduled an existing appointment to {date} at {time}. Old slot released and new confirmation sent.",
+        "turns": [
+          {
+            "s": "a",
+            "t": "Hello, this is {agent} from {org}. How can I help with your appointment?"
+          },
+          {
+            "s": "c",
+            "t": "I need to move my appointment, something came up at work.",
+            "m": "neu",
+            "d": [
+              [
+                "intent",
+                "Intent detected",
+                "reschedule (0.93)",
+                100
+              ]
+            ]
+          },
+          {
+            "s": "a",
+            "t": "No problem. Can you confirm your name and phone number?",
+            "d": [
+              [
+                "api_call",
+                "Found booking",
+                "GET /appointments?phone → 1 upcoming",
+                280
+              ]
+            ]
+          },
+          {
+            "s": "c",
+            "t": "It's {customer}, calling from this number.",
+            "m": "neu"
+          },
+          {
+            "s": "a",
+            "t": "Thanks, {customer}. I can offer {date} at {time}. Would that work?",
+            "d": [
+              [
+                "tool_call",
+                "Checked availability",
+                "calendar.find_slots → 3 slots",
+                300
+              ]
+            ]
+          },
+          {
+            "s": "c",
+            "t": "Yes, that's much better.",
+            "m": "pos"
+          },
+          {
+            "s": "a",
+            "t": "Done. Your appointment is moved and the earlier slot is released. You'll get a new confirmation shortly.",
+            "d": [
+              [
+                "tool_call",
+                "Rescheduled booking",
+                "calendar.reschedule → confirmed",
+                240
+              ]
+            ]
+          },
+          {
+            "s": "c",
+            "t": "Great, thanks for the help.",
+            "m": "pos"
+          },
+          {
+            "s": "a",
+            "t": "My pleasure. See you on {date}!"
+          }
+        ]
+      },
+      {
+        "id": "ap_escalate",
+        "intent": "medical_question",
+        "intents": [
+          [
+            "medical_question",
+            0.87
+          ],
+          [
+            "book_appointment",
+            0.5
+          ]
+        ],
+        "sentiment": "neutral",
+        "escalate": true,
+        "escalationReason": "Clinical question outside the agent's scope: transferred to clinic staff.",
+        "entities": [
+          [
+            "person",
+            "{doctor}"
+          ]
+        ],
+        "summary": "{customer} asked whether to stop a medication before a procedure. {agent} did not give medical advice and transferred to the clinic nurse.",
+        "turns": [
+          {
+            "s": "a",
+            "t": "Hello, {org} appointments, {agent} speaking. How may I help?"
+          },
+          {
+            "s": "c",
+            "t": "My procedure with {doctor} is next week. Should I stop my blood pressure tablets before it?",
+            "m": "neu",
+            "d": [
+              [
+                "intent",
+                "Intent detected",
+                "medical_question (0.87)",
+                120
+              ]
+            ]
+          },
+          {
+            "s": "a",
+            "t": "That's an important question, and it needs an answer from the clinical team rather than me.",
+            "d": [
+              [
+                "knowledge_search",
+                "Checked policy",
+                "Policy: no medical advice by AI",
+                160
+              ],
+              [
+                "escalation",
+                "Escalation rule matched",
+                "intent: medical_question → Clinic nurse",
+                70
+              ]
+            ]
+          },
+          {
+            "s": "c",
+            "t": "Okay, can you connect me?",
+            "m": "neu"
+          },
+          {
+            "s": "a",
+            "t": "Yes, I'm transferring you to the clinic nurse now, with your appointment details.",
+            "d": [
+              [
+                "transfer",
+                "Warm transfer",
+                "→ Clinic nurse line",
+                380
+              ]
+            ]
+          },
+          {
+            "s": "c",
+            "t": "Thank you.",
+            "m": "pos"
+          },
+          {
+            "s": "a",
+            "t": "You're welcome. Please hold for a moment."
+          },
+          {
+            "s": "c",
+            "t": "Sure.",
+            "m": "neu"
+          }
+        ]
+      }
+    ]
+  }
+}

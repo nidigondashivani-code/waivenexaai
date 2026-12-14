@@ -6,6 +6,7 @@ import {
   Phone, PhoneCall, Play, Plug, Repeat, Rocket, Route, ScrollText, Search, Send, Settings, ShieldCheck, ShoppingBag,
   Smile, Sparkles, SquareMousePointer, Target, Timer, TrendingUp, Upload, UserPlus, Users, Wand, Webhook, Workflow,
   LogOut, UserRound, Zap,
+  Library, SlidersHorizontal, Mic, WandSparkles, PhoneIncoming, Disc3, Server, ArrowLeft,
   type LucideIcon,
 } from "lucide-react";
 
@@ -18,6 +19,7 @@ export const icons = {
   Phone, PhoneCall, Play, Plug, Repeat, Rocket, Route, ScrollText, Search, Send, Settings, ShieldCheck, ShoppingBag,
   Smile, Sparkles, SquareMousePointer, Target, Timer, TrendingUp, Upload, UserPlus, Users, Wand, Webhook, Workflow,
   LogOut, UserRound, Zap,
+  Library, SlidersHorizontal, Mic, WandSparkles, PhoneIncoming, Disc3, Server, ArrowLeft,
 } satisfies Record<string, LucideIcon>;
 
 export type IconName = keyof typeof icons;

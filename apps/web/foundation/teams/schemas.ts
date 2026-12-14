@@ -6,7 +6,7 @@ export const teamSchema = z.object({
   description: optionalText(500),
   departmentId: uuidOrNull,
   managerUserId: uuidOrNull,
-  memberIds: z.array(z.string().uuid()).max(500).optional(),
+  memberIds: z.array(z.string().min(1)).max(500).optional(),
 });
 
 export type TeamInput = z.input<typeof teamSchema>;

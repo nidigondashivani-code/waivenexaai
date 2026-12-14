@@ -1,0 +1,157 @@
+{
+  "sources": [
+    {
+      "id": "vks_help_center",
+      "name": "Help Center",
+      "type": "knowledge_base",
+      "description": "Public help center articles: getting started, billing, account and troubleshooting.",
+      "status": "SYNCED",
+      "itemCount": 142,
+      "syncedHoursAgo": 3,
+      "createdDaysAgo": 120,
+      "agentIds": ["vag_maya", "vag_zara"],
+      "config": { "url": "https://help.waivenexa.ai", "syncFrequency": "daily", "locale": "en-US" },
+      "topics": [
+        ["Resetting your password", "Go to Sign in → Forgot password, enter your work email and follow the link we send. Links expire after 30 minutes."],
+        ["Updating billing details", "Owners and billing admins can change the card on file under Settings → Billing → Payment method."],
+        ["Inviting teammates", "Open People → Invite, add one or more emails and choose a role. Invitations are valid for 7 days."],
+        ["Business hours and holidays", "Support is available Monday to Friday, 9 am – 6 pm local time, except public holidays."],
+        ["Cancelling a subscription", "You can cancel any time from Settings → Billing. Access continues until the end of the billing period."],
+        ["Two-factor authentication", "Enable 2FA under Account → Security with an authenticator app. Recovery codes are shown once."],
+        ["Exporting your data", "Admins can export members, activity and audit logs as CSV from each module's Export button."]
+      ]
+    },
+    {
+      "id": "vks_product_docs",
+      "name": "Product documentation",
+      "type": "document",
+      "description": "Product guides, release notes and integration manuals (PDF and Markdown).",
+      "status": "SYNCED",
+      "itemCount": 64,
+      "syncedHoursAgo": 20,
+      "createdDaysAgo": 96,
+      "agentIds": ["vag_arjun", "vag_zara"],
+      "config": { "documents": "Product guide 2026.pdf, Release notes.md, Integration manual.pdf, API quick start.md", "folder": "Product / Docs", "chunkSize": "800" },
+      "topics": [
+        ["Plans and pricing", "Starter includes 3 voice agents and 2,000 minutes; Business adds call routing, analytics and 10,000 minutes."],
+        ["Integrations overview", "Native connectors cover CRM, calendar, email and WhatsApp. Custom systems connect over REST APIs and webhooks."],
+        ["Data residency", "Customer data is stored in the region chosen at sign-up: India, EU or US."],
+        ["Release notes — December", "New: real-time translation for 20 languages, warm transfer to Teams, and faster first-byte audio."],
+        ["Security overview", "Encryption in transit and at rest, SSO with SAML, audit logs and role-based access control."]
+      ]
+    },
+    {
+      "id": "vks_faqs",
+      "name": "Customer FAQs",
+      "type": "faq",
+      "description": "Short, approved answers to the questions callers ask most often.",
+      "status": "SYNCED",
+      "itemCount": 86,
+      "syncedHoursAgo": 6,
+      "createdDaysAgo": 140,
+      "agentIds": ["vag_maya", "vag_arjun", "vag_zara", "vag_nisha", "vag_ira"],
+      "config": { "url": "https://waivenexa.ai/faq", "format": "Q&A pairs" },
+      "topics": [
+        ["Where is my order?", "Orders ship within 2 business days. You will receive a tracking link by email and WhatsApp."],
+        ["Do you offer a free trial?", "Yes — a 14-day free trial with all Business features, no credit card required."],
+        ["How do I reschedule an appointment?", "Call or message us at least 4 hours before your slot and we will move it to any open time."],
+        ["What payment methods do you accept?", "Cards, UPI, net banking and bank transfer for annual plans."],
+        ["Can I talk to a human?", "Yes. Say 'agent' at any time and we will transfer you to the right team during business hours."],
+        ["What are your opening hours?", "We are open Monday to Saturday, 9 am to 7 pm."]
+      ]
+    },
+    {
+      "id": "vks_policies",
+      "name": "Company policies",
+      "type": "policy",
+      "description": "Refund, cancellation, privacy and collections policies agents must follow.",
+      "status": "SYNCED",
+      "itemCount": 18,
+      "syncedHoursAgo": 48,
+      "createdDaysAgo": 160,
+      "agentIds": ["vag_maya", "vag_kabir", "vag_ira"],
+      "config": { "documents": "Refund policy.pdf, Cancellation policy.pdf, Privacy notice.pdf, Fair collections code.pdf", "owner": "Legal & Compliance" },
+      "topics": [
+        ["Refund policy", "Full refunds within 30 days of purchase. After 30 days, refunds are prorated for annual plans only."],
+        ["Cancellation policy", "Appointments cancelled with less than 4 hours' notice may incur a cancellation fee."],
+        ["Privacy notice", "Calls may be recorded for quality. Personal data is never sold and is deleted on request."],
+        ["Fair collections code", "Agents may call between 8 am and 8 pm only, must identify themselves and offer a payment plan."],
+        ["Escalation policy", "Complaints and legal threats are escalated to a human supervisor within one business day."]
+      ]
+    },
+    {
+      "id": "vks_customer_db",
+      "name": "Customer database",
+      "type": "database",
+      "description": "Read-only view of customers, accounts and invoices for caller identification.",
+      "status": "SYNCED",
+      "itemCount": 4,
+      "syncedHoursAgo": 1,
+      "createdDaysAgo": 88,
+      "agentIds": ["vag_arjun", "vag_kabir"],
+      "config": { "displayName": "Customers (read replica)", "tables": "customers, accounts, invoices, payments", "access": "read-only" },
+      "topics": [
+        ["customers", "Name, phone, email, segment and preferred language, matched by caller ID."],
+        ["accounts", "Plan, status, renewal date and account owner for each customer."],
+        ["invoices", "Open and paid invoices with amount, due date and days overdue."],
+        ["payments", "Payment history and promise-to-pay commitments."]
+      ]
+    },
+    {
+      "id": "vks_orders_api",
+      "name": "Orders API",
+      "type": "api",
+      "description": "Order status, shipment tracking and returns from the commerce backend.",
+      "status": "ERROR",
+      "itemCount": 12,
+      "syncedHoursAgo": 30,
+      "createdDaysAgo": 60,
+      "agentIds": ["vag_zara"],
+      "config": { "baseUrl": "https://api.shop.example.com/v2", "endpoints": "GET /orders/{id}, GET /orders?phone=, GET /shipments/{id}, POST /returns", "auth": "API key (configured by an admin)", "lastError": "401 Unauthorized: credentials have not been configured for this environment." },
+      "topics": [
+        ["GET /orders/{id}", "Returns status, items, total and estimated delivery date for an order."],
+        ["GET /orders?phone=", "Finds a caller's recent orders by phone number."],
+        ["GET /shipments/{id}", "Carrier, tracking number and the latest scan event."],
+        ["POST /returns", "Opens a return for one or more items and emails a prepaid label."]
+      ]
+    },
+    {
+      "id": "vks_rag_support",
+      "name": "Support tickets (RAG)",
+      "type": "rag",
+      "description": "Vector collection of 18 months of resolved support tickets for grounded troubleshooting.",
+      "status": "SYNCING",
+      "itemCount": 12480,
+      "syncedHoursAgo": 26,
+      "createdDaysAgo": 45,
+      "agentIds": ["vag_zara"],
+      "config": { "collection": "support-tickets-v3", "embeddingModel": "text-embedding-3-large", "chunkSize": "512", "topK": "5" },
+      "topics": [
+        ["Ticket #48213 — Calls drop after 30 seconds", "Resolved by allowing UDP 10000–20000 on the customer firewall for media traffic."],
+        ["Ticket #47790 — Invoice shows wrong tax ID", "Tax ID can be corrected under Billing → Company details; past invoices are reissued automatically."],
+        ["Ticket #47122 — WhatsApp messages not delivered", "The template was pending approval; resubmitted with the correct category."],
+        ["Ticket #46655 — Agent speaks too fast", "Lowered speaking speed to 0.92 in the voice profile and added 150 ms sentence pauses."],
+        ["Ticket #45903 — SSO login loop", "The IdP certificate had rotated; uploading the new certificate fixed the redirect loop."]
+      ]
+    },
+    {
+      "id": "vks_booking_workflow",
+      "name": "Appointment booking flow",
+      "type": "workflow",
+      "description": "Booking rules: services, durations, buffers and clinic locations used for scheduling.",
+      "status": "SYNCED",
+      "itemCount": 9,
+      "syncedHoursAgo": 10,
+      "createdDaysAgo": 70,
+      "agentIds": ["vag_nisha", "vag_ira"],
+      "config": { "workflowId": "vwf_appointment_booking", "calendar": "Clinic calendar (simulated)", "slotMinutes": "30" },
+      "topics": [
+        ["General consultation", "30 minutes, available Monday to Saturday, 9 am – 6 pm at all locations."],
+        ["Follow-up visit", "15 minutes; must be within 14 days of the original appointment."],
+        ["Booking buffer", "Appointments need at least 2 hours' notice; same-day slots are released at 8 am."],
+        ["Locations", "Indiranagar, Koramangala and Whitefield clinics. Parking is available at all three."],
+        ["Reminders", "A reminder is sent by WhatsApp 24 hours and 2 hours before the appointment."]
+      ]
+    }
+  ]
+}

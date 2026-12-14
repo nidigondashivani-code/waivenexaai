@@ -15,7 +15,7 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@wavenexa/ui-components";
-import { isNavItemActive, secondaryNav, visibleNav, type NavItem } from "@/config/navigation";
+import { isNavItemActive, isVoicePath, secondaryNav, visibleNav, voiceNav, type NavItem } from "@/config/navigation";
 import { routes } from "@/config/routes";
 import { SiteIcon } from "@/lib/icons";
 import { useAuth } from "@/lib/auth/auth-provider";
@@ -71,6 +71,14 @@ export function AppSidebar() {
   const { permissions } = useOrg();
   // The sidebar footer keeps the personal page; the rest of secondaryNav is reached from pages and search.
   const footer = secondaryNav.filter((i) => i.href === routes.account);
+  const inVoice = isVoicePath(pathname);
+  const sections = visibleNav(permissions, inVoice ? voiceNav : undefined);
+  // Business platforms open from here and swap the sidebar to their own navigation.
+  const apps: NavItem[] = inVoice
+    ? [{ label: "Back to Foundation", href: routes.dashboard, icon: "ArrowLeft", exact: true }]
+    : permissions.has("voice:read")
+      ? [{ label: "Voice Platform", href: routes.voice.root, icon: "AudioLines" }]
+      : [];
 
   return (
     <Sidebar label="Dashboard navigation">
@@ -85,7 +93,16 @@ export function AppSidebar() {
         </div>
       )}
       <SidebarContent>
-        {visibleNav(permissions).map((section) => (
+        {inVoice && apps.length > 0 && (
+          <SidebarGroup>
+            <SidebarMenu>
+              {apps.map((item) => (
+                <NavLink key={item.href} item={item} pathname={pathname} />
+              ))}
+            </SidebarMenu>
+          </SidebarGroup>
+        )}
+        {sections.map((section) => (
           <SidebarGroup key={section.id}>
             <SidebarGroupLabel>{section.label}</SidebarGroupLabel>
             <SidebarMenu>
@@ -95,6 +112,16 @@ export function AppSidebar() {
             </SidebarMenu>
           </SidebarGroup>
         ))}
+        {!inVoice && apps.length > 0 && (
+          <SidebarGroup>
+            <SidebarGroupLabel>Apps</SidebarGroupLabel>
+            <SidebarMenu>
+              {apps.map((item) => (
+                <NavLink key={item.href} item={item} pathname={pathname} />
+              ))}
+            </SidebarMenu>
+          </SidebarGroup>
+        )}
       </SidebarContent>
       <SidebarFooter>
         <SidebarMenu>
