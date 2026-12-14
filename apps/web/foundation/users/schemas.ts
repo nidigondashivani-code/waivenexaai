@@ -15,8 +15,8 @@ const optionalPersonName = z
 const placement = {
   jobTitle: optionalText(100),
   departmentId: uuidOrNull,
-  teamIds: z.array(z.string().uuid()).max(50).optional(),
-  customRoleIds: z.array(z.string().uuid()).max(50).optional(),
+  teamIds: z.array(z.string().min(1)).max(50).optional(),
+  customRoleIds: z.array(z.string().min(1)).max(50).optional(),
 };
 
 export const inviteSchema = z.object({

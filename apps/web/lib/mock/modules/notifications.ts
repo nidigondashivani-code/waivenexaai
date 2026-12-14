@@ -376,8 +376,10 @@ function seedNotifications(db: MockDb) {
   );
 }
 
-export const mockModule: MockModule = {
+const mockModule: MockModule = {
   name: "notifications",
   seed: seedNotifications,
   routes,
 };
+
+export { mockModule as module };

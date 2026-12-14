@@ -36,6 +36,9 @@ export const MODEL_NAMES = [
   'webhookDelivery', 'integration', 'notification', 'notificationPreference', 'activityLog', 'auditLog', 'storedFile',
   'subscription', 'billingAccount', 'invoice', 'payment', 'paymentMethod', 'coupon', 'usageRecord', 'securitySettings',
   'blockedIp',
+  // Voice Platform
+  'voiceProvider', 'voice', 'voiceFavorite', 'voiceProfile', 'voiceClone', 'voiceAgent', 'voiceSettings', 'voiceAnalytics',
+  'voiceGeneration',
 ] as const;
 export type ModelName = (typeof MODEL_NAMES)[number];
 
@@ -126,6 +129,40 @@ const DEFAULTS: Record<ModelName, Row> = {
     ssoMetadataUrl: null, ssoAutoProvision: false, ssoEnforced: false,
   },
   blockedIp: { reason: null, createdById: null, expiresAt: null },
+  voiceProvider: {
+    status: 'DEMO', enabled: true, isDefault: false, apiKeyEncrypted: null, apiKeyLast4: null, apiKeyUpdatedAt: null, region: null,
+    timeoutMs: 30000, capabilities: [], costPer1kChars: 0, costPerSttMinute: 0, healthStatus: 'unknown', healthMessage: null,
+    latencyMs: null, lastHealthCheckAt: null, lastSyncedAt: null,
+  },
+  voice: {
+    description: '', languages: [], gender: 'NEUTRAL', age: 'MIDDLE_AGED', accent: '', emotions: [], speakingStyle: '',
+    category: 'PREMADE', quality: 'HIGH', tags: [], labels: {}, previewText: '', previewUrl: null, synced: false, usageCount: 0,
+  },
+  voiceFavorite: {},
+  voiceProfile: { description: '', accent: '', pronunciation: [], isDefault: false, createdById: null },
+  voiceClone: {
+    voiceId: null, providerVoiceId: null, description: '', type: 'INSTANT', status: 'PROCESSING', progress: 0, stage: '', samples: [],
+    detectedLanguage: null, qualityScore: null, qualityNotes: [], consentConfirmedById: null, consentConfirmedAt: null,
+    visibility: 'PRIVATE', sharedUserIds: [], error: null, createdById: null, readyAt: null,
+  },
+  voiceAgent: {
+    departmentId: null, voiceProfileId: null, workflowId: null, description: '', avatar: {}, role: '', template: 'custom',
+    businessCategory: '', personality: {}, languages: {}, knowledge: {}, memory: {}, workflowConfig: {}, deployment: {}, tests: [],
+    status: 'DRAFT', wizardStep: 1, version: 0, publishedAt: null, createdById: null,
+  },
+  voiceSettings: {
+    defaultProviderId: null, defaultLanguage: 'en-US', fallbackProviderId: null, fallbackVoiceId: null, recording: {}, streaming: {},
+    cache: {}, pronunciation: [], policies: {}, callEngine: {},
+  },
+  voiceAnalytics: {
+    providerId: null, agentId: null, granularity: 'EVENT', requests: 1, characters: 0, audioSeconds: 0, latencyMsAvg: 0,
+    latencyMsP95: 0, errors: 0, errorCode: null, cost: 0,
+  },
+  voiceGeneration: {
+    userId: null, agentId: null, providerId: null, voiceId: null, voiceName: '', profileId: null, status: 'SUCCEEDED', errorCode: null,
+    model: '', outputFormat: '', contentType: 'audio/mpeg', characters: 0, durationSec: 0, sizeBytes: 0, latencyMs: 0, totalMs: 0,
+    streamed: false, retries: 0, cost: 0, textSha256: '', storage: 'none', storageKey: null, providerRequestId: null,
+  },
 };
 const HAS_UPDATED_AT = new Set<ModelName>([
   'user', 'oAuthAccount', 'organization', 'workspace', 'membership',
@@ -133,6 +170,7 @@ const HAS_UPDATED_AT = new Set<ModelName>([
   'organizationLocation', 'workspaceSettings', 'department', 'team', 'role', 'permission', 'apiKey', 'oAuthApp', 'webhook',
   'webhookDelivery', 'integration', 'notificationPreference', 'storedFile', 'subscription', 'billingAccount', 'invoice',
   'usageRecord', 'securitySettings',
+  'voiceProvider', 'voice', 'voiceProfile', 'voiceClone', 'voiceAgent', 'voiceSettings',
 ]);
 
 const UNIQUES: Partial<Record<ModelName, string[][]>> = {
@@ -171,6 +209,12 @@ const UNIQUES: Partial<Record<ModelName, string[][]>> = {
   usageRecord: [['organizationId', 'metric', 'periodStart']],
   securitySettings: [['organizationId']],
   blockedIp: [['organizationId', 'cidr']],
+  voiceProvider: [['organizationId', 'key']],
+  voice: [['providerId', 'providerVoiceId']],
+  voiceFavorite: [['voiceId', 'userId']],
+  voiceProfile: [['organizationId', 'name']],
+  voiceClone: [['voiceId']],
+  voiceSettings: [['organizationId']],
 };
 
 const RELATIONS: Partial<Record<ModelName, Record<string, Relation>>> = {
@@ -244,6 +288,18 @@ const RELATIONS: Partial<Record<ModelName, Record<string, Relation>>> = {
   storedFile: { workspace: { model: 'workspace', local: 'workspaceId', foreign: 'id' } },
   invoice: { payments: { model: 'payment', local: 'id', foreign: 'invoiceId', many: true } },
   payment: { invoice: { model: 'invoice', local: 'invoiceId', foreign: 'id' } },
+  voiceProvider: { voices: { model: 'voice', local: 'id', foreign: 'providerId', many: true } },
+  voice: {
+    provider: { model: 'voiceProvider', local: 'providerId', foreign: 'id' },
+    favorites: { model: 'voiceFavorite', local: 'id', foreign: 'voiceId', many: true },
+    profiles: { model: 'voiceProfile', local: 'id', foreign: 'voiceId', many: true },
+  },
+  voiceProfile: {
+    voice: { model: 'voice', local: 'voiceId', foreign: 'id' },
+    agents: { model: 'voiceAgent', local: 'id', foreign: 'voiceProfileId', many: true },
+  },
+  voiceClone: { provider: { model: 'voiceProvider', local: 'providerId', foreign: 'id' } },
+  voiceAgent: { voiceProfile: { model: 'voiceProfile', local: 'voiceProfileId', foreign: 'id' } },
 };
 
 // Cascade deletes (parent -> children foreign keys)
@@ -268,6 +324,8 @@ const CASCADE: Partial<Record<ModelName, [ModelName, string][]>> = {
   role: [['userRole', 'roleId']],
   apiKey: [['apiKeyUsage', 'apiKeyId']],
   webhook: [['webhookDelivery', 'webhookId']],
+  voiceProvider: [['voice', 'providerId'], ['voiceClone', 'providerId']],
+  voice: [['voiceFavorite', 'voiceId']],
   organization: [
     ['membership', 'organizationId'],
     ['workspace', 'organizationId'],
@@ -280,6 +338,7 @@ const CASCADE: Partial<Record<ModelName, [ModelName, string][]>> = {
       'apiKey', 'apiRequestLog', 'oAuthApp', 'webhook', 'webhookDelivery', 'integration', 'notification',
       'notificationPreference', 'activityLog', 'auditLog', 'storedFile', 'subscription', 'billingAccount', 'invoice',
       'payment', 'paymentMethod', 'usageRecord', 'securitySettings', 'blockedIp',
+      'voiceProvider', 'voice', 'voiceProfile', 'voiceClone', 'voiceAgent', 'voiceSettings', 'voiceAnalytics', 'voiceGeneration',
     ] as ModelName[]).map((m) => [m, 'organizationId'] as [ModelName, string]),
   ],
 };
@@ -291,6 +350,10 @@ const SET_NULL: Partial<Record<ModelName, [ModelName, string][]>> = {
   workspace: [['storedFile', 'workspaceId']],
   apiKey: [['apiRequestLog', 'apiKeyId']],
   invoice: [['payment', 'invoiceId']],
+  voiceProvider: [['voiceAnalytics', 'providerId'], ['voiceGeneration', 'providerId']],
+  voice: [['voiceClone', 'voiceId']],
+  voiceProfile: [['voiceAgent', 'voiceProfileId']],
+  voiceAgent: [['voiceAnalytics', 'agentId'], ['voiceGeneration', 'agentId']],
 };
 
 const OPS = new Set([
@@ -461,6 +524,8 @@ export class FakePrisma {
   declare auditLog: any; declare storedFile: any; declare subscription: any; declare billingAccount: any;
   declare invoice: any; declare payment: any; declare paymentMethod: any; declare coupon: any; declare usageRecord: any;
   declare securitySettings: any; declare blockedIp: any;
+  declare voiceProvider: any; declare voice: any; declare voiceFavorite: any; declare voiceProfile: any; declare voiceClone: any;
+  declare voiceAgent: any; declare voiceSettings: any; declare voiceAnalytics: any; declare voiceGeneration: any;
 
   async $connect() {}
   async $disconnect() {}

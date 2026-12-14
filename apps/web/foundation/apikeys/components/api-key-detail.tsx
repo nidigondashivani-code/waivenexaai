@@ -1,40 +1,20 @@
 "use client";
 
 import * as React from "react";
-import { Badge, Button, Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, Skeleton, cn } from "@wavenexa/ui-components";
-import type { ChartConfig } from "@wavenexa/ui-components/charts";
-import { Activity, Ban, Pencil, RefreshCw } from "lucide-react";
-import { BarChart, CodeValue, ErrorState, KeyValue, StatusBadge, StatWidget, TimeAgo, UserCell, formatDate, formatDateTime, formatNumber, useCan } from "../../shared";
+import dynamic from "next/dynamic";
+import { Badge, Button, Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, Skeleton } from "@wavenexa/ui-components";
+import { ChartSkeleton } from "@/components/lazy";
+import { Ban, Pencil, RefreshCw } from "lucide-react";
+import { CodeValue, ErrorState, KeyValue, StatusBadge, StatWidget, TimeAgo, UserCell, formatDate, formatDateTime, formatNumber, useCan } from "../../shared";
 import { useApiKey, useApiKeyUsage } from "../api";
-import type { ApiKey, ApiKeyUsage, ApiRequestRow } from "../types";
+import type { ApiKey, ApiRequestRow } from "../types";
 import { ScopeBadges } from "./scope-picker";
 
-const CHART: ChartConfig = {
-  ok: { label: "Successful", color: "var(--chart-1)" },
-  errors: { label: "Errors", color: "var(--destructive)" },
-};
-
-const shortDay = (iso: string) => new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
-
-/** 30-day stacked bar chart of successful vs failed requests. */
-export function UsageChart({ usage, className }: { usage: ApiKeyUsage; className?: string }) {
-  const data = usage.daily.map((d) => ({ day: shortDay(d.date), ok: d.count - d.errors, errors: d.errors }));
-  if (usage.totals.requests === 0) {
-    return (
-      <div className={cn("grid h-40 place-items-center rounded-xl border border-dashed border-border text-center text-sm text-muted-foreground", className)}>
-        <div className="grid justify-items-center gap-2">
-          <Activity className="size-5" aria-hidden />
-          No requests in the last 30 days
-        </div>
-      </div>
-    );
-  }
-  return (
-    <figure className={className} aria-label={`${usage.totals.requests} requests in the last 30 days`}>
-      <BarChart data={data} config={CHART} index="day" stacked className="h-48 w-full" yTickFormatter={(v) => formatNumber(v)} />
-    </figure>
-  );
-}
+// Recharts is client-only and heavy: the usage chart loads in its own chunk behind a same-size skeleton.
+const UsageChart = dynamic(() => import("./usage-chart").then((m) => m.UsageChart), {
+  ssr: false,
+  loading: () => <ChartSkeleton className="h-48" label="Loading usage chart" />,
+});
 
 const statusTone = (code: number) => (code >= 500 ? "destructive" : code >= 400 ? "warning" : code >= 300 ? "info" : "success");
 

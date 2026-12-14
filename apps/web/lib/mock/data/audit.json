@@ -17,7 +17,7 @@
     },
     {
       "module": "Organization",
-      "entityType": "Location",
+      "entityType": "OrganizationLocation",
       "entityId": "loc_singapore_hub",
       "weight": 2,
       "actions": ["CREATE", "UPDATE", "DELETE"],
@@ -109,7 +109,7 @@
     {
       "module": "Security",
       "entityType": "SecuritySettings",
-      "entityId": "sec_org_waivenexa",
+      "entityId": "org_waivenexa",
       "weight": 9,
       "actions": ["UPDATE"],
       "updates": [

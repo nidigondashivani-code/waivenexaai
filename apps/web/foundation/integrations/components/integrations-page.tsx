@@ -4,6 +4,7 @@ import * as React from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Button, Card, SearchInput, Skeleton, cn, toast } from "@wavenexa/ui-components";
 import { AlertTriangle, Plug, PlugZap, Settings2 } from "lucide-react";
+import { MountOnOpen } from "@/components/lazy";
 import { EmptyCard, ErrorState, PageShell, TimeAgo, humanize, useCan, useDebouncedValue, useIdParam, lazyOverlay } from "../../shared";
 import { useIntegrations } from "../api";
 import { INTEGRATION_CATEGORIES, hasCredentials, oauthBlocked, type IntegrationCategory, type IntegrationProvider } from "../types";
@@ -135,15 +136,19 @@ export function IntegrationsPage() {
         )}
       </div>
 
-      <IntegrationDetailSheet
-        providerKey={detailKey}
-        onClose={() => setDetailKey(null)}
-        onConnect={(p) => {
-          setDetailKey(null);
-          openConnect(p);
-        }}
-      />
-      <ConnectDialog provider={connecting} open={connectOpen} onOpenChange={setConnectOpen} />
+      <MountOnOpen open={!!detailKey}>
+        <IntegrationDetailSheet
+          providerKey={detailKey}
+          onClose={() => setDetailKey(null)}
+          onConnect={(p) => {
+            setDetailKey(null);
+            openConnect(p);
+          }}
+        />
+      </MountOnOpen>
+      <MountOnOpen open={connectOpen}>
+        <ConnectDialog provider={connecting} open={connectOpen} onOpenChange={setConnectOpen} />
+      </MountOnOpen>
     </PageShell>
   );
 }

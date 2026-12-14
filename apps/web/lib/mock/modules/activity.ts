@@ -327,7 +327,7 @@ function seedActivity(db: MockDb) {
   const deactivated = members.filter((m) => m.status === "DEACTIVATED").flatMap((m) => accountOf(m.userId) ?? []);
   if (!active.length) return;
 
-  const keyRows = (Array.isArray(db.apiKeys) ? (db.apiKeys as Record<string, unknown>[]) : []).filter((k) => k.organizationId === org && str(k.id) && str(k.name));
+  const keyRows = (Array.isArray(db.apiKeys) ? (db.apiKeys as Record<string, unknown>[]) : []).filter((k) => k.organizationId === org && str(k.id) && str(k.name) && (k.kind === undefined || k.kind === "ORGANIZATION") && !k.revokedAt);
   const g: Gen = {
     r,
     db,
@@ -428,8 +428,10 @@ function seedActivity(db: MockDb) {
   sortByDateDesc(db.activity);
 }
 
-export const mockModule: MockModule = {
+const mockModule: MockModule = {
   name: "activity",
   seed: seedActivity,
   routes,
 };
+
+export { mockModule as module };

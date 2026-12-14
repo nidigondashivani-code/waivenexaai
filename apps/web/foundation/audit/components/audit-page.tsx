@@ -3,6 +3,7 @@
 import * as React from "react";
 import { Button, Input } from "@wavenexa/ui-components";
 import { Download, Eye, ScrollText } from "lucide-react";
+import { MountOnOpen } from "@/components/lazy";
 import { Can, DataTable, PageShell, TimeAgo, useIdParam, useListState, type DataTableColumn, lazyOverlay } from "../../shared";
 import { useCsvExport } from "../../activity/api";
 import { ActorCell } from "../../activity/components/actor-cell";
@@ -136,14 +137,16 @@ export function AuditPage() {
         }
       />
       {data && <LogPagination page={data.page} pageSize={data.pageSize} total={data.total} pageCount={data.pageCount} onChange={list.set} />}
-      <AuditDetailSheet
-        id={detailId}
-        onClose={() => setDetailId(null)}
-        onShowHistory={(id) => {
-          setDetailId(null);
-          list.set({ entityId: id });
-        }}
-      />
+      <MountOnOpen open={!!detailId}>
+        <AuditDetailSheet
+          id={detailId}
+          onClose={() => setDetailId(null)}
+          onShowHistory={(id) => {
+            setDetailId(null);
+            list.set({ entityId: id });
+          }}
+        />
+      </MountOnOpen>
     </PageShell>
   );
 }

@@ -175,26 +175,31 @@ model PasswordResetToken {
 }
 
 model Organization {
-  id              String            @id @default(uuid()) @db.Uuid
-  name            String
-  slug            String            @unique
-  size            OrganizationSize?
-  industry        String?
-  legalName       String?
-  website         String?
-  description     String?
+  knowledgeBases         KnowledgeBase[]
+  knowledgeSettings      KnowledgeSettings?
+  knowledgeSearchLogs    KnowledgeSearchLog[]
+  knowledgeRetrievalLogs KnowledgeRetrievalLog[]
+  knowledgeAuditEvents   KnowledgeAuditEvent[]
+  id                     String                  @id @default(uuid()) @db.Uuid
+  name                   String
+  slug                   String                  @unique
+  size                   OrganizationSize?
+  industry               String?
+  legalName              String?
+  website                String?
+  description            String?
   /// ISO 3166-1 alpha-2, e.g. "IN"
-  country         String?
+  country                String?
   /// IANA time zone, e.g. "Asia/Kolkata"
-  timezone        String            @default("UTC")
+  timezone               String                  @default("UTC")
   /// ISO 4217, e.g. "INR"
-  currency        String            @default("USD")
+  currency               String                  @default("USD")
   /// BCP 47 tag, always contained in languages
-  defaultLanguage String            @default("en")
-  languages       String[]          @default(["en"])
-  createdById     String?           @db.Uuid
-  createdAt       DateTime          @default(now())
-  updatedAt       DateTime          @updatedAt
+  defaultLanguage        String                  @default("en")
+  languages              String[]                @default(["en"])
+  createdById            String?                 @db.Uuid
+  createdAt              DateTime                @default(now())
+  updatedAt              DateTime                @updatedAt
 
   memberships             Membership[]
   workspaces              Workspace[]
@@ -229,6 +234,21 @@ model Organization {
   securitySettings        SecuritySettings?
   blockedIps              BlockedIp[]
   oauthApps               OAuthApp[]
+  // Voice Platform
+  voiceProviders          VoiceProvider[]
+  voices                  Voice[]
+  voiceProfiles           VoiceProfile[]
+  voiceClones             VoiceClone[]
+  voiceAgents             VoiceAgent[]
+  voiceKnowledgeSources   VoiceKnowledgeSource[]
+  voiceWorkflows          VoiceWorkflow[]
+  voiceChangerPresets     VoiceChangerPreset[]
+  voiceCalls              VoiceCall[]
+  voiceSessions           VoiceSession[]
+  voiceRecordings         VoiceRecording[]
+  voiceSettings           VoiceSettings?
+  voiceAnalytics          VoiceAnalytics[]
+  voiceGenerations        VoiceGeneration[]
 
   @@map("organizations")
 }
@@ -489,6 +509,7 @@ model Department {
   head         User?        @relation("DepartmentHead", fields: [headUserId], references: [id], onDelete: SetNull)
   members      Membership[]
   teams        Team[]
+  voiceAgents  VoiceAgent[]
 
   @@unique([organizationId, name])
   @@index([organizationId])
@@ -1248,4 +1269,864 @@ model BlockedIp {
 
   @@unique([organizationId, cidr])
   @@map("blocked_ips")
+}
+
+// ── Voice Platform ───────────────────────────────────────────────────────────
+// Provider-neutral voice infrastructure consumed by every voice business module (AI Receptionist,
+// AI Sales Agent …). Vendors (ElevenLabs first) plug in through the VoiceProvider adapter interface;
+// nothing here is vendor-specific beyond the `key` of a registered provider.
+// API shapes: apps/web/modules/voice-platform/shared/types.
+
+enum VoiceProviderKey {
+  ELEVENLABS
+  AZURE
+  GOOGLE
+  POLLY
+  OPENAI
+  CARTESIA
+  DEEPGRAM
+  WAIVENEXA
+}
+
+enum VoiceProviderStatus {
+  CONNECTED
+  DEMO
+  ERROR
+  DISABLED
+}
+
+enum VoiceGender {
+  MALE
+  FEMALE
+  NEUTRAL
+}
+
+enum VoiceAge {
+  YOUNG
+  MIDDLE_AGED
+  OLD
+}
+
+enum VoiceCategory {
+  PREMADE
+  PROFESSIONAL
+  CLONED
+  GENERATED
+  COMMUNITY
+}
+
+enum VoiceQuality {
+  STANDARD
+  HIGH
+  STUDIO
+}
+
+enum VoiceCloneStatus {
+  PROCESSING
+  READY
+  FAILED
+}
+
+enum VoiceCloneType {
+  INSTANT
+  PROFESSIONAL
+}
+
+enum VoiceVisibility {
+  PRIVATE
+  TEAM
+  ORGANIZATION
+}
+
+enum VoiceAgentStatus {
+  DRAFT
+  TESTING
+  PUBLISHED
+  PAUSED
+  ARCHIVED
+}
+
+enum VoiceWorkflowStatus {
+  ACTIVE
+  DRAFT
+  PAUSED
+}
+
+enum VoiceKnowledgeType {
+  KNOWLEDGE_BASE
+  DOCUMENT
+  FAQ
+  POLICY
+  DATABASE
+  API
+  WORKFLOW
+  RAG
+}
+
+enum VoiceSyncStatus {
+  SYNCED
+  SYNCING
+  ERROR
+  PENDING
+}
+
+enum VoiceCallDirection {
+  INBOUND
+  OUTBOUND
+}
+
+enum VoiceCallStatus {
+  SCHEDULED
+  QUEUED
+  RINGING
+  IN_PROGRESS
+  COMPLETED
+  MISSED
+  FAILED
+  VOICEMAIL
+  TRANSFERRED
+}
+
+enum VoiceSessionStatus {
+  ACTIVE
+  ENDED
+  ESCALATED
+}
+
+enum VoiceSentiment {
+  POSITIVE
+  NEUTRAL
+  NEGATIVE
+}
+
+enum VoiceSpeaker {
+  AGENT
+  CUSTOMER
+  SYSTEM
+}
+
+enum VoiceUsageKind {
+  TTS
+  STREAM
+  STT
+  CLONE
+  PREVIEW
+  TEST
+}
+
+enum VoiceUsageGranularity {
+  EVENT
+  HOUR
+  DAY
+}
+
+/// A voice provider registered by an organization (one row per provider key).
+model VoiceProvider {
+  id                String              @id @default(uuid()) @db.Uuid
+  organizationId    String              @db.Uuid
+  key               VoiceProviderKey
+  name              String
+  status            VoiceProviderStatus @default(DEMO)
+  enabled           Boolean             @default(true)
+  isDefault         Boolean             @default(false)
+  /// AES-256-GCM ciphertext of the provider API key (never returned by the API)
+  apiKeyEncrypted   String?
+  /// Last 4 characters, for display ("sk_••••3f9a")
+  apiKeyLast4       String?
+  apiKeyUpdatedAt   DateTime?
+  baseUrl           String
+  region            String?
+  model             String
+  streamingModel    String
+  sttModel          String
+  outputFormat      String
+  timeoutMs         Int                 @default(30000)
+  capabilities      String[]            @default([])
+  /// USD list prices used for cost analytics
+  costPer1kChars    Decimal             @default(0) @db.Decimal(10, 4)
+  costPerSttMinute  Decimal             @default(0) @db.Decimal(10, 4)
+  healthStatus      String              @default("unknown")
+  healthMessage     String?
+  latencyMs         Int?
+  lastHealthCheckAt DateTime?
+  lastSyncedAt      DateTime?
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+
+  organization Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  voices       Voice[]
+  clones       VoiceClone[]
+  analytics    VoiceAnalytics[]
+  generations  VoiceGeneration[]
+
+  @@unique([organizationId, key])
+  @@index([organizationId])
+  @@map("voice_providers")
+}
+
+/// A voice of the library: synced from a provider, seeded, or produced by cloning.
+model Voice {
+  id              String        @id @default(uuid()) @db.Uuid
+  organizationId  String        @db.Uuid
+  providerId      String        @db.Uuid
+  /// The provider's own voice id
+  providerVoiceId String
+  name            String
+  description     String        @default("")
+  /// BCP 47, e.g. "en-IN"
+  language        String
+  languages       String[]      @default([])
+  gender          VoiceGender   @default(NEUTRAL)
+  age             VoiceAge      @default(MIDDLE_AGED)
+  accent          String        @default("")
+  emotions        String[]      @default([])
+  speakingStyle   String        @default("")
+  category        VoiceCategory @default(PREMADE)
+  quality         VoiceQuality  @default(HIGH)
+  tags            String[]      @default([])
+  /// Raw provider labels (accent, age, gender, use case …)
+  labels          Json          @default("{}")
+  previewText     String        @default("")
+  previewUrl      String?
+  /// True when the voice exists at the provider (synthesis possible)
+  synced          Boolean       @default(false)
+  usageCount      Int           @default(0)
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  organization Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  provider     VoiceProvider   @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  profiles     VoiceProfile[]
+  clone        VoiceClone?
+  favorites    VoiceFavorite[]
+
+  @@unique([providerId, providerVoiceId])
+  @@index([organizationId, language])
+  @@index([organizationId, category])
+  @@map("voices")
+}
+
+/// Per-user favorite voices.
+model VoiceFavorite {
+  voiceId   String   @db.Uuid
+  userId    String   @db.Uuid
+  createdAt DateTime @default(now())
+
+  voice Voice @relation(fields: [voiceId], references: [id], onDelete: Cascade)
+
+  @@id([voiceId, userId])
+  @@index([userId])
+  @@map("voice_favorites")
+}
+
+/// A reusable voice configuration: voice + synthesis settings + pronunciation rules.
+model VoiceProfile {
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String   @db.Uuid
+  voiceId        String   @db.Uuid
+  name           String
+  description    String   @default("")
+  language       String
+  accent         String   @default("")
+  /// VoiceSettings: pitch, speed, stability, similarity, style, volume, pauseMs, emotion, speakerBoost
+  settings       Json
+  /// PronunciationRule[]
+  pronunciation  Json     @default("[]")
+  isDefault      Boolean  @default(false)
+  createdById    String?  @db.Uuid
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  voice        Voice        @relation(fields: [voiceId], references: [id], onDelete: Restrict)
+  agents       VoiceAgent[]
+
+  @@unique([organizationId, name])
+  @@index([organizationId])
+  @@map("voice_profiles")
+}
+
+/// A cloned voice. When READY it is also a library voice (`voiceId`).
+model VoiceClone {
+  id                   String           @id @default(uuid()) @db.Uuid
+  organizationId       String           @db.Uuid
+  providerId           String           @db.Uuid
+  voiceId              String?          @unique @db.Uuid
+  providerVoiceId      String?
+  name                 String
+  description          String           @default("")
+  type                 VoiceCloneType   @default(INSTANT)
+  status               VoiceCloneStatus @default(PROCESSING)
+  progress             Int              @default(0)
+  stage                String           @default("")
+  /// CloneSample[] (each references a StoredFile id)
+  samples              Json             @default("[]")
+  detectedLanguage     String?
+  qualityScore         Int?
+  qualityNotes         String[]         @default([])
+  consentSpeakerName   String
+  consentConfirmedById String?          @db.Uuid
+  consentConfirmedAt   DateTime?
+  visibility           VoiceVisibility  @default(PRIVATE)
+  sharedUserIds        String[]         @default([]) @db.Uuid
+  error                String?
+  createdById          String?          @db.Uuid
+  readyAt              DateTime?
+  createdAt            DateTime         @default(now())
+  updatedAt            DateTime         @updatedAt
+
+  organization Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  provider     VoiceProvider @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  voice        Voice?        @relation(fields: [voiceId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, status])
+  @@map("voice_clones")
+}
+
+/// An AI voice employee built with the agent wizard.
+model VoiceAgent {
+  id               String           @id @default(uuid()) @db.Uuid
+  organizationId   String           @db.Uuid
+  departmentId     String?          @db.Uuid
+  voiceProfileId   String?          @db.Uuid
+  workflowId       String?          @db.Uuid
+  name             String
+  description      String           @default("")
+  /// AgentAvatar
+  avatar           Json
+  role             String           @default("")
+  /// receptionist | sales | support | recruiter | … | custom
+  template         String           @default("custom")
+  businessCategory String           @default("")
+  /// { preset, instructions, greeting, traits }
+  personality      Json
+  /// { primary, secondary[], autoDetect, translation }
+  languages        Json
+  /// { faqs, documents, policies, websiteUrl } (sources: voice_agent_knowledge)
+  knowledge        Json
+  /// { conversation, customer, organization, retentionDays }
+  memory           Json
+  /// { businessHoursOnly, afterHours, escalation, transferRules, actions }
+  workflowConfig   Json
+  /// { channels[], phoneNumber, websiteDomain }
+  deployment       Json
+  /// AgentTestResult[] (latest per kind)
+  tests            Json             @default("[]")
+  status           VoiceAgentStatus @default(DRAFT)
+  wizardStep       Int              @default(1)
+  version          Int              @default(0)
+  publishedAt      DateTime?
+  createdById      String?          @db.Uuid
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  organization     Organization          @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  department       Department?           @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  voiceProfile     VoiceProfile?         @relation(fields: [voiceProfileId], references: [id], onDelete: SetNull)
+  workflow         VoiceWorkflow?        @relation(fields: [workflowId], references: [id], onDelete: SetNull)
+  knowledgeSources VoiceAgentKnowledge[]
+  calls            VoiceCall[]
+  sessions         VoiceSession[]
+  analytics        VoiceAnalytics[]
+  generations      VoiceGeneration[]
+
+  @@index([organizationId, status])
+  @@map("voice_agents")
+}
+
+/// A knowledge source voice agents can ground answers in.
+model VoiceKnowledgeSource {
+  id             String             @id @default(uuid()) @db.Uuid
+  organizationId String             @db.Uuid
+  name           String
+  type           VoiceKnowledgeType
+  description    String             @default("")
+  status         VoiceSyncStatus    @default(PENDING)
+  itemCount      Int                @default(0)
+  /// Non-secret connection settings (url, collection …); secrets live in Integrations
+  config         Json               @default("{}")
+  lastSyncedAt   DateTime?
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+
+  organization Organization          @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  agents       VoiceAgentKnowledge[]
+
+  @@index([organizationId, type])
+  @@map("voice_knowledge_sources")
+}
+
+model VoiceAgentKnowledge {
+  agentId   String   @db.Uuid
+  sourceId  String   @db.Uuid
+  createdAt DateTime @default(now())
+
+  agent  VoiceAgent           @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  source VoiceKnowledgeSource @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+
+  @@id([agentId, sourceId])
+  @@index([sourceId])
+  @@map("voice_agent_knowledge")
+}
+
+/// A voice pipeline: agent input → knowledge → tools/APIs → response → voice output.
+model VoiceWorkflow {
+  id             String              @id @default(uuid()) @db.Uuid
+  organizationId String              @db.Uuid
+  name           String
+  description    String              @default("")
+  status         VoiceWorkflowStatus @default(DRAFT)
+  /// WorkflowStep[] in execution order
+  steps          Json
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  agents       VoiceAgent[]
+
+  @@unique([organizationId, name])
+  @@map("voice_workflows")
+}
+
+/// A voice transformation preset (voice changer).
+model VoiceChangerPreset {
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String   @db.Uuid
+  name           String
+  description    String   @default("")
+  /// VoiceChangerSettings
+  settings       Json
+  targetVoiceId  String?  @db.Uuid
+  isDefault      Boolean  @default(false)
+  createdById    String?  @db.Uuid
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, name])
+  @@map("voice_changer_presets")
+}
+
+/// A phone/web call handled by a voice agent. Carrier ids are filled once telephony is connected.
+model VoiceCall {
+  id             String             @id @default(uuid()) @db.Uuid
+  organizationId String             @db.Uuid
+  agentId        String?            @db.Uuid
+  direction      VoiceCallDirection
+  status         VoiceCallStatus
+  fromNumber     String
+  toNumber       String
+  customerName   String             @default("")
+  customerPhone  String             @default("")
+  queuedAt       DateTime?
+  startedAt      DateTime?
+  endedAt        DateTime?
+  scheduledAt    DateTime?
+  durationSec    Int                @default(0)
+  waitSec        Int                @default(0)
+  outcome        String?
+  transferredTo  String?
+  attempts       Int                @default(1)
+  sentiment      VoiceSentiment?
+  language       String
+  providerKey    VoiceProviderKey
+  cost           Decimal            @default(0) @db.Decimal(12, 4)
+  /// Telephony carrier's call id (future carrier adapters)
+  carrierCallId  String?
+  metadata       Json?
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+
+  organization Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  agent        VoiceAgent?      @relation(fields: [agentId], references: [id], onDelete: SetNull)
+  session      VoiceSession?
+  recordings   VoiceRecording[]
+
+  @@index([organizationId, createdAt])
+  @@index([organizationId, status])
+  @@index([agentId, startedAt])
+  @@map("voice_calls")
+}
+
+/// A conversation (one per call, or a web/API session) with its NLU results.
+model VoiceSession {
+  id                String             @id @default(uuid()) @db.Uuid
+  organizationId    String             @db.Uuid
+  callId            String?            @unique @db.Uuid
+  agentId           String?            @db.Uuid
+  /// website | phone | whatsapp | crm | slack | teams | api
+  channel           String
+  status            VoiceSessionStatus @default(ACTIVE)
+  customerName      String             @default("")
+  customerPhone     String?
+  startedAt         DateTime
+  endedAt           DateTime?
+  durationSec       Int                @default(0)
+  language          String
+  sentiment         VoiceSentiment     @default(NEUTRAL)
+  sentimentScore    Float              @default(0)
+  /// { name, confidence }[]
+  intents           Json               @default("[]")
+  /// { type, value }[]
+  entities          Json               @default("[]")
+  summary           String             @default("")
+  avgResponseMs     Int                @default(0)
+  escalated         Boolean            @default(false)
+  escalationReason  String?
+  /// AiDecision[]
+  decisions         Json               @default("[]")
+  /// { atMs, score }[]
+  sentimentTimeline Json               @default("[]")
+  createdAt         DateTime           @default(now())
+
+  organization Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  call         VoiceCall?        @relation(fields: [callId], references: [id], onDelete: SetNull)
+  agent        VoiceAgent?       @relation(fields: [agentId], references: [id], onDelete: SetNull)
+  transcripts  VoiceTranscript[]
+  recordings   VoiceRecording[]
+
+  @@index([organizationId, startedAt])
+  @@index([agentId, startedAt])
+  @@map("voice_sessions")
+}
+
+/// One turn of a conversation transcript.
+model VoiceTranscript {
+  id         String          @id @default(uuid()) @db.Uuid
+  sessionId  String          @db.Uuid
+  sequence   Int
+  speaker    VoiceSpeaker
+  text       String
+  atMs       Int
+  durationMs Int             @default(0)
+  sentiment  VoiceSentiment?
+  intent     String?
+  latencyMs  Int?
+  createdAt  DateTime        @default(now())
+
+  session VoiceSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, sequence])
+  @@map("voice_transcripts")
+}
+
+/// A call recording; the audio itself is a StoredFile (category VOICE).
+model VoiceRecording {
+  id             String    @id @default(uuid()) @db.Uuid
+  organizationId String    @db.Uuid
+  callId         String?   @db.Uuid
+  sessionId      String?   @db.Uuid
+  /// storage.id of the audio file
+  storedFileId   String?   @db.Uuid
+  durationSec    Int
+  sizeBytes      Int
+  format         String    @default("mp3")
+  channels       String    @default("mono")
+  redacted       Boolean   @default(false)
+  retentionUntil DateTime?
+  createdAt      DateTime  @default(now())
+
+  organization Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  call         VoiceCall?    @relation(fields: [callId], references: [id], onDelete: SetNull)
+  session      VoiceSession? @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, createdAt])
+  @@map("voice_recordings")
+}
+
+/// Organization-wide voice settings (defaults, fallback, recording, streaming, cache, policies, call engine).
+model VoiceSettings {
+  organizationId     String   @id @db.Uuid
+  defaultProviderId  String?  @db.Uuid
+  defaultLanguage    String   @default("en-US")
+  fallbackProviderId String?  @db.Uuid
+  fallbackVoiceId    String?  @db.Uuid
+  recording          Json
+  streaming          Json
+  cache              Json
+  /// Global PronunciationRule[]
+  pronunciation      Json     @default("[]")
+  policies           Json
+  /// CallEngineConfig: routing, business hours, fallback, retry, voicemail, queue
+  callEngine         Json
+  updatedAt          DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@map("voice_settings")
+}
+
+/// Provider usage metering: single events or hourly/daily roll-ups (cost, latency, errors).
+model VoiceAnalytics {
+  id             String                @id @default(uuid()) @db.Uuid
+  organizationId String                @db.Uuid
+  providerId     String?               @db.Uuid
+  agentId        String?               @db.Uuid
+  kind           VoiceUsageKind
+  granularity    VoiceUsageGranularity @default(EVENT)
+  periodStart    DateTime
+  requests       Int                   @default(1)
+  characters     Int                   @default(0)
+  audioSeconds   Float                 @default(0)
+  latencyMsAvg   Int                   @default(0)
+  latencyMsP95   Int                   @default(0)
+  errors         Int                   @default(0)
+  errorCode      String?
+  cost           Decimal               @default(0) @db.Decimal(12, 4)
+  createdAt      DateTime              @default(now())
+
+  organization Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  provider     VoiceProvider? @relation(fields: [providerId], references: [id], onDelete: SetNull)
+  agent        VoiceAgent?    @relation(fields: [agentId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, periodStart])
+  @@index([providerId, periodStart])
+  @@index([agentId, periodStart])
+  @@map("voice_analytics")
+}
+
+enum VoiceGenerationStatus {
+  SUCCEEDED
+  FAILED
+  CANCELLED
+}
+
+/// One synthesis (TTS, stream, preview, test): who asked, which provider and voice, what it cost, where the audio is.
+model VoiceGeneration {
+  id                String                @id @default(uuid()) @db.Uuid
+  organizationId    String                @db.Uuid
+  userId            String?               @db.Uuid
+  agentId           String?               @db.Uuid
+  providerId        String?               @db.Uuid
+  providerKey       VoiceProviderKey
+  /// Library voice (voices.id) when known
+  voiceId           String?               @db.Uuid
+  providerVoiceId   String
+  voiceName         String                @default("")
+  profileId         String?               @db.Uuid
+  kind              VoiceUsageKind
+  status            VoiceGenerationStatus @default(SUCCEEDED)
+  errorCode         String?
+  model             String                @default("")
+  outputFormat      String                @default("")
+  contentType       String                @default("audio/mpeg")
+  characters        Int                   @default(0)
+  /// Estimated from the byte count and the output format's bitrate
+  durationSec       Float                 @default(0)
+  sizeBytes         Int                   @default(0)
+  /// Time to first byte
+  latencyMs         Int                   @default(0)
+  /// Request start to last byte (for streams: the streaming time)
+  totalMs           Int                   @default(0)
+  streamed          Boolean               @default(false)
+  retries           Int                   @default(0)
+  /// Estimated USD cost (provider list price)
+  cost              Decimal               @default(0) @db.Decimal(12, 6)
+  /// SHA-256 of the synthesized text (the text itself is not stored)
+  textSha256        String                @default("")
+  /// none | local (VOICE_AUDIO_STORAGE at generation time)
+  storage           String                @default("none")
+  storageKey        String?
+  providerRequestId String?
+  createdAt         DateTime              @default(now())
+
+  organization Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  provider     VoiceProvider? @relation(fields: [providerId], references: [id], onDelete: SetNull)
+  agent        VoiceAgent?    @relation(fields: [agentId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, createdAt])
+  @@index([organizationId, voiceId])
+  @@index([agentId, createdAt])
+  @@map("voice_generations")
+}
+
+enum KnowledgeVisibility {
+  ORGANIZATION
+  PUBLIC
+  PRIVATE
+  TEAM
+  DEPARTMENT
+}
+
+enum KnowledgeIndexStatus {
+  QUEUED
+  PROCESSING
+  INDEXED
+  FAILED
+}
+
+model KnowledgeBase {
+  id             String                @id @default(uuid()) @db.Uuid
+  organizationId String                @db.Uuid
+  organization   Organization          @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  name           String
+  description    String                @default("")
+  ownerId        String                @db.Uuid
+  departmentId   String?               @db.Uuid
+  visibility     KnowledgeVisibility   @default(ORGANIZATION)
+  language       String                @default("und")
+  tags           String[]              @default([])
+  archivedAt     DateTime?
+  createdAt      DateTime              @default(now())
+  collections    KnowledgeCollection[]
+  documents      KnowledgeDocument[]
+
+  @@unique([organizationId, id])
+  @@index([organizationId, archivedAt, id])
+  @@map("knowledge_bases")
+}
+
+model KnowledgeCollection {
+  id             String              @id @default(uuid()) @db.Uuid
+  organizationId String              @db.Uuid
+  baseId         String              @db.Uuid
+  base           KnowledgeBase       @relation(fields: [organizationId, baseId], references: [organizationId, id], onDelete: Cascade)
+  name           String
+  ownerId        String              @db.Uuid
+  visibility     KnowledgeVisibility @default(ORGANIZATION)
+  teamId         String?             @db.Uuid
+  departmentId   String?             @db.Uuid
+  documents      KnowledgeDocument[]
+
+  @@unique([organizationId, baseId, id])
+  @@index([organizationId, baseId, id])
+  @@map("collections")
+}
+
+model KnowledgeDocument {
+  id              String                     @id @default(uuid()) @db.Uuid
+  organizationId  String                     @db.Uuid
+  baseId          String                     @db.Uuid
+  base            KnowledgeBase              @relation(fields: [organizationId, baseId], references: [organizationId, id], onDelete: Cascade)
+  collectionId    String?                    @db.Uuid
+  collection      KnowledgeCollection?       @relation(fields: [organizationId, baseId, collectionId], references: [organizationId, baseId, id], onDelete: Cascade)
+  title           String
+  kind            String
+  sourceUrl       String?
+  language        String                     @default("und")
+  tags            String[]                   @default([])
+  metadata        Json                       @default("{}")
+  currentRevision Int                        @default(1)
+  createdAt       DateTime                   @default(now())
+  versions        KnowledgeDocumentVersion[]
+  faq             KnowledgeFaq?
+
+  @@index([organizationId, id])
+  @@index([organizationId, createdAt])
+  @@index([organizationId, baseId, collectionId, id])
+  @@map("documents")
+}
+
+model KnowledgeDocumentVersion {
+  id         String               @id @default(uuid()) @db.Uuid
+  documentId String               @db.Uuid
+  document   KnowledgeDocument    @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  revision   Int
+  text       String               @db.Text
+  bytes      Int
+  actorId    String?              @db.Uuid
+  status     KnowledgeIndexStatus @default(QUEUED)
+  error      String?
+  leaseUntil DateTime?
+  leaseToken String?              @db.Uuid
+  runAfter   DateTime             @default(now())
+  createdAt  DateTime             @default(now())
+  chunks     KnowledgeChunk[]
+  faq        KnowledgeFaq?
+
+  @@unique([documentId, revision])
+  @@index([status, runAfter, leaseUntil])
+  @@map("document_versions")
+}
+
+model KnowledgeChunk {
+  id          String                   @id @default(uuid()) @db.Uuid
+  versionId   String                   @db.Uuid
+  version     KnowledgeDocumentVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  ordinal     Int
+  startOffset Int
+  endOffset   Int
+  text        String                   @db.Text
+  embeddings  KnowledgeEmbedding[]
+
+  @@unique([versionId, ordinal])
+  @@map("chunks")
+}
+
+model KnowledgeEmbedding {
+  chunkId String                     @db.Uuid
+  chunk   KnowledgeChunk             @relation(fields: [chunkId], references: [id], onDelete: Cascade)
+  model   String
+  vector  Unsupported("vector(384)")
+
+  @@id([chunkId, model])
+  @@map("embeddings")
+}
+
+model KnowledgeFaq {
+  documentId String                   @id @db.Uuid
+  document   KnowledgeDocument        @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  versionId  String                   @unique @db.Uuid
+  version    KnowledgeDocumentVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  question   String
+  answer     String                   @db.Text
+  category   String
+
+  @@map("faq_items")
+}
+
+model KnowledgeSearchLog {
+  id             String       @id @default(uuid()) @db.Uuid
+  organizationId String       @db.Uuid
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  query          String
+  resultCount    Int
+  documentIds    String[]     @default([])
+  collectionIds  String[]     @default([])
+  createdAt      DateTime     @default(now())
+
+  @@index([organizationId, createdAt])
+  @@map("search_logs")
+}
+
+model KnowledgeRetrievalLog {
+  id             String       @id @default(uuid()) @db.Uuid
+  organizationId String       @db.Uuid
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  consumer       String
+  resultCount    Int
+  latencyMs      Int
+  createdAt      DateTime     @default(now())
+
+  @@index([organizationId, createdAt])
+  @@map("retrieval_logs")
+}
+
+model KnowledgeSettings {
+  organizationId String       @id @db.Uuid
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  embeddingModel String       @default("")
+  chunkSize      Int          @default(1200)
+  chunkOverlap   Int          @default(150)
+  detectLanguage Boolean      @default(true)
+  enableOcr      Boolean      @default(false)
+  indexingDelay  Int          @default(0)
+  retentionDays  Int          @default(90)
+  versionRetentionDays Int    @default(0)
+
+  @@map("knowledge_settings")
+}
+
+model KnowledgeAuditEvent {
+  id             String       @id @default(uuid()) @db.Uuid
+  organizationId String       @db.Uuid
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  actorId        String?      @db.Uuid
+  resourceId     String       @db.Uuid
+  action         String
+  createdAt      DateTime     @default(now())
+
+  @@index([organizationId, createdAt, id])
+  @@map("knowledge_audit_events")
 }

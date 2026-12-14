@@ -81,6 +81,16 @@ export const PERMISSION_CATALOG = [
   // Capabilities consumed by business modules
   def('ai:access', 'AI', 'AI access', 'Use AI employees, agents and AI features in every module.'),
   def('analytics:read', 'Analytics', 'View analytics', 'See dashboards and reports.'),
+  // Voice Platform
+  def('knowledge:read', 'Knowledge Platform', 'Read knowledge', 'Read and retrieve accessible organizational knowledge.'),
+  def('knowledge:manage', 'Knowledge Platform', 'Manage knowledge', 'Manage knowledge sources, processing and configuration.'),
+  def('knowledge:analytics', 'Knowledge Platform', 'Read knowledge analytics', 'See organization-wide usage and search queries.'),
+  def('voice:read', 'Voice Platform', 'View Voice Platform', 'See voice providers, voices, profiles, agents, calls, conversations and analytics.'),
+  def('voice:create', 'Voice Platform', 'Build with voice', 'Create and edit voice profiles, agents, presets, workflows and test calls.'),
+  def('voice:delete', 'Voice Platform', 'Delete voice resources', 'Delete voice profiles, agents, presets, workflows and recordings.'),
+  def('voice:publish', 'Voice Platform', 'Publish voice agents', 'Publish, pause and deploy voice agents to channels.'),
+  def('voice:clone', 'Voice Platform', 'Clone voices', 'Create, share and delete cloned voices.'),
+  def('voice:manage', 'Voice Platform', 'Manage voice platform', 'Register providers, manage provider API keys and change voice settings and policies.'),
 ] satisfies readonly PermissionDefinition[];
 
 
@@ -99,9 +109,9 @@ export const ROLE_INFO: Record<SystemRole, { name: string; description: string }
   VIEWER: { name: "Viewer", description: "Read-only access to organization data." },
 };
 
-const VIEWER = ["org:read", "workspace:read", "member:read", "department:read", "team:read", "role:read", "notification:read", "storage:read", "settings:read", "analytics:read"];
-const MEMBER = [...VIEWER, "storage:create", "integration:read", "ai:access"];
-const MANAGER = [...MEMBER, "member:invite", "member:update", "member:export", "department:update", "team:create", "team:update", "activity:read", "storage:delete", "webhook:read", "apikey:read", "billing:read"];
+const VIEWER = ["org:read", "workspace:read", "member:read", "department:read", "team:read", "role:read", "notification:read", "storage:read", "settings:read", "analytics:read", "voice:read", "knowledge:read"];
+const MEMBER = [...VIEWER, "storage:create", "integration:read", "ai:access", "voice:create"];
+const MANAGER = [...MEMBER, "member:invite", "member:update", "member:export", "department:update", "team:create", "team:update", "activity:read", "storage:delete", "webhook:read", "apikey:read", "billing:read", "voice:delete", "voice:publish", "voice:clone"];
 const ADMIN = PERMISSIONS.filter((p) => p !== "org:delete" && p !== "billing:manage");
 
 /** Base permissions of each system role. Organizations may edit these via the permission matrix (stored per organization). */

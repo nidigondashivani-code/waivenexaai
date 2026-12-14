@@ -11,6 +11,12 @@ import { AppsLauncher, HelpMenu, UserMenu } from "./header/menus";
 import { NotificationCenter } from "./header/notification-center";
 import { QuickActions } from "./header/quick-actions";
 import { OrganizationSwitcher, WorkspaceSwitcher } from "./header/switchers";
+import { MountOnOpen } from "@/components/lazy";
+
+/*
+ * The search palette and the assistant are only needed once someone opens them (click or Ctrl K / Ctrl J),
+ * so their code is split out of the dashboard shell and fetched on first open, then kept mounted.
+ */
 
 const CommandPalette = lazyOverlay(() => import("./header/command-palette").then((m) => m.CommandPalette), (p) => p.open);
 const AssistantPanel = lazyOverlay(() => import("./header/assistant-panel").then((m) => m.AssistantPanel), (p) => p.open);
@@ -56,7 +62,7 @@ export function DashboardTopbar() {
             <BreadcrumbTrail
               items={breadcrumbFor(pathname)}
               renderLink={(item, children) => <Link href={item.href!}>{children}</Link>}
-              className="hidden min-w-0 xl:flex"
+              className="hidden min-w-0 overflow-hidden xl:flex [&_li]:min-w-0 [&_li]:whitespace-nowrap [&_li:not(:last-child)]:shrink-[3] [&_li>*]:block [&_li>*]:truncate [&_ol]:flex-nowrap"
             />
           </>
         }
@@ -91,8 +97,12 @@ export function DashboardTopbar() {
           </>
         }
       />
-      <CommandPalette open={searchOpen} onOpenChange={setSearchOpen} />
-      <AssistantPanel open={assistantOpen} onOpenChange={setAssistantOpen} />
+      <MountOnOpen open={searchOpen}>
+        <CommandPalette open={searchOpen} onOpenChange={setSearchOpen} />
+      </MountOnOpen>
+      <MountOnOpen open={assistantOpen}>
+        <AssistantPanel open={assistantOpen} onOpenChange={setAssistantOpen} />
+      </MountOnOpen>
     </>
   );
 }

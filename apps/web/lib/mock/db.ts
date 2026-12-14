@@ -7,9 +7,10 @@ import { nowIso } from "./http";
 import { seedCore } from "./core/seed";
 import type { MockDb } from "./core/tables";
 import { mockModules } from "./modules";
+import { seedKnowledgeDemo } from "./modules/knowledge";
 
 const STORAGE_KEY = "wn_mock_db";
-export const DB_VERSION = 1;
+export const DB_VERSION = 3;
 
 let db: MockDb | null = null;
 
@@ -26,7 +27,11 @@ export function getDb(): MockDb {
       const raw = localStorage.getItem(STORAGE_KEY);
       const saved = raw ? (JSON.parse(raw) as MockDb) : null;
       // Reseed when NEXT_PUBLIC_MOCK_PASSWORD changed: the saved accounts still have the old password.
-      if (saved?.version === DB_VERSION && saved.demoPassword === DEMO_PASSWORD) return (db = saved);
+      if (saved?.version === DB_VERSION && saved.demoPassword === DEMO_PASSWORD) {
+        db = saved;
+        if (seedKnowledgeDemo(db)) persist();
+        return db;
+      }
     } catch {
       // Corrupt or unreadable: fall through and reseed.
     }

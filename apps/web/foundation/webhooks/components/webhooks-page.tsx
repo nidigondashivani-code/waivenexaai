@@ -3,6 +3,7 @@
 import * as React from "react";
 import { Badge, Button, Tabs, TabsContent, TabsList, TabsTrigger } from "@wavenexa/ui-components";
 import { Eye, KeyRound, Pause, Pencil, Play, Plus, Send, Trash2, Webhook as WebhookIcon } from "lucide-react";
+import { MountOnOpen } from "@/components/lazy";
 import { DataTable, PageShell, StatusBadge, TimeAgo, useActionParam, useCan, useConfirm, useIdParam, useListState, type DataTableColumn, lazyOverlay, lazySection } from "../../shared";
 import type { RevealedSecret } from "../../apikeys/components/secret-reveal-dialog";
 import { useWebhookMutations, useWebhooks } from "../api";
@@ -205,16 +206,20 @@ export function WebhooksPage() {
           <DeliveryLog showEndpoint />
         </TabsContent>
       </Tabs>
-      <WebhookFormDrawer open={formOpen} onOpenChange={setFormOpen} webhook={editing} onCreated={(s, w) => revealSecret("Your webhook signing secret", s, w.url)} />
-      <WebhookDetailSheet
-        id={detailId}
-        onClose={() => setDetailId(null)}
-        onEdit={(w) => {
-          setDetailId(null);
-          openEdit(w);
-        }}
-        onRotate={rotate}
-      />
+      <MountOnOpen open={formOpen}>
+        <WebhookFormDrawer open={formOpen} onOpenChange={setFormOpen} webhook={editing} onCreated={(s, w) => revealSecret("Your webhook signing secret", s, w.url)} />
+      </MountOnOpen>
+      <MountOnOpen open={!!detailId}>
+        <WebhookDetailSheet
+          id={detailId}
+          onClose={() => setDetailId(null)}
+          onEdit={(w) => {
+            setDetailId(null);
+            openEdit(w);
+          }}
+          onRotate={rotate}
+        />
+      </MountOnOpen>
       <SecretRevealDialog secret={secret} onClose={() => setSecret(null)} />
       {tester.dialog}
     </PageShell>

@@ -1,0 +1,50 @@
+{
+  "profiles": [
+    {
+      "id": "vpf_front_desk", "name": "Front Desk – Warm", "description": "Welcoming receptionist voice: warm, unhurried and clear.",
+      "voiceId": "vv_aria", "language": "en-US", "accent": "American", "isDefault": true, "createdBy": "admin", "days": 60,
+      "settings": { "pitch": 0, "speed": 1, "stability": 0.55, "similarity": 0.8, "style": 0.25, "volume": 0.9, "pauseMs": 150, "emotion": "warm", "speakerBoost": true },
+      "pronunciation": [
+        { "id": "pr_fd_brand", "term": "WaiveNexa", "replacement": "wave nexa", "type": "alias", "alphabet": null, "caseSensitive": false },
+        { "id": "pr_fd_faq", "term": "FAQ", "replacement": "F A Q", "type": "alias", "alphabet": null, "caseSensitive": true }
+      ]
+    },
+    {
+      "id": "vpf_sales", "name": "Sales – Confident", "description": "Energetic outbound voice with a slightly faster pace.",
+      "voiceId": "vv_marcus", "language": "en-US", "accent": "American", "isDefault": false, "createdBy": "manager", "days": 55,
+      "settings": { "pitch": 1, "speed": 1.08, "stability": 0.4, "similarity": 0.75, "style": 0.45, "volume": 0.95, "pauseMs": 80, "emotion": "confident", "speakerBoost": true },
+      "pronunciation": [
+        { "id": "pr_sales_brand", "term": "WaiveNexa", "replacement": "wave nexa", "type": "alias", "alphabet": null, "caseSensitive": false },
+        { "id": "pr_sales_roi", "term": "ROI", "replacement": "R O I", "type": "alias", "alphabet": null, "caseSensitive": true }
+      ]
+    },
+    {
+      "id": "vpf_support", "name": "Support – Patient", "description": "Calm, empathetic support voice with generous pauses.",
+      "voiceId": "vv_priya", "language": "en-IN", "accent": "Indian", "isDefault": false, "createdBy": "admin", "days": 50,
+      "settings": { "pitch": 0, "speed": 0.95, "stability": 0.65, "similarity": 0.8, "style": 0.15, "volume": 0.9, "pauseMs": 250, "emotion": "empathetic", "speakerBoost": true },
+      "pronunciation": [
+        { "id": "pr_sup_brand", "term": "WaiveNexa", "replacement": "wave nexa", "type": "alias", "alphabet": null, "caseSensitive": false }
+      ]
+    },
+    {
+      "id": "vpf_hindi", "name": "Hindi – Appointments", "description": "Reassuring Hindi voice for bookings and confirmations.",
+      "voiceId": "vv_arjun", "language": "hi-IN", "accent": "Hindi", "isDefault": false, "createdBy": "manager", "days": 40,
+      "settings": { "pitch": -1, "speed": 0.95, "stability": 0.6, "similarity": 0.75, "style": 0.1, "volume": 0.9, "pauseMs": 200, "emotion": "calm", "speakerBoost": true },
+      "pronunciation": []
+    },
+    {
+      "id": "vpf_collections", "name": "Collections – Formal", "description": "Measured, formal tone for payment reminders.",
+      "voiceId": "vv_oliver", "language": "en-GB", "accent": "British", "isDefault": false, "createdBy": "admin", "days": 30,
+      "settings": { "pitch": -2, "speed": 0.92, "stability": 0.75, "similarity": 0.7, "style": 0.05, "volume": 0.85, "pauseMs": 300, "emotion": "serious", "speakerBoost": false },
+      "pronunciation": [
+        { "id": "pr_col_emi", "term": "EMI", "replacement": "E M I", "type": "alias", "alphabet": null, "caseSensitive": true }
+      ]
+    },
+    {
+      "id": "vpf_spanish", "name": "Spanish – Upbeat", "description": "Bright Castilian Spanish voice for campaigns and greetings.",
+      "voiceId": "vv_sofia", "language": "es-ES", "accent": "Spanish", "isDefault": false, "createdBy": "manager", "days": 20,
+      "settings": { "pitch": 1, "speed": 1.05, "stability": 0.45, "similarity": 0.75, "style": 0.35, "volume": 0.9, "pauseMs": 100, "emotion": "cheerful", "speakerBoost": true },
+      "pronunciation": []
+    }
+  ]
+}

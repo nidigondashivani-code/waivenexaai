@@ -1,7 +1,8 @@
-import { ModuleHome, moduleMetadata } from "@/components/dashboard/module-home";
+import type { Metadata } from "next";
+import { KnowledgePlatform } from "@/modules/knowledge-platform/knowledge-platform";
 
-export const metadata = moduleMetadata("knowledge");
+export const metadata: Metadata = { title: "Knowledge Platform" };
 
 export default function Page() {
-  return <ModuleHome id="knowledge" />;
+  return <KnowledgePlatform section="dashboard" />;
 }

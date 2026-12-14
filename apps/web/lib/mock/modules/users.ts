@@ -212,6 +212,17 @@ function touch(m: MembershipRow) {
   m.updatedAt = iso();
 }
 
+/** The uploaded file's text (Blob.text where available, FileReader otherwise). */
+function readText(f: File): Promise<string> {
+  if (typeof (f as Partial<File>).text === "function") return f.text();
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result ?? ""));
+    reader.onerror = () => reject(reader.error);
+    reader.readAsText(f);
+  });
+}
+
 /* ── list / export ───────────────────────────────────────────────────── */
 
 const SORTERS: Record<string, (m: Member) => string | number | null> = {
@@ -441,8 +452,7 @@ function routes(r: Router) {
   r.org.post(
     "/users/import",
     async (ctx): Promise<ImportSummary> => {
-      const f = ctx.file as (File & { text?: () => Promise<string> }) | null;
-      const csv = f ? (typeof f.text === "function" ? await f.text() : await new Response(f).text()) : typeof ctx.body.csv === "string" ? ctx.body.csv : "";
+      const csv = ctx.file ? await readText(ctx.file) : typeof ctx.body.csv === "string" ? ctx.body.csv : "";
       if (!csv.trim()) throw badRequest("Attach a CSV file", "CSV_EMPTY");
       const { headers, records } = parseCsvObjects(csv);
       if (!headers.includes("email")) throw badRequest('The CSV needs a header row with an "email" column', "CSV_INVALID");
@@ -847,4 +857,6 @@ function seed(db: MockDb) {
   }
 }
 
-export const mockModule: MockModule = { name: "users", seed, routes };
+const mockModule: MockModule = { name: "users", seed, routes };
+
+export { mockModule as module };

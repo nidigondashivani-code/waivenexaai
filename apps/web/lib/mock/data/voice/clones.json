@@ -1,0 +1,72 @@
+{
+  "clones": [
+    {
+      "id": "vcl_founder",
+      "name": "Aditya — Founder voice",
+      "description": "Keynote-style narration for product launches, investor updates and onboarding videos.",
+      "type": "professional",
+      "status": "READY",
+      "createdDaysAgo": 12,
+      "readyMinutesAfter": 38,
+      "qualityScore": 92,
+      "qualityNotes": ["Ideal amount of audio.", "Professional clones are fine-tuned on the provider and improve with 30+ minutes of studio audio."],
+      "detectedLanguage": "en-IN",
+      "speakerName": "Aditya Rao",
+      "visibility": "organization",
+      "userIds": [],
+      "createdBy": "usr_aarav",
+      "voice": {
+        "id": "vv_clone_founder",
+        "providerVoiceId": "demo_clone_founder",
+        "gender": "male",
+        "age": "middle_aged",
+        "accent": "Indian",
+        "speakingStyle": "Narration",
+        "emotions": ["confident", "warm", "authoritative"],
+        "usageCount": 41
+      },
+      "samples": [
+        { "name": "keynote-intro.wav", "durationSec": 62, "sizeBytes": 5952000, "source": "upload" },
+        { "name": "product-walkthrough.mp3", "durationSec": 48, "sizeBytes": 768000, "source": "upload" },
+        { "name": "recording-studio-take-3.webm", "durationSec": 55, "sizeBytes": 880000, "source": "recording" }
+      ]
+    },
+    {
+      "id": "vcl_support_lead",
+      "name": "Meera — Support lead",
+      "description": "Calm, empathetic voice for support callbacks and help-center audio.",
+      "type": "instant",
+      "status": "PROCESSING",
+      "createdSecondsAgo": 4,
+      "speakerName": "Meera Krishnan",
+      "visibility": "team",
+      "userIds": [],
+      "createdBy": "usr_aarav",
+      "hints": { "language": "en-IN", "gender": "female", "accent": "Indian" },
+      "samples": [
+        { "name": "support-callback.m4a", "durationSec": 45, "sizeBytes": 720000, "source": "upload" },
+        { "name": "recording-faq-read.webm", "durationSec": 38, "sizeBytes": 608000, "source": "recording" }
+      ]
+    },
+    {
+      "id": "vcl_promo_draft",
+      "name": "Promo narrator (draft)",
+      "description": "Quick test recorded on a laptop microphone in the office.",
+      "type": "instant",
+      "status": "FAILED",
+      "createdDaysAgo": 2,
+      "qualityScore": 24,
+      "qualityNotes": ["Add more audio: under 30 seconds of speech gives a rough likeness.", "Background noise and a second speaker were detected in sample 2."],
+      "error": "Not enough clean speech: the samples contain about 9 seconds of usable audio after removing background noise. Record 1–3 minutes in a quiet room and try again.",
+      "speakerName": "Aarav Mehta",
+      "visibility": "private",
+      "userIds": [],
+      "createdBy": "usr_aarav",
+      "hints": { "language": "en-US", "gender": "male", "accent": "Neutral" },
+      "samples": [
+        { "name": "promo-take-1.wav", "durationSec": 6, "sizeBytes": 576000, "source": "upload" },
+        { "name": "recording-open-office.webm", "durationSec": 8, "sizeBytes": 128000, "source": "recording" }
+      ]
+    }
+  ]
+}

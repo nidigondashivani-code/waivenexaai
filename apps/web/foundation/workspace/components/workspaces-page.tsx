@@ -17,6 +17,7 @@ import {
   TabsTrigger,
 } from "@wavenexa/ui-components";
 import { Archive, ArchiveRestore, Boxes, Eye, MoreHorizontal, Pencil, Plus, Trash2, Users } from "lucide-react";
+import { MountOnOpen } from "@/components/lazy";
 import { EmptyCard, ErrorState, PageShell, TimeAgo, useActionParam, useCan, useConfirm, useDebouncedValue, useIdParam, lazyOverlay } from "../../shared";
 import { useWorkspaceMutations, useWorkspaces } from "../api";
 import type { Workspace, WorkspaceStatus } from "../types";
@@ -216,7 +217,9 @@ export function WorkspacesPage() {
       )}
 
       <WorkspaceFormDrawer open={formOpen} onOpenChange={setFormOpen} workspace={editing} />
-      <WorkspaceDetailSheet id={detailId} onClose={() => setDetailId(null)} />
+      <MountOnOpen open={!!detailId}>
+        <WorkspaceDetailSheet id={detailId} onClose={() => setDetailId(null)} />
+      </MountOnOpen>
     </PageShell>
   );
 }

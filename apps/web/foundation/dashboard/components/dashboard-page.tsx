@@ -104,6 +104,7 @@ export function DashboardPage() {
     billing: useCan("billing:read"),
     storage: useCan("storage:read") && platform,
     people: useCan("member:read"),
+    invite: useCan("member:invite"),
     departments: useCan("department:read"),
     teams: useCan("team:read"),
     roles: useCan("role:read") && !compact,
@@ -161,7 +162,7 @@ export function DashboardPage() {
             <Button asChild variant="outline" size="sm">
               <Link href={routes.organization}>Organization profile</Link>
             </Button>
-            {can.people && (
+            {can.invite && (
               <Button asChild size="sm" leftIcon={<Users />}>
                 <Link href={`${routes.users}?action=invite`}>Invite people</Link>
               </Button>
@@ -341,7 +342,7 @@ export function DashboardPage() {
       )}
 
       {/* Activity, notifications and shortcuts */}
-      <Stagger className="grid gap-4 lg:grid-cols-3" interval={0.06}>
+      <Stagger className={cn("grid gap-4", can.activity ? "lg:grid-cols-3" : "lg:grid-cols-2")} interval={0.06}>
         {can.activity && (
           <PanelWidget
             className="lg:col-span-2 lg:row-span-2"

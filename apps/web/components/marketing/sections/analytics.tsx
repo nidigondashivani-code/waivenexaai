@@ -1,7 +1,7 @@
 import { Check } from "lucide-react";
 import { Reveal } from "@wavenexa/ui-components";
 import { Section, SectionHeading } from "@/components/marketing/section";
-import { AnalyticsDashboardLazy as AnalyticsDashboard } from "@/components/marketing/visuals/analytics-dashboard-lazy";
+import { AnalyticsDashboardInView as AnalyticsDashboard } from "@/components/marketing/visuals/lazy-visuals";
 import { analyticsHighlights } from "@/lib/site";
 
 export function Analytics() {

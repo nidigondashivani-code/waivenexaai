@@ -79,7 +79,10 @@ app/
                              webhooks, integrations, notifications, activity, audit, storage, billing, security,
                              developer, settings
     dashboard/account/       My account: profile, password, 2FA, sessions
-    dashboard/<module>/      Business modules (agents, voice, whatsapp, crm, …): landing pages only, not built yet
+    dashboard/voice/         Voice Platform (own sidebar): providers, library, profiles, agents, cloning, changer,
+                             calls, conversations, recordings, analytics, knowledge, workflow, settings
+    dashboard/<module>/      Other business modules (agents, whatsapp, crm, …): landing pages only, not built yet
+  api/voice/providers/       Voice gateway: runs VoiceProvider adapters server side
   (auth)/invite/             Public · accept an invitation
 config/
   routes.ts                  Route map + access rules (public / guest-only / protected), safeNext, loginUrl
@@ -97,6 +100,8 @@ foundation/
   shared/                    Reused by every module: DataTable, FormBuilder/FormDrawer, confirm modal, pickers,
                              file upload, display + state components, useOrg/useCan, org-scoped API client, query keys
   <module>/                  types.ts, schemas.ts (Zod), api.ts (React Query hooks), components/ (see departments/)
+modules/
+  voice-platform/            Voice Platform (see "Voice Platform" below)
 lib/
   api/                       Typed client (real API, or the mock API when DATA_SOURCE=mock)
   auth/                      AuthProvider, useAuth, useRequireAuth, session-hint cookie, roles, demo accounts
@@ -112,6 +117,39 @@ To add a Foundation-based business module, build its screens from `foundation/sh
 
 To add a business module landing page, add it to `config/modules.ts`, `config/module-guides.ts` and `lib/feature-pages.ts`, and create
 `app/(dashboard)/dashboard/<id>/page.tsx`. The sidebar, feature page, sitemap and middleware redirect pick it up automatically.
+
+## Voice Platform
+
+`/dashboard/voice` is the voice infrastructure every voice business module (AI Receptionist, AI Sales Agent,
+AI Recruiter …) builds on. None of them talks to a vendor: they use the `voice/*` API and the shared types.
+
+```
+modules/voice-platform/
+  shared/                    types (the API contract), voice API client, audio player, UI kit, pickers, constants
+  providers/                 Provider layer (no React):
+    core/                    VoiceProvider interface, errors, text preparation (pronunciation, pauses)
+    catalog.ts               Every known provider; future ones are listed with available: false
+    registry.ts              provider key → adapter factory
+    elevenlabs/              ElevenLabs adapter (REST, no SDK) + mapper
+    gateway/                 Server handler behind /api/voice/providers/* and its client
+    manager/                 Voice Providers screen
+  dashboard, library, profiles, agents, cloning, voice-changer, call-engine, conversation, recordings,
+  analytics, knowledge, workflow, settings
+lib/mock/modules/voice/      Mock voice backend (holds provider keys, calls the gateway); data in lib/mock/data/voice
+```
+
+- **Demo mode (default).** ElevenLabs is registered without a key: the library is a seeded catalog and previews
+  use the browser's speech engine with the same settings (labelled "simulated").
+- **Live mode.** Add an ElevenLabs API key under Voice Providers. The key is tested, then speech, voice sync and
+  instant cloning go to ElevenLabs through the gateway. In development `ELEVENLABS_API_KEY` in `.env.local` works too.
+- **Adding a provider.** Implement `VoiceProvider` in `providers/<key>/adapter.ts`, register it in `registry.ts`,
+  set `available: true` in `catalog.ts` and allow its API host in `gateway/server.ts`. Nothing else changes.
+- **Database.** Prisma models `Voice*` (`voice_providers`, `voices`, `voice_profiles`, `voice_clones`, `voice_agents`,
+  `voice_calls`, `voice_sessions`, `voice_transcripts`, `voice_recordings`, `voice_workflows`, `voice_settings`,
+  `voice_analytics`, plus knowledge, favorites and changer presets) in services/authentication-service, migration
+  `20261214120000_voice_platform`. Provider keys are stored encrypted there (`apiKeyEncrypted`).
+- **Not built yet:** telephony carriers (calls are simulated), CRM and WhatsApp connectors (configuration only).
+- **Permissions:** `voice:read`, `voice:create`, `voice:delete`, `voice:publish`, `voice:clone`, `voice:manage`.
 
 ## Routing and guards
 
@@ -162,3 +200,10 @@ creates duplicates. When it finishes, the user lands on `/dashboard?welcome=1`, 
 
 `<html data-accent="blue">` is set statically, so there's no accent flash. The platform uses the white theme only
 (there is no dark mode). Animations respect `prefers-reduced-motion`.
+
+## Knowledge Platform
+
+Open the Knowledge Platform from the dashboard sidebar or at `/dashboard/knowledge`.
+The default local demo stores records in browser storage and supports keyword retrieval
+against uploaded text and FAQs. Use the Foundation API for PostgreSQL persistence and
+provider-backed indexing. See [Knowledge Platform operation and API](../../docs/architecture/knowledge-platform.md).

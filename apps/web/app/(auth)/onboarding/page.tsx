@@ -12,6 +12,7 @@ import { RegionStep } from "@/components/onboarding/region-step";
 import { WorkspaceStep } from "@/components/onboarding/workspace-step";
 import { routes } from "@/config/routes";
 import { useRequireAuth } from "@/lib/auth/auth-provider";
+import { AuthFormSkeleton } from "@/components/lazy";
 
 /**
  * Organization setup wizard, the last part of sign-up:
@@ -125,7 +126,7 @@ function OnboardingWizard() {
 
 export default function OnboardingPage() {
   return (
-    <React.Suspense>
+    <React.Suspense fallback={<AuthFormSkeleton fields={3} />}>
       <OnboardingWizard />
     </React.Suspense>
   );

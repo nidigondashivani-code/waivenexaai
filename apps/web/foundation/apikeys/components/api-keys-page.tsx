@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { Button } from "@wavenexa/ui-components";
+import { MountOnOpen } from "@/components/lazy";
 import { Ban, Eye, KeyRound, Pencil, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { DataTable, PageShell, StatusBadge, TimeAgo, formatDate, formatNumber, useActionParam, useCan, useConfirm, useIdParam, useListState, type DataTableColumn, lazyOverlay } from "../../shared";
 import { useApiKeyMutations, useApiKeys, useGrantableScopes } from "../api";
@@ -165,28 +166,32 @@ export function ApiKeysPage() {
           </div>
         }
       />
-      <ApiKeyFormDialog
-        open={formOpen}
-        onOpenChange={setFormOpen}
-        apiKey={editing}
-        groups={scopes.data}
-        groupsLoading={scopes.isLoading}
-        onSave={async (body, current) => {
-          if (current) {
-            await m.update.mutateAsync({ id: current.id, body });
-          } else {
-            const r = await m.create.mutateAsync({ name: body.name!, scopes: body.scopes ?? [], description: body.description, expiresAt: body.expiresAt });
-            reveal("Your new API key", r.key, r.apiKey.name);
-          }
-        }}
-      />
-      <ApiKeyDetailSheet
-        id={detailId}
-        onClose={() => setDetailId(null)}
-        onEdit={openEdit}
-        onRegenerate={regenerate}
-        onRevoke={revoke}
-      />
+      <MountOnOpen open={formOpen}>
+        <ApiKeyFormDialog
+          open={formOpen}
+          onOpenChange={setFormOpen}
+          apiKey={editing}
+          groups={scopes.data}
+          groupsLoading={scopes.isLoading}
+          onSave={async (body, current) => {
+            if (current) {
+              await m.update.mutateAsync({ id: current.id, body });
+            } else {
+              const r = await m.create.mutateAsync({ name: body.name!, scopes: body.scopes ?? [], description: body.description, expiresAt: body.expiresAt });
+              reveal("Your new API key", r.key, r.apiKey.name);
+            }
+          }}
+        />
+      </MountOnOpen>
+      <MountOnOpen open={!!detailId}>
+        <ApiKeyDetailSheet
+          id={detailId}
+          onClose={() => setDetailId(null)}
+          onEdit={openEdit}
+          onRegenerate={regenerate}
+          onRevoke={revoke}
+        />
+      </MountOnOpen>
       <SecretRevealDialog secret={secret} onClose={() => setSecret(null)} />
     </PageShell>
   );

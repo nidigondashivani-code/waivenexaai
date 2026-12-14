@@ -1,0 +1,46 @@
+{
+  "presets": [
+    {
+      "id": "vcp_studio_clarity",
+      "name": "Studio clarity",
+      "description": "Clean, present voice for recordings and demos: light noise reduction and enhancement.",
+      "isDefault": true,
+      "settings": { "pitch": 0, "speed": 1, "tone": "neutral", "emotion": "neutral", "gender": "none", "age": "none", "accent": null, "noiseReduction": 0.45, "echoRemoval": true, "enhancement": 0.6 }
+    },
+    {
+      "id": "vcp_warm_narrator",
+      "name": "Warm narrator",
+      "description": "Fuller low end and a slightly slower pace for storytelling and onboarding audio.",
+      "isDefault": false,
+      "settings": { "pitch": -1, "speed": 0.95, "tone": "warm", "emotion": "warm", "gender": "none", "age": "none", "accent": null, "noiseReduction": 0.3, "echoRemoval": false, "enhancement": 0.5 }
+    },
+    {
+      "id": "vcp_deeper_tone",
+      "name": "Deeper tone",
+      "description": "Lower pitch and stronger lows for an authoritative delivery.",
+      "isDefault": false,
+      "settings": { "pitch": -4, "speed": 1, "tone": "deep", "emotion": "authoritative", "gender": "masculine", "age": "none", "accent": null, "noiseReduction": 0.3, "echoRemoval": false, "enhancement": 0.4 }
+    },
+    {
+      "id": "vcp_younger_brighter",
+      "name": "Younger & brighter",
+      "description": "Raised pitch and crisp highs for upbeat promos.",
+      "isDefault": false,
+      "settings": { "pitch": 2, "speed": 1.05, "tone": "bright", "emotion": "cheerful", "gender": "none", "age": "younger", "accent": null, "noiseReduction": 0.3, "echoRemoval": false, "enhancement": 0.5 }
+    },
+    {
+      "id": "vcp_call_center",
+      "name": "Call-center clean-up",
+      "description": "Strong noise reduction and echo removal for headset calls in busy rooms.",
+      "isDefault": false,
+      "settings": { "pitch": 0, "speed": 1, "tone": "neutral", "emotion": "calm", "gender": "none", "age": "none", "accent": null, "noiseReduction": 0.85, "echoRemoval": true, "enhancement": 0.7 }
+    },
+    {
+      "id": "vcp_british_coach",
+      "name": "British accent coach",
+      "description": "Targets a British accent. The accent itself is applied by the provider's speech-to-speech; the local preview shapes tone only.",
+      "isDefault": false,
+      "settings": { "pitch": 0, "speed": 0.95, "tone": "bright", "emotion": "friendly", "gender": "none", "age": "none", "accent": "British", "noiseReduction": 0.3, "echoRemoval": false, "enhancement": 0.4 }
+    }
+  ]
+}

@@ -14,6 +14,7 @@ import {
   Skeleton,
 } from "@wavenexa/ui-components";
 import { Copy, Crown, Eye, KeyRound, Lock, Pencil, Plus, ShieldCheck, Trash2, Users } from "lucide-react";
+import { MountOnOpen } from "@/components/lazy";
 import { DataTable, ErrorState, PageShell, SectionCard, TimeAgo, useActionParam, useCan, useConfirm, useIdParam, type DataTableColumn, lazyOverlay } from "../../shared";
 import { useRoleMutations, useRoles } from "../api";
 import type { CustomRole, RoleRef, SystemRoleInfo } from "../types";
@@ -227,14 +228,18 @@ export function RolesPage() {
         </>
       )}
 
-      <RoleEditorDrawer open={editorOpen} onOpenChange={setEditorOpen} role={editing} template={template} />
-      <RoleMembersSheet
-        target={membersTarget}
-        onClose={() => {
-          setSystemMembers(null);
-          if (idParam) setIdParam(null);
-        }}
-      />
+      <MountOnOpen open={editorOpen}>
+        <RoleEditorDrawer open={editorOpen} onOpenChange={setEditorOpen} role={editing} template={template} />
+      </MountOnOpen>
+      <MountOnOpen open={!!membersTarget}>
+        <RoleMembersSheet
+          target={membersTarget}
+          onClose={() => {
+            setSystemMembers(null);
+            if (idParam) setIdParam(null);
+          }}
+        />
+      </MountOnOpen>
       <Dialog open={!!viewing} onOpenChange={(o) => !o && setViewing(null)}>
         <DialogContent size="lg">
           <DialogHeader>

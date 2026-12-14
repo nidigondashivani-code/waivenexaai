@@ -3,6 +3,7 @@
 import * as React from "react";
 import { Button } from "@wavenexa/ui-components";
 import { Eye, Network, Pencil, Plus, Trash2 } from "lucide-react";
+import { MountOnOpen } from "@/components/lazy";
 import { DataTable, PageShell, TimeAgo, UserCell, useActionParam, useCan, useConfirm, useIdParam, useListState, type DataTableColumn, lazyOverlay } from "../../shared";
 import { useDepartmentMutations, useDepartments } from "../api";
 import type { Department } from "../types";
@@ -117,14 +118,16 @@ export function DepartmentsPage() {
         }
       />
       <DepartmentFormDrawer open={formOpen} onOpenChange={setFormOpen} department={editing} />
-      <DepartmentDetailSheet
-        id={detailId}
-        onClose={() => setDetailId(null)}
-        onEdit={(d) => {
-          setDetailId(null);
-          openEdit(d);
-        }}
-      />
+      <MountOnOpen open={!!detailId}>
+        <DepartmentDetailSheet
+          id={detailId}
+          onClose={() => setDetailId(null)}
+          onEdit={(d) => {
+            setDetailId(null);
+            openEdit(d);
+          }}
+        />
+      </MountOnOpen>
     </PageShell>
   );
 }

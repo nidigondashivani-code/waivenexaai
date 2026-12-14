@@ -1,5 +1,6 @@
 "use client";
 
+import { isMockData } from "@/config/runtime";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { API_URL, ApiError, refreshSession, tokenStore } from "@/lib/api/client";
 import { useApiMutation, useOrg, qk, type ListQuery, type Paginated } from "../shared";
@@ -49,6 +50,10 @@ export function useStorageMutations() {
  * Sends the in-memory bearer token and retries once after a session refresh on 401.
  */
 export async function fetchFileBlob(organizationId: string, fileId: string, signal?: AbortSignal): Promise<Blob> {
+  if (isMockData) {
+    const { mockBlob } = await import("@/lib/mock");
+    return mockBlob(`/organizations/${organizationId}/storage/files/${encodeURIComponent(fileId)}/download?inline=true`);
+  }
   const url = `${API_URL}/organizations/${organizationId}/storage/files/${encodeURIComponent(fileId)}/download?inline=true`;
   const get = () => {
     const token = tokenStore.get();

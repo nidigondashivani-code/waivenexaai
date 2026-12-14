@@ -1,20 +1,20 @@
+import dynamic from "next/dynamic";
 import type { ModuleId } from "@/config/modules";
-import { AgentBuilderVisual } from "@/components/marketing/visuals/agent-builder-visual";
 import { AnalyticsDashboardLazy } from "@/components/marketing/visuals/analytics-dashboard-lazy";
-import { CrmVisual } from "@/components/marketing/visuals/crm-visual";
-import { RagVisual } from "@/components/marketing/visuals/rag-visual";
-import { VoiceVisual } from "@/components/marketing/visuals/voice-visual";
-import { WhatsAppVisual } from "@/components/marketing/visuals/whatsapp-visual";
-import { WorkflowVisual } from "@/components/marketing/visuals/workflow-visual";
 
+/*
+ * Each feature page shows one module's visual, so each visual is its own chunk: /features/voice no
+ * longer downloads the WhatsApp, CRM, RAG… visuals. They stay server-rendered (they sit in the hero,
+ * above the fold), so the page paints at full size with no layout shift.
+ */
 const visuals: Record<ModuleId, React.ComponentType> = {
-  agents: AgentBuilderVisual,
-  voice: VoiceVisual,
-  whatsapp: WhatsAppVisual,
-  crm: CrmVisual,
-  knowledge: RagVisual,
+  agents: dynamic(() => import("@/components/marketing/visuals/agent-builder-visual").then((m) => m.AgentBuilderVisual)),
+  voice: dynamic(() => import("@/components/marketing/visuals/voice-visual").then((m) => m.VoiceVisual)),
+  whatsapp: dynamic(() => import("@/components/marketing/visuals/whatsapp-visual").then((m) => m.WhatsAppVisual)),
+  crm: dynamic(() => import("@/components/marketing/visuals/crm-visual").then((m) => m.CrmVisual)),
+  knowledge: dynamic(() => import("@/components/marketing/visuals/rag-visual").then((m) => m.RagVisual)),
   analytics: AnalyticsDashboardLazy,
-  workflows: WorkflowVisual,
+  workflows: dynamic(() => import("@/components/marketing/visuals/workflow-visual").then((m) => m.WorkflowVisual)),
 };
 
 /** The animated product visual for a module. Every visual is decorative (aria-hidden). */

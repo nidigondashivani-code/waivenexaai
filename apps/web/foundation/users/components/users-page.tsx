@@ -22,6 +22,7 @@ import {
   useNeutralTone,
   lazyOverlay,
 } from "../../shared";
+import { MountOnOpen } from "@/components/lazy";
 import { ROLE_LABELS } from "../../shared/types";
 import { useExportUsers, useUserFilterOptions, useUserMutations, useUsers } from "../api";
 import { ROLE_ORDER, canManageRole } from "../roles";
@@ -293,18 +294,28 @@ export function UsersPage() {
           </div>
         }
       />
-      <InviteUserDialog open={inviteOpen} onOpenChange={setInviteOpen} />
-      <CreateUserDrawer open={createOpen} onOpenChange={setCreateOpen} />
-      <EditUserDrawer member={editing} onOpenChange={(o) => !o && setEditing(null)} />
-      <ImportUsersDialog open={importOpen} onOpenChange={setImportOpen} />
-      <UserDetailSheet
-        id={detailId}
-        onClose={() => setDetailId(null)}
-        onEdit={(u) => {
-          setDetailId(null);
-          setEditing(u);
-        }}
-      />
+      <MountOnOpen open={inviteOpen}>
+        <InviteUserDialog open={inviteOpen} onOpenChange={setInviteOpen} />
+      </MountOnOpen>
+      <MountOnOpen open={createOpen}>
+        <CreateUserDrawer open={createOpen} onOpenChange={setCreateOpen} />
+      </MountOnOpen>
+      <MountOnOpen open={!!editing}>
+        <EditUserDrawer member={editing} onOpenChange={(o) => !o && setEditing(null)} />
+      </MountOnOpen>
+      <MountOnOpen open={importOpen}>
+        <ImportUsersDialog open={importOpen} onOpenChange={setImportOpen} />
+      </MountOnOpen>
+      <MountOnOpen open={!!detailId}>
+        <UserDetailSheet
+          id={detailId}
+          onClose={() => setDetailId(null)}
+          onEdit={(u) => {
+            setDetailId(null);
+            setEditing(u);
+          }}
+        />
+      </MountOnOpen>
     </PageShell>
   );
 }

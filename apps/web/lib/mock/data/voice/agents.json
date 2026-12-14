@@ -1,0 +1,295 @@
+{
+  "agents": [
+    {
+      "id": "vag_maya",
+      "name": "Maya",
+      "description": "Answers every inbound call, routes callers to the right team and takes messages after hours.",
+      "avatar": { "kind": "initials", "value": "MA", "color": "#2563EB" },
+      "departmentId": "dep_ops",
+      "role": "Front desk receptionist",
+      "template": "receptionist",
+      "businessCategory": "Front office",
+      "voiceProfileId": "vpf_front_desk",
+      "personality": {
+        "preset": "friendly",
+        "instructions": "Always confirm the caller's name. Offer to take a message if the requested person is unavailable.",
+        "greeting": "Hi, thanks for calling WaiveNexa! This is Maya. How can I help you today?",
+        "traits": ["warm", "upbeat", "patient"]
+      },
+      "languages": { "primary": "en-US", "secondary": ["es-ES"], "autoDetect": true, "translation": false },
+      "knowledge": { "sourceIds": ["vks_help_center", "vks_faqs", "vks_policies"], "faqs": true, "documents": false, "policies": true, "websiteUrl": "https://waivenexa.ai" },
+      "memory": { "conversation": true, "customer": true, "organization": true, "retentionDays": 90 },
+      "workflow": {
+        "workflowId": "vwf_inbound_support",
+        "businessHoursOnly": false,
+        "afterHours": "message",
+        "escalation": { "enabled": true, "negativeSentiment": true, "keywords": ["manager", "complaint", "lawyer"], "target": "Customer Success" },
+        "transferRules": [
+          { "id": "tr_maya_1", "when": "intent:billing", "target": "Finance desk", "targetType": "department", "warm": true },
+          { "id": "tr_maya_2", "when": "intent:sales", "target": "vag_arjun", "targetType": "agent", "warm": false },
+          { "id": "tr_maya_3", "when": "keyword:emergency", "target": "+1 415 555 0199", "targetType": "phone", "warm": true }
+        ],
+        "actions": ["take_message", "transfer_call", "create_ticket", "send_email"]
+      },
+      "deployment": { "channels": ["phone", "website"], "phoneNumber": "+1 415 555 0101", "websiteDomain": "waivenexa.ai" },
+      "status": "PUBLISHED",
+      "wizardStep": 10,
+      "version": 4,
+      "publishedDaysAgo": 12,
+      "createdDaysAgo": 118,
+      "updatedDaysAgo": 3,
+      "createdById": "usr_priya",
+      "tests": [
+        { "kind": "voice", "status": "passed", "score": 96, "ranDaysAgo": 12, "metrics": [{ "label": "First-byte latency", "value": "212 ms" }, { "label": "Voice", "value": "Aria" }, { "label": "Language match", "value": "Yes" }], "notes": ["Voice profile and provider are reachable."] },
+        { "kind": "conversation", "status": "passed", "score": 92, "ranDaysAgo": 12, "metrics": [{ "label": "Turns", "value": "8" }, { "label": "Avg response", "value": "640 ms" }, { "label": "Resolution", "value": "Resolved" }], "notes": ["Grounded on Help Center, Customer FAQs."] },
+        { "kind": "stress", "status": "passed", "score": 90, "ranDaysAgo": 12, "metrics": [{ "label": "Concurrency", "value": "50 calls" }, { "label": "p50 latency", "value": "480 ms" }, { "label": "p95 latency", "value": "910 ms" }, { "label": "Error rate", "value": "0.4%" }, { "label": "Throughput", "value": "118 calls/min" }], "notes": ["Healthy at 50 concurrent calls."] }
+      ]
+    },
+    {
+      "id": "vag_arjun",
+      "name": "Arjun",
+      "description": "Qualifies inbound leads, pitches the right plan and books demos for the sales team.",
+      "avatar": { "kind": "emoji", "value": "🚀", "color": "#7C3AED" },
+      "departmentId": "dep_sales",
+      "role": "Sales development representative",
+      "template": "sales",
+      "businessCategory": "Sales",
+      "voiceProfileId": "vpf_sales",
+      "personality": {
+        "preset": "sales",
+        "instructions": "Qualify with BANT before booking. Never quote discounts above 10% without approval.",
+        "greeting": "Hello, this is Arjun from WaiveNexa. I'd love to learn about your team — do you have two minutes?",
+        "traits": ["persuasive", "energetic", "goal-driven"]
+      },
+      "languages": { "primary": "en-US", "secondary": ["en-IN", "hi-IN"], "autoDetect": true, "translation": true },
+      "knowledge": { "sourceIds": ["vks_product_docs", "vks_customer_db", "vks_faqs"], "faqs": true, "documents": true, "policies": false, "websiteUrl": "https://waivenexa.ai/pricing" },
+      "memory": { "conversation": true, "customer": true, "organization": false, "retentionDays": 180 },
+      "workflow": {
+        "workflowId": "vwf_lead_qualification",
+        "businessHoursOnly": true,
+        "afterHours": "ai",
+        "escalation": { "enabled": true, "negativeSentiment": false, "keywords": ["enterprise", "procurement"], "target": "Enterprise sales" },
+        "transferRules": [
+          { "id": "tr_arjun_1", "when": "intent:enterprise", "target": "Enterprise sales", "targetType": "team", "warm": true }
+        ],
+        "actions": ["update_crm", "book_appointment", "send_email"]
+      },
+      "deployment": { "channels": ["phone", "crm", "website"], "phoneNumber": "+1 415 555 0102", "websiteDomain": "waivenexa.ai" },
+      "status": "PUBLISHED",
+      "wizardStep": 10,
+      "version": 3,
+      "publishedDaysAgo": 8,
+      "createdDaysAgo": 92,
+      "updatedDaysAgo": 2,
+      "createdById": "usr_rohan",
+      "tests": [
+        { "kind": "voice", "status": "passed", "score": 94, "ranDaysAgo": 8, "metrics": [{ "label": "First-byte latency", "value": "236 ms" }, { "label": "Voice", "value": "Marcus" }, { "label": "Language match", "value": "Yes" }], "notes": ["Voice profile and provider are reachable."] },
+        { "kind": "conversation", "status": "passed", "score": 89, "ranDaysAgo": 8, "metrics": [{ "label": "Turns", "value": "10" }, { "label": "Avg response", "value": "710 ms" }, { "label": "Resolution", "value": "Demo booked" }], "notes": ["Grounded on Product documentation, Customer FAQs."] }
+      ]
+    },
+    {
+      "id": "vag_zara",
+      "name": "Zara",
+      "description": "Resolves product and order questions from the knowledge base and opens tickets for the rest.",
+      "avatar": { "kind": "initials", "value": "ZA", "color": "#0891B2" },
+      "departmentId": "dep_cs",
+      "role": "Customer support specialist",
+      "template": "support",
+      "businessCategory": "Customer service",
+      "voiceProfileId": "vpf_support",
+      "personality": {
+        "preset": "technical",
+        "instructions": "Walk through troubleshooting one step at a time and confirm each step worked.",
+        "greeting": "Hi, you've reached WaiveNexa support. I'm Zara — tell me what's going on and I'll help you fix it.",
+        "traits": ["detailed", "methodical", "patient"]
+      },
+      "languages": { "primary": "en-IN", "secondary": ["en-US", "hi-IN"], "autoDetect": true, "translation": true },
+      "knowledge": { "sourceIds": ["vks_help_center", "vks_product_docs", "vks_faqs", "vks_orders_api", "vks_rag_support"], "faqs": true, "documents": true, "policies": true, "websiteUrl": "https://help.waivenexa.ai" },
+      "memory": { "conversation": true, "customer": true, "organization": true, "retentionDays": 365 },
+      "workflow": {
+        "workflowId": "vwf_inbound_support",
+        "businessHoursOnly": false,
+        "afterHours": "ai",
+        "escalation": { "enabled": true, "negativeSentiment": true, "keywords": ["cancel", "refund", "supervisor"], "target": "Support tier 2" },
+        "transferRules": [
+          { "id": "tr_zara_1", "when": "intent:refund", "target": "Support tier 2", "targetType": "team", "warm": true },
+          { "id": "tr_zara_2", "when": "sentiment:negative", "target": "Customer Success", "targetType": "department", "warm": true }
+        ],
+        "actions": ["create_ticket", "send_email", "send_whatsapp", "transfer_call"]
+      },
+      "deployment": { "channels": ["phone", "website", "whatsapp", "api"], "phoneNumber": "+1 415 555 0103", "websiteDomain": "help.waivenexa.ai" },
+      "status": "PUBLISHED",
+      "wizardStep": 10,
+      "version": 6,
+      "publishedDaysAgo": 5,
+      "createdDaysAgo": 130,
+      "updatedDaysAgo": 1,
+      "createdById": "usr_meera",
+      "tests": [
+        { "kind": "voice", "status": "passed", "score": 95, "ranDaysAgo": 5, "metrics": [{ "label": "First-byte latency", "value": "224 ms" }, { "label": "Voice", "value": "Priya" }, { "label": "Language match", "value": "Yes" }], "notes": ["Voice profile and provider are reachable."] },
+        { "kind": "conversation", "status": "passed", "score": 93, "ranDaysAgo": 5, "metrics": [{ "label": "Turns", "value": "8" }, { "label": "Avg response", "value": "690 ms" }, { "label": "Resolution", "value": "Resolved" }], "notes": ["Grounded on Help Center, Product documentation, Customer FAQs."] },
+        { "kind": "stress", "status": "warning", "score": 76, "ranDaysAgo": 5, "metrics": [{ "label": "Concurrency", "value": "100 calls" }, { "label": "p50 latency", "value": "640 ms" }, { "label": "p95 latency", "value": "1.6 s" }, { "label": "Error rate", "value": "2.1%" }, { "label": "Throughput", "value": "196 calls/min" }], "notes": ["Latency degrades above 80 concurrent calls."] }
+      ]
+    },
+    {
+      "id": "vag_kabir",
+      "name": "Kabir",
+      "description": "Polite payment reminders for overdue invoices with promise-to-pay and payment links.",
+      "avatar": { "kind": "initials", "value": "KB", "color": "#D97706" },
+      "departmentId": "dep_ops",
+      "role": "Collections specialist",
+      "template": "collections",
+      "businessCategory": "Finance",
+      "voiceProfileId": "vpf_collections",
+      "personality": {
+        "preset": "formal",
+        "instructions": "Follow the fair collections code. Call only between 8 am and 8 pm. Offer a payment plan before ending the call.",
+        "greeting": "Good afternoon, this is Kabir calling from WaiveNexa accounts regarding your account. Is now a good time?",
+        "traits": ["polite", "precise", "reserved"]
+      },
+      "languages": { "primary": "en-GB", "secondary": [], "autoDetect": false, "translation": false },
+      "knowledge": { "sourceIds": ["vks_policies", "vks_customer_db"], "faqs": false, "documents": false, "policies": true, "websiteUrl": null },
+      "memory": { "conversation": true, "customer": true, "organization": false, "retentionDays": 365 },
+      "workflow": {
+        "workflowId": "vwf_payment_reminder",
+        "businessHoursOnly": true,
+        "afterHours": "voicemail",
+        "escalation": { "enabled": true, "negativeSentiment": true, "keywords": ["dispute", "lawyer", "hardship"], "target": "Finance desk" },
+        "transferRules": [
+          { "id": "tr_kabir_1", "when": "keyword:dispute", "target": "Finance desk", "targetType": "department", "warm": true }
+        ],
+        "actions": ["update_crm", "send_whatsapp", "take_message"]
+      },
+      "deployment": { "channels": ["phone", "whatsapp"], "phoneNumber": "+1 415 555 0104", "websiteDomain": null },
+      "status": "PAUSED",
+      "wizardStep": 10,
+      "version": 2,
+      "publishedDaysAgo": 30,
+      "createdDaysAgo": 66,
+      "updatedDaysAgo": 9,
+      "createdById": "usr_priya",
+      "tests": [
+        { "kind": "voice", "status": "passed", "score": 93, "ranDaysAgo": 30, "metrics": [{ "label": "First-byte latency", "value": "248 ms" }, { "label": "Voice", "value": "Oliver" }, { "label": "Language match", "value": "Yes" }], "notes": ["Voice profile and provider are reachable."] }
+      ]
+    },
+    {
+      "id": "vag_nisha",
+      "name": "Nisha",
+      "description": "Books, reschedules and confirms clinic appointments in Hindi and English.",
+      "avatar": { "kind": "emoji", "value": "📅", "color": "#DB2777" },
+      "departmentId": "dep_cs",
+      "role": "Scheduling coordinator",
+      "template": "appointments",
+      "businessCategory": "Operations",
+      "voiceProfileId": "vpf_hindi",
+      "personality": {
+        "preset": "friendly",
+        "instructions": "Always read back the date, time and location before confirming a booking.",
+        "greeting": "Namaste! WaiveNexa clinic mein aapka swagat hai. Main Nisha hoon — appointment book karni hai ya badalni hai?",
+        "traits": ["warm", "upbeat", "patient"]
+      },
+      "languages": { "primary": "hi-IN", "secondary": ["en-IN"], "autoDetect": true, "translation": true },
+      "knowledge": { "sourceIds": ["vks_booking_workflow", "vks_faqs"], "faqs": true, "documents": false, "policies": false, "websiteUrl": null },
+      "memory": { "conversation": true, "customer": true, "organization": false, "retentionDays": 60 },
+      "workflow": {
+        "workflowId": "vwf_appointment_booking",
+        "businessHoursOnly": false,
+        "afterHours": "ai",
+        "escalation": { "enabled": false, "negativeSentiment": false, "keywords": [], "target": "" },
+        "transferRules": [],
+        "actions": ["book_appointment", "send_whatsapp", "send_email"]
+      },
+      "deployment": { "channels": ["phone", "whatsapp", "website"], "phoneNumber": "+1 415 555 0105", "websiteDomain": "clinic.waivenexa.ai" },
+      "status": "PUBLISHED",
+      "wizardStep": 10,
+      "version": 2,
+      "publishedDaysAgo": 20,
+      "createdDaysAgo": 74,
+      "updatedDaysAgo": 6,
+      "createdById": "usr_meera",
+      "tests": [
+        { "kind": "voice", "status": "passed", "score": 91, "ranDaysAgo": 20, "metrics": [{ "label": "First-byte latency", "value": "262 ms" }, { "label": "Voice", "value": "Arjun" }, { "label": "Language match", "value": "Yes" }], "notes": ["Voice profile and provider are reachable."] },
+        { "kind": "conversation", "status": "passed", "score": 90, "ranDaysAgo": 20, "metrics": [{ "label": "Turns", "value": "8" }, { "label": "Avg response", "value": "620 ms" }, { "label": "Resolution", "value": "Appointment booked" }], "notes": ["Grounded on Appointment booking flow, Customer FAQs."] }
+      ]
+    },
+    {
+      "id": "vag_ira",
+      "name": "Ira",
+      "description": "Patient intake, symptom triage questions and appointment booking for the clinic network.",
+      "avatar": { "kind": "emoji", "value": "🩺", "color": "#059669" },
+      "departmentId": null,
+      "role": "Patient services assistant",
+      "template": "healthcare",
+      "businessCategory": "Healthcare",
+      "voiceProfileId": "vpf_front_desk",
+      "personality": {
+        "preset": "formal",
+        "instructions": "Never give a diagnosis. For chest pain, breathing difficulty or severe bleeding, tell the caller to call emergency services immediately.",
+        "greeting": "Hello, you've reached the WaiveNexa clinic patient line. I'm Ira. Are you calling to book a visit or about an existing appointment?",
+        "traits": ["polite", "precise", "reserved"]
+      },
+      "languages": { "primary": "en-US", "secondary": ["es-ES"], "autoDetect": true, "translation": false },
+      "knowledge": { "sourceIds": ["vks_policies", "vks_faqs", "vks_booking_workflow"], "faqs": true, "documents": false, "policies": true, "websiteUrl": null },
+      "memory": { "conversation": true, "customer": false, "organization": false, "retentionDays": 30 },
+      "workflow": {
+        "workflowId": "vwf_appointment_booking",
+        "businessHoursOnly": false,
+        "afterHours": "transfer",
+        "escalation": { "enabled": true, "negativeSentiment": true, "keywords": ["emergency", "chest pain", "bleeding"], "target": "On-call nurse" },
+        "transferRules": [
+          { "id": "tr_ira_1", "when": "keyword:emergency", "target": "+1 415 555 0911", "targetType": "phone", "warm": true }
+        ],
+        "actions": ["book_appointment", "take_message", "transfer_call"]
+      },
+      "deployment": { "channels": ["phone", "website"], "phoneNumber": "+1 415 555 0106", "websiteDomain": "clinic.waivenexa.ai" },
+      "status": "TESTING",
+      "wizardStep": 9,
+      "version": 1,
+      "publishedDaysAgo": null,
+      "createdDaysAgo": 14,
+      "updatedDaysAgo": 1,
+      "createdById": "usr_rohan",
+      "tests": [
+        { "kind": "voice", "status": "passed", "score": 92, "ranDaysAgo": 1, "metrics": [{ "label": "First-byte latency", "value": "219 ms" }, { "label": "Voice", "value": "Aria" }, { "label": "Language match", "value": "Yes" }], "notes": ["Voice profile and provider are reachable."] },
+        { "kind": "conversation", "status": "warning", "score": 78, "ranDaysAgo": 1, "metrics": [{ "label": "Turns", "value": "8" }, { "label": "Avg response", "value": "820 ms" }, { "label": "Resolution", "value": "Transferred" }], "notes": ["Escalation keywords matched twice; review the triage instructions."] }
+      ]
+    },
+    {
+      "id": "vag_dev",
+      "name": "Dev",
+      "description": "Screens applicants for open roles and schedules first-round interviews.",
+      "avatar": { "kind": "initials", "value": "DV", "color": "#4F46E5" },
+      "departmentId": "dep_ops",
+      "role": "Talent acquisition partner",
+      "template": "recruiter",
+      "businessCategory": "Human resources",
+      "voiceProfileId": "vpf_support",
+      "personality": {
+        "preset": "professional",
+        "instructions": "",
+        "greeting": "Hi, this is Dev from the WaiveNexa talent team. Thanks for applying — do you have ten minutes for a quick screening call?",
+        "traits": ["concise", "courteous", "accurate"]
+      },
+      "languages": { "primary": "en-US", "secondary": [], "autoDetect": false, "translation": false },
+      "knowledge": { "sourceIds": [], "faqs": false, "documents": false, "policies": false, "websiteUrl": null },
+      "memory": { "conversation": true, "customer": false, "organization": false, "retentionDays": 30 },
+      "workflow": {
+        "workflowId": null,
+        "businessHoursOnly": true,
+        "afterHours": "voicemail",
+        "escalation": { "enabled": false, "negativeSentiment": false, "keywords": [], "target": "" },
+        "transferRules": [],
+        "actions": []
+      },
+      "deployment": { "channels": [], "phoneNumber": null, "websiteDomain": null },
+      "status": "DRAFT",
+      "wizardStep": 4,
+      "version": 1,
+      "publishedDaysAgo": null,
+      "createdDaysAgo": 2,
+      "updatedDaysAgo": 0,
+      "createdById": "usr_ananya",
+      "tests": []
+    }
+  ]
+}

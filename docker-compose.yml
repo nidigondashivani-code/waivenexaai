@@ -19,11 +19,26 @@ x-api-env: &api-env
   STORAGE_DRIVER: local
   STORAGE_DIR: /data/storage
   BILLING_PROVIDER: ${BILLING_PROVIDER:-manual}
+  KNOWLEDGE_INDEXER_ENABLED: ${KNOWLEDGE_INDEXER_ENABLED:-true}
+  KNOWLEDGE_EMBEDDING_PROVIDERS: ${KNOWLEDGE_EMBEDDING_PROVIDERS:-[]}
+  KNOWLEDGE_EMBEDDING_TOKEN: ${KNOWLEDGE_EMBEDDING_TOKEN:-}
+  KNOWLEDGE_EXTRACTOR_URL: http://knowledge-ingestion:4101/extract
+  KNOWLEDGE_CRAWLER_URL: http://knowledge-ingestion:4101/crawl
+  KNOWLEDGE_INGESTION_TOKEN: ${KNOWLEDGE_INGESTION_TOKEN:-}
   LOG_FORMAT: json
 
 services:
+  knowledge-ingestion:
+    build: ./services/knowledge-ingestion
+    restart: unless-stopped
+    environment:
+      KNOWLEDGE_INGESTION_TOKEN: ${KNOWLEDGE_INGESTION_TOKEN:-}
+    mem_limit: 512m
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+
   postgres:
-    image: postgres:17-alpine
+    image: pgvector/pgvector:pg17
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-wavenexa}
@@ -85,6 +100,7 @@ services:
       dockerfile: apps/web/Dockerfile
       args:
         NEXT_PUBLIC_API_URL: ${API_PUBLIC_URL:-http://localhost:4000/api/v1}
+        KNOWLEDGE_API_ORIGIN: http://api:4000/api/v1
         NEXT_PUBLIC_SITE_URL: ${FRONTEND_URL:-http://localhost:3000}
     restart: unless-stopped
     ports:

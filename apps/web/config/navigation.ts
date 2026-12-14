@@ -9,6 +9,7 @@ import type { IconName } from "@/lib/icons";
 import type { AppRole } from "@/lib/auth/roles";
 import { matchesPrefix, routes } from "./routes";
 import { modulePath, modules } from "./modules";
+import { isKnowledgePath, knowledgeNav, knowledgePath } from "@/modules/knowledge-platform/shared/navigation";
 
 export interface NavItem {
   label: string;
@@ -90,10 +91,61 @@ export const secondaryNav: NavItem[] = [
   { label: "My account", href: routes.account, icon: "UserRound", description: "Your profile, password, 2FA and sessions", keywords: ["profile", "password", "2fa"] },
 ];
 
+/**
+ * Voice Platform navigation: replaces the foundation sections in the sidebar on /dashboard/voice/*.
+ * Order follows the Voice Platform spec.
+ */
+const V = routes.voice;
+export const voiceNav: NavSection[] = [
+  { id: "voice-overview", label: "Voice Platform", items: [{ label: "Dashboard", href: V.root, icon: "LayoutDashboard", exact: true, permission: "voice:read", description: "Voice agents, calls, usage and provider health", keywords: ["voice", "voice ai", "voice platform"] }] },
+  {
+    id: "voice-voices",
+    label: "Voices",
+    items: [
+      { label: "Voice Providers", href: V.providers, icon: "Server", permission: "voice:read", description: "ElevenLabs and future providers: keys, health, latency, cost", keywords: ["elevenlabs", "provider", "tts", "api key"] },
+      { label: "Voice Library", href: V.library, icon: "Library", permission: "voice:read", description: "Browse, filter, preview and favorite voices", keywords: ["voices", "tts", "preview"] },
+      { label: "Voice Profiles", href: V.profiles, icon: "SlidersHorizontal", permission: "voice:read", description: "Reusable voice configurations", keywords: ["pitch", "speed", "stability", "pronunciation"] },
+    ],
+  },
+  {
+    id: "voice-build",
+    label: "Build",
+    items: [
+      { label: "Voice Agents", href: V.agents, icon: "Bot", permission: "voice:read", description: "AI voice employees: build, test and publish", keywords: ["receptionist", "sales agent", "support agent", "ai employee"] },
+      { label: "Voice Cloning", href: V.cloning, icon: "Mic", permission: "voice:read", description: "Clone voices from uploaded or recorded audio", keywords: ["clone", "record"] },
+      { label: "Voice Changer", href: V.changer, icon: "WandSparkles", permission: "voice:read", description: "Voice transformation presets", keywords: ["transform", "pitch", "accent", "noise"] },
+    ],
+  },
+  {
+    id: "voice-operations",
+    label: "Operations",
+    items: [
+      { label: "Call Engine", href: V.calls, icon: "PhoneCall", permission: "voice:read", description: "Calls, queue, routing, voicemail and retries", keywords: ["calls", "queue", "routing", "voicemail", "outbound"] },
+      { label: "Conversations", href: V.conversations, icon: "MessagesSquare", permission: "voice:read", description: "Transcripts, sentiment, intents and AI decisions", keywords: ["transcripts", "sentiment"] },
+      { label: "Recordings", href: V.recordings, icon: "Disc3", permission: "voice:read", description: "Call recordings and retention", keywords: ["audio", "recordings"] },
+      { label: "Voice Analytics", href: V.analytics, icon: "ChartNoAxesCombined", permission: "voice:read", description: "Calls, success, CSAT, usage, cost and latency", keywords: ["reports", "metrics"] },
+    ],
+  },
+  {
+    id: "voice-intelligence",
+    label: "Intelligence",
+    items: [
+      { label: "Knowledge", href: V.knowledge, icon: "BookOpen", permission: "voice:read", description: "Knowledge sources connected to voice agents", keywords: ["rag", "faq", "documents", "policies"] },
+      { label: "Workflow", href: V.workflow, icon: "Workflow", permission: "voice:read", description: "Voice agent pipelines: knowledge, tools, APIs, output", keywords: ["pipeline", "automation", "tools"] },
+    ],
+  },
+  { id: "voice-config", label: "Configuration", items: [{ label: "Voice Settings", href: V.settings, icon: "Settings", permission: "voice:read", description: "Defaults, fallback, recording, streaming, cache, policies", keywords: ["voice settings", "pronunciation", "policies"] }] },
+];
+
+export const isVoicePath = (pathname: string) => matchesPrefix(pathname, routes.voice.root);
+
 /** @deprecated kept for older imports — settings now lives in the Administration group. */
 export const dashboardFooterNav: NavItem[] = [];
 
-export const allNavItems = (): NavItem[] => [...dashboardNav.flatMap((s) => s.items), ...secondaryNav];
+const voiceItems = () => voiceNav.flatMap((s) => s.items).map((i) => (i.href === routes.voice.root ? { ...i, label: "Voice Platform" } : i));
+
+export const allNavItems = (): NavItem[] => [...dashboardNav.flatMap((s) => s.items), ...secondaryNav, ...voiceItems(),
+  ...knowledgeNav.map((item) => item.href === knowledgePath ? { ...item, label: "Knowledge Platform" } : item)];
 
 /**
  * Left out of the Organization Dashboard's sidebar to keep it focused. The pages themselves and their
@@ -104,9 +156,9 @@ const SIDEBAR_HIDDEN: Partial<Record<AppRole, readonly string[]>> = {
 };
 
 /** Sidebar sections with the items this member may open (empty sections dropped). */
-export function visibleNav(permissions: ReadonlySet<string>, role?: AppRole): NavSection[] {
+export function visibleNav(permissions: ReadonlySet<string>, role?: AppRole, sections: NavSection[] = dashboardNav): NavSection[] {
   const hidden = (role && SIDEBAR_HIDDEN[role]) ?? [];
-  return dashboardNav
+  return sections
     .map((s) => ({ ...s, items: s.items.filter((i) => !hidden.includes(i.href) && (!i.permission || permissions.has(i.permission))) }))
     .filter((s) => s.items.length > 0);
 }
@@ -123,6 +175,20 @@ export function isNavItemActive(item: NavItem, pathname: string) {
 export function breadcrumbFor(pathname: string): { label: string; href?: string }[] {
   const home = { label: "Dashboard", href: routes.dashboard };
   if (pathname === routes.dashboard) return [{ label: "Dashboard" }];
+  if (isKnowledgePath(pathname)) {
+    const root = { label: "Knowledge Platform", href: knowledgePath };
+    const item = knowledgeNav.find((entry) => entry.href === pathname && entry.href !== knowledgePath);
+    return item ? [root, { label: item.label }] : [home, { label: root.label }];
+  }
+  if (isVoicePath(pathname)) {
+    // The voice sidebar has "Back to Foundation", so the trail starts at the platform (it must fit the top bar).
+    const root = { label: "Voice Platform", href: routes.voice.root };
+    if (pathname === routes.voice.root) return [home, { label: root.label }];
+    const item = voiceItems().find((i) => i.href !== routes.voice.root && matchesPrefix(pathname, i.href));
+    if (!item) return [home, root];
+    const deeper = pathname !== item.href;
+    return [root, deeper ? { label: item.label, href: item.href } : { label: item.label }, ...(deeper ? [{ label: pathname.endsWith("/new") ? "New" : "Details" }] : [])];
+  }
   const moduleItems = modules.map((m) => ({ label: m.name, href: modulePath(m.id) }));
   const item = [...allNavItems(), ...moduleItems].find((i) => !("exact" in i && i.exact) && matchesPrefix(pathname, i.href));
   if (item) {

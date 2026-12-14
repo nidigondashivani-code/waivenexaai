@@ -16,8 +16,9 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@wavenexa/ui-components";
-import { isNavItemActive, secondaryNav, visibleNav, type NavItem } from "@/config/navigation";
+import { isNavItemActive, isVoicePath, secondaryNav, visibleNav, voiceNav, type NavItem } from "@/config/navigation";
 import { routes } from "@/config/routes";
+import { isKnowledgePath, knowledgeNav, knowledgePath } from "@/modules/knowledge-platform/shared/navigation";
 import { SiteIcon } from "@/lib/icons";
 import { useAuth } from "@/lib/auth/auth-provider";
 import { useConfirm } from "@/foundation/shared/components/confirm-dialog";
@@ -80,9 +81,21 @@ export function AppSidebar() {
   const { collapsed, isMobile } = useSidebar();
   const { permissions } = useOrg();
   const role = useAppRole();
-  const sections = React.useMemo(() => visibleNav(permissions, role), [permissions, role]);
   // The sidebar footer keeps the personal page; the rest of secondaryNav is reached from pages and search.
   const footer = React.useMemo(() => secondaryNav.filter((i) => i.href === routes.account), []);
+  const inVoice = isVoicePath(pathname);
+  const inKnowledge = isKnowledgePath(pathname);
+  const inPlatform = inVoice || inKnowledge;
+  const sections = visibleNav(permissions, role, inKnowledge
+    ? [{ id: "knowledge", label: "Knowledge Platform", items: knowledgeNav }]
+    : inVoice ? voiceNav : undefined);
+  // Business platforms open from here and swap the sidebar to their own navigation.
+  const apps: NavItem[] = inPlatform
+    ? [{ label: "Back to Foundation", href: routes.dashboard, icon: "ArrowLeft", exact: true }]
+    : [
+      ...(permissions.has("voice:read") ? [{ label: "Voice Platform", href: routes.voice.root, icon: "AudioLines" as const }] : []),
+      ...(permissions.has("knowledge:read") ? [{ label: "Knowledge Platform", href: knowledgePath, icon: "BookOpen" as const }] : []),
+    ];
 
   return (
     <Sidebar label="Dashboard navigation">
@@ -97,6 +110,15 @@ export function AppSidebar() {
         </div>
       )}
       <SidebarContent>
+        {inPlatform && apps.length > 0 && (
+          <SidebarGroup>
+            <SidebarMenu>
+              {apps.map((item) => (
+                <NavLink key={item.href} item={item} pathname={pathname} router={router} />
+              ))}
+            </SidebarMenu>
+          </SidebarGroup>
+        )}
         {sections.map((section) => (
           <SidebarGroup key={section.id}>
             <SidebarGroupLabel>{section.label}</SidebarGroupLabel>
@@ -107,6 +129,16 @@ export function AppSidebar() {
             </SidebarMenu>
           </SidebarGroup>
         ))}
+        {!inPlatform && apps.length > 0 && (
+          <SidebarGroup>
+            <SidebarGroupLabel>Apps</SidebarGroupLabel>
+            <SidebarMenu>
+              {apps.map((item) => (
+                <NavLink key={item.href} item={item} pathname={pathname} router={router} />
+              ))}
+            </SidebarMenu>
+          </SidebarGroup>
+        )}
       </SidebarContent>
       <SidebarFooter>
         <SidebarMenu>

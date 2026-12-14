@@ -28,4 +28,5 @@ export const hexColor = z.string().regex(/^#[0-9a-fA-F]{6}$/, "Use a hex colour 
 
 export const url = z.string().trim().url("Enter a full URL starting with https://");
 
-export const uuidOrNull = z.string().uuid().nullable().optional();
+/** An id (UUID from the API; readable ids in the mock seed). The server validates it. */
+export const uuidOrNull = z.string().min(1).nullable().optional();

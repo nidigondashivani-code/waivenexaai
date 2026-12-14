@@ -18,6 +18,7 @@ import { userSummary } from "../core/views";
 import accountData from "../data/account.json";
 import data from "../data/security.json";
 import { isStaleKey, keys as apiKeyRows } from "./apikeys";
+import { dispatchWebhookEvent } from "./webhooks";
 
 const MODULE = "Security";
 
@@ -200,6 +201,7 @@ function writeSettings(ctx: OrgContext, patch: Partial<SecuritySettingsRow>, sec
     target: { type: "security_settings", id: ctx.organizationId },
     metadata: { section },
   });
+  dispatchWebhookEvent(ctx, "security.settings_updated", { section });
   return settingsView(ctx);
 }
 
@@ -553,6 +555,7 @@ function routes(r: Router) {
       rows.unshift(row);
       logAudit(ctx, { module: MODULE, action: "CREATE", entityType: "BlockedIp", entityId: row.id, newValue: blockedView(row) });
       logActivity(ctx, { category: "SECURITY", action: "security.ip_blocked", description: `Blocked ${cidr}`, target: { type: "blocked_ip", id: row.id }, metadata: { cidr, reason } });
+      dispatchWebhookEvent(ctx, "security.ip_blocked", { id: row.id, cidr });
       return blockedView(row);
     },
     { permission: "security:manage" },
@@ -567,6 +570,7 @@ function routes(r: Router) {
       const [row] = rows.splice(i, 1);
       logAudit(ctx, { module: MODULE, action: "DELETE", entityType: "BlockedIp", entityId: row!.id, oldValue: blockedView(row!) });
       logActivity(ctx, { category: "SECURITY", action: "security.ip_unblocked", description: `Unblocked ${row!.cidr}`, target: { type: "blocked_ip", id: row!.id }, metadata: { cidr: row!.cidr } });
+      dispatchWebhookEvent(ctx, "security.ip_unblocked", { id: row!.id, cidr: row!.cidr });
       return { success: true };
     },
     { permission: "security:manage" },
@@ -690,7 +694,7 @@ export function authActivity(
     userId: account.id,
     category: "AUTH",
     action: e.action,
-    description: e.action === "auth.login" ? `${account.name} signed in` : `Failed sign-in for ${account.email} (${String(e.metadata.reason ?? "invalid credentials")})`,
+    description: e.action === "auth.login" ? "signed in with password" : `failed to sign in (${String(e.metadata.reason ?? "invalid credentials")})`,
     actor: { type: "user", user: { id: account.id, name: account.name, email: account.email, avatarUrl: account.avatarUrl }, apiKeyId: null, label: account.email },
     target: null,
     ip: e.ip,
@@ -749,4 +753,6 @@ function seed(db: MockDb) {
   db.activity.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
-export const mockModule: MockModule = { name: "security", seed, routes };
+const mockModule: MockModule = { name: "security", seed, routes };
+
+export { mockModule as module };

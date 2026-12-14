@@ -6,6 +6,7 @@ import { Spinner } from "@wavenexa/ui-components";
 import { authApi } from "@/lib/api/auth";
 import { refreshSession, tokenStore } from "@/lib/api/client";
 import { useAuth } from "@/lib/auth/auth-provider";
+import { AuthFormSkeleton } from "@/components/lazy";
 
 /**
  * OAuth landing page. The API has already set the refresh cookie; no tokens are in the URL.
@@ -42,7 +43,7 @@ function Callback() {
 
 export default function OAuthCallbackPage() {
   return (
-    <React.Suspense>
+    <React.Suspense fallback={<AuthFormSkeleton fields={0} />}>
       <Callback />
     </React.Suspense>
   );
