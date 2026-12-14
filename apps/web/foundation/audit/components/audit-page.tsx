@@ -3,7 +3,7 @@
 import * as React from "react";
 import { Button, Input } from "@wavenexa/ui-components";
 import { Download, Eye, ScrollText } from "lucide-react";
-import { Can, DataTable, PageShell, TimeAgo, useIdParam, useListState, type DataTableColumn } from "../../shared";
+import { Can, DataTable, PageShell, TimeAgo, useIdParam, useListState, type DataTableColumn, lazyOverlay } from "../../shared";
 import { useCsvExport } from "../../activity/api";
 import { ActorCell } from "../../activity/components/actor-cell";
 import { LogFilterBar } from "../../activity/components/log-filter-bar";
@@ -11,7 +11,8 @@ import { LogPagination } from "../../activity/components/log-pagination";
 import { useAuditFacets, useAuditLog } from "../api";
 import type { AuditEntry } from "../types";
 import { AUDIT_ACTION_LABELS, AuditActionBadge, humanModule } from "./audit-action";
-import { AuditDetailSheet } from "./audit-detail";
+
+const AuditDetailSheet = lazyOverlay(() => import("./audit-detail").then((m) => m.AuditDetailSheet), (p) => !!p.id);
 
 const FILTER_KEYS = ["module", "entityType", "action", "actorUserId", "entityId", "from", "to"] as const;
 

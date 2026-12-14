@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Badge, Button, toast } from "@wavenexa/ui-components";
+import { Button, toast } from "@wavenexa/ui-components";
 import { Download, Eye, FileUp, MailPlus, Pencil, Trash2, UserCheck, UserPlus, Users, UserX } from "lucide-react";
 import {
   DataTable,
@@ -19,14 +19,20 @@ import {
   useOrg,
   type DataTableColumn,
   type DataTableFilter,
+  useNeutralTone,
+  lazyOverlay,
 } from "../../shared";
 import { ROLE_LABELS } from "../../shared/types";
 import { useExportUsers, useUserFilterOptions, useUserMutations, useUsers } from "../api";
-import { ROLE_BADGE, ROLE_ORDER, canManageRole } from "../roles";
+import { ROLE_ORDER, canManageRole } from "../roles";
 import type { Member } from "../types";
-import { ImportUsersDialog } from "./import-dialog";
-import { UserDetailSheet } from "./user-detail";
-import { CreateUserDrawer, EditUserDrawer, InviteUserDialog } from "./user-forms";
+import { RoleBadges } from "./role-badges";
+
+const InviteUserDialog = lazyOverlay(() => import("./user-forms").then((m) => m.InviteUserDialog), (p) => p.open);
+const CreateUserDrawer = lazyOverlay(() => import("./user-forms").then((m) => m.CreateUserDrawer), (p) => p.open);
+const EditUserDrawer = lazyOverlay(() => import("./user-forms").then((m) => m.EditUserDrawer), (p) => !!p.member);
+const ImportUsersDialog = lazyOverlay(() => import("./import-dialog").then((m) => m.ImportUsersDialog), (p) => p.open);
+const UserDetailSheet = lazyOverlay(() => import("./user-detail").then((m) => m.UserDetailSheet), (p) => !!p.id);
 
 /** CSV of the selected rows (bulk export), built in the browser from what is on screen. */
 function downloadSelected(rows: Member[]) {
@@ -41,7 +47,7 @@ function downloadSelected(rows: Member[]) {
       .map(esc)
       .join(","),
   );
-  const url = URL.createObjectURL(new Blob([`﻿${[header.join(","), ...lines].join("\r\n")}\r\n`], { type: "text/csv;charset=utf-8" }));
+  const url = URL.createObjectURL(new Blob([`\uFEFF${[header.join(","), ...lines].join("\r\n")}\r\n`], { type: "text/csv;charset=utf-8" }));
   const a = Object.assign(document.createElement("a"), { href: url, download: `members-selected-${new Date().toISOString().slice(0, 10)}.csv` });
   document.body.appendChild(a);
   a.click();
@@ -53,11 +59,12 @@ function StatusCounts() {
   const active = useUsers({ page: 1, pageSize: 1, status: "ACTIVE" });
   const invited = useUsers({ page: 1, pageSize: 1, status: "INVITED" });
   const deactivated = useUsers({ page: 1, pageSize: 1, status: "DEACTIVATED" });
+  const neutral = useNeutralTone();
   const value = (q: typeof active) => (q.data ? q.data.total.toLocaleString() : "—");
   return (
     <div className="grid gap-4 sm:grid-cols-3">
-      <StatWidget label="Active" value={value(active)} icon={<UserCheck />} tone="success" hint="Members with access" />
-      <StatWidget label="Invited" value={value(invited)} icon={<MailPlus />} tone="info" hint="Waiting to accept" />
+      <StatWidget label="Active" value={value(active)} icon={<UserCheck />} tone={neutral ? "neutral" : "success"} hint="Members with access" />
+      <StatWidget label="Invited" value={value(invited)} icon={<MailPlus />} tone={neutral ? "neutral" : "info"} hint="Waiting to accept" />
       <StatWidget label="Deactivated" value={value(deactivated)} icon={<UserX />} tone="neutral" hint="Seat kept, no access" />
     </div>
   );
@@ -145,15 +152,7 @@ export function UsersPage() {
       sortField: "role",
       cell: (u) => (
         <div className="flex flex-wrap items-center gap-1">
-          <Badge variant={ROLE_BADGE[u.role]} size="sm">
-            {u.roleName}
-          </Badge>
-          {u.customRoles.slice(0, 2).map((r) => (
-            <Badge key={r.id} variant="outline" size="sm" style={{ borderColor: r.color, color: r.color }}>
-              {r.name}
-            </Badge>
-          ))}
-          {u.customRoles.length > 2 && <span className="text-xs text-muted-foreground">+{u.customRoles.length - 2}</span>}
+          <RoleBadges member={u} max={2} />
         </div>
       ),
     },

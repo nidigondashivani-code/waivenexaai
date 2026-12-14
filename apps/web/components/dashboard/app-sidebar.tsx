@@ -1,5 +1,6 @@
 "use client";
 
+import * as React from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -20,14 +21,22 @@ import { routes } from "@/config/routes";
 import { SiteIcon } from "@/lib/icons";
 import { useAuth } from "@/lib/auth/auth-provider";
 import { useConfirm } from "@/foundation/shared/components/confirm-dialog";
+import { useAppRole } from "@/foundation/shared/hooks/use-app-role";
 import { useOrg } from "@/foundation/shared/hooks/use-organization";
 import { OrganizationSwitcher } from "./header/switchers";
 
-function NavLink({ item, pathname }: { item: NavItem; pathname: string }) {
+type AppRouter = ReturnType<typeof useRouter>;
+
+function NavLink({ item, pathname, router }: { item: NavItem; pathname: string; router: AppRouter }) {
   return (
     <SidebarMenuItem>
       <SidebarMenuButton asChild active={isNavItemActive(item, pathname)} tooltip={item.label}>
-        <Link href={item.href}>
+        <Link
+          href={item.href}
+          prefetch={false}
+          onPointerEnter={() => router.prefetch(item.href)}
+          onFocus={() => router.prefetch(item.href)}
+        >
           <SiteIcon name={item.icon} />
           <span>{item.label}</span>
         </Link>
@@ -64,13 +73,16 @@ function LogoutItem() {
   );
 }
 
-/** Sticky sidebar: brand and the foundation modules this member may open (filtered by permission). */
+/** Sticky sidebar: brand and the foundation modules this member may open (filtered by permission and dashboard). */
 export function AppSidebar() {
   const pathname = usePathname();
+  const router = useRouter();
   const { collapsed, isMobile } = useSidebar();
   const { permissions } = useOrg();
+  const role = useAppRole();
+  const sections = React.useMemo(() => visibleNav(permissions, role), [permissions, role]);
   // The sidebar footer keeps the personal page; the rest of secondaryNav is reached from pages and search.
-  const footer = secondaryNav.filter((i) => i.href === routes.account);
+  const footer = React.useMemo(() => secondaryNav.filter((i) => i.href === routes.account), []);
 
   return (
     <Sidebar label="Dashboard navigation">
@@ -85,12 +97,12 @@ export function AppSidebar() {
         </div>
       )}
       <SidebarContent>
-        {visibleNav(permissions).map((section) => (
+        {sections.map((section) => (
           <SidebarGroup key={section.id}>
             <SidebarGroupLabel>{section.label}</SidebarGroupLabel>
             <SidebarMenu>
               {section.items.map((item) => (
-                <NavLink key={item.href} item={item} pathname={pathname} />
+                <NavLink key={item.href} item={item} pathname={pathname} router={router} />
               ))}
             </SidebarMenu>
           </SidebarGroup>
@@ -99,7 +111,7 @@ export function AppSidebar() {
       <SidebarFooter>
         <SidebarMenu>
           {footer.map((item) => (
-            <NavLink key={item.href} item={item} pathname={pathname} />
+            <NavLink key={item.href} item={item} pathname={pathname} router={router} />
           ))}
           <LogoutItem />
         </SidebarMenu>

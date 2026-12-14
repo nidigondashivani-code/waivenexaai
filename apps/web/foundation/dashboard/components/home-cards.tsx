@@ -37,7 +37,7 @@ export function NotificationsCard() {
       }
     >
       {list.data?.items.length ? (
-        <ul className="-mx-2 grid">
+        <ul className="-mx-2 grid min-w-0">
           {list.data.items.map((n) => {
             const { icon: Icon, className } = SEVERITY_ICON[n.severity] ?? SEVERITY_ICON.INFO;
             const body = (
@@ -54,9 +54,9 @@ export function NotificationsCard() {
                 {!n.readAt && <span className="mt-2 size-2 shrink-0 rounded-full bg-primary" aria-label="Unread" />}
               </>
             );
-            const cls = "flex items-start gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-muted/60";
+            const cls = "flex w-full min-w-0 items-start gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-muted/60";
             return (
-              <li key={n.id}>
+              <li key={n.id} className="min-w-0">
                 {n.link ? (
                   <Link href={n.link} className={cls}>
                     {body}

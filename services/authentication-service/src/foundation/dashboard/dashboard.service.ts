@@ -79,15 +79,11 @@ export class DashboardService {
 
   private async compute(organizationId: string): Promise<DashboardOverview> {
     const dbStarted = Date.now();
-    const org = await this.prisma.organization.findUnique({
-      where: { id: organizationId },
-      select: { id: true, name: true, slug: true, createdAt: true },
-    });
-    const dbLatency = Date.now() - dbStarted;
-    if (!org) throw new NotFoundException({ message: 'Organization not found', code: 'ORGANIZATION_NOT_FOUND' });
-
-    const [branding, subscription, workspaces, storage, people, departments, teams, roles, apiUsage, webhooks, integrations, usage, security, recentActivity, redis] =
-      await Promise.all([
+    const [orgResult, dashboardParts] = await Promise.all([
+      this.prisma.organization
+        .findUnique({ where: { id: organizationId }, select: { id: true, name: true, slug: true, createdAt: true } })
+        .then((org) => ({ org, dbLatency: Date.now() - dbStarted })),
+      Promise.all([
         this.prisma.organizationBranding.findUnique({ where: { organizationId }, select: { logoUrl: true } }),
         this.prisma.subscription.findUnique({ where: { organizationId } }),
         this.workspaces(organizationId),
@@ -103,7 +99,13 @@ export class DashboardService {
         this.security(organizationId),
         this.activity.recent(organizationId, 10),
         this.redis.ping(),
-      ]);
+      ]),
+    ]);
+
+    const { org, dbLatency } = orgResult;
+    if (!org) throw new NotFoundException({ message: 'Organization not found', code: 'ORGANIZATION_NOT_FOUND' });
+
+    const [branding, subscription, workspaces, storage, people, departments, teams, roles, apiUsage, webhooks, integrations, usage, security, recentActivity, redis] = dashboardParts;
 
     const planKey = subscription?.planKey ?? FREE_PLAN;
     const planName = getPlan(planKey)?.name ?? planKey;
@@ -174,22 +176,24 @@ export class DashboardService {
   private async apiUsage(organizationId: string): Promise<{ last14Days: DailyPoint[]; activeKeys: number }> {
     const today = utcDay(new Date());
     const start = new Date(today.getTime() - 13 * DAY_MS);
-    const keys = await this.prisma.apiKey.findMany({ where: { organizationId }, select: { id: true, revokedAt: true, expiresAt: true } });
-    const rows = keys.length
-      ? await this.prisma.apiKeyUsage.findMany({ where: { apiKeyId: { in: keys.map((k) => k.id) }, date: { gte: start } }, select: { date: true, count: true, errors: true } })
-      : [];
-    const byDay = new Map<string, { count: number; errors: number }>();
-    for (const r of rows) {
-      const k = isoDay(new Date(r.date));
-      const cur = byDay.get(k) ?? { count: 0, errors: 0 };
-      byDay.set(k, { count: cur.count + r.count, errors: cur.errors + r.errors });
-    }
+    const now = new Date();
+    const [activeKeys, rows] = await Promise.all([
+      this.prisma.apiKey.count({
+        where: { organizationId, revokedAt: null, OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] },
+      }),
+      this.prisma.apiKeyUsage.groupBy({
+        by: ['date'],
+        where: { apiKey: { is: { organizationId } }, date: { gte: start } },
+        _sum: { count: true, errors: true },
+      }),
+    ]);
+    const byDay = new Map(
+      rows.map((row) => [isoDay(new Date(row.date)), { count: row._sum.count ?? 0, errors: row._sum.errors ?? 0 }]),
+    );
     const last14Days = Array.from({ length: 14 }, (_, i) => {
       const date = isoDay(new Date(start.getTime() + i * DAY_MS));
       return { date, ...(byDay.get(date) ?? { count: 0, errors: 0 }) };
     });
-    const now = new Date();
-    const activeKeys = keys.filter((k) => !k.revokedAt && (!k.expiresAt || new Date(k.expiresAt) > now)).length;
     return { last14Days, activeKeys };
   }
 
@@ -218,13 +222,13 @@ export class DashboardService {
   }
 
   private async security(organizationId: string) {
-    const [settings, blockedIpCount, members] = await Promise.all([
+    const [settings, blockedIpCount, activeMembers, mfaEnabled] = await Promise.all([
       this.prisma.securitySettings.findUnique({ where: { organizationId } }),
       this.prisma.blockedIp.count({ where: { organizationId } }),
-      this.prisma.membership.findMany({ where: { organizationId, status: 'ACTIVE' }, select: { user: { select: { mfaEnabledAt: true } } } }),
+      this.prisma.membership.count({ where: { organizationId, status: 'ACTIVE' } }),
+      this.prisma.membership.count({ where: { organizationId, status: 'ACTIVE', user: { mfaEnabledAt: { not: null } } } }),
     ]);
     const s = settings ?? DEFAULT_SECURITY;
-    const mfaEnabled = members.filter((m) => !!m.user.mfaEnabledAt).length;
     const result = securityScore({
       require2fa: s.require2fa,
       passwordMinLength: s.passwordMinLength,
@@ -238,8 +242,8 @@ export class DashboardService {
       ssoEnabled: s.ssoEnabled,
       blockedIpCount,
       mfaEnabled,
-      activeMembers: members.length,
+      activeMembers,
     });
-    return { ...result, mfaAdoption: { enabled: mfaEnabled, total: members.length } };
+    return { ...result, mfaAdoption: { enabled: mfaEnabled, total: activeMembers } };
   }
 }

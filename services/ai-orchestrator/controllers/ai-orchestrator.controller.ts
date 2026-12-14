@@ -1,4 +1,4 @@
-import { AiOrchestratorService, OrchestratorContext, OrchestratorRequest } from "../services/ai-orchestrator.service";
+import type { AiOrchestratorService, OrchestratorContext, OrchestratorRequest } from "../services/ai-orchestrator.service";
 
 export class AiOrchestratorController {
   constructor(private readonly service: AiOrchestratorService) {}

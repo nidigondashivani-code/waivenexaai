@@ -3,13 +3,16 @@
 import * as React from "react";
 import { Badge, Button, Tabs, TabsContent, TabsList, TabsTrigger } from "@wavenexa/ui-components";
 import { Eye, KeyRound, Pause, Pencil, Play, Plus, Send, Trash2, Webhook as WebhookIcon } from "lucide-react";
-import { DataTable, PageShell, StatusBadge, TimeAgo, useActionParam, useCan, useConfirm, useIdParam, useListState, type DataTableColumn } from "../../shared";
-import { SecretRevealDialog, type RevealedSecret } from "../../apikeys/components/secret-reveal-dialog";
+import { DataTable, PageShell, StatusBadge, TimeAgo, useActionParam, useCan, useConfirm, useIdParam, useListState, type DataTableColumn, lazyOverlay, lazySection } from "../../shared";
+import type { RevealedSecret } from "../../apikeys/components/secret-reveal-dialog";
 import { useWebhookMutations, useWebhooks } from "../api";
 import type { Webhook } from "../types";
-import { DeliveryLog } from "./delivery-log";
-import { WebhookDetailSheet, useTestSend } from "./webhook-detail";
-import { WebhookFormDrawer } from "./webhook-form";
+import { useTestSend } from "./use-test-send";
+
+const DeliveryLog = lazySection(() => import("./delivery-log").then((m) => m.DeliveryLog));
+const WebhookFormDrawer = lazyOverlay(() => import("./webhook-form").then((m) => m.WebhookFormDrawer), (p) => p.open);
+const WebhookDetailSheet = lazyOverlay(() => import("./webhook-detail").then((m) => m.WebhookDetailSheet), (p) => !!p.id);
+const SecretRevealDialog = lazyOverlay(() => import("../../apikeys/components/secret-reveal-dialog").then((m) => m.SecretRevealDialog), (p) => !!p.secret);
 
 const STATUS_FILTER = {
   id: "status",

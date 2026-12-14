@@ -1,11 +1,10 @@
 {
+  "extends": "../configs/typescript/base.json",
   "compilerOptions": {
     "target": "ES2022",
     "module": "ESNext",
     "moduleResolution": "Bundler",
-    "strict": true,
     "noEmit": true,
-    "skipLibCheck": true,
     "verbatimModuleSyntax": false
   },
   "include": ["**/*.ts"],

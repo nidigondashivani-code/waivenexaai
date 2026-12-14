@@ -1,7 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence } from "framer-motion";
+import * as m from "framer-motion/m";
 import { Plus } from "lucide-react";
 import { cn } from "@wavenexa/ui-components";
 import { Section, SectionHeading } from "@/components/marketing/section";
@@ -71,7 +72,7 @@ export function FeatureFaq({ name, items }: { name: string; items: readonly { q:
                 </h3>
                 <AnimatePresence initial={false}>
                   {isOpen && (
-                    <motion.div
+                    <m.div
                       id={panelId}
                       role="region"
                       aria-labelledby={btnId}
@@ -82,7 +83,7 @@ export function FeatureFaq({ name, items }: { name: string; items: readonly { q:
                       className="overflow-hidden"
                     >
                       <p className="px-5 pb-5 text-sm leading-relaxed text-muted-foreground sm:px-6 sm:text-[15px]">{item.a}</p>
-                    </motion.div>
+                    </m.div>
                   )}
                 </AnimatePresence>
               </li>

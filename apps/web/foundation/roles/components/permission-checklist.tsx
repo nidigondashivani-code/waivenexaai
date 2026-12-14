@@ -7,7 +7,8 @@ import { ErrorState, useOrg } from "../../shared";
 import { usePermissionCatalog } from "../../permissions/api";
 import type { CatalogEntry } from "../../permissions/types";
 
-const RANK: Record<string, number> = { OWNER: 50, ADMIN: 40, MANAGER: 30, MEMBER: 20, VIEWER: 10 };
+const ADMIN_RANK = 40;
+const RANK: Record<string, number> = { OWNER: 50, ADMIN: ADMIN_RANK, MANAGER: 30, MEMBER: 20, VIEWER: 10 };
 
 /**
  * Mirrors the API's escalation guard so the UI never offers a grant the server will refuse:
@@ -16,7 +17,7 @@ const RANK: Record<string, number> = { OWNER: 50, ADMIN: 40, MANAGER: 30, MEMBER
 export function useCanGrant() {
   const { role, permissions } = useOrg();
   return React.useCallback(
-    (p: Pick<CatalogEntry, "key" | "system">) => role === "OWNER" || permissions.has(p.key) || (!p.system && (RANK[role] ?? 0) >= RANK.ADMIN),
+    (p: Pick<CatalogEntry, "key" | "system">) => role === "OWNER" || permissions.has(p.key) || (!p.system && (RANK[role] ?? 0) >= ADMIN_RANK),
     [role, permissions],
   );
 }

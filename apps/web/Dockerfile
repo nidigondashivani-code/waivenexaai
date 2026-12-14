@@ -10,6 +10,10 @@ ENV NEXT_TELEMETRY_DISABLED=1
 # NEXT_PUBLIC_* values are inlined into the browser bundle at build time.
 ARG NEXT_PUBLIC_API_URL=http://localhost:4000/api/v1
 ARG NEXT_PUBLIC_SITE_URL=http://localhost:3000
+# Images talk to the real API. Without these the bundle would fall back to mock sign-in.
+ARG NEXT_PUBLIC_AUTH_PROVIDER=api
+ARG NEXT_PUBLIC_DATA_SOURCE=api
+ENV NEXT_PUBLIC_AUTH_PROVIDER=$NEXT_PUBLIC_AUTH_PROVIDER NEXT_PUBLIC_DATA_SOURCE=$NEXT_PUBLIC_DATA_SOURCE
 ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL NEXT_PUBLIC_SITE_URL=$NEXT_PUBLIC_SITE_URL
 COPY . .
 RUN npm ci --workspace @wavenexa/web --workspace @wavenexa/ui-components --include-workspace-root \

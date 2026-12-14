@@ -4,15 +4,16 @@ import * as React from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Alert, Tabs, TabsContent, TabsList, TabsTrigger } from "@wavenexa/ui-components";
 import { CreditCard } from "lucide-react";
-import { PageShell, useCan } from "../../shared";
+import { PageShell, useCan, lazySection } from "../../shared";
 import { useTabParam } from "../../security/components/use-tab-param";
 import { useBillingMutations } from "../api";
-import { BillingDetailsTab } from "./billing-details-tab";
-import { InvoicesTab } from "./invoices-tab";
-import { PaymentMethodsTab } from "./payment-methods-tab";
 import { PlanCard } from "./plan-card";
-import { PlansTab } from "./plans-tab";
 import { UsageMeters } from "./usage-meters";
+
+const PlansTab = lazySection(() => import("./plans-tab").then((m) => m.PlansTab));
+const InvoicesTab = lazySection(() => import("./invoices-tab").then((m) => m.InvoicesTab));
+const PaymentMethodsTab = lazySection(() => import("./payment-methods-tab").then((m) => m.PaymentMethodsTab));
+const BillingDetailsTab = lazySection(() => import("./billing-details-tab").then((m) => m.BillingDetailsTab));
 
 const TABS = ["overview", "plans", "invoices", "payment-methods", "details"] as const;
 const LABELS: Record<(typeof TABS)[number], string> = {

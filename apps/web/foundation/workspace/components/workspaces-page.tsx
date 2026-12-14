@@ -17,12 +17,13 @@ import {
   TabsTrigger,
 } from "@wavenexa/ui-components";
 import { Archive, ArchiveRestore, Boxes, Eye, MoreHorizontal, Pencil, Plus, Trash2, Users } from "lucide-react";
-import { EmptyCard, ErrorState, PageShell, TimeAgo, useActionParam, useCan, useConfirm, useDebouncedValue, useIdParam } from "../../shared";
+import { EmptyCard, ErrorState, PageShell, TimeAgo, useActionParam, useCan, useConfirm, useDebouncedValue, useIdParam, lazyOverlay } from "../../shared";
 import { useWorkspaceMutations, useWorkspaces } from "../api";
 import type { Workspace, WorkspaceStatus } from "../types";
-import { WorkspaceDetailSheet } from "./workspace-detail";
-import { WorkspaceFormDrawer } from "./workspace-form";
 import { WorkspaceGlyph } from "./workspace-glyph";
+
+const WorkspaceFormDrawer = lazyOverlay(() => import("./workspace-form").then((m) => m.WorkspaceFormDrawer), (p) => p.open);
+const WorkspaceDetailSheet = lazyOverlay(() => import("./workspace-detail").then((m) => m.WorkspaceDetailSheet), (p) => !!p.id);
 
 function WorkspaceCard({ w, onOpen, onEdit }: { w: Workspace; onOpen: () => void; onEdit: () => void }) {
   const m = useWorkspaceMutations();

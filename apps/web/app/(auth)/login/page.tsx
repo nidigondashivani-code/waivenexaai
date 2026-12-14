@@ -2,85 +2,93 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
-import { Alert, Button, Checkbox, FormField, Input, Label, OtpInput, PasswordInput } from "@wavenexa/ui-components";
-import { ArrowLeft, ArrowRight, KeyRound, Mail, ShieldCheck, Zap } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Alert, Button, Checkbox, FormField, Input, Label, OtpInput } from "@wavenexa/ui-components";
+import { ArrowLeft, KeyRound } from "lucide-react";
 import { AuthHeading } from "@/components/auth/auth-shell";
 import { OAuthButtons } from "@/components/auth/oauth-buttons";
 import { authApi } from "@/lib/api/auth";
 import type { AuthResponse } from "@/lib/api/types";
 import { ApiError } from "@/lib/api/client";
 import { useAuth } from "@/lib/auth/auth-provider";
+import { useUrlParams } from "@/lib/use-url-params";
 import { validateEmail } from "@/lib/validation";
-import { oauthErrorMessage } from "@/lib/api/errors";
-import { DemoAccounts } from "@/components/auth/demo-accounts";
+import { oauthErrorMessage, signInErrorMessage } from "@/lib/api/errors";
 
-
-function Login() {
+export default function LoginPage() {
   const router = useRouter();
-  const params = useSearchParams();
+  // Not useSearchParams: that would leave the form out of the prerendered page until JavaScript has loaded.
+  const params = useUrlParams();
   const next = params.get("next");
-  const { signIn, establish, routeAfterAuth, provider } = useAuth();
+  const { status, user, memberships, signIn, establish, routeAfterAuth } = useAuth();
+  // The fields are uncontrolled: hydrating a controlled input resets it, wiping whatever was typed or
+  // autofilled while the page loaded. `email` only mirrors the field for the forgot-password link.
   const [email, setEmail] = React.useState("");
-  const [password, setPassword] = React.useState("");
+  // Until React is listening, submitting would be a native form post (a full page reload).
+  const [ready, setReady] = React.useState(false);
   const [rememberMe, setRememberMe] = React.useState(true);
   const [errors, setErrors] = React.useState<{ email?: string; password?: string; form?: string }>({});
   const [submitting, setSubmitting] = React.useState(false);
+  // State updates are async; the ref stops a second submit (double click, Enter + click) right away.
+  const inFlight = React.useRef(false);
+  const emailRef = React.useRef<HTMLInputElement>(null);
+  const passwordRef = React.useRef<HTMLInputElement>(null);
+  React.useEffect(() => {
+    setReady(true);
+    setEmail(emailRef.current?.value ?? "");
+  }, []);
   // Second step for accounts with two-factor authentication (password or OAuth already verified).
   const [mfaToken, setMfaToken] = React.useState<string | null>(null);
 
   // OAuth sign-ins of 2FA accounts land here with ?mfa=<token>: keep it in memory and clean the URL.
   React.useEffect(() => {
-    const token = params.get("mfa");
+    const rest = new URLSearchParams(window.location.search);
+    const token = rest.get("mfa");
     if (!token) return;
     setMfaToken(token);
-    const rest = new URLSearchParams(params.toString());
     rest.delete("mfa");
     rest.delete("provider");
     const qs = rest.toString();
     router.replace(qs ? `/login?${qs}` : "/login");
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [router]);
+
+  // The one place that leaves this page: after a sign-in, or when a session already existed.
+  React.useEffect(() => {
+    if (status === "authenticated" && user) router.replace(routeAfterAuth({ user, memberships }, next));
+  }, [status, user, memberships, next, router, routeAfterAuth]);
 
   const notice = params.get("reset") === "1" ? "Password updated. Sign in with your new password." : null;
   const oauthError = oauthErrorMessage(params.get("error"));
 
-  async function submit(credentials: { email: string; password: string }) {
-    const next_ = { email: validateEmail(credentials.email) ?? undefined, password: credentials.password ? undefined : "Enter your password." };
-    if (next_.email || next_.password) return setErrors(next_);
+  async function submit() {
+    if (inFlight.current) return;
+    const email = emailRef.current?.value ?? "";
+    const password = passwordRef.current?.value ?? "";
+    const invalid = { email: validateEmail(email) ?? undefined, password: password ? undefined : "Enter your password." };
+    if (invalid.email || invalid.password) return setErrors(invalid);
 
+    const normalized = email.trim().toLowerCase();
+    inFlight.current = true;
     setSubmitting(true);
     setErrors({});
     try {
-      const result = await signIn({ email: credentials.email.trim().toLowerCase(), password: credentials.password, rememberMe });
-      if (result.status === "mfa-required") {
-        setPassword("");
-        setMfaToken(result.challenge.mfaToken);
-        return;
-      }
-      router.replace(routeAfterAuth(result.me, next));
+      const result = await signIn({ email: normalized, password, rememberMe });
+      // Signed in: stay busy until the effect above has navigated away.
+      if (result.status === "signed-in") return;
+      setMfaToken(result.challenge.mfaToken);
     } catch (err) {
-      const apiErr = err instanceof ApiError ? err : null;
-      if (apiErr?.code === "EMAIL_NOT_VERIFIED") {
-        const normalized = credentials.email.trim().toLowerCase();
+      if (err instanceof ApiError && err.code === "EMAIL_NOT_VERIFIED") {
         await authApi.resendOtp({ email: normalized }).catch(() => {});
         router.push(`/verify-email?email=${encodeURIComponent(normalized)}`);
         return;
       }
-      setErrors({
-        form:
-          apiErr?.code === "INVALID_CREDENTIALS"
-            ? "Incorrect email or password."
-            : apiErr?.code === "ACCOUNT_DISABLED"
-              ? apiErr.message
-              : apiErr?.status === 429
-                ? "Too many attempts. Please wait a minute and try again."
-                : (apiErr?.message ?? "Something went wrong. Please try again."),
-      });
-      setPassword("");
-    } finally {
-      setSubmitting(false);
+      if (!(err instanceof ApiError)) console.error("[sign-in]", err);
+      // Keep what they typed, so a typo or a dropped connection doesn't mean starting over.
+      setErrors({ form: signInErrorMessage(err) });
+      passwordRef.current?.focus();
     }
+    inFlight.current = false;
+    setSubmitting(false);
   }
 
   if (mfaToken) {
@@ -92,8 +100,7 @@ function Login() {
           if (message) setErrors({ form: message });
         }}
         onSuccess={async (auth) => {
-          const me = await establish(auth);
-          router.replace(routeAfterAuth(me, next));
+          await establish(auth);
         }}
       />
     );
@@ -101,63 +108,57 @@ function Login() {
 
   return (
     <>
-      <AuthHeading icon={<Zap />} kicker="Welcome back" title="Good to" highlight="see you." description="Pick up right where you left off." />
+      <AuthHeading title="Sign in" description="Use your work email to continue to WaveNexa AI." />
       <form
         noValidate
+        method="post"
         onSubmit={(e) => {
           e.preventDefault();
-          void submit({ email, password });
+          void submit();
         }}
         className="grid gap-5"
       >
         {notice && <Alert variant="success" title={notice} />}
         {oauthError && <Alert variant="destructive" title={oauthError} />}
         {errors.form && <Alert variant="destructive" title={errors.form} />}
-        <FormField label="Work email" error={errors.email} required>
+        <FormField label="Email" error={errors.email}>
           <Input
+            ref={emailRef}
             type="email"
-            autoComplete="email"
+            name="email"
+            autoComplete="username"
             placeholder="you@company.com"
-            startAdornment={<Mail />}
-            value={email}
+            size="lg"
+            defaultValue={email || undefined}
             onChange={(e) => setEmail(e.target.value)}
             autoFocus
           />
         </FormField>
-        <FormField
-          label="Password"
-          error={errors.password}
-          required
-          labelAction={
-            <Link href={`/forgot-password${email ? `?email=${encodeURIComponent(email.trim())}` : ""}`} className="text-xs font-semibold text-primary hover:underline">
-              Forgot password?
-            </Link>
-          }
-        >
-          <PasswordInput placeholder="Your password" value={password} onChange={(e) => setPassword(e.target.value)} />
+        <FormField label="Password" error={errors.password}>
+          <Input
+            ref={passwordRef}
+            type="password"
+            name="password"
+            autoComplete="current-password"
+            size="lg"
+          />
         </FormField>
-        <div className="flex items-center gap-2.5">
-          <Checkbox id="remember" checked={rememberMe} onCheckedChange={(v) => setRememberMe(v === true)} />
-          <Label htmlFor="remember" className="font-normal text-muted-foreground">
-            Remember me for 30 days
-          </Label>
+        <div className="flex items-center justify-between gap-4">
+          <div className="flex items-center gap-2.5">
+            <Checkbox id="remember" checked={rememberMe} onCheckedChange={(v) => setRememberMe(v === true)} />
+            <Label htmlFor="remember" className="font-normal text-muted-foreground">
+              Remember me
+            </Label>
+          </div>
+          <Link href={`/forgot-password${email ? `?email=${encodeURIComponent(email.trim())}` : ""}`} className="text-sm font-semibold text-primary hover:underline">
+            Forgot password?
+          </Link>
         </div>
-        <Button type="submit" size="lg" fullWidth loading={submitting} rightIcon={<ArrowRight />}>
+        <Button type="submit" size="lg" fullWidth disabled={!ready} loading={submitting}>
           Sign in
         </Button>
       </form>
-      {provider === "mock" ? (
-        <DemoAccounts
-          disabled={submitting}
-          onPick={(account) => {
-            setEmail(account.email);
-            setPassword(account.password);
-            void submit(account);
-          }}
-        />
-      ) : (
-        <OAuthButtons />
-      )}
+      <OAuthButtons />
       <p className="mt-8 text-center text-sm text-muted-foreground">
         New to WaveNexa?{" "}
         <Link href="/register" className="font-semibold text-primary hover:underline">
@@ -183,11 +184,14 @@ function MfaStep({
   const [recovery, setRecovery] = React.useState("");
   const [error, setError] = React.useState<string | null>(null);
   const [submitting, setSubmitting] = React.useState(false);
+  const inFlight = React.useRef(false);
 
   async function verify(value?: string) {
+    if (inFlight.current) return;
     const totp = value ?? code;
     if (!useRecovery && !/^\d{6}$/.test(totp)) return setError("Enter the 6-digit code from your authenticator app.");
     if (useRecovery && !/^[a-z2-7]{5}-?[a-z2-7]{5}$/i.test(recovery.trim())) return setError("Recovery codes look like abcde-fghij.");
+    inFlight.current = true;
     setSubmitting(true);
     setError(null);
     try {
@@ -198,16 +202,10 @@ function MfaStep({
     } catch (err) {
       const apiErr = err instanceof ApiError ? err : null;
       if (apiErr?.code === "MFA_TOKEN_INVALID") return onCancel(apiErr.message);
-      const left = apiErr?.details?.attemptsRemaining;
-      setError(
-        apiErr?.status === 429
-          ? "Too many attempts. Please wait a minute and try again."
-          : apiErr?.code === "MFA_CODE_INVALID"
-            ? `That code didn't work.${typeof left === "number" ? ` ${left} attempt${left === 1 ? "" : "s"} left.` : ""}`
-            : (apiErr?.message ?? "Something went wrong. Please try again."),
-      );
+      setError(signInErrorMessage(err));
       setCode("");
     } finally {
+      inFlight.current = false;
       setSubmitting(false);
     }
   }
@@ -215,10 +213,7 @@ function MfaStep({
   return (
     <>
       <AuthHeading
-        icon={<ShieldCheck />}
-        kicker="Two-step verification"
-        title="Confirm it's"
-        highlight="you."
+        title="Two-step verification"
         description={
           useRecovery ? "Enter one of the recovery codes you saved when you turned on 2FA." : "Enter the 6-digit code from your authenticator app."
         }
@@ -257,7 +252,7 @@ function MfaStep({
             />
           </div>
         )}
-        <Button type="submit" size="lg" fullWidth loading={submitting} rightIcon={<ArrowRight />}>
+        <Button type="submit" size="lg" fullWidth loading={submitting}>
           Verify and sign in
         </Button>
         <div className="flex items-center justify-between gap-2 text-sm">
@@ -282,13 +277,5 @@ function MfaStep({
         </div>
       </form>
     </>
-  );
-}
-
-export default function LoginPage() {
-  return (
-    <React.Suspense>
-      <Login />
-    </React.Suspense>
   );
 }

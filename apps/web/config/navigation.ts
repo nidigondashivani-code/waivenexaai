@@ -6,6 +6,7 @@
  * launcher in the header and consume this foundation rather than duplicating it.
  */
 import type { IconName } from "@/lib/icons";
+import type { AppRole } from "@/lib/auth/roles";
 import { matchesPrefix, routes } from "./routes";
 import { modulePath, modules } from "./modules";
 
@@ -94,12 +95,25 @@ export const dashboardFooterNav: NavItem[] = [];
 
 export const allNavItems = (): NavItem[] => [...dashboardNav.flatMap((s) => s.items), ...secondaryNav];
 
-/** Sections with the items this member may open (empty sections dropped). */
-export function visibleNav(permissions: ReadonlySet<string>): NavSection[] {
+/**
+ * Left out of the Organization Dashboard's sidebar to keep it focused. The pages themselves and their
+ * permissions are unchanged: they still open from search (Ctrl K), in-page links and the header.
+ */
+const SIDEBAR_HIDDEN: Partial<Record<AppRole, readonly string[]>> = {
+  ORG_ADMIN: [routes.roles, routes.integrations, routes.notifications, routes.storage, routes.security],
+};
+
+/** Sidebar sections with the items this member may open (empty sections dropped). */
+export function visibleNav(permissions: ReadonlySet<string>, role?: AppRole): NavSection[] {
+  const hidden = (role && SIDEBAR_HIDDEN[role]) ?? [];
   return dashboardNav
-    .map((s) => ({ ...s, items: s.items.filter((i) => !i.permission || permissions.has(i.permission)) }))
+    .map((s) => ({ ...s, items: s.items.filter((i) => !hidden.includes(i.href) && (!i.permission || permissions.has(i.permission))) }))
     .filter((s) => s.items.length > 0);
 }
+
+/** Organization, Workspace, Users, Departments and Teams pages. */
+export const isOrganizationSection = (pathname: string) =>
+  dashboardNav.some((s) => s.id === "organization" && s.items.some((i) => isNavItemActive(i, pathname)));
 
 export function isNavItemActive(item: NavItem, pathname: string) {
   return item.exact ? pathname === item.href : matchesPrefix(pathname, item.href);

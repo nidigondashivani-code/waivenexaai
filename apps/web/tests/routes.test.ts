@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { breadcrumbFor, dashboardNav, isNavItemActive } from "@/config/navigation";
+import { breadcrumbFor, dashboardNav, isNavItemActive, isOrganizationSection, visibleNav } from "@/config/navigation";
 import { dashboardPathForFeature, featurePath, modulePath, moduleForPath, modules } from "@/config/modules";
 import { isMarketingPath, isProtectedPath, loginUrl, safeNext } from "@/config/routes";
 
@@ -94,5 +94,26 @@ describe("foundation sidebar", () => {
       "Developer",
       "Settings",
     ]);
+  });
+});
+
+describe("sidebar per dashboard", () => {
+  const all = new Set(dashboardNav.flatMap((s) => s.items.flatMap((i) => i.permission ?? [])));
+  const labels = (role?: Parameters<typeof visibleNav>[1]) => visibleNav(all, role).flatMap((s) => s.items.map((i) => i.label));
+  const everything = dashboardNav.flatMap((s) => s.items.map((i) => i.label));
+
+  it("is shorter for organization admins only", () => {
+    const removed = ["Roles", "Integrations", "Notifications", "Storage", "Security"];
+    expect(labels("ORG_ADMIN")).toEqual(everything.filter((l) => !removed.includes(l)));
+    for (const role of ["SUPER_ADMIN", "MANAGER", "EMPLOYEE", "VIEWER"] as const) expect(labels(role)).toEqual(everything);
+  });
+  it("never shows an empty section", () => {
+    const sections = visibleNav(new Set(["storage:read", "integration:read"]), "ORG_ADMIN");
+    expect(sections.map((s) => s.id)).toEqual(["overview"]);
+  });
+  it("knows the Organization pages", () => {
+    expect(isOrganizationSection("/dashboard/users")).toBe(true);
+    expect(isOrganizationSection("/dashboard")).toBe(false);
+    expect(isOrganizationSection("/dashboard/roles")).toBe(false);
   });
 });

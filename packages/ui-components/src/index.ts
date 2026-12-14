@@ -8,53 +8,198 @@
  *   "@wavenexa/ui-components/charts"     Recharts-based chart primitives & presets
  *   "@wavenexa/ui-components/tokens"     design tokens as TypeScript constants
  *   "@wavenexa/ui-components/motion"     Framer Motion variants & primitives
+ *
+ * Exports are listed by name on purpose. With `export *`, a server component importing one thing from here makes
+ * Next.js send the browser every client component in the package.
  */
 
 // Utilities & hooks
 export { cn } from "./lib/utils";
-export * from "./hooks";
+export { useBreakpoint, useIsMobile, useMediaQuery } from "./hooks";
 
 // Theme
-export * from "./theme";
+export {
+  defaultThemeConfig,
+  defineTheme,
+  radiusPresets,
+  themeAccents,
+  ThemeModeSelect,
+  ThemeProvider,
+  ThemeToggle,
+  useTheme,
+  type ThemeAccent,
+  type ThemeConfig,
+  type ThemeMode,
+  type ThemeProviderProps,
+} from "./theme";
 
 // Motion
-export { Reveal, Stagger, StaggerItem, SwitchTransition, transitions, interactions, motionPresets } from "./motion";
+export { MotionFeatures, Reveal, Stagger, StaggerItem, SwitchTransition, transitions, interactions, motionPresets } from "./motion";
 
 // Typography
-export * from "./components/typography";
+export {
+  Code,
+  Eyebrow,
+  Heading,
+  headingVariants,
+  Kbd,
+  Text,
+  textVariants,
+  type HeadingProps,
+  type TextProps,
+} from "./components/typography";
 
 // Actions
-export * from "./components/button";
-export * from "./components/spinner";
-export * from "./components/badge";
+export { Button, buttonVariants, type ButtonProps } from "./components/button";
+export { Spinner, type SpinnerProps } from "./components/spinner";
+export { Badge, badgeVariants, type BadgeProps } from "./components/badge";
 
 // Forms
-export * from "./components/label";
-export * from "./components/input";
-export * from "./components/form-field";
-export * from "./components/checkbox";
-export * from "./components/select";
-export * from "./components/otp-input";
-export * from "./components/password-strength";
+export { Label, type LabelProps } from "./components/label";
+export { Input, inputVariants, PasswordInput, SearchInput, Textarea, type InputProps } from "./components/input";
+export { FormField, type FormFieldProps } from "./components/form-field";
+export { Checkbox, RadioGroup, RadioGroupItem, Switch } from "./components/checkbox";
+export {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectLabel,
+  SelectSeparator,
+  SelectTrigger,
+  SelectValue,
+} from "./components/select";
+export { OtpInput, type OtpInputProps } from "./components/otp-input";
+export { PasswordStrength, type PasswordScore, type PasswordStrengthProps } from "./components/password-strength";
 
 // Overlays
-export * from "./components/dropdown-menu";
-export * from "./components/popover";
-export * from "./components/dialog";
-export * from "./components/sheet";
-export * from "./components/toast";
+export {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuPortal,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuShortcut,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  DropdownMenuTrigger,
+  floatingSurface,
+} from "./components/dropdown-menu";
+export {
+  Popover,
+  PopoverAnchor,
+  PopoverClose,
+  PopoverContent,
+  PopoverTrigger,
+  SimpleTooltip,
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "./components/popover";
+export {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogIcon,
+  DialogOverlay,
+  DialogPortal,
+  DialogTitle,
+  DialogTrigger,
+  type DialogContentProps,
+} from "./components/dialog";
+export {
+  Sheet,
+  SheetClose,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+  type SheetContentProps,
+} from "./components/sheet";
+export { toast, Toaster } from "./components/toast";
 
 // Data display
-export * from "./components/card";
-export * from "./components/stat-card";
-export * from "./components/table";
-export * from "./components/pagination";
-export * from "./components/avatar";
-export * from "./components/tabs";
-export * from "./components/feedback";
+export {
+  Card,
+  CardAction,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+  cardVariants,
+  type CardProps,
+} from "./components/card";
+export { StatCard, type StatCardProps } from "./components/stat-card";
+export {
+  Table,
+  TableBody,
+  TableCaption,
+  TableCell,
+  TableEmpty,
+  TableFooter,
+  TableHead,
+  TableHeader,
+  TableRow,
+  TableSortButton,
+  type SortDirection,
+  type TableProps,
+} from "./components/table";
+export {
+  pageRange,
+  Pagination,
+  PaginationButton,
+  PaginationEllipsis,
+  PaginationNext,
+  PaginationPrevious,
+} from "./components/pagination";
+export { Avatar, AvatarGroup, initials, type AvatarProps } from "./components/avatar";
+export { Tabs, TabsContent, TabsList, TabsTrigger, type TabsProps } from "./components/tabs";
+export { Alert, EmptyState, Progress, Separator, Skeleton, type AlertProps } from "./components/feedback";
 export { Icon, IconTile, Logo, iconSizes, type IconProps, type IconSize, type IconTileProps } from "./components/icon";
 
 // Navigation & layout
-export * from "./components/sidebar";
-export * from "./components/header";
-export * from "./components/breadcrumb";
+export {
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarGroupLabel,
+  SidebarHeader,
+  SidebarInset,
+  SidebarMenu,
+  SidebarMenuBadge,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarProvider,
+  SidebarSeparator,
+  SidebarTrigger,
+  useSidebar,
+  type SidebarMenuButtonProps,
+  type SidebarProps,
+  type SidebarProviderProps,
+} from "./components/sidebar";
+export { AppHeader, PageHeader, type AppHeaderProps, type PageHeaderProps } from "./components/header";
+export {
+  Breadcrumb,
+  BreadcrumbEllipsis,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+  BreadcrumbTrail,
+  type BreadcrumbTrailItem,
+} from "./components/breadcrumb";

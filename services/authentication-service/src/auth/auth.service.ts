@@ -9,7 +9,7 @@ import type { User } from '../generated/prisma/client.js';
 import { EmailVerificationService } from './email-verification.service.js';
 import { SessionService } from './session.service.js';
 import { TokenService } from './token.service.js';
-import { toPublicUser, type IssuedAuth, type PublicUser } from './auth.types.js';
+import { toPublicUser, type IssuedAuth, type MembershipView, type PublicUser } from './auth.types.js';
 import { AccountPolicyService } from './account-policy.service.js';
 import { MfaService, type MfaChallenge, type MfaCodeInput } from './mfa/mfa.service.js';
 
@@ -234,14 +234,6 @@ export class AuthService {
       refreshExpiresAt: session.expiresAt,
     };
   }
-}
-
-export interface MembershipView {
-  id: string;
-  role: string;
-  permissions: string[];
-  organization: { id: string; name: string; slug: string };
-  createdAt: Date;
 }
 
 function emailTaken() {

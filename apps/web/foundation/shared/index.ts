@@ -5,6 +5,7 @@
  */
 export * from "./components";
 export * from "./hooks/use-organization";
+export * from "./hooks/use-app-role";
 export * from "./hooks/use-list-state";
 export * from "./hooks/use-debounced-value";
 export * from "./hooks/use-api-mutation";

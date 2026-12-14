@@ -10,6 +10,8 @@ CRM, agents, workflows, analytics…) must build on it and never re-implement au
 | `apps/web` (`@wavenexa/web`) | Next.js app: marketing site, sign-in, and the Foundation dashboard ([README](apps/web/README.md)) |
 | `services/authentication-service` | NestJS + Prisma + PostgreSQL + Redis REST API for the Foundation ([README](services/authentication-service/README.md)) |
 | `packages/ui-components` | Design system (Tailwind, Radix, Framer Motion, charts) |
+| `packages/shared-types` | API contracts used by both the web app and the API (types only) |
+| `configs/typescript/base.json` | Compiler strictness every package's `tsconfig.json` extends |
 
 ## Local development
 
@@ -23,7 +25,8 @@ cp apps/web/.env.example apps/web/.env.local
 npm run dev:web                                              # http://localhost:3000
 ```
 
-Checks: `npm run test:auth-api`, `npm run typecheck:web`, `npm run test:web`, `npm run build:web`.
+Checks, for the whole repo: `npm run typecheck`, `npm run lint`, `npm run test`, `npm run build`, or all four with `npm run check`.
+Per package: `npm run test:web`, `npm run test:auth-api`, `npm run build:web` and so on (see `package.json`).
 
 ## Docker (full stack)
 

@@ -23,7 +23,7 @@ export function useWebhooks(query: ListQuery, enabled = true) {
   const { organizationId, api } = useOrg();
   return useQuery({
     queryKey: qk(organizationId, MODULE, "list", query),
-    queryFn: () => api.get<Paginated<Webhook>>("/webhooks", query),
+    queryFn: ({ signal }) => api.get<Paginated<Webhook>>("/webhooks", query, { signal }),
     placeholderData: keepPreviousData,
     enabled,
   });
@@ -53,7 +53,7 @@ export function useDeliveries(query: ListQuery, enabled = true) {
   const { organizationId, api } = useOrg();
   return useQuery({
     queryKey: qk(organizationId, MODULE, "deliveries", query),
-    queryFn: () => api.get<Paginated<WebhookDelivery>>("/webhooks/deliveries", query),
+    queryFn: ({ signal }) => api.get<Paginated<WebhookDelivery>>("/webhooks/deliveries", query, { signal }),
     placeholderData: keepPreviousData,
     refetchInterval: 15_000,
     enabled,

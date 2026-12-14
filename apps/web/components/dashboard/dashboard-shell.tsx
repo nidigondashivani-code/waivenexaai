@@ -2,9 +2,10 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { Logo, SidebarInset, SidebarProvider, Skeleton, Spinner } from "@wavenexa/ui-components";
+import { Logo, MotionFeatures, SidebarInset, SidebarProvider, Skeleton, Spinner, TooltipProvider } from "@wavenexa/ui-components";
 import { routes } from "@/config/routes";
 import { useRequireAuth } from "@/lib/auth/auth-provider";
+import { ConfirmProvider } from "@/foundation/shared/components/confirm-dialog";
 import { AppSidebar } from "./app-sidebar";
 import { OrganizationProvider } from "./organization-context";
 import { DashboardTopbar } from "./topbar";
@@ -71,7 +72,13 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   return (
     <OrganizationProvider memberships={memberships}>
       <WorkspaceProvider>
-        <Shell>{children}</Shell>
+        <MotionFeatures>
+          <TooltipProvider>
+            <ConfirmProvider>
+              <Shell>{children}</Shell>
+            </ConfirmProvider>
+          </TooltipProvider>
+        </MotionFeatures>
       </WorkspaceProvider>
     </OrganizationProvider>
   );

@@ -14,7 +14,6 @@ import {
   PaginationEllipsis,
   PaginationNext,
   PaginationPrevious,
-  SearchInput,
   Select,
   SelectContent,
   SelectItem,
@@ -34,6 +33,7 @@ import {
 } from "@wavenexa/ui-components";
 import { Download, MoreHorizontal, RotateCcw, SearchX } from "lucide-react";
 import type { ListState } from "../hooks/use-list-state";
+import { DebouncedSearch } from "./debounced-search";
 import { ErrorState } from "./states";
 
 export interface DataTableColumn<T> {
@@ -168,9 +168,9 @@ export function DataTable<T>({
       {showToolbar && (
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
           {state && onStateChange && (
-            <SearchInput
+            <DebouncedSearch
               value={state.search}
-              onChange={(e) => onStateChange({ search: e.target.value })}
+              onSearch={(search) => onStateChange({ search })}
               placeholder={searchPlaceholder}
               aria-label={searchPlaceholder}
               wrapperClassName="sm:max-w-xs"

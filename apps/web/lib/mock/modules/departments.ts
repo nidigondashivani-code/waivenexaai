@@ -177,4 +177,4 @@ function routes(r: Router) {
   );
 }
 
-export const module: MockModule = { name: "departments", routes };
+export const mockModule: MockModule = { name: "departments", routes };

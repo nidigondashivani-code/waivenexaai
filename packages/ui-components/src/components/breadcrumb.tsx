@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Slot as SlotPrimitive } from "radix-ui";
+import * as SlotPrimitive from "radix-ui/slot";
 import { ChevronRight, MoreHorizontal } from "lucide-react";
 import { cn } from "../lib/utils";
 

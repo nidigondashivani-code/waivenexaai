@@ -25,7 +25,7 @@ export default function FeaturesPage() {
         <div aria-hidden className="bg-aurora absolute inset-0 -z-10" />
         <div aria-hidden className="bg-dot-grid mask-fade-b absolute inset-x-0 top-0 -z-10 h-[480px] opacity-60" />
         <div className="container-site">
-          <Reveal className="mx-auto flex max-w-3xl flex-col items-center text-center">
+          <Reveal preset="rise" className="mx-auto flex max-w-3xl flex-col items-center text-center">
             <Kicker>Products</Kicker>
             <h1
               id="features-title"

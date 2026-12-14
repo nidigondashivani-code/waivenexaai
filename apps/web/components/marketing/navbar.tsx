@@ -2,12 +2,11 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { motion } from "framer-motion";
-import { ArrowRight, LayoutDashboard, Menu } from "lucide-react";
+import * as m from "framer-motion/m";
+import { ArrowRight, Menu } from "lucide-react";
 import {
   Button, cn, Logo, Sheet, SheetClose, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger,
 } from "@wavenexa/ui-components";
-import { useAuth } from "@/lib/auth/auth-provider";
 import { appLinks, navLinks } from "@/lib/site";
 
 function useScrolled(threshold = 8) {
@@ -42,21 +41,10 @@ function useActiveSection(ids: readonly string[]) {
 const sectionOf = (href: string) => href.split("#")[1] ?? "";
 const sectionIds = navLinks.map((l) => sectionOf(l.href));
 
-/** Sign in / Get started for visitors; a dashboard shortcut once signed in. */
+/** Public site actions remain consistent for signed-in and signed-out visitors. */
 function NavActions({ mobile = false }: { mobile?: boolean }) {
-  const { status } = useAuth();
   const Wrap = mobile ? SheetClose : React.Fragment;
   const wrapProps = mobile ? { asChild: true } : {};
-
-  if (status === "authenticated") {
-    return (
-      <Wrap {...wrapProps}>
-        <Button asChild size={mobile ? "md" : "sm"} fullWidth={mobile} leftIcon={<LayoutDashboard />}>
-          <Link href={appLinks.dashboard}>Open dashboard</Link>
-        </Button>
-      </Wrap>
-    );
-  }
 
   return (
     <>
@@ -107,7 +95,7 @@ export function Navbar() {
                   {link.label}
                 </Link>
                 {isActive && (
-                  <motion.span
+                  <m.span
                     layoutId="nav-active"
                     aria-hidden
                     className="absolute inset-0 rounded-full bg-primary-soft/70"

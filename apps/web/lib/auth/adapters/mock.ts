@@ -1,4 +1,5 @@
 import { ApiError } from "@/lib/api/client";
+import { DEMO_PASSWORD } from "../demo-accounts";
 import type { AuthAdapter } from "./types";
 
 /** Loaded on demand: mock code never ships in builds that use a real auth provider. */
@@ -22,6 +23,7 @@ export const mockAuthAdapter: AuthAdapter = {
   },
   async signIn({ email, password, rememberMe }) {
     const m = await mock();
+    if (!DEMO_PASSWORD) console.warn("NEXT_PUBLIC_MOCK_PASSWORD is not set, so the demo accounts cannot sign in (see apps/web/.env.example).");
     // Feels like a network round trip, so loading states are visible.
     await new Promise((r) => setTimeout(r, 450));
     const result = m.signIn(email, password, rememberMe);
@@ -34,7 +36,9 @@ export const mockAuthAdapter: AuthAdapter = {
         requestId: null,
       });
     }
-    return { status: "signed-in", me: m.currentProfile() };
+    const me = m.currentProfile();
+    if (!me) throw new Error("The mock session could not be saved in this browser.");
+    return { status: "signed-in", me };
   },
   async establish() {
     // Mock flows (verify email, invitations) already stored the session.

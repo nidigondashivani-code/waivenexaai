@@ -2,10 +2,9 @@
 
 import * as React from "react";
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { ThemeProvider, Toaster, TooltipProvider, toast } from "@wavenexa/ui-components";
+import { ThemeProvider, Toaster, toast } from "@wavenexa/ui-components";
 import { ApiError } from "@/lib/api/client";
 import { AuthProvider } from "@/lib/auth/auth-provider";
-import { ConfirmProvider } from "@/foundation/shared/components/confirm-dialog";
 
 /** WaiveNexa is a white-theme product: one light theme everywhere, blue accent. */
 const theme = { defaultMode: "light", accent: "blue" } as const;
@@ -44,11 +43,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <ThemeProvider config={theme} forcedTheme="light">
       <QueryClientProvider client={queryClient}>
-        <AuthProvider>
-          <TooltipProvider>
-            <ConfirmProvider>{children}</ConfirmProvider>
-          </TooltipProvider>
-        </AuthProvider>
+        <AuthProvider>{children}</AuthProvider>
       </QueryClientProvider>
       <Toaster />
     </ThemeProvider>

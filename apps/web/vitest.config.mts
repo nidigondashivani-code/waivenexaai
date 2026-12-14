@@ -9,6 +9,7 @@ export default defineConfig({
     environment: "jsdom",
     include: ["tests/**/*.test.{ts,tsx}"],
     css: false,
+    env: { NEXT_PUBLIC_MOCK_PASSWORD: "Vitest-only-1!" },
     server: { deps: { inline: ["@wavenexa/ui-components"] } },
   },
 });

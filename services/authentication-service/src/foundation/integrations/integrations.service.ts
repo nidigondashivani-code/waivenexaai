@@ -16,6 +16,7 @@ import {
   type ProviderDefinition,
 } from './integration-catalog.js';
 import { IntegrationHttpError, postForm, runCheck } from './integration-http.js';
+import { pick, pickText } from '../../common/json/json-path.js';
 import { IntegrationsRepository, type IntegrationRow } from './integrations.repository.js';
 
 const MODULE = 'integrations';
@@ -46,11 +47,20 @@ interface Actor {
   email: string | null;
 }
 
+interface OAuthToken {
+  accessToken: string;
+  refreshToken?: string;
+  tokenType?: string;
+  scope: string | null;
+  expiresAt: string | null;
+  /** The provider's full response, for `keepFromToken` paths. */
+  raw: unknown;
+}
+
 /** Errors are reported by the provider, not caused by whoever clicked: notify every integration manager. */
 const SYSTEM_ACTOR = { type: 'system' as const, id: null, label: 'System' };
 const sha256 = (v: string) => createHash('sha256').update(v).digest('hex');
 const mask = (v: string) => (v.length <= 8 ? '••••••••' : `${v.slice(0, 4)}••••${v.slice(-4)}`);
-const pick = (obj: any, path: string): unknown => path.split('.').reduce((o, k) => (o == null ? undefined : o[k]), obj);
 
 /**
  * Connects organizations to third-party providers: credential-based connections verified with a
@@ -101,7 +111,7 @@ export class IntegrationsService {
     const stored = before?.credentialsEnc ? this.decrypt(before.credentialsEnc) : null;
     const { config, secrets } = this.validateFields(def, dto.fields ?? {}, stored?.fields ?? {}, before ? this.configOf(before) : {});
 
-    let label: string | null = null;
+    let label: string | null;
     try {
       label = await runCheck(def, { fields: { ...config, ...secrets }, config });
     } catch (err) {
@@ -174,26 +184,26 @@ export class IntegrationsService {
       const before = await this.repo.find(state.organizationId, key);
       const config: Record<string, string> = { ...(pending?.config ?? {}) };
       for (const [name, path] of Object.entries(client.spec.keepFromToken ?? {})) {
-        const v = pick(token, path);
+        const v = pick(token.raw, path);
         if (typeof v === 'string' || typeof v === 'number') config[name] = String(v);
       }
       const credentials: StoredCredentials = {
         fields: pending?.secrets ?? {},
         oauth: {
-          accessToken: token.access_token,
-          refreshToken: token.refresh_token ?? undefined,
-          tokenType: token.token_type ?? 'Bearer',
+          accessToken: token.accessToken,
+          refreshToken: token.refreshToken,
+          tokenType: token.tokenType ?? 'Bearer',
           expiresAt: token.expiresAt,
         },
       };
       let label: string | null = null;
       let lastError: string | null = null;
       try {
-        label = await runCheck(def, { fields: credentials.fields, config, accessToken: token.access_token });
+        label = await runCheck(def, { fields: credentials.fields, config, accessToken: token.accessToken });
       } catch (err) {
         lastError = (err as Error).message;
       }
-      const granted = typeof token.scope === 'string' && token.scope.trim() ? token.scope.split(/[\s,]+/).filter(Boolean) : client.scopes;
+      const granted = token.scope?.trim() ? token.scope.split(/[\s,]+/).filter(Boolean) : client.scopes;
       const now = new Date();
       const after = await this.repo.upsert(state.organizationId, key, {
         status: lastError ? 'ERROR' : 'CONNECTED',
@@ -318,9 +328,9 @@ export class IntegrationsService {
     return {
       fields: creds.fields,
       oauth: {
-        accessToken: token.access_token,
-        refreshToken: token.refresh_token ?? creds.oauth.refreshToken,
-        tokenType: token.token_type ?? creds.oauth.tokenType,
+        accessToken: token.accessToken,
+        refreshToken: token.refreshToken ?? creds.oauth.refreshToken,
+        tokenType: token.tokenType ?? creds.oauth.tokenType,
         expiresAt: token.expiresAt,
       },
     };
@@ -385,7 +395,7 @@ export class IntegrationsService {
     spec: OAuthSpec,
     client: { clientId: string; clientSecret: string },
     form: Record<string, string | undefined>,
-  ): Promise<Record<string, any> & { access_token: string; expiresAt: string | null }> {
+  ): Promise<OAuthToken> {
     const headers: Record<string, string> = {};
     const body = { ...form };
     if (spec.basicAuth) {
@@ -395,14 +405,19 @@ export class IntegrationsService {
       body.client_secret = client.clientSecret;
     }
     const token = await postForm(spec.tokenUrl, body, headers);
-    if (token && token.ok === false) throw new IntegrationHttpError(`The provider rejected the request: ${token.error ?? 'unknown error'}`, 400);
+    if (pick(token, 'ok') === false) {
+      throw new IntegrationHttpError(`The provider rejected the request: ${pickText(token, 'error') ?? 'unknown error'}`, 400);
+    }
     // Slack user tokens arrive nested under authed_user when no bot scopes were requested.
-    const accessToken = token?.access_token ?? token?.authed_user?.access_token;
-    if (typeof accessToken !== 'string' || !accessToken) throw new IntegrationHttpError('The provider returned no access token', null);
-    const expiresIn = Number(token.expires_in);
+    const accessToken = pickText(token, 'access_token', 'authed_user.access_token');
+    if (!accessToken) throw new IntegrationHttpError('The provider returned no access token', null);
+    const expiresIn = Number(pick(token, 'expires_in'));
     return {
-      ...token,
-      access_token: accessToken,
+      raw: token,
+      accessToken,
+      refreshToken: pickText(token, 'refresh_token') ?? undefined,
+      tokenType: pickText(token, 'token_type') ?? undefined,
+      scope: pickText(token, 'scope'),
       expiresAt: Number.isFinite(expiresIn) && expiresIn > 0 ? new Date(Date.now() + expiresIn * 1000).toISOString() : null,
     };
   }

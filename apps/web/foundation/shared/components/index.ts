@@ -9,3 +9,5 @@ export * from "./display";
 export * from "./file-upload";
 export * from "./can";
 export * from "./module-placeholder";
+export * from "./debounced-search";
+export * from "./lazy";

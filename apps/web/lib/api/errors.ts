@@ -1,3 +1,18 @@
+import { ApiError } from "./client";
+
+/** User-facing copy for a failed password or 2FA sign-in. Never includes server internals. */
+export function signInErrorMessage(err: unknown): string {
+  if (!(err instanceof ApiError)) return "We couldn't sign you in because this page ran into a problem. Reload it and try again.";
+  if (err.code === "INVALID_CREDENTIALS") return "Incorrect email or password.";
+  if (err.code === "MFA_CODE_INVALID") {
+    const left = err.details?.attemptsRemaining;
+    return `That code didn't work.${typeof left === "number" ? ` ${left} attempt${left === 1 ? "" : "s"} left.` : ""}`;
+  }
+  if (err.status === 429) return "Too many attempts. Please wait a minute and try again.";
+  if (err.status >= 500) return "The sign-in service is temporarily unavailable. Please try again in a few minutes.";
+  return err.message; // Status 0 (network) and business errors already have readable copy.
+}
+
 /** User-facing copy for OAuth error codes sent to /auth/callback?status=error&error=CODE. */
 export const OAUTH_ERRORS: Record<string, string> = {
   OAUTH_PROVIDER_DISABLED: "That sign-in provider isn't available.",

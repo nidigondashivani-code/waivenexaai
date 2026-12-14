@@ -409,7 +409,7 @@ interface SeedWorkspace {
   members: [string, string][];
 }
 
-export const module: MockModule = {
+export const mockModule: MockModule = {
   name: "workspace",
   seed: (db) => {
     const rows = workspacesTable(db);

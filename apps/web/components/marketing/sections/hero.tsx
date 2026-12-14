@@ -22,7 +22,7 @@ export function Hero() {
             </a>
           </Reveal>
 
-          <Reveal delay={0.06}>
+          <Reveal preset="rise">
             <h1
               id="hero-title"
               className="mt-6 text-balance text-[2.6rem] font-extrabold leading-[1.04] tracking-[-0.04em] text-foreground sm:text-6xl lg:text-[4.1rem]"
@@ -31,7 +31,7 @@ export function Hero() {
             </h1>
           </Reveal>
 
-          <Reveal delay={0.12}>
+          <Reveal preset="rise">
             <p className="mt-6 max-w-xl text-pretty text-base leading-relaxed text-muted-foreground sm:text-lg">
               WaveNexa AI unifies voice agents, WhatsApp automation, knowledge-grounded answers and workflows in one
               secure platform, so every customer gets an instant, accurate, human-quality experience.

@@ -8,7 +8,7 @@ export interface SignInInput {
   rememberMe: boolean;
 }
 
-export type SignInResult = { status: "signed-in"; me: MeResponse | null } | { status: "mfa-required"; challenge: MfaChallenge };
+export type SignInResult = { status: "signed-in"; me: MeResponse } | { status: "mfa-required"; challenge: MfaChallenge };
 
 /**
  * The seam between the app and whoever signs people in. AuthProvider (and so every page) only

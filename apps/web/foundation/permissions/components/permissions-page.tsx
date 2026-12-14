@@ -4,10 +4,11 @@ import * as React from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@wavenexa/ui-components";
 import { BookKey, Grid3x3, KeyRound, UserCog } from "lucide-react";
-import { PageShell, useCan } from "../../shared";
-import { PermissionCatalogPanel } from "./permission-catalog";
+import { PageShell, useCan, lazySection } from "../../shared";
 import { PermissionMatrix } from "./permission-matrix";
-import { UserOverridesPanel } from "./user-overrides";
+
+const PermissionCatalogPanel = lazySection(() => import("./permission-catalog").then((m) => m.PermissionCatalogPanel));
+const UserOverridesPanel = lazySection(() => import("./user-overrides").then((m) => m.UserOverridesPanel));
 
 const TABS = ["matrix", "catalog", "users"] as const;
 type Tab = (typeof TABS)[number];

@@ -102,7 +102,7 @@ describe('Activity & audit logs (e2e, in-memory Prisma)', () => {
       const res = await f.http.get(`${f.base}/activity/export?action=department.`).set(f.as(admin.token)).expect(200);
       expect(res.headers['content-type']).toContain('text/csv');
       expect(res.headers['content-disposition']).toMatch(/attachment; filename="activity-\d{4}-\d{2}-\d{2}\.csv"/);
-      const lines = res.text.replace(/^﻿/, '').trim().split('\r\n');
+      const lines = res.text.replace(/^\uFEFF/, '').trim().split('\r\n');
       expect(lines[0]).toBe('Time (UTC),Category,Action,Actor,Actor email,Description,Target type,Target id,IP,Browser');
       expect(lines).toHaveLength(4);
       expect(res.text).toContain('"created department ""Support"""');
@@ -172,7 +172,7 @@ describe('Activity & audit logs (e2e, in-memory Prisma)', () => {
 
     it('exports CSV with old and new values', async () => {
       const res = await f.http.get(`${f.base}/audit/export?action=UPDATE`).set(f.as(f.owner.token)).expect(200);
-      const lines = res.text.replace(/^﻿/, '').trim().split('\r\n');
+      const lines = res.text.replace(/^\uFEFF/, '').trim().split('\r\n');
       expect(lines[0]).toContain('Old value,New value');
       expect(lines).toHaveLength(2);
       expect(lines[1]).toContain('"{""description"":""Tier 1""}"');

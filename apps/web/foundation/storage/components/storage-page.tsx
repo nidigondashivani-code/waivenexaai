@@ -17,11 +17,12 @@ import {
   Trash2,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { DataTable, FileUpload, PageShell, SectionCard, TimeAgo, UserCell, formatBytes, useCan, useConfirm, useListState, useOrg, type DataTableColumn } from "../../shared";
+import { DataTable, FileUpload, PageShell, SectionCard, TimeAgo, UserCell, formatBytes, useCan, useConfirm, useListState, useOrg, type DataTableColumn, lazyOverlay } from "../../shared";
 import { useStorageFiles, useStorageMutations, useStorageUsage } from "../api";
 import { STORAGE_CATEGORIES, STORAGE_CATEGORY_LABELS, type StorageCategory, type StoredFile } from "../types";
-import { FilePreviewDialog } from "./file-preview";
 import { StorageUsageOverview } from "./storage-usage";
+
+const FilePreviewDialog = lazyOverlay(() => import("./file-preview").then((m) => m.FilePreviewDialog), (p) => !!p.file);
 
 function mimeIcon(mime: string, name: string): LucideIcon {
   const ext = name.split(".").pop()?.toLowerCase() ?? "";

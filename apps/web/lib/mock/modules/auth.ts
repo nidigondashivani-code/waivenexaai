@@ -263,7 +263,7 @@ function routes(r: Router) {
   );
 }
 
-export const module: MockModule = {
+export const mockModule: MockModule = {
   name: "auth",
   seed: (db) => {
     // A little sign-in history for the demo accounts (account-level activity).

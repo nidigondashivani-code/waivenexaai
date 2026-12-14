@@ -1,13 +1,18 @@
 "use client";
 
 import * as React from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { orgApi, type OrgApi } from "@/foundation/shared/services/api";
 import type { Membership } from "@/lib/api/types";
-
-const STORAGE_KEY = "wn_active_org";
+import { pickActiveMembership, readActiveOrganizationId, saveActiveOrganizationId } from "@/lib/auth/active-organization";
 
 interface OrganizationContextValue {
   /** The organization (tenant) the dashboard is currently showing. */
   active: Membership;
+  /** Effective permissions in the active organization. */
+  permissions: ReadonlySet<string>;
+  /** API client scoped to the active organization. */
+  api: OrgApi;
   memberships: Membership[];
   switchTo: (organizationId: string) => void;
 }
@@ -20,16 +25,30 @@ const OrganizationContext = React.createContext<OrganizationContextValue | null>
  * `active.organization.id` as the `x-organization-id` header.
  */
 export function OrganizationProvider({ memberships, children }: { memberships: Membership[]; children: React.ReactNode }) {
-  const [activeId, setActiveId] = React.useState<string | null>(() => (typeof window === "undefined" ? null : localStorage.getItem(STORAGE_KEY)));
+  const [activeId, setActiveId] = React.useState<string | null>(readActiveOrganizationId);
 
-  const active = memberships.find((m) => m.organization.id === activeId) ?? memberships[0]!;
+  const active = pickActiveMembership(memberships, activeId)!;
+
+  const organizationId = active.organization.id;
+  const api = React.useMemo(() => orgApi(organizationId), [organizationId]);
+  const permissions = React.useMemo(() => new Set(active.permissions), [active.permissions]);
+
+  // Switching drops the previous organization's data from memory, once the screens have moved to the new one.
+  // (Signing out clears everything: see AuthProvider.)
+  const queryClient = useQueryClient();
+  const loadedOrganizationId = React.useRef(organizationId);
+  React.useEffect(() => {
+    if (loadedOrganizationId.current === organizationId) return;
+    queryClient.removeQueries({ queryKey: [loadedOrganizationId.current] });
+    loadedOrganizationId.current = organizationId;
+  }, [queryClient, organizationId]);
 
   const switchTo = React.useCallback((organizationId: string) => {
-    localStorage.setItem(STORAGE_KEY, organizationId);
+    saveActiveOrganizationId(organizationId);
     setActiveId(organizationId);
   }, []);
 
-  const value = React.useMemo(() => ({ active, memberships, switchTo }), [active, memberships, switchTo]);
+  const value = React.useMemo(() => ({ active, permissions, api, memberships, switchTo }), [active, permissions, api, memberships, switchTo]);
   return <OrganizationContext.Provider value={value}>{children}</OrganizationContext.Provider>;
 }
 

@@ -9,6 +9,7 @@ import type { BulkResult, ImportRowResult, ImportSummary, InvitationPreview, Mem
 import data from "../data/users.json";
 import { badRequest, conflict, daysAgo, daysFromNow, file, forbidden, MockHttpError, notFound, paginate, prng, qs, toCsv, type Query } from "../http";
 import type { MockModule, OrgContext, RequestContext, Router } from "../router";
+import { DEMO_PASSWORD } from "@/lib/auth/demo-accounts";
 import { findAccount, startSession } from "../auth";
 import { DEMO_ORG_ID } from "../core/seed";
 import { ROLE_ORDER } from "../core/rbac";
@@ -800,7 +801,7 @@ function seed(db: MockDb) {
       lastName: p.last,
       avatarUrl: null,
       phone: p.phone ?? null,
-      password: invited ? null : "Admin@123",
+      password: invited ? null : DEMO_PASSWORD,
       emailVerified: !invited,
       mfaEnabled: !!p.mfa,
       appRole: null,
@@ -846,4 +847,4 @@ function seed(db: MockDb) {
   }
 }
 
-export const module: MockModule = { name: "users", seed, routes };
+export const mockModule: MockModule = { name: "users", seed, routes };

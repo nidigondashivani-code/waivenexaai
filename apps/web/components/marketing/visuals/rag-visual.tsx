@@ -1,6 +1,7 @@
 "use client";
 
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence } from "framer-motion";
+import * as m from "framer-motion/m";
 import { FileText, Search, ShieldCheck, Sparkles } from "lucide-react";
 import { cn } from "@wavenexa/ui-components";
 import { VisualFrame } from "@/components/marketing/feature-split";
@@ -33,7 +34,7 @@ export function RagVisual() {
             {sources.map((s, i) => {
               const shown = step >= i + 2;
               return (
-                <motion.li
+                <m.li
                   key={s.title}
                   animate={{ opacity: shown ? 1 : 0.35 }}
                   className="flex items-center gap-3 rounded-xl border border-primary/10 bg-white/80 px-3 py-2.5"
@@ -47,7 +48,7 @@ export function RagVisual() {
                       {s.title}
                     </span>
                     <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-muted">
-                      <motion.span
+                      <m.span
                         className="block h-full rounded-full bg-brand-gradient"
                         initial={false}
                         animate={{ width: shown ? `${s.score * 100}%` : "0%" }}
@@ -59,7 +60,7 @@ export function RagVisual() {
                     <span className="block font-mono text-xs font-semibold text-foreground">{shown ? s.score.toFixed(2) : "—"}</span>
                     <span className="block text-[10px] text-muted-foreground">{s.where}</span>
                   </span>
-                </motion.li>
+                </m.li>
               );
             })}
           </ul>
@@ -71,7 +72,7 @@ export function RagVisual() {
           </div>
           <AnimatePresence mode="wait">
             {step >= 5 ? (
-              <motion.p
+              <m.p
                 key="answer"
                 initial={{ opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -80,13 +81,13 @@ export function RagVisual() {
               >
                 Yes. Enterprise plans can request a pro-rated refund within 90 days <Cite n={1} /> when service credits under the
                 SLA don't apply <Cite n={2} />. Refunds are issued to the original payment method within 5 business days <Cite n={3} />.
-              </motion.p>
+              </m.p>
             ) : (
-              <motion.div key="loading" exit={{ opacity: 0 }} className="flex flex-col gap-2 pt-1">
+              <m.div key="loading" exit={{ opacity: 0 }} className="flex flex-col gap-2 pt-1">
                 {[92, 78, 55].map((w) => (
                   <span key={w} className="h-2.5 animate-pulse rounded-full bg-primary/10" style={{ width: `${w}%` }} />
                 ))}
-              </motion.div>
+              </m.div>
             )}
           </AnimatePresence>
         </div>

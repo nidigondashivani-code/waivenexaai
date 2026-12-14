@@ -1,7 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence } from "framer-motion";
+import * as m from "framer-motion/m";
 import { Monitor, Moon, Sun } from "lucide-react";
 import { cn } from "../lib/utils";
 import { spring } from "../tokens/motion";
@@ -23,7 +24,7 @@ export function ThemeToggle({ className }: { className?: string }) {
       )}
     >
       <AnimatePresence mode="wait" initial={false}>
-        <motion.span
+        <m.span
           key={dark ? "moon" : "sun"}
           initial={{ y: 14, opacity: 0, rotate: -60 }}
           animate={{ y: 0, opacity: 1, rotate: 0 }}
@@ -32,7 +33,7 @@ export function ThemeToggle({ className }: { className?: string }) {
           className="grid place-items-center"
         >
           {dark ? <Moon className="size-4" /> : <Sun className="size-4" />}
-        </motion.span>
+        </m.span>
       </AnimatePresence>
     </button>
   );
@@ -65,7 +66,7 @@ export function ThemeModeSelect({ className }: { className?: string }) {
             )}
           >
             {active && (
-              <motion.span layoutId={`mode-${id}`} transition={spring.snappy} className="absolute inset-0 rounded-lg bg-surface shadow-sm dark:bg-surface-raised" />
+              <m.span layoutId={`mode-${id}`} transition={spring.snappy} className="absolute inset-0 rounded-lg bg-surface shadow-sm dark:bg-surface-raised" />
             )}
             <Glyph className="relative size-3.5" />
             <span className="relative">{label}</span>

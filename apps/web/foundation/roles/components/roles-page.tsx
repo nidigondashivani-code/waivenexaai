@@ -14,12 +14,13 @@ import {
   Skeleton,
 } from "@wavenexa/ui-components";
 import { Copy, Crown, Eye, KeyRound, Lock, Pencil, Plus, ShieldCheck, Trash2, Users } from "lucide-react";
-import { DataTable, ErrorState, PageShell, SectionCard, TimeAgo, useActionParam, useCan, useConfirm, useIdParam, type DataTableColumn } from "../../shared";
+import { DataTable, ErrorState, PageShell, SectionCard, TimeAgo, useActionParam, useCan, useConfirm, useIdParam, type DataTableColumn, lazyOverlay } from "../../shared";
 import { useRoleMutations, useRoles } from "../api";
 import type { CustomRole, RoleRef, SystemRoleInfo } from "../types";
 import { PermissionChecklist } from "./permission-checklist";
-import { RoleEditorDrawer } from "./role-editor";
-import { RoleMembersSheet } from "./role-members";
+
+const RoleEditorDrawer = lazyOverlay(() => import("./role-editor").then((m) => m.RoleEditorDrawer), (p) => p.open);
+const RoleMembersSheet = lazyOverlay(() => import("./role-members").then((m) => m.RoleMembersSheet), (p) => !!p.target);
 
 const SYSTEM_ICONS: Record<string, React.ReactNode> = {
   OWNER: <Crown />,

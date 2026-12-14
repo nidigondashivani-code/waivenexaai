@@ -1,6 +1,6 @@
 import type { MockModule } from "../router";
 
-export const module: MockModule = {
+export const mockModule: MockModule = {
   name: "billing",
   routes: () => {},
 };

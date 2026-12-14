@@ -10,7 +10,6 @@ import { PlatformOverview } from "@/components/marketing/sections/platform-overv
 import { Pricing } from "@/components/marketing/sections/pricing";
 import { ProductEcosystem } from "@/components/marketing/sections/product-ecosystem";
 import { Security } from "@/components/marketing/sections/security";
-import { Testimonials } from "@/components/marketing/sections/testimonials";
 import { TrustedBy } from "@/components/marketing/sections/trusted-by";
 import { AgentBuilderVisual } from "@/components/marketing/visuals/agent-builder-visual";
 import { RagVisual } from "@/components/marketing/visuals/rag-visual";
@@ -42,7 +41,6 @@ export default function HomePage() {
       <Integrations />
       <Security />
       <Pricing />
-      <Testimonials />
       <Faq />
       <FinalCta />
     </>

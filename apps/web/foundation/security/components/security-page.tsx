@@ -3,16 +3,17 @@
 import * as React from "react";
 import { Skeleton, Tabs, TabsContent, TabsList, TabsTrigger } from "@wavenexa/ui-components";
 import { ShieldCheck } from "lucide-react";
-import { ErrorState, PageShell } from "../../shared";
+import { ErrorState, PageShell, lazySection } from "../../shared";
 import { useSecuritySettings } from "../api";
-import { AuthenticationTab } from "./authentication-tab";
-import { DomainsTab } from "./domains-tab";
-import { IpRulesTab } from "./ip-rules-tab";
-import { LoginHistoryTab } from "./login-history-tab";
 import { OverviewTab } from "./overview-tab";
-import { SessionsTab } from "./sessions-tab";
-import { SsoTab } from "./sso-tab";
 import { useTabParam } from "./use-tab-param";
+
+const AuthenticationTab = lazySection(() => import("./authentication-tab").then((m) => m.AuthenticationTab));
+const DomainsTab = lazySection(() => import("./domains-tab").then((m) => m.DomainsTab));
+const IpRulesTab = lazySection(() => import("./ip-rules-tab").then((m) => m.IpRulesTab));
+const LoginHistoryTab = lazySection(() => import("./login-history-tab").then((m) => m.LoginHistoryTab));
+const SessionsTab = lazySection(() => import("./sessions-tab").then((m) => m.SessionsTab));
+const SsoTab = lazySection(() => import("./sso-tab").then((m) => m.SsoTab));
 
 const TABS = ["overview", "authentication", "sessions", "login-history", "ip-rules", "domains", "sso"] as const;
 const LABELS: Record<(typeof TABS)[number], string> = {

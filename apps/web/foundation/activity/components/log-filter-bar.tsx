@@ -1,9 +1,9 @@
 "use client";
 
 import * as React from "react";
-import { Button, Input, SearchInput, Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@wavenexa/ui-components";
+import { Button, Input, Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@wavenexa/ui-components";
 import { RotateCcw } from "lucide-react";
-import { ComboBox, useMemberOptions } from "../../shared";
+import { ComboBox, DebouncedSearch, useMemberOptions } from "../../shared";
 
 export interface FilterSelect {
   id: string;
@@ -39,9 +39,9 @@ export function LogFilterBar(props: LogFilterBarProps) {
   return (
     <div className="grid gap-2 rounded-2xl border border-border bg-card p-3 shadow-sm" role="search" aria-label="Filters">
       <div className="flex flex-col gap-2 lg:flex-row lg:flex-wrap lg:items-center">
-        <SearchInput
+        <DebouncedSearch
           value={props.search}
-          onChange={(e) => props.onSearch(e.target.value)}
+          onSearch={props.onSearch}
           placeholder={props.searchPlaceholder}
           aria-label={props.searchPlaceholder}
           wrapperClassName="lg:max-w-xs lg:flex-1"

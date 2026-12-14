@@ -1,6 +1,6 @@
 "use client";
 
-import { motion } from "framer-motion";
+import * as m from "framer-motion/m";
 import { BookOpen, Bot, CreditCard, PhoneIncoming, Sparkles, UserRound } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { cn } from "@wavenexa/ui-components";
@@ -61,7 +61,7 @@ export function AgentBuilderVisual() {
             const active = idx === activeIndex;
             const Icon = n.icon;
             return (
-              <motion.div
+              <m.div
                 key={n.id}
                 className="absolute -translate-x-1/2 -translate-y-1/2"
                 style={{ left: `${n.x}%`, top: `${n.y}%` }}
@@ -87,7 +87,7 @@ export function AgentBuilderVisual() {
                     <span className="text-[10px] text-muted-foreground">{n.sub}</span>
                   </span>
                 </div>
-              </motion.div>
+              </m.div>
             );
           })}
         </div>

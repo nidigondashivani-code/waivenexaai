@@ -5,13 +5,14 @@ import Link from "next/link";
 import { Button, Tabs, TabsContent, TabsList, TabsTrigger } from "@wavenexa/ui-components";
 import { ArrowRight, Bell, Building2, Layers, Settings, ShieldCheck } from "lucide-react";
 import { routes } from "@/config/routes";
-import { Can, PageShell, SectionCard } from "../../shared";
-import { BrandingTab } from "../../organization/components/branding-tab";
-import { LocalizationTab } from "../../organization/components/localization-tab";
+import { Can, PageShell, SectionCard, lazySection } from "../../shared";
 import { useSecurityScore } from "../../security/api";
 import { SecurityScoreRing } from "../../security/components/overview-tab";
 import { useTabParam } from "../../security/components/use-tab-param";
-import { AiDefaultsTab } from "./ai-defaults-tab";
+
+const BrandingTab = lazySection(() => import("../../organization/components/branding-tab").then((m) => m.BrandingTab));
+const LocalizationTab = lazySection(() => import("../../organization/components/localization-tab").then((m) => m.LocalizationTab));
+const AiDefaultsTab = lazySection(() => import("./ai-defaults-tab").then((m) => m.AiDefaultsTab));
 
 const TABS = ["organization", "workspace", "localization", "appearance", "notifications", "security", "ai"] as const;
 const LABELS: Record<(typeof TABS)[number], string> = {

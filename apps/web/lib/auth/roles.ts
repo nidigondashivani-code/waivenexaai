@@ -31,3 +31,7 @@ export const ORG_ROLE_TO_APP_ROLE: Record<SystemRole, AppRole> = {
   MEMBER: "EMPLOYEE",
   VIEWER: "VIEWER",
 };
+
+/** The application role of a signed-in person in one organization. SUPER_ADMIN is account-wide; the rest follow the membership. */
+export const resolveAppRole = (user: { appRole?: AppRole | null } | null | undefined, orgRole: SystemRole): AppRole =>
+  user?.appRole === "SUPER_ADMIN" ? "SUPER_ADMIN" : ORG_ROLE_TO_APP_ROLE[orgRole];

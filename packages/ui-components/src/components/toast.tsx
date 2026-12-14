@@ -1,6 +1,5 @@
 "use client";
 
-import * as React from "react";
 import { Toaster as Sonner, toast, type ToasterProps } from "sonner";
 import { AlertTriangle, CheckCircle2, Info, Loader2, XCircle } from "lucide-react";
 import { useTheme as useNextTheme } from "next-themes";

@@ -3,12 +3,13 @@
 import * as React from "react";
 import { Badge, Button, Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, Skeleton } from "@wavenexa/ui-components";
 import { Crown, Pencil, UserMinus, UserPlus, Users } from "lucide-react";
-import { Can, ErrorState, KeyValue, MemberMultiPicker, ROLE_LABELS, StatusBadge, TimeAgo, UserCell, formatDateTime, useCan, useConfirm } from "../../shared";
+import { Can, ErrorState, KeyValue, MemberMultiPicker, ROLE_LABELS, StatusBadge, TimeAgo, UserCell, formatDateTime, useCan, useConfirm, useNeutralTone } from "../../shared";
 import { useTeam, useTeamMutations } from "../api";
 import type { Team } from "../types";
 
 /** Detail drawer: summary, manager and member management (add / remove) with team:update. */
 export function TeamDetailSheet({ id, onClose, onEdit }: { id: string | null; onClose: () => void; onEdit: (t: Team) => void }) {
+  const neutral = useNeutralTone();
   const { data, isLoading, error, refetch } = useTeam(id);
   const { addMembers, removeMember } = useTeamMutations();
   const canEdit = useCan("team:update");
@@ -83,7 +84,7 @@ export function TeamDetailSheet({ id, onClose, onEdit }: { id: string | null; on
                       <li key={m.id} className="flex items-center gap-3 px-3 py-2.5">
                         <UserCell user={m} subtitle={m.jobTitle ?? m.email} className="flex-1" />
                         {m.isManager && (
-                          <Badge variant="soft" size="sm">
+                          <Badge variant={neutral ? "secondary" : "soft"} size="sm">
                             <Crown aria-hidden /> Manager
                           </Badge>
                         )}

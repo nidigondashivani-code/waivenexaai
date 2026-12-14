@@ -6,12 +6,14 @@ import { usePathname } from "next/navigation";
 import { AppHeader, BreadcrumbTrail, Button, Kbd, SidebarTrigger, Tooltip, TooltipContent, TooltipTrigger } from "@wavenexa/ui-components";
 import { Search, Sparkles } from "lucide-react";
 import { breadcrumbFor } from "@/config/navigation";
-import { AssistantPanel } from "./header/assistant-panel";
-import { CommandPalette } from "./header/command-palette";
+import { lazyOverlay } from "@/foundation/shared/components/lazy";
 import { AppsLauncher, HelpMenu, UserMenu } from "./header/menus";
 import { NotificationCenter } from "./header/notification-center";
 import { QuickActions } from "./header/quick-actions";
 import { OrganizationSwitcher, WorkspaceSwitcher } from "./header/switchers";
+
+const CommandPalette = lazyOverlay(() => import("./header/command-palette").then((m) => m.CommandPalette), (p) => p.open);
+const AssistantPanel = lazyOverlay(() => import("./header/assistant-panel").then((m) => m.AssistantPanel), (p) => p.open);
 
 /** Ctrl/⌘ + key, ignoring keystrokes typed into editable fields only when no modifier is held. */
 function useHotkey(key: string, handler: () => void) {

@@ -708,7 +708,7 @@ function routes(r: Router) {
 
 /* ── seed ───────────────────────────────────────────────────────────────── */
 
-export const module: MockModule = {
+export const mockModule: MockModule = {
   name: "organization",
   seed: (db) => {
     const org = DEMO_ORG_ID;

@@ -4,11 +4,12 @@ import * as React from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Badge, Button, Tabs, TabsContent, TabsList, TabsTrigger } from "@wavenexa/ui-components";
 import { Bell, Inbox, Megaphone, SlidersHorizontal } from "lucide-react";
-import { PageShell, useActionParam, useCan } from "../../shared";
+import { PageShell, useActionParam, useCan, lazyOverlay, lazySection } from "../../shared";
 import { useUnreadCount } from "../api";
-import { AnnouncementDialog } from "./announcement-dialog";
 import { NotificationInbox } from "./notification-inbox";
-import { NotificationPreferencesPanel } from "./notification-preferences";
+
+const NotificationPreferencesPanel = lazySection(() => import("./notification-preferences").then((m) => m.NotificationPreferencesPanel));
+const AnnouncementDialog = lazyOverlay(() => import("./announcement-dialog").then((m) => m.AnnouncementDialog), (p) => p.open);
 
 type Tab = "inbox" | "preferences";
 

@@ -2,9 +2,9 @@
 
 import * as React from "react";
 import { Badge, Button, Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, Skeleton, cn } from "@wavenexa/ui-components";
-import { BarChart, type ChartConfig } from "@wavenexa/ui-components/charts";
+import type { ChartConfig } from "@wavenexa/ui-components/charts";
 import { Activity, Ban, Pencil, RefreshCw } from "lucide-react";
-import { CodeValue, ErrorState, KeyValue, StatusBadge, StatWidget, TimeAgo, UserCell, formatDate, formatDateTime, formatNumber, useCan } from "../../shared";
+import { BarChart, CodeValue, ErrorState, KeyValue, StatusBadge, StatWidget, TimeAgo, UserCell, formatDate, formatDateTime, formatNumber, useCan } from "../../shared";
 import { useApiKey, useApiKeyUsage } from "../api";
 import type { ApiKey, ApiKeyUsage, ApiRequestRow } from "../types";
 import { ScopeBadges } from "./scope-picker";

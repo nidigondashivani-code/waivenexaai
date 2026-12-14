@@ -12,7 +12,7 @@ export function useWorkspaces(filters: { status?: WorkspaceStatus; search?: stri
   const { organizationId, api } = useOrg();
   return useQuery({
     queryKey: qk(organizationId, MODULE, "list", filters),
-    queryFn: () => api.get<{ workspaces: Workspace[] }>("/workspaces", filters),
+    queryFn: ({ signal }) => api.get<{ workspaces: Workspace[] }>("/workspaces", filters, { signal }),
     placeholderData: keepPreviousData,
   });
 }

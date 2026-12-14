@@ -17,6 +17,8 @@ const PREFIX = 'wn:';
 export class CacheService {
   private readonly logger = new Logger(CacheService.name);
   private readonly memory = new Map<string, MemoryEntry>();
+  /** Loads in progress, by key (this process only). */
+  private readonly loading = new Map<string, Promise<unknown>>();
 
   constructor(private readonly redis: RedisService) {}
 
@@ -47,16 +49,30 @@ export class CacheService {
   async del(...keys: string[]): Promise<void> {
     const full = keys.map((k) => PREFIX + k);
     for (const k of full) this.memory.delete(k);
+    // A load that started before the change must not be handed to later callers, nor cached.
+    for (const k of keys) this.loading.delete(k);
     if (this.redis.available && full.length) await this.redis.client!.del(...full).catch(() => undefined);
   }
 
-  /** Read-through helper. */
+  /**
+   * Read-through helper. Concurrent misses on a key share one `load`, so an expired entry costs one
+   * set of queries however many requests arrive at once. Treat the result as read-only: callers may share it.
+   */
   async wrap<T>(key: string, ttlSeconds: number, load: () => Promise<T>): Promise<T> {
     const hit = await this.get<T>(key);
     if (hit !== undefined) return hit;
-    const value = await load();
-    await this.set(key, value, ttlSeconds);
-    return value;
+    const pending = this.loading.get(key) as Promise<T> | undefined;
+    if (pending) return pending;
+
+    const current = load();
+    this.loading.set(key, current);
+    try {
+      const value = await current;
+      if (this.loading.get(key) === current) await this.set(key, value, ttlSeconds);
+      return value;
+    } finally {
+      if (this.loading.get(key) === current) this.loading.delete(key);
+    }
   }
 
   /**

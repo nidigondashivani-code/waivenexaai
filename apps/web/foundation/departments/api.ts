@@ -12,7 +12,7 @@ export function useDepartments(query: ListQuery) {
   const { organizationId, api } = useOrg();
   return useQuery({
     queryKey: qk(organizationId, MODULE, "list", query),
-    queryFn: () => api.get<Paginated<Department>>("/departments", query),
+    queryFn: ({ signal }) => api.get<Paginated<Department>>("/departments", query, { signal }),
     placeholderData: keepPreviousData,
   });
 }

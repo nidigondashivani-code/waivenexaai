@@ -1,4 +1,5 @@
 {
+  "extends": "../../configs/typescript/base.json",
   "compilerOptions": {
     "target": "ES2023",
     "lib": ["ES2023"],
@@ -7,19 +8,12 @@
     "rootDir": "./src",
     "outDir": "./dist",
     "types": ["node"],
-    "strict": true,
-    "noImplicitOverride": true,
-    "noFallthroughCasesInSwitch": true,
     "experimentalDecorators": true,
     "emitDecoratorMetadata": true,
-    "esModuleInterop": true,
-    "resolveJsonModule": true,
-    "skipLibCheck": true,
     "sourceMap": true,
     "declaration": false,
     "removeComments": false,
     "incremental": false,
-    "forceConsistentCasingInFileNames": true,
     "strictPropertyInitialization": false,
     "useDefineForClassFields": false
   },

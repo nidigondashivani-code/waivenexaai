@@ -1,8 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { AreaChart, BarChart, type ChartConfig } from "@wavenexa/ui-components/charts";
-import { formatNumber } from "../../shared";
+import type { ChartConfig } from "@wavenexa/ui-components/charts";
+import { AreaChart, BarChart, formatNumber } from "../../shared";
 import type { DailyPoint, DashboardOverview } from "../types";
 
 const dayFmt = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", timeZone: "UTC" });

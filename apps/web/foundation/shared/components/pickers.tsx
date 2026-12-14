@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Avatar, Badge, Button, Checkbox, Popover, PopoverContent, PopoverTrigger, SearchInput, Spinner, cn } from "@wavenexa/ui-components";
+import { Avatar, Badge, Button, Popover, PopoverContent, PopoverTrigger, SearchInput, Spinner, cn } from "@wavenexa/ui-components";
 import { Check, ChevronsUpDown, X } from "lucide-react";
 
 export interface PickerOption {
@@ -26,10 +26,25 @@ interface BaseProps {
   "aria-describedby"?: string;
 }
 
+/** Looks like a checkbox. The option around it is the control, and a real checkbox is a button, which can't go inside another. */
+function CheckMark({ checked }: { checked: boolean }) {
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        "grid size-4 shrink-0 place-items-center rounded-[5px] border border-ink-300 bg-surface shadow-xs transition-colors dark:border-ink-600",
+        checked && "border-primary bg-primary text-primary-foreground dark:border-primary",
+      )}
+    >
+      {checked && <Check className="size-3" strokeWidth={3} />}
+    </span>
+  );
+}
+
 function OptionRow({ o, selected, multi }: { o: PickerOption; selected: boolean; multi: boolean }) {
   return (
     <>
-      {multi ? <Checkbox checked={selected} tabIndex={-1} aria-hidden className="pointer-events-none" /> : null}
+      {multi && <CheckMark checked={selected} />}
       {o.avatar && <Avatar name={o.avatar.name} src={o.avatar.src ?? undefined} size="xs" />}
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm font-medium">{o.label}</span>

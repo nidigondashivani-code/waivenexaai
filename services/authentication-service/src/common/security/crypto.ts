@@ -29,8 +29,8 @@ export async function hashPassword(password: string, cost = DEFAULT_COST): Promi
 
 export async function verifyPassword(password: string, stored: string): Promise<boolean> {
   const parts = stored.split('$');
-  if (parts.length !== 6 || parts[0] !== 'scrypt') return false;
-  const [, n, r, p, saltB64, hashB64] = parts;
+  const [scheme, n, r, p, saltB64, hashB64] = parts;
+  if (parts.length !== 6 || scheme !== 'scrypt' || !saltB64 || !hashB64) return false;
   const N = Number(n);
   const R = Number(r);
   const expected = Buffer.from(hashB64, 'base64');

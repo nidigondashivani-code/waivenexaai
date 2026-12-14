@@ -1,6 +1,7 @@
 "use client";
 
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence } from "framer-motion";
+import * as m from "framer-motion/m";
 import { AudioLines, Mic, PhoneOff, Smile, Zap } from "lucide-react";
 import { cn } from "@wavenexa/ui-components";
 import { VisualFrame } from "@/components/marketing/feature-split";
@@ -41,10 +42,10 @@ export function VoiceVisual() {
             const base = 0.25 + 0.6 * Math.abs(Math.sin(i * 0.7) * Math.cos(i * 0.23));
             const isAgent = speaking === "agent";
             return (
-              <motion.span
+              <m.span
                 key={i}
                 className={cn("w-[3px] rounded-full", isAgent ? "bg-primary" : "bg-sky-brand-400")}
-                style={{ height: `${base * 100}%` }}
+                style={{ height: `${Math.round(base * 100)}%` }}
                 animate={reduce || !speaking ? { scaleY: 0.35 } : { scaleY: [0.3, 1, 0.45, 0.9, 0.3] }}
                 transition={{ duration: 1.2, repeat: reduce || !speaking ? 0 : Infinity, delay: (i % 7) * 0.06, ease: "easeInOut" }}
               />
@@ -56,7 +57,7 @@ export function VoiceVisual() {
         <ol className="flex min-h-[210px] flex-col gap-2.5">
           <AnimatePresence initial={false}>
             {transcript.slice(0, step).map((line, i) => (
-              <motion.li
+              <m.li
                 key={i}
                 layout
                 initial={{ opacity: 0, y: 10 }}
@@ -69,7 +70,7 @@ export function VoiceVisual() {
                 )}
               >
                 {line.text}
-              </motion.li>
+              </m.li>
             ))}
           </AnimatePresence>
         </ol>

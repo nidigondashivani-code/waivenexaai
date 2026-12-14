@@ -1,8 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { Slot as SlotPrimitive } from "radix-ui";
-import { motion } from "framer-motion";
+import * as SlotPrimitive from "radix-ui/slot";
+import * as m from "framer-motion/m";
 import { PanelLeft } from "lucide-react";
 import { cn } from "../lib/utils";
 import { spring } from "../tokens/motion";
@@ -105,7 +105,7 @@ export interface SidebarProps extends React.HTMLAttributes<HTMLElement> {
 }
 
 /** Desktop: sticky rail that animates between expanded and collapsed. Mobile: slide-in sheet. */
-export function Sidebar({ width = 256, collapsedWidth = 68, label = "Main navigation", className, children, ...props }: SidebarProps) {
+export function Sidebar({ width = 256, collapsedWidth = 68, label = "Main navigation", className, style, children, ...props }: SidebarProps) {
   const { collapsed, isMobile, openMobile, setOpenMobile } = useSidebar();
 
   if (isMobile) {
@@ -123,20 +123,19 @@ export function Sidebar({ width = 256, collapsedWidth = 68, label = "Main naviga
   }
 
   return (
-    <motion.aside
-      initial={false}
-      animate={{ width: collapsed ? collapsedWidth : width }}
-      transition={spring.gentle}
+    <aside
       data-collapsed={collapsed}
       aria-label={label}
       className={cn(
         "group/sidebar sticky top-0 z-30 flex h-svh shrink-0 flex-col overflow-hidden border-r border-sidebar-border bg-sidebar text-sidebar-foreground",
+        "transition-[width] duration-300 ease-(--ease-standard) motion-reduce:transition-none",
         className,
       )}
-      {...(props as React.ComponentProps<typeof motion.aside>)}
+      style={{ width: collapsed ? collapsedWidth : width, ...style }}
+      {...props}
     >
       {children}
-    </motion.aside>
+    </aside>
   );
 }
 
@@ -198,14 +197,14 @@ export const SidebarMenuButton = React.forwardRef<HTMLButtonElement, SidebarMenu
     const { collapsed, isMobile, setOpenMobile } = useSidebar();
     const Comp = asChild ? SlotPrimitive.Slot : "button";
     const highlight = active ? (
-      <motion.span
+      <m.span
         layoutId="sidebar-active-item"
         transition={spring.snappy}
         aria-hidden
         className="absolute inset-0 -z-10 rounded-lg bg-sidebar-accent"
       >
         <span className="absolute inset-y-2 left-0 w-[3px] rounded-r-full bg-sidebar-primary" />
-      </motion.span>
+      </m.span>
     ) : null;
 
     const button = (

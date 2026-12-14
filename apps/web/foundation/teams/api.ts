@@ -12,7 +12,7 @@ export function useTeams(query: ListQuery) {
   const { organizationId, api } = useOrg();
   return useQuery({
     queryKey: qk(organizationId, MODULE, "list", query),
-    queryFn: () => api.get<Paginated<Team>>("/teams", query),
+    queryFn: ({ signal }) => api.get<Paginated<Team>>("/teams", query, { signal }),
     placeholderData: keepPreviousData,
   });
 }
