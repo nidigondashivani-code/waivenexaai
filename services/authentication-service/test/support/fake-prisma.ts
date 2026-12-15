@@ -38,7 +38,7 @@ export const MODEL_NAMES = [
   'blockedIp',
   // Voice Platform
   'voiceProvider', 'voice', 'voiceFavorite', 'voiceProfile', 'voiceClone', 'voiceAgent', 'voiceSettings', 'voiceAnalytics',
-  'voiceGeneration',
+  'voiceGeneration', 'voiceCall', 'voiceAgentKnowledge',
 ] as const;
 export type ModelName = (typeof MODEL_NAMES)[number];
 
@@ -163,6 +163,10 @@ const DEFAULTS: Record<ModelName, Row> = {
     model: '', outputFormat: '', contentType: 'audio/mpeg', characters: 0, durationSec: 0, sizeBytes: 0, latencyMs: 0, totalMs: 0,
     streamed: false, retries: 0, cost: 0, textSha256: '', storage: 'none', storageKey: null, providerRequestId: null,
   },
+  voiceCall: {
+    agentId: null, queuedAt: null, startedAt: null, endedAt: null, scheduledAt: null, durationSec: 0, outcome: null, sentiment: null,
+  },
+  voiceAgentKnowledge: {},
 };
 const HAS_UPDATED_AT = new Set<ModelName>([
   'user', 'oAuthAccount', 'organization', 'workspace', 'membership',
@@ -526,6 +530,7 @@ export class FakePrisma {
   declare securitySettings: any; declare blockedIp: any;
   declare voiceProvider: any; declare voice: any; declare voiceFavorite: any; declare voiceProfile: any; declare voiceClone: any;
   declare voiceAgent: any; declare voiceSettings: any; declare voiceAnalytics: any; declare voiceGeneration: any;
+  declare voiceCall: any; declare voiceAgentKnowledge: any;
 
   async $connect() {}
   async $disconnect() {}

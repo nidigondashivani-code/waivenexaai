@@ -3,7 +3,7 @@ import { ApiBearerAuth, ApiOperation, ApiProduces, ApiSecurity, ApiTags } from '
 import type { Request, Response } from 'express';
 import { Permissions } from '../../common/decorators/permissions.decorator.js';
 import { OrgId, UuidParam } from '../../foundation/shared/org-param.js';
-import { CreateProfileDto, ProfileListQueryDto, TestProfileDto, UpdateProfileDto } from '../dto/profile.dto.js';
+import { CreateProfileDto, ProfileListQueryDto, TestProfileDto, TestUnsavedProfileDto, UpdateProfileDto } from '../dto/profile.dto.js';
 import { VoiceProfilesService } from '../services/voice-profiles.service.js';
 import { VoiceSpeechService } from '../services/voice-speech.service.js';
 import { audioResponse, callerOf, requestSignal, SynthesisThrottle } from './http.js';
@@ -29,6 +29,17 @@ export class VoiceProfilesController {
   @Permissions('voice:create')
   create(@OrgId() organizationId: string, @Body() dto: CreateProfileDto) {
     return this.profiles.create(organizationId, callerOf(organizationId).userId, dto);
+  }
+
+  @Post('test')
+  @HttpCode(200)
+  @SynthesisThrottle()
+  @Permissions('voice:read')
+  @ApiProduces('audio/mpeg')
+  @ApiOperation({ summary: 'Hear a profile before saving it: a voice with settings (nothing is stored but the generation record)' })
+  async testUnsaved(@OrgId() organizationId: string, @Body() dto: TestUnsavedProfileDto, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    // Always synthesized (never the hosted sample): the point is to hear these settings.
+    return audioResponse(res, await this.speech.preview(callerOf(organizationId), { ...dto, settings: dto.settings ?? {} }, requestSignal(req, res)));
   }
 
   @Get(':id')

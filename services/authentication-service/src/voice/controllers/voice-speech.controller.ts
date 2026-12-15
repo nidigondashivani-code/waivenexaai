@@ -75,7 +75,7 @@ export class VoiceSpeechController {
     await this.speech.stream(callerOf(organizationId), { ...dto, text: dto.text || this.speech.sampleText(target) }, expressSink(req, res), { kind: 'PREVIEW' });
   }
 
-  @Post('text-to-speech')
+  @Post(['text-to-speech', 'tts'])
   @HttpCode(200)
   @SynthesisThrottle()
   @Permissions('voice:create')

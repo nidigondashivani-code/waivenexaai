@@ -1,11 +1,13 @@
 import { Injectable } from '@nestjs/common';
+import { ilike, paginated, sortArgs } from '../../common/http/pagination.js';
 import { AuditService } from '../../foundation/audit/audit.service.js';
+import { USER_SUMMARY_SELECT } from '../../foundation/shared/user-summary.js';
 import type { Prisma } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
-import type { AgentVoiceConfigDto, AgentVoiceTestDto } from '../dto/agent-voice.dto.js';
+import type { AgentListQueryDto, AgentVoiceConfigDto, AgentVoiceTestDto } from '../dto/agent-voice.dto.js';
 import { voiceError } from '../exceptions/voice-http.exception.js';
 import { DEFAULT_VOICE_SETTINGS } from '../interfaces/voice-provider.interface.js';
-import { keyFromDb, readSettings } from '../utils/views.js';
+import { agentStats, agentView, keyFromDb, readSettings, toUsers, type AgentCallGroup, type AgentRow, type AgentView } from '../utils/views.js';
 import { VoiceLibraryService } from './voice-library.service.js';
 import { VoiceProfilesService } from './voice-profiles.service.js';
 import { VoiceProviderManager } from './voice-provider-manager.service.js';
@@ -24,8 +26,9 @@ interface AgentTestResult {
 }
 
 /**
- * Voice side of voice agents (AI voice employees): which provider, voice and settings an agent
- * speaks with, previews, speech generation and the voice test. Usage is attributed to the agent.
+ * Voice side of voice agents (AI voice employees): the agent directory with each agent's voice,
+ * which provider, voice and settings an agent speaks with, previews, speech generation and the
+ * voice test. Usage is attributed to the agent.
  */
 @Injectable()
 export class VoiceAgentVoiceService {
@@ -42,6 +45,81 @@ export class VoiceAgentVoiceService {
     const agent = await this.prisma.voiceAgent.findFirst({ where: { id, organizationId } });
     if (!agent) throw voiceError(404, 'VOICE_AGENT_NOT_FOUND', 'Voice agent not found.');
     return agent;
+  }
+
+  /** Agents with their voice profile and call statistics (`GET /voice/agents`). */
+  async list(organizationId: string, q: AgentListQueryDto) {
+    const where: Prisma.VoiceAgentWhereInput = { organizationId };
+    if (q.status?.length) where.status = { in: q.status };
+    if (q.template) where.template = q.template;
+    if (q.departmentId) where.departmentId = q.departmentId;
+    if (q.voiceProfileId) where.voiceProfileId = q.voiceProfileId;
+    if (q.search) where.OR = [{ name: ilike(q.search) }, { role: ilike(q.search) }, { description: ilike(q.search) }, { businessCategory: ilike(q.search) }];
+    const [rows, total] = await Promise.all([
+      this.prisma.voiceAgent.findMany({
+        where,
+        orderBy: sortArgs(q, ['name', 'createdAt', 'updatedAt', 'status'] as const, 'updatedAt'),
+        skip: (q.page - 1) * q.pageSize,
+        take: q.pageSize,
+      }),
+      this.prisma.voiceAgent.count({ where }),
+    ]);
+    return paginated(await this.views(organizationId, rows), total, q);
+  }
+
+  async get(organizationId: string, agentId: string) {
+    const [view] = await this.views(organizationId, [await this.agent(organizationId, agentId)]);
+    return view!;
+  }
+
+  /** Views for a page of agents: one query per related table, not per agent. */
+  private async views(organizationId: string, rows: AgentRow[]): Promise<AgentView[]> {
+    if (!rows.length) return [];
+    const ids = rows.map((r) => r.id);
+    const distinct = (values: (string | null)[]) => [...new Set(values.filter((v): v is string => !!v))];
+    const departmentIds = distinct(rows.map((r) => r.departmentId));
+    const profileIds = distinct(rows.map((r) => r.voiceProfileId));
+    const userIds = distinct(rows.map((r) => r.createdById));
+    const startOfDay = new Date();
+    startOfDay.setHours(0, 0, 0, 0);
+    const [departments, profiles, users, knowledge, callGroups, todayGroups] = await Promise.all([
+      departmentIds.length ? this.prisma.department.findMany({ where: { id: { in: departmentIds }, organizationId }, select: { id: true, name: true } }) : [],
+      profileIds.length ? this.prisma.voiceProfile.findMany({ where: { id: { in: profileIds }, organizationId }, select: { id: true, name: true, voice: { select: { name: true } } } }) : [],
+      userIds.length ? this.prisma.user.findMany({ where: { id: { in: userIds } }, select: USER_SUMMARY_SELECT }) : [],
+      this.prisma.voiceAgentKnowledge.findMany({ where: { agentId: { in: ids } }, select: { agentId: true, sourceId: true } }),
+      this.prisma.voiceCall.groupBy({ by: ['agentId', 'status', 'sentiment'], where: { organizationId, agentId: { in: ids } }, _count: { _all: true }, _sum: { durationSec: true } }),
+      this.prisma.voiceCall.groupBy({
+        by: ['agentId'],
+        where: {
+          organizationId,
+          agentId: { in: ids },
+          // When the call started; else when it was queued; else when it was created (as the web app counts).
+          OR: [{ startedAt: { gte: startOfDay } }, { startedAt: null, queuedAt: { gte: startOfDay } }, { startedAt: null, queuedAt: null, createdAt: { gte: startOfDay } }],
+        },
+        _count: { _all: true },
+      }),
+    ]);
+    const departmentById = new Map(departments.map((d) => [d.id, d]));
+    const profileById = new Map(profiles.map((p) => [p.id, { id: p.id, name: p.name, voiceName: p.voice?.name ?? null }]));
+    const userById = toUsers(users);
+    const sourcesByAgent = new Map<string, string[]>();
+    for (const k of knowledge) sourcesByAgent.set(k.agentId, [...(sourcesByAgent.get(k.agentId) ?? []), k.sourceId]);
+    const groupsByAgent = new Map<string, AgentCallGroup[]>();
+    for (const g of callGroups) {
+      if (!g.agentId) continue;
+      const group: AgentCallGroup = { status: g.status, sentiment: g.sentiment, count: g._count._all, durationSec: g._sum.durationSec ?? 0 };
+      groupsByAgent.set(g.agentId, [...(groupsByAgent.get(g.agentId) ?? []), group]);
+    }
+    const todayByAgent = new Map(todayGroups.map((g) => [g.agentId, g._count._all]));
+    return rows.map((r) =>
+      agentView(r, {
+        department: (r.departmentId && departmentById.get(r.departmentId)) || null,
+        voiceProfile: (r.voiceProfileId && profileById.get(r.voiceProfileId)) || null,
+        knowledgeSourceIds: sourcesByAgent.get(r.id) ?? [],
+        stats: agentStats(groupsByAgent.get(r.id) ?? [], todayByAgent.get(r.id) ?? 0),
+        createdBy: r.createdById ? (userById.get(r.createdById) ?? null) : null,
+      }),
+    );
   }
 
   async getConfig(organizationId: string, agentId: string) {

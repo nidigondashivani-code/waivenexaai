@@ -437,6 +437,75 @@ describe('Voice Platform × ElevenLabs (e2e, in-memory Prisma, fake ElevenLabs)'
     await f.http.get(v(`/agents/${f.orgId}/voice`)).set(f.as(viewer.token)).expect(404);
   });
 
+  it('agent directory: list with voice profile, knowledge and call statistics; filters, picker-sized pages, detail', async () => {
+    const ben = await f.db.voiceAgent.create({
+      data: { organizationId: f.orgId, name: 'Ben', role: 'Sales lead', template: 'sales', status: 'PUBLISHED', voiceProfileId: profileId, avatar: {}, personality: { greeting: 'Hello!' }, languages: { primary: 'en-GB' }, knowledge: { faqs: true }, memory: {}, workflowConfig: {}, deployment: { channels: ['phone'] } },
+    });
+    await f.db.voiceAgentKnowledge.create({ data: { agentId: ben.id, sourceId: '00000000-0000-4000-8000-0000000000aa' } });
+    const call = (data: Record<string, unknown>) => f.db.voiceCall.create({ data: { organizationId: f.orgId, agentId: ben.id, ...data } });
+    const yesterday = new Date(Date.now() - 36 * 3600_000);
+    await call({ status: 'COMPLETED', durationSec: 100, sentiment: 'POSITIVE', startedAt: new Date() });
+    await call({ status: 'TRANSFERRED', durationSec: 60, sentiment: 'NEGATIVE', startedAt: yesterday, createdAt: yesterday });
+    await call({ status: 'FAILED', durationSec: 20, startedAt: yesterday, createdAt: yesterday });
+    await call({ status: 'IN_PROGRESS', queuedAt: new Date() }); // not ended: counted, not in averages
+
+    const list = await f.http.get(v('/agents?sort=name&order=asc')).set(f.as(viewer.token)).expect(200);
+    expect(list.body).toMatchObject({ total: 2, page: 1, pageCount: 1 });
+    expect(list.body.items.map((a: { name: string }) => a.name)).toEqual(['Ava', 'Ben']);
+    const b = list.body.items[1];
+    expect(b).toMatchObject({
+      id: ben.id, template: 'sales', status: 'PUBLISHED', voiceProfileId: profileId,
+      voiceProfile: { id: profileId, name: 'Front desk', voiceName: expect.any(String) },
+      languages: { primary: 'en-GB', secondary: [], autoDetect: false },
+      knowledge: { sourceIds: ['00000000-0000-4000-8000-0000000000aa'], faqs: true, websiteUrl: null },
+      deployment: { channels: ['phone'], phoneNumber: null },
+      workflow: { workflowId: null, transferRules: [], escalation: { enabled: false, keywords: [] } },
+      stats: { totalCalls: 4, callsToday: 2, avgDurationSec: 60, successRate: 0.667, csat: 3.7 },
+    });
+
+    const names = async (q: string) => (await f.http.get(v(`/agents?${q}`)).set(f.as(viewer.token)).expect(200)).body.items.map((a: { name: string }) => a.name);
+    expect(await names('search=sales')).toEqual(['Ben']);
+    expect(await names('status=PUBLISHED,PAUSED')).toEqual(['Ben']);
+    expect(await names(`voiceProfileId=${profileId}&sort=name&order=asc`)).toEqual(['Ava', 'Ben']); // Ava got this profile above
+    expect(await names('voiceProfileId=00000000-0000-4000-8000-000000000000')).toEqual([]);
+    expect(await names('page=1&pageSize=500')).toHaveLength(2); // the web app's agent picker
+    await f.http.get(v('/agents?pageSize=501')).set(f.as(viewer.token)).expect(400);
+    await f.http.get(v('/agents?status=LIVE')).set(f.as(viewer.token)).expect(400);
+
+    const one = await f.http.get(v(`/agents/${ben.id}`)).set(f.as(viewer.token)).expect(200);
+    expect(one.body).toEqual(b);
+    await f.http.get(v('/agents/00000000-0000-4000-8000-000000000000')).set(f.as(viewer.token)).expect(404)
+      .expect(({ body }) => expect(body.code).toBe('VOICE_AGENT_NOT_FOUND'));
+  });
+
+  it('REST aliases: providers/health, library/search, tts, profiles/test (unsaved), and picker-sized voice/profile pages', async () => {
+    const health = await f.http.get(v('/providers/health')).set(f.as(viewer.token)).expect(200);
+    expect(health.body).toMatchObject({ overall: 'healthy', items: [{ key: 'elevenlabs', health: { status: 'healthy', latencyMs: expect.any(Number) } }] });
+    expect(api.calls.length).toBeGreaterThan(0); // a live check, not the last known state
+
+    const search = await f.http.get(v('/library/search?search=rach')).set(f.as(viewer.token)).expect(200);
+    expect(search.body.items.map((x: { name: string }) => x.name)).toEqual(['Rachel']);
+    await f.http.get(v('/library?page=1&pageSize=500&sort=name&order=asc')).set(f.as(viewer.token)).expect(200); // the web app's voice picker
+    await f.http.get(v('/profiles?page=1&pageSize=200&sort=name&order=asc')).set(f.as(viewer.token)).expect(200);
+    await f.http.get(v('/library?pageSize=501')).set(f.as(viewer.token)).expect(400);
+
+    const tts = await f.http.post(v('/tts')).set(f.as(member.token)).send({ text: 'Alias works', voiceId: 'el_rachel' }).buffer(true).parse(binary).expect(200);
+    expect(tts.headers['content-type']).toBe('audio/mpeg');
+    expect((tts.body as Buffer).equals(fakeMp3('Alias works'))).toBe(true);
+
+    const profiles = f.db.tables.voiceProfile.length;
+    const test = await f.http.post(v('/profiles/test')).set(f.as(viewer.token)).send({ voiceId: 'el_george', settings: { stability: 0.3, speakerBoost: false } }).buffer(true).parse(binary).expect(200);
+    expect(test.headers['content-type']).toBe('audio/mpeg');
+    const sent = api.callsTo(/text-to-speech/).at(-1)!.json!;
+    expect(sent.voice_settings).toMatchObject({ stability: 0.3, use_speaker_boost: false });
+    expect(f.db.tables.voiceProfile).toHaveLength(profiles); // nothing saved
+    // Without settings it is still synthesized with defaults, never the hosted sample.
+    await f.http.post(v('/profiles/test')).set(f.as(viewer.token)).send({ voiceId: 'el_george' }).buffer(true).parse(binary).expect(200);
+    expect(api.callsTo(/text-to-speech\/el_george/)).toHaveLength(2);
+    await f.http.post(v('/profiles/test')).set(f.as(viewer.token)).send({ voiceId: 'el_george', settings: { stability: 3 } }).expect(400);
+    await f.http.post(v('/profiles/test')).set(f.as(viewer.token)).send({ settings: {} }).expect(400);
+  });
+
   /* --------------------------------------------------------------- cloning */
 
   it('cloning: capabilities, consent, instant clone with library voice, metadata update, preview, privacy and delete', async () => {

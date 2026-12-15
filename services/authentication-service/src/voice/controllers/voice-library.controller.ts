@@ -19,9 +19,9 @@ export class VoiceLibraryController {
     private readonly manager: VoiceProviderManager,
   ) {}
 
-  @Get()
+  @Get(['', 'search'])
   @Permissions('voice:read')
-  @ApiOperation({ summary: 'Voice library: search, filters (provider, language, gender, age, accent, category, quality, tag, favorite), pagination; ?refresh=true re-syncs' })
+  @ApiOperation({ summary: 'Voice library (also at /library/search): search, filters (provider, language, gender, age, accent, category, quality, tag, favorite), pagination; ?refresh=true re-syncs' })
   async list(@OrgId() organizationId: string, @Query() q: LibraryQueryDto) {
     try {
       return await this.library.list(organizationId, callerOf(organizationId).userId, q);
