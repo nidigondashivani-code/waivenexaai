@@ -1491,6 +1491,8 @@ model Voice {
   /// True when the voice exists at the provider (synthesis possible)
   synced          Boolean       @default(false)
   usageCount      Int           @default(0)
+  /// Who added the voice (cloned voices); null for voices synced from a provider
+  createdById     String?       @db.Uuid
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt
 

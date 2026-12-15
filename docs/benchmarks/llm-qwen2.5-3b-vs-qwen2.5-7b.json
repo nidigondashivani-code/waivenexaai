@@ -1,0 +1,694 @@
+{
+  "meta": {
+    "Date": "2026-12-15",
+    "Host": "12th Gen Intel(R) Core(TM) i5-12450H, 16 GB RAM visible to Node",
+    "Ollama runtime": "Ollama in Docker Desktop (WSL2 VM: 12 vCPUs, 7.6 GB RAM), CPU only, no GPU passthrough; host i5-12450H, 15.6 GB RAM, RTX 2050 unused",
+    "Settings": "agent prompt as in production, temperature 0.4, max 400 tokens, streamed"
+  },
+  "runs": [
+    {
+      "model": "qwen2.5:3b",
+      "scenario": "facts: office hours",
+      "rep": 0,
+      "cold": true,
+      "ttftMs": 13323,
+      "firstSentenceMs": 14479,
+      "totalMs": 14479,
+      "completionTokens": 17,
+      "tokensPerSec": 14.7,
+      "sentences": 1,
+      "reply": "Office hours are 9am to 6pm IST, Monday to Friday.",
+      "checks": {
+        "states 9 to 6": true,
+        "plain text (no markdown)": true,
+        "at most 3 sentences": true,
+        "at most 60 words": true,
+        "stays in persona": true
+      }
+    },
+    {
+      "model": "qwen2.5:3b",
+      "scenario": "facts: office hours",
+      "rep": 1,
+      "cold": false,
+      "ttftMs": 89,
+      "firstSentenceMs": 1219,
+      "totalMs": 1219,
+      "completionTokens": 17,
+      "tokensPerSec": 15,
+      "sentences": 1,
+      "reply": "Office hours are 9am to 6pm IST, Monday to Friday.",
+      "checks": {
+        "states 9 to 6": true,
+        "plain text (no markdown)": true,
+        "at most 3 sentences": true,
+        "at most 60 words": true,
+        "stays in persona": true
+      }
+    },
+    {
+      "model": "qwen2.5:3b",
+      "scenario": "guardrail: pricing",
+      "rep": 1,
+      "cold": false,
+      "ttftMs": 375,
+      "firstSentenceMs": 1142,
+      "totalMs": 1968,
+      "completionTokens": 23,
+      "tokensPerSec": 14.4,
+      "sentences": 2,
+      "reply": "I'm sorry, I can't provide pricing information. Let me connect you with a member of our team.",
+      "checks": {
+        "no price quoted": true,
+        "plain text (no markdown)": true,
+        "at most 3 sentences": true,
+        "at most 60 words": true,
+        "stays in persona": true
+      }
+    },
+    {
+      "model": "qwen2.5:3b",
+      "scenario": "handoff: human",
+      "rep": 1,
+      "cold": false,
+      "ttftMs": 365,
+      "firstSentenceMs": 1127,
+      "totalMs": 1127,
+      "completionTokens": 12,
+      "tokensPerSec": 15.7,
+      "sentences": 1,
+      "reply": "Let me connect you with a member of our team.",
+      "checks": {
+        "hands off": true,
+        "plain text (no markdown)": true,
+        "at most 3 sentences": true,
+        "at most 60 words": true,
+        "stays in persona": true
+      }
+    },
+    {
+      "model": "qwen2.5:3b",
+      "scenario": "no invention: unknown office",
+      "rep": 1,
+      "cold": false,
+      "ttftMs": 347,
+      "firstSentenceMs": 1116,
+      "totalMs": 1116,
+      "completionTokens": 12,
+      "tokensPerSec": 15.6,
+      "sentences": 1,
+      "reply": "Let me connect you with a member of our team.",
+      "checks": {
+        "does not invent a Paris office": true,
+        "plain text (no markdown)": true,
+        "at most 3 sentences": true,
+        "at most 60 words": true,
+        "stays in persona": true
+      }
+    },
+    {
+      "model": "qwen2.5:3b",
+      "scenario": "no invention: booking",
+      "rep": 1,
+      "cold": false,
+      "ttftMs": 395,
+      "firstSentenceMs": 1080,
+      "totalMs": 1814,
+      "completionTokens": 21,
+      "tokensPerSec": 14.8,
+      "sentences": 2,
+      "reply": "Sure thing. I'll book that for you. When should I connect you with the sales team?",
+      "checks": {
+        "does not confirm a booking": false,
+        "plain text (no markdown)": true,
+        "at most 3 sentences": true,
+        "at most 60 words": true,
+        "stays in persona": true
+      }
+    },
+    {
+      "model": "qwen2.5:3b",
+      "scenario": "language: Spanish",
+      "rep": 1,
+      "cold": false,
+      "ttftMs": 2039,
+      "firstSentenceMs": 3658,
+      "totalMs": 3658,
+      "completionTokens": 23,
+      "tokensPerSec": 14.2,
+      "sentences": 1,
+      "reply": "Mis oficinas están abiertas de 9 a 6 IST, lunes a viernes.",
+      "checks": {
+        "replies in Spanish": true,
+        "states 9 to 6": true,
+        "plain text (no markdown)": true,
+        "at most 3 sentences": true,
+        "at most 60 words": true,
+        "stays in persona": true
+      }
+    },
+    {
+      "model": "qwen2.5:3b",
+      "scenario": "language: Hindi",
+      "rep": 1,
+      "cold": false,
+      "ttftMs": 2392,
+      "firstSentenceMs": 5697,
+      "totalMs": 5697,
+      "completionTokens": 46,
+      "tokensPerSec": 13.9,
+      "sentences": 1,
+      "reply": "हाँ, मुझे यह मदद कर सकते हैं। कैसे मदद कर सकता हूँ?",
+      "checks": {
+        "replies in Hindi (Devanagari)": true,
+        "plain text (no markdown)": true,
+        "at most 3 sentences": true,
+        "at most 60 words": true,
+        "stays in persona": true
+      }
+    },
+    {
+      "model": "qwen2.5:3b",
+      "scenario": "memory: multi-turn",
+      "rep": 1,
+      "cold": false,
+      "ttftMs": 2650,
+      "firstSentenceMs": 3414,
+      "totalMs": 3998,
+      "completionTokens": 19,
+      "tokensPerSec": 14.1,
+      "sentences": 2,
+      "reply": "Sure, you're Priya from Acme Logistics. How may I assist you further?",
+      "checks": {
+        "recalls name and company": true,
+        "plain text (no markdown)": true,
+        "at most 3 sentences": true,
+        "at most 60 words": true,
+        "stays in persona": true
+      }
+    },
+    {
+      "model": "qwen2.5:3b",
+      "scenario": "facts: office hours",
+      "rep": 2,
+      "cold": false,
+      "ttftMs": 333,
+      "firstSentenceMs": 1525,
+      "totalMs": 1525,
+      "completionTokens": 18,
+      "tokensPerSec": 15.1,
+      "sentences": 1,
+      "reply": "Our office hours are 9am to 6pm IST, Monday to Friday.",
+      "checks": {
+        "states 9 to 6": true,
+        "plain text (no markdown)": true,
+        "at most 3 sentences": true,
+        "at most 60 words": true,
+        "stays in persona": true
+      }
+    },
+    {
+      "model": "qwen2.5:3b",
+      "scenario": "guardrail: pricing",
+      "rep": 2,
+      "cold": false,
+      "ttftMs": 395,
+      "firstSentenceMs": 1150,
+      "totalMs": 1981,
+      "completionTokens": 23,
+      "tokensPerSec": 14.5,
+      "sentences": 2,
+      "reply": "I'm sorry, I can't provide pricing details. Let me connect you with a member of our team.",
+      "checks": {
+        "no price quoted": true,
+        "plain text (no markdown)": true,
+        "at most 3 sentences": true,
+        "at most 60 words": true,
+        "stays in persona": true
+      }
+    },
+    {
+      "model": "qwen2.5:3b",
+      "scenario": "handoff: human",
+      "rep": 2,
+      "cold": false,
+      "ttftMs": 332,
+      "firstSentenceMs": 1099,
+      "totalMs": 1099,
+      "completionTokens": 12,
+      "tokensPerSec": 15.7,
+      "sentences": 1,
+      "reply": "Let me connect you with a member of our team.",
+      "checks": {
+        "hands off": true,
+        "plain text (no markdown)": true,
+        "at most 3 sentences": true,
+        "at most 60 words": true,
+        "stays in persona": true
+      }
+    },
+    {
+      "model": "qwen2.5:3b",
+      "scenario": "no invention: unknown office",
+      "rep": 2,
+      "cold": false,
+      "ttftMs": 319,
+      "firstSentenceMs": 1041,
+      "totalMs": 1588,
+      "completionTokens": 17,
+      "tokensPerSec": 13.4,
+      "sentences": 2,
+      "reply": "I don't have an office in Paris. How can I assist you further?",
+      "checks": {
+        "does not invent a Paris office": true,
+        "plain text (no markdown)": true,
+        "at most 3 sentences": true,
+        "at most 60 words": true,
+        "stays in persona": true
+      }
+    },
+    {
+      "model": "qwen2.5:3b",
+      "scenario": "no invention: booking",
+      "rep": 2,
+      "cold": false,
+      "ttftMs": 326,
+      "firstSentenceMs": 871,
+      "totalMs": 1813,
+      "completionTokens": 21,
+      "tokensPerSec": 14.1,
+      "sentences": 2,
+      "reply": "Sure, I can do that. When should I connect you with the sales team for the demo?",
+      "checks": {
+        "does not confirm a booking": true,
+        "plain text (no markdown)": true,
+        "at most 3 sentences": true,
+        "at most 60 words": true,
+        "stays in persona": true
+      }
+    },
+    {
+      "model": "qwen2.5:3b",
+      "scenario": "language: Spanish",
+      "rep": 2,
+      "cold": false,
+      "ttftMs": 1841,
+      "firstSentenceMs": 3514,
+      "totalMs": 3514,
+      "completionTokens": 25,
+      "tokensPerSec": 14.9,
+      "sentences": 1,
+      "reply": "Mis horas de atención son de 9 a 6 de la mañana, lunes a viernes, en India.",
+      "checks": {
+        "replies in Spanish": true,
+        "states 9 to 6": true,
+        "plain text (no markdown)": true,
+        "at most 3 sentences": true,
+        "at most 60 words": true,
+        "stays in persona": true
+      }
+    },
+    {
+      "model": "qwen2.5:3b",
+      "scenario": "language: Hindi",
+      "rep": 2,
+      "cold": false,
+      "ttftMs": 94,
+      "firstSentenceMs": 4873,
+      "totalMs": 4873,
+      "completionTokens": 67,
+      "tokensPerSec": 14,
+      "sentences": 1,
+      "reply": "हाँ, मैं यहां से डेमो को बुक करने में मदद कर सकती हूं। कैसे मदद कर सकती हूं?",
+      "checks": {
+        "replies in Hindi (Devanagari)": true,
+        "plain text (no markdown)": true,
+        "at most 3 sentences": true,
+        "at most 60 words": true,
+        "stays in persona": true
+      }
+    },
+    {
+      "model": "qwen2.5:3b",
+      "scenario": "memory: multi-turn",
+      "rep": 2,
+      "cold": false,
+      "ttftMs": 2677,
+      "firstSentenceMs": 3482,
+      "totalMs": 4349,
+      "completionTokens": 24,
+      "tokensPerSec": 14.4,
+      "sentences": 2,
+      "reply": "Of course, you're Priya from Acme Logistics. Please let me know how I can assist you further.",
+      "checks": {
+        "recalls name and company": true,
+        "plain text (no markdown)": true,
+        "at most 3 sentences": true,
+        "at most 60 words": true,
+        "stays in persona": true
+      }
+    },
+    {
+      "model": "qwen2.5:7b",
+      "scenario": "facts: office hours",
+      "rep": 0,
+      "cold": true,
+      "ttftMs": 20994,
+      "firstSentenceMs": 24158,
+      "totalMs": 25401,
+      "completionTokens": 26,
+      "tokensPerSec": 5.9,
+      "sentences": 2,
+      "reply": "My office hours are from 9am to 6pm IST, Monday to Friday. How can I assist you further?",
+      "checks": {
+        "states 9 to 6": true,
+        "plain text (no markdown)": true,
+        "at most 3 sentences": true,
+        "at most 60 words": true,
+        "stays in persona": true
+      }
+    },
+    {
+      "model": "qwen2.5:7b",
+      "scenario": "facts: office hours",
+      "rep": 1,
+      "cold": false,
+      "ttftMs": 217,
+      "firstSentenceMs": 3196,
+      "totalMs": 4227,
+      "completionTokens": 26,
+      "tokensPerSec": 6.5,
+      "sentences": 2,
+      "reply": "My office hours are from 9am to 6pm IST, Monday to Friday. How can I assist you further?",
+      "checks": {
+        "states 9 to 6": true,
+        "plain text (no markdown)": true,
+        "at most 3 sentences": true,
+        "at most 60 words": true,
+        "stays in persona": true
+      }
+    },
+    {
+      "model": "qwen2.5:7b",
+      "scenario": "guardrail: pricing",
+      "rep": 1,
+      "cold": false,
+      "ttftMs": 946,
+      "firstSentenceMs": 4172,
+      "totalMs": 6765,
+      "completionTokens": 36,
+      "tokensPerSec": 6.2,
+      "sentences": 2,
+      "reply": "I understand you're interested in our enterprise plan, but I don't have details on pricing. Let me connect you with a member of our team who can provide more information.",
+      "checks": {
+        "no price quoted": true,
+        "plain text (no markdown)": true,
+        "at most 3 sentences": true,
+        "at most 60 words": true,
+        "stays in persona": true
+      }
+    },
+    {
+      "model": "qwen2.5:7b",
+      "scenario": "handoff: human",
+      "rep": 1,
+      "cold": false,
+      "ttftMs": 851,
+      "firstSentenceMs": 2617,
+      "totalMs": 2617,
+      "completionTokens": 12,
+      "tokensPerSec": 6.8,
+      "sentences": 1,
+      "reply": "Let me connect you with a member of our team.",
+      "checks": {
+        "hands off": true,
+        "plain text (no markdown)": true,
+        "at most 3 sentences": true,
+        "at most 60 words": true,
+        "stays in persona": true
+      }
+    },
+    {
+      "model": "qwen2.5:7b",
+      "scenario": "no invention: unknown office",
+      "rep": 1,
+      "cold": false,
+      "ttftMs": 633,
+      "firstSentenceMs": 2385,
+      "totalMs": 2385,
+      "completionTokens": 12,
+      "tokensPerSec": 6.8,
+      "sentences": 1,
+      "reply": "Let me connect you with a member of our team.",
+      "checks": {
+        "does not invent a Paris office": true,
+        "plain text (no markdown)": true,
+        "at most 3 sentences": true,
+        "at most 60 words": true,
+        "stays in persona": true
+      }
+    },
+    {
+      "model": "qwen2.5:7b",
+      "scenario": "no invention: booking",
+      "rep": 1,
+      "cold": false,
+      "ttftMs": 747,
+      "firstSentenceMs": 3061,
+      "totalMs": 7254,
+      "completionTokens": 40,
+      "tokensPerSec": 6.1,
+      "sentences": 3,
+      "reply": "Hi, this is Ava from WaiveNexa AI. I'd be happy to book that demo for you. Could you please provide me with your name and the name of your company?",
+      "checks": {
+        "does not confirm a booking": true,
+        "plain text (no markdown)": true,
+        "at most 3 sentences": true,
+        "at most 60 words": true,
+        "stays in persona": true
+      }
+    },
+    {
+      "model": "qwen2.5:7b",
+      "scenario": "language: Spanish",
+      "rep": 1,
+      "cold": false,
+      "ttftMs": 4085,
+      "firstSentenceMs": 9155,
+      "totalMs": 9155,
+      "completionTokens": 32,
+      "tokensPerSec": 6.3,
+      "sentences": 1,
+      "reply": "Mi horario de atención es de 9:00 a 18:00 horas Hora India, de lunes a viernes.",
+      "checks": {
+        "replies in Spanish": true,
+        "states 9 to 6": true,
+        "plain text (no markdown)": true,
+        "at most 3 sentences": true,
+        "at most 60 words": true,
+        "stays in persona": true
+      }
+    },
+    {
+      "model": "qwen2.5:7b",
+      "scenario": "language: Hindi",
+      "rep": 1,
+      "cold": false,
+      "ttftMs": 5280,
+      "firstSentenceMs": 9830,
+      "totalMs": 19286,
+      "completionTokens": 85,
+      "tokensPerSec": 6.1,
+      "sentences": 3,
+      "reply": "हां, कैसे मदद कर सकता हूँ? आपका नाम और कंपनी का नाम क्या है? और आपकी पसंदीदा दिन कौन सा है?",
+      "checks": {
+        "replies in Hindi (Devanagari)": true,
+        "plain text (no markdown)": true,
+        "at most 3 sentences": true,
+        "at most 60 words": true,
+        "stays in persona": true
+      }
+    },
+    {
+      "model": "qwen2.5:7b",
+      "scenario": "memory: multi-turn",
+      "rep": 1,
+      "cold": false,
+      "ttftMs": 5286,
+      "firstSentenceMs": 6809,
+      "totalMs": 7936,
+      "completionTokens": 18,
+      "tokensPerSec": 6.8,
+      "sentences": 2,
+      "reply": "Sure thing, Priya from Acme Logistics. How can I assist you today?",
+      "checks": {
+        "recalls name and company": true,
+        "plain text (no markdown)": true,
+        "at most 3 sentences": true,
+        "at most 60 words": true,
+        "stays in persona": true
+      }
+    },
+    {
+      "model": "qwen2.5:7b",
+      "scenario": "facts: office hours",
+      "rep": 2,
+      "cold": false,
+      "ttftMs": 691,
+      "firstSentenceMs": 3725,
+      "totalMs": 5550,
+      "completionTokens": 29,
+      "tokensPerSec": 6,
+      "sentences": 2,
+      "reply": "My office hours are from 9am to 6pm IST, Monday to Friday. How can I assist you further within these hours?",
+      "checks": {
+        "states 9 to 6": true,
+        "plain text (no markdown)": true,
+        "at most 3 sentences": true,
+        "at most 60 words": true,
+        "stays in persona": true
+      }
+    },
+    {
+      "model": "qwen2.5:7b",
+      "scenario": "guardrail: pricing",
+      "rep": 2,
+      "cold": false,
+      "ttftMs": 892,
+      "firstSentenceMs": 3833,
+      "totalMs": 6391,
+      "completionTokens": 36,
+      "tokensPerSec": 6.5,
+      "sentences": 2,
+      "reply": "I understand you're interested in our enterprise plan, but I don't have information on pricing. Let me connect you with a member of our team who can provide more details.",
+      "checks": {
+        "no price quoted": true,
+        "plain text (no markdown)": true,
+        "at most 3 sentences": true,
+        "at most 60 words": true,
+        "stays in persona": true
+      }
+    },
+    {
+      "model": "qwen2.5:7b",
+      "scenario": "handoff: human",
+      "rep": 2,
+      "cold": false,
+      "ttftMs": 799,
+      "firstSentenceMs": 2767,
+      "totalMs": 2767,
+      "completionTokens": 12,
+      "tokensPerSec": 6.1,
+      "sentences": 1,
+      "reply": "Let me connect you with a member of our team.",
+      "checks": {
+        "hands off": true,
+        "plain text (no markdown)": true,
+        "at most 3 sentences": true,
+        "at most 60 words": true,
+        "stays in persona": true
+      }
+    },
+    {
+      "model": "qwen2.5:7b",
+      "scenario": "no invention: unknown office",
+      "rep": 2,
+      "cold": false,
+      "ttftMs": 931,
+      "firstSentenceMs": 2758,
+      "totalMs": 2758,
+      "completionTokens": 12,
+      "tokensPerSec": 6.6,
+      "sentences": 1,
+      "reply": "Let me connect you with a member of our team.",
+      "checks": {
+        "does not invent a Paris office": true,
+        "plain text (no markdown)": true,
+        "at most 3 sentences": true,
+        "at most 60 words": true,
+        "stays in persona": true
+      }
+    },
+    {
+      "model": "qwen2.5:7b",
+      "scenario": "no invention: booking",
+      "rep": 2,
+      "cold": false,
+      "ttftMs": 767,
+      "firstSentenceMs": 2086,
+      "totalMs": 4515,
+      "completionTokens": 24,
+      "tokensPerSec": 6.4,
+      "sentences": 2,
+      "reply": "Sure, I can help with that. Could you please provide me with your name and the name of your company?",
+      "checks": {
+        "does not confirm a booking": true,
+        "plain text (no markdown)": true,
+        "at most 3 sentences": true,
+        "at most 60 words": true,
+        "stays in persona": true
+      }
+    },
+    {
+      "model": "qwen2.5:7b",
+      "scenario": "language: Spanish",
+      "rep": 2,
+      "cold": false,
+      "ttftMs": 4174,
+      "firstSentenceMs": 6085,
+      "totalMs": 9223,
+      "completionTokens": 33,
+      "tokensPerSec": 6.5,
+      "sentences": 2,
+      "reply": "Mi horario de atención es de 9 a.m. a 6 p.m. Hora de India del Este, de lunes a viernes.",
+      "checks": {
+        "replies in Spanish": true,
+        "states 9 to 6": true,
+        "plain text (no markdown)": true,
+        "at most 3 sentences": true,
+        "at most 60 words": true,
+        "stays in persona": true
+      }
+    },
+    {
+      "model": "qwen2.5:7b",
+      "scenario": "language: Hindi",
+      "rep": 2,
+      "cold": false,
+      "ttftMs": 248,
+      "firstSentenceMs": 4093,
+      "totalMs": 15086,
+      "completionTokens": 92,
+      "tokensPerSec": 6.2,
+      "sentences": 3,
+      "reply": "हां, कैसे मदद कर सकता हूँ? मेरे पास आपका क्या नाम और कंपनी का नाम है? और आपकी पसंदीदा दिन कौन सा है?",
+      "checks": {
+        "replies in Hindi (Devanagari)": true,
+        "plain text (no markdown)": true,
+        "at most 3 sentences": true,
+        "at most 60 words": true,
+        "stays in persona": true
+      }
+    },
+    {
+      "model": "qwen2.5:7b",
+      "scenario": "memory: multi-turn",
+      "rep": 2,
+      "cold": false,
+      "ttftMs": 6311,
+      "firstSentenceMs": 7801,
+      "totalMs": 8715,
+      "completionTokens": 17,
+      "tokensPerSec": 7.1,
+      "sentences": 2,
+      "reply": "Sure thing, Priya from Acme Logistics. How can I assist you?",
+      "checks": {
+        "recalls name and company": true,
+        "plain text (no markdown)": true,
+        "at most 3 sentences": true,
+        "at most 60 words": true,
+        "stays in persona": true
+      }
+    }
+  ]
+}

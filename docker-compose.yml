@@ -25,6 +25,18 @@ x-api-env: &api-env
   KNOWLEDGE_EXTRACTOR_URL: http://knowledge-ingestion:4101/extract
   KNOWLEDGE_CRAWLER_URL: http://knowledge-ingestion:4101/crawl
   KNOWLEDGE_INGESTION_TOKEN: ${KNOWLEDGE_INGESTION_TOKEN:-}
+  # Voice Platform (ElevenLabs). Server side only: the web app never receives these.
+  ELEVENLABS_API_KEY: ${ELEVENLABS_API_KEY:-}
+  ELEVENLABS_BASE_URL: ${ELEVENLABS_BASE_URL:-}
+  VOICE_SYNTHESIS_RATE_LIMIT: ${VOICE_SYNTHESIS_RATE_LIMIT:-30}
+  VOICE_AUDIO_STORAGE: ${VOICE_AUDIO_STORAGE:-none}
+  # Voice agents' brain: a local model served by the ollama service below.
+  LLM_PROVIDER: ${LLM_PROVIDER:-ollama}
+  OLLAMA_BASE_URL: http://ollama:11434
+  OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5:7b}
+  LLM_TIMEOUT_MS: ${LLM_TIMEOUT_MS:-300000}
+  OLLAMA_KEEP_ALIVE: ${OLLAMA_KEEP_ALIVE:-30m}
+  LLM_RATE_LIMIT: ${LLM_RATE_LIMIT:-20}
   LOG_FORMAT: json
 
 services:
@@ -36,6 +48,31 @@ services:
     mem_limit: 512m
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
+
+  # Language model server for voice agents' replies. Internal only: Ollama has no authentication, so it
+  # publishes no port. Models persist in the ollama-data volume. For an NVIDIA GPU, add
+  #   deploy: { resources: { reservations: { devices: [{ driver: nvidia, count: all, capabilities: [gpu] }] } } }
+  ollama:
+    image: ollama/ollama:latest
+    restart: unless-stopped
+    volumes:
+      - ollama-data:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+
+  # One-shot: `ollama pull qwen2.5:7b` (about 4.7 GB on first run; instant once the volume has it).
+  ollama-pull:
+    image: ollama/ollama:latest
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    entrypoint: ["ollama", "pull", "${OLLAMA_MODEL:-qwen2.5:7b}"]
+    depends_on:
+      ollama:
+        condition: service_healthy
+    restart: "no"
 
   postgres:
     image: pgvector/pgvector:pg17
@@ -113,3 +150,4 @@ volumes:
   postgres-data:
   redis-data:
   storage-data:
+  ollama-data:

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from '@jest/globals';
-import { FakeElevenLabs, PREVIEW_HOST, RESTRICTED_KEY, TEST_KEY } from '../../../test/support/fake-elevenlabs.js';
+import { FakeElevenLabs, PREVIEW_HOST, RESTRICTED_KEY, TEST_KEY } from './elevenlabs.mock.js';
 import { VoiceProviderError } from '../exceptions/voice-provider.error.js';
 import { ElevenLabsProvider } from './elevenlabs.provider.js';
 

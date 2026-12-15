@@ -4,7 +4,7 @@ import { AuditService } from '../../foundation/audit/audit.service.js';
 import { USER_SUMMARY_SELECT } from '../../foundation/shared/user-summary.js';
 import type { Prisma } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
-import type { AgentListQueryDto, AgentVoiceConfigDto, AgentVoiceTestDto } from '../dto/agent-voice.dto.js';
+import type { AgentListQueryDto, AgentVoiceConfigDto, AgentVoiceSettingsDto, AgentVoiceTestDto } from '../dto/agent-voice.dto.js';
 import { voiceError } from '../exceptions/voice-http.exception.js';
 import { DEFAULT_VOICE_SETTINGS } from '../interfaces/voice-provider.interface.js';
 import { agentStats, agentView, keyFromDb, readSettings, toUsers, type AgentCallGroup, type AgentRow, type AgentView } from '../utils/views.js';
@@ -199,6 +199,42 @@ export class VoiceAgentVoiceService {
       });
     }
     return this.getConfig(caller.organizationId, agentId);
+  }
+
+  /**
+   * `POST voice/settings`: set an agent's voice and settings in one call. Returns a row shaped like
+   * the `agent_voice_settings` database view.
+   */
+  async applySettings(caller: Caller, dto: AgentVoiceSettingsDto) {
+    const settings = Object.fromEntries(
+      Object.entries({ stability: dto.stability, similarity: dto.similarityBoost, style: dto.style, speed: dto.speed, speakerBoost: dto.speakerBoost }).filter(([, v]) => v !== undefined),
+    );
+    const config = await this.setConfig(caller, dto.agentId, {
+      profileId: dto.profileId,
+      voiceId: dto.voiceId,
+      providerKey: dto.providerKey,
+      settings: Object.keys(settings).length ? settings : undefined,
+      language: dto.language,
+    });
+    const s = config.settings;
+    return {
+      id: dto.agentId,
+      agentId: dto.agentId,
+      agentName: config.agentName,
+      profileId: config.profile?.id ?? null,
+      voiceId: config.voice?.id ?? null,
+      voiceName: config.voice?.name ?? null,
+      provider: config.provider?.key ?? null,
+      providerVoiceId: config.profile?.providerVoiceId ?? null,
+      language: config.language,
+      stability: s.stability,
+      similarityBoost: s.similarity,
+      style: s.style,
+      speakingSpeed: s.speed,
+      speakerBoost: s.speakerBoost,
+      ready: config.ready,
+      reason: config.reason,
+    };
   }
 
   /** A library voice from a library id or a provider voice id (synced into the library if needed). */

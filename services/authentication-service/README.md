@@ -560,6 +560,11 @@ Secrets at rest (webhook secrets, integration credentials, TOTP seeds, SSO secre
 controllers → services → `VoiceProviderManager` → `VoiceProvider` interface → `ElevenLabsProvider` → ElevenLabs REST API.
 Only `src/voice/elevenlabs/` talks to ElevenLabs, and only from the server: the browser never sees a key.
 
+**Development without credits.** `ELEVENLABS_MOCK=true` answers every ElevenLabs request in-process
+(`src/voice/elevenlabs/elevenlabs.mock.ts`, the same fake the tests use): any key works, voices, cloning and streaming
+behave as usual, audio is playable silence about as long as the text, and `ELEVENLABS_MOCK_LATENCY_MS` (default 300)
+simulates the time to first byte. Nothing is sent to ElevenLabs. The API refuses to start with it when `NODE_ENV=production`.
+
 **Credentials.** For each organization, the key it saves on its provider (`PUT …/voice/providers/:id/api-key`) is encrypted with
 AES-256-GCM, and the API only ever returns `sk_••••last4`. Without one, the platform key `ELEVENLABS_API_KEY` is used. With
 neither, the provider is in **demo** mode: speech requests return a simulated result instead of calling the provider.
@@ -586,7 +591,8 @@ Routes are under `/api/v1/organizations/:organizationId/voice/`:
 | Generations | `GET generations`, `GET generations/:id`, `GET generations/:id/audio`, `GET usage` |
 | Clones | `GET clones/capabilities`, `GET/POST clones` (multipart `files`), `GET/PATCH/DELETE clones/:id`, `POST clones/:id/{retry,preview}` (also served under `cloning`) |
 | Profiles | `GET/POST profiles`, `POST profiles/test` (hear an unsaved voice and settings), `GET/PUT/PATCH/DELETE profiles/:id`, `POST profiles/:id/{duplicate,default,test}` |
-| Agents | `GET agents` (search, status, template, department, profile), `GET agents/:agentId`, `GET/PUT agents/:agentId/voice`, `POST agents/:agentId/voice/{preview,test}`, `POST agents/:agentId/speech[/stream]` |
+| Agents | `GET agents` (search, status, template, department, profile), `GET agents/:agentId`, `GET/PUT agents/:agentId/voice`, `POST agents/:agentId/voice/{preview,test}`, `POST agents/:agentId/speech[/stream]`, `POST agents/:agentId/respond[/stream]` (see below) |
+| Voice AI API | `POST generate` (`{ text, voiceId, language }` → `{ audioUrl, duration, voiceId, … }`), `POST list` (library filters in the body), `POST clone` (same as `POST clones`), `POST settings` (an agent's voice, stability, similarityBoost, style, speed), `GET brain` (language model status) |
 
 Library, profile and agent lists accept `pageSize` up to 500 (other lists stop at 100), so the web app's pickers load
 every option in one request.
@@ -607,6 +613,71 @@ Cloning notes:
 - Instant cloning requires a consent confirmation and is checked against the account's plan first.
 - Uploaded samples are sent to the provider and not kept.
 - Professional cloning returns 501: create it in the ElevenLabs console, then sync the library.
+
+### Voice agents: the agent brain
+
+`POST …/voice/agents/:agentId/respond` runs one conversation turn:
+
+```
+user message → VoiceAgentBrainService → LlmService (src/ai, Ollama qwen2.5:7b) → reply text → agent voice (ElevenLabs) → audio
+```
+
+- **Request:** `{ message, history?, language?, speak? }`. The server keeps no conversation state: send earlier turns,
+  oldest first, as `history` (at most 20, `user` / `assistant` only).
+- **Response:** `{ reply, language, handoff, llm: { model, latencyMs, promptTokens, completionTokens }, audio }`, where
+  `audio` has the same shape as `POST generate`.
+
+The system prompt is built from:
+
+- the agent: name, role, description, business, personality preset and traits, greeting, instructions;
+- the organization's AI defaults (settings): tone, system prompt, guardrails, temperature, max tokens, handoff message;
+- spoken-reply rules: one to three plain sentences in the reply language (`language`, else the agent's primary language).
+
+**Streaming** (`POST …/respond/stream`, lowest latency) answers with NDJSON events instead of one JSON body:
+
+```
+{"type":"text","delta":"Of course, "}                       as the model writes
+{"type":"audio","index":0,"text":"Of course, Dr. Rao can see you on Monday.","audioUrl":"data:audio/mpeg;base64,…","duration":2.8,…}
+{"type":"audio","index":1,"text":"…"}                       one per sentence, in order
+{"type":"done","reply":"…","handoff":false,"llm":{…},"timings":{"firstTextMs":…,"firstAudioMs":…,"totalMs":…}}
+```
+
+Each sentence goes to text-to-speech as soon as it is complete, while the model writes the next one (at most three
+speech requests in flight), so the first audio arrives after one sentence instead of after the whole reply. Sentences
+are cut by `SentenceChunker` (abbreviations, decimals and CJK punctuation are handled; fragments under 20 characters
+are joined with the next sentence). If speech fails (for example, no voice yet), one `audio_error` event is sent and the
+text keeps streaming. Model failures before the first event are ordinary HTTP errors; later ones end the stream with an
+`error` event. Closing the connection cancels the model and the speech requests.
+
+`handoff` is true when the reply ends with the handoff message. If speech fails (for example, the agent has no voice
+yet), the reply still comes back, with `audio: null` and `audioError`. Model failures are 503 `LLM_UNREACHABLE`,
+503 `LLM_MODEL_NOT_FOUND`, 504 `LLM_TIMEOUT` or 502 `LLM_UPSTREAM`. Logs record the model, latency and token counts, never
+message text.
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `LLM_PROVIDER` | `ollama` | `ollama`, or `none` to turn agent replies off (503) |
+| `OLLAMA_BASE_URL` | `http://localhost:11434` | Ollama server. Keep it private: Ollama has no authentication |
+| `OLLAMA_MODEL` | `qwen2.5:7b` | Installed with `ollama pull qwen2.5:7b` |
+| `LLM_TIMEOUT_MS` | `300000` | One reply, including loading the model (measured: about 130 s cold, 7 to 15 s warm for qwen2.5:7b on a CPU) |
+| `OLLAMA_KEEP_ALIVE` | `30m` | How long Ollama keeps the model loaded after a reply; `-1` keeps it loaded |
+| `LLM_RATE_LIMIT` | `20` | Agent replies per minute per client |
+
+`src/ai/llm/llm.benchmark.spec.ts` compares models on this path (speed and scripted quality checks). It is skipped unless
+`LLM_BENCHMARK=1`; results go to `docs/benchmarks/`.
+
+Run Ollama locally with `docker compose -f docker/docker-compose.auth.yml up -d ollama ollama-pull`, or install it and
+run `ollama pull qwen2.5:7b`. The full stack (`docker-compose.yml`) includes both services. Another model backend
+(Claude, OpenAI, vLLM) means implementing `LlmProvider` (`src/ai/llm/llm-provider.interface.ts`) and adding it to
+`LLM_PROVIDER_FACTORIES` in `llm.service.ts`.
+
+### Voice tables
+
+| Data | Where it lives |
+| --- | --- |
+| Voices (organization, name, provider voice id such as the ElevenLabs `voice_id`, language, creator, created at) | `voices`: `organizationId`, `name`, `providerVoiceId`, `language`, `createdById` (set for cloned voices), `createdAt` |
+| An agent's voice settings (voice, stability, similarity boost, style, speaking speed) | `voice_profiles.settings`, linked from `voice_agents.voiceProfileId` (single source of truth) |
+| Read-only, one row per agent with a voice | view `agent_voice_settings`: `id`, `organization_id`, `agent_id`, `profile_id`, `voice_id`, `voice_name`, `provider`, `provider_voice_id`, `language`, `stability`, `similarity_boost`, `style`, `speaking_speed`, `speaker_boost`, `updated_at` |
 
 **Adding a provider** (Azure, Google, Polly, OpenAI, Cartesia, Deepgram, a WaiveNexa engine):
 

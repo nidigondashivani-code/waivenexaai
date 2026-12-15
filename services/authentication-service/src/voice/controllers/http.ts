@@ -41,3 +41,12 @@ export const SynthesisThrottle = () =>
       ttl: () => envInt('THROTTLE_TTL_MS', 60_000),
     },
   });
+
+/** Rate limit for agent replies (each runs the language model): LLM_RATE_LIMIT requests per THROTTLE_TTL_MS per client. */
+export const LlmThrottle = () =>
+  Throttle({
+    default: {
+      limit: () => envInt('LLM_RATE_LIMIT', 20),
+      ttl: () => envInt('THROTTLE_TTL_MS', 60_000),
+    },
+  });

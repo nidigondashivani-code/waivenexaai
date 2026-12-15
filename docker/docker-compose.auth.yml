@@ -2,6 +2,7 @@
 #   docker compose -f docker/docker-compose.auth.yml up -d
 # DATABASE_URL=postgresql://wavenexa:wavenexa@localhost:5433/wavenexa_auth?schema=public
 # REDIS_URL=redis://localhost:6380
+# OLLAMA_BASE_URL=http://localhost:11434   (the default; qwen2.5:7b is pulled by ollama-pull)
 # The full containerised stack is docker-compose.yml at the repository root.
 name: wavenexa-auth
 
@@ -44,5 +45,32 @@ services:
       timeout: 3s
       retries: 20
 
+  # Language model for voice agents' replies, on localhost only (Ollama has no authentication).
+  ollama:
+    image: ollama/ollama:latest
+    container_name: wavenexa-ollama
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:11434:11434"
+    volumes:
+      - ollama-data:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+
+  # One-shot: ollama pull qwen2.5:7b (about 4.7 GB the first time).
+  ollama-pull:
+    image: ollama/ollama:latest
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    entrypoint: ["ollama", "pull", "qwen2.5:7b"]
+    depends_on:
+      ollama:
+        condition: service_healthy
+    restart: "no"
+
 volumes:
   auth-postgres-data:
+  ollama-data:
