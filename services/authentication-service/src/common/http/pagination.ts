@@ -5,29 +5,38 @@ import { IsIn, IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-va
 /**
  * Standard list query for every Foundation table: `?page=1&pageSize=25&search=&sort=createdAt&order=desc`.
  * Modules extend it with their own filters.
+ *
+ * Built by a factory so a module can raise the page-size limit (picker lists). A subclass cannot do that
+ * by redeclaring `pageSize`: class-validator keeps the base class's `@Max` for every class below the one
+ * that redeclares it.
  */
-export class PaginationQueryDto {
-  @ApiPropertyOptional({ minimum: 1, default: 1 })
-  @IsOptional() @Type(() => Number) @IsInt() @Min(1)
-  page: number = 1;
+export function PaginationQuery(maxPageSize: number) {
+  class PaginationQueryBase {
+    @ApiPropertyOptional({ minimum: 1, default: 1 })
+    @IsOptional() @Type(() => Number) @IsInt() @Min(1)
+    page: number = 1;
 
-  @ApiPropertyOptional({ minimum: 1, maximum: 100, default: 25 })
-  @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(100)
-  pageSize: number = 25;
+    @ApiPropertyOptional({ minimum: 1, maximum: maxPageSize, default: 25 })
+    @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(maxPageSize)
+    pageSize: number = 25;
 
-  @ApiPropertyOptional({ description: 'Free-text search' })
-  @IsOptional() @IsString() @MaxLength(200)
-  @Transform(({ value }) => (typeof value === 'string' ? value.trim() || undefined : value))
-  search?: string;
+    @ApiPropertyOptional({ description: 'Free-text search' })
+    @IsOptional() @IsString() @MaxLength(200)
+    @Transform(({ value }) => (typeof value === 'string' ? value.trim() || undefined : value))
+    search?: string;
 
-  @ApiPropertyOptional({ description: 'Field to sort by (module-specific allow-list)' })
-  @IsOptional() @IsString() @MaxLength(40)
-  sort?: string;
+    @ApiPropertyOptional({ description: 'Field to sort by (module-specific allow-list)' })
+    @IsOptional() @IsString() @MaxLength(40)
+    sort?: string;
 
-  @ApiPropertyOptional({ enum: ['asc', 'desc'], default: 'desc' })
-  @IsOptional() @IsIn(['asc', 'desc'])
-  order: 'asc' | 'desc' = 'desc';
+    @ApiPropertyOptional({ enum: ['asc', 'desc'], default: 'desc' })
+    @IsOptional() @IsIn(['asc', 'desc'])
+    order: 'asc' | 'desc' = 'desc';
+  }
+  return PaginationQueryBase;
 }
+
+export class PaginationQueryDto extends PaginationQuery(100) {}
 
 export interface Paginated<T> {
   items: T[];

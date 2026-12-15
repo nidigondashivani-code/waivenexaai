@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsBoolean, IsIn, IsOptional, IsString, Matches, MaxLength, MinLength } from 'class-validator';
-import { PaginationQueryDto } from '../../common/http/pagination.js';
+import { VoiceListQueryDto } from './list.dto.js';
 import type { VoiceSettings } from '../interfaces/voice-provider.interface.js';
 import { VOICE_PROVIDER_KEYS } from '../interfaces/voice-provider.interface.js';
 import type { PronunciationRule } from '../utils/text.js';
@@ -77,7 +77,7 @@ export class UpdateProfileDto {
   isDefault?: boolean;
 }
 
-export class ProfileListQueryDto extends PaginationQueryDto {
+export class ProfileListQueryDto extends VoiceListQueryDto {
   @ApiPropertyOptional({ enum: VOICE_PROVIDER_KEYS })
   @IsOptional() @IsIn(VOICE_PROVIDER_KEYS)
   providerKey?: string;
@@ -95,4 +95,23 @@ export class TestProfileDto {
   @ApiPropertyOptional({ description: 'Unsaved settings to try' })
   @IsOptional() @IsVoiceSettings({ partial: true })
   settings?: Partial<VoiceSettings>;
+}
+
+/** `POST /voice/profiles/test`: hear a profile before saving it (voice + settings, nothing stored). */
+export class TestUnsavedProfileDto {
+  @ApiProperty({ description: 'Library voice id, or the provider voice id of a library voice' })
+  @IsString() @Matches(VOICE_ID)
+  voiceId!: string;
+
+  @ApiPropertyOptional({ example: 'en-US' })
+  @IsOptional() @IsString() @Matches(BCP47, { message: 'language must be a BCP 47 tag' })
+  language?: string;
+
+  @ApiPropertyOptional({ description: 'Partial VoiceSettings to try' })
+  @IsOptional() @IsVoiceSettings({ partial: true })
+  settings?: Partial<VoiceSettings>;
+
+  @ApiPropertyOptional({ description: 'Sample text (default: the voice preview sentence)' })
+  @IsOptional() @IsString() @MaxLength(500)
+  text?: string;
 }

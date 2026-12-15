@@ -580,13 +580,16 @@ Routes are under `/api/v1/organizations/:organizationId/voice/`:
 
 | Area | Routes |
 | --- | --- |
-| Providers | `GET/POST providers`, `GET providers/status[?live=true]`, `POST providers/test`, `GET/PATCH/DELETE providers/:id`, `PUT/DELETE providers/:id/api-key`, `POST providers/:id/{test,health,enable,disable,default,sync}` |
-| Library | `GET library` (search, filters, pagination, `refresh=true`), `GET library/facets`, `POST library/refresh`, `GET library/:voiceId[?live=true]`, `POST library/:voiceId/favorite` |
-| Speech | `POST preview`, `POST preview/stream`, `POST text-to-speech` (MP3), `POST stream` (chunked MP3), `POST speech` (JSON with a data URL) |
+| Providers | `GET/POST providers`, `GET providers/status[?live=true]`, `GET providers/health` (live check of every provider), `POST providers/test`, `GET/PATCH/DELETE providers/:id`, `PUT/DELETE providers/:id/api-key`, `POST providers/:id/{test,health,enable,disable,default,sync}` |
+| Library | `GET library` or `GET library/search` (search, filters, pagination, `refresh=true`), `GET library/facets`, `POST library/refresh`, `GET library/:voiceId[?live=true]`, `POST library/:voiceId/favorite` |
+| Speech | `POST preview`, `POST preview/stream`, `POST text-to-speech` or `POST tts` (MP3), `POST stream` (chunked MP3), `POST speech` (JSON with a data URL) |
 | Generations | `GET generations`, `GET generations/:id`, `GET generations/:id/audio`, `GET usage` |
 | Clones | `GET clones/capabilities`, `GET/POST clones` (multipart `files`), `GET/PATCH/DELETE clones/:id`, `POST clones/:id/{retry,preview}` (also served under `cloning`) |
-| Profiles | `GET/POST profiles`, `GET/PUT/PATCH/DELETE profiles/:id`, `POST profiles/:id/{duplicate,default,test}` |
-| Agents | `GET/PUT agents/:agentId/voice`, `POST agents/:agentId/voice/{preview,test}`, `POST agents/:agentId/speech[/stream]` |
+| Profiles | `GET/POST profiles`, `POST profiles/test` (hear an unsaved voice and settings), `GET/PUT/PATCH/DELETE profiles/:id`, `POST profiles/:id/{duplicate,default,test}` |
+| Agents | `GET agents` (search, status, template, department, profile), `GET agents/:agentId`, `GET/PUT agents/:agentId/voice`, `POST agents/:agentId/voice/{preview,test}`, `POST agents/:agentId/speech[/stream]` |
+
+Library, profile and agent lists accept `pageSize` up to 500 (other lists stop at 100), so the web app's pickers load
+every option in one request.
 
 Every generation is stored in `voice_generations`, with:
 

@@ -248,3 +248,146 @@ export function generationView(g: GenerationRow) {
 
 export const toUsers = (rows: { id: string; name: string; email: string; avatarUrl: string | null }[]) =>
   new Map(rows.map((u) => [u.id, toUserSummary(u)!]));
+
+/* ------------------------------------------------------------- agents */
+
+export type AgentRow = Prisma.VoiceAgentGetPayload<object>;
+
+export interface AgentStats {
+  callsToday: number;
+  totalCalls: number;
+  avgDurationSec: number;
+  /** Completed or transferred, of ended calls (0 … 1) */
+  successRate: number;
+  /** 1 … 5 from call sentiment; 0 when no call was rated */
+  csat: number;
+}
+
+/** One `voiceCall.groupBy([agentId, status, sentiment])` bucket of an agent. */
+export interface AgentCallGroup {
+  status: string;
+  sentiment: string | null;
+  count: number;
+  durationSec: number;
+}
+
+const ENDED_CALL = new Set(['COMPLETED', 'MISSED', 'FAILED', 'VOICEMAIL', 'TRANSFERRED']);
+const SUCCESSFUL_CALL = new Set(['COMPLETED', 'TRANSFERRED']);
+const CSAT_BY_SENTIMENT: Record<string, number> = { POSITIVE: 4.8, NEUTRAL: 4.0, NEGATIVE: 2.6 };
+
+/** Call statistics of an agent, defined as the web app's mock API defines them. */
+export function agentStats(groups: AgentCallGroup[], callsToday: number): AgentStats {
+  let total = 0, ended = 0, endedSeconds = 0, successful = 0, rated = 0, csatSum = 0;
+  for (const g of groups) {
+    total += g.count;
+    if (ENDED_CALL.has(g.status)) {
+      ended += g.count;
+      endedSeconds += g.durationSec;
+      if (SUCCESSFUL_CALL.has(g.status)) successful += g.count;
+    }
+    const csat = g.sentiment ? CSAT_BY_SENTIMENT[g.sentiment] : undefined;
+    if (csat !== undefined) {
+      rated += g.count;
+      csatSum += csat * g.count;
+    }
+  }
+  return {
+    callsToday,
+    totalCalls: total,
+    avgDurationSec: ended ? Math.round(endedSeconds / ended) : 0,
+    successRate: ended ? Math.round((successful / ended) * 1000) / 1000 : 0,
+    csat: rated ? Math.round((csatSum / rated) * 10) / 10 : 0,
+  };
+}
+
+const obj = (raw: unknown): Record<string, unknown> => (raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {});
+
+/**
+ * A voice agent as the web app's `VoiceAgent` type describes it. JSON columns are completed with
+ * defaults, so a partially configured agent never reaches the UI with a missing field.
+ */
+export function agentView(
+  a: AgentRow,
+  extra: {
+    department: { id: string; name: string } | null;
+    voiceProfile: { id: string; name: string; voiceName: string | null } | null;
+    knowledgeSourceIds: string[];
+    stats: AgentStats;
+    createdBy: UserSummary | null;
+  },
+) {
+  const personality = obj(a.personality);
+  const languages = obj(a.languages);
+  const knowledge = obj(a.knowledge);
+  const memory = obj(a.memory);
+  const workflow = obj(a.workflowConfig);
+  const deployment = obj(a.deployment);
+  const escalation = obj(workflow.escalation);
+  return {
+    id: a.id,
+    name: a.name,
+    description: a.description,
+    avatar: obj(a.avatar),
+    departmentId: a.departmentId,
+    department: extra.department,
+    role: a.role,
+    template: a.template,
+    businessCategory: a.businessCategory,
+    voiceProfileId: a.voiceProfileId,
+    voiceProfile: extra.voiceProfile,
+    personality: {
+      preset: (personality.preset as string) ?? 'friendly',
+      instructions: (personality.instructions as string) ?? '',
+      greeting: (personality.greeting as string) ?? '',
+      traits: Array.isArray(personality.traits) ? (personality.traits as string[]) : [],
+    },
+    languages: {
+      primary: (languages.primary as string) ?? 'en-US',
+      secondary: Array.isArray(languages.secondary) ? (languages.secondary as string[]) : [],
+      autoDetect: languages.autoDetect === true,
+      translation: languages.translation === true,
+    },
+    knowledge: {
+      sourceIds: extra.knowledgeSourceIds,
+      faqs: knowledge.faqs === true,
+      documents: knowledge.documents === true,
+      policies: knowledge.policies === true,
+      websiteUrl: (knowledge.websiteUrl as string | null) ?? null,
+    },
+    memory: {
+      conversation: memory.conversation !== false,
+      customer: memory.customer === true,
+      organization: memory.organization === true,
+      retentionDays: typeof memory.retentionDays === 'number' ? memory.retentionDays : 30,
+    },
+    workflow: {
+      workflowId: a.workflowId,
+      businessHoursOnly: workflow.businessHoursOnly === true,
+      afterHours: (workflow.afterHours as string) ?? 'voicemail',
+      escalation: {
+        enabled: escalation.enabled === true,
+        negativeSentiment: escalation.negativeSentiment === true,
+        keywords: Array.isArray(escalation.keywords) ? (escalation.keywords as string[]) : [],
+        target: (escalation.target as string) ?? '',
+      },
+      transferRules: Array.isArray(workflow.transferRules) ? workflow.transferRules : [],
+      actions: Array.isArray(workflow.actions) ? (workflow.actions as string[]) : [],
+    },
+    deployment: {
+      channels: Array.isArray(deployment.channels) ? (deployment.channels as string[]) : [],
+      phoneNumber: (deployment.phoneNumber as string | null) ?? null,
+      websiteDomain: (deployment.websiteDomain as string | null) ?? null,
+    },
+    tests: Array.isArray(a.tests) ? a.tests : [],
+    status: a.status,
+    wizardStep: a.wizardStep,
+    version: a.version,
+    publishedAt: iso(a.publishedAt),
+    stats: extra.stats,
+    createdBy: extra.createdBy,
+    createdAt: iso(a.createdAt)!,
+    updatedAt: iso(a.updatedAt)!,
+  };
+}
+
+export type AgentView = ReturnType<typeof agentView>;

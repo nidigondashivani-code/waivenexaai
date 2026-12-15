@@ -1,10 +1,10 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { IsBoolean, IsIn, IsOptional, IsString, MaxLength } from 'class-validator';
-import { PaginationQueryDto } from '../../common/http/pagination.js';
+import { VoiceListQueryDto } from './list.dto.js';
 import { VOICE_PROVIDER_KEYS } from '../interfaces/voice-provider.interface.js';
 import { ToBool, ToList } from '../validators/voice.validators.js';
 
-export class LibraryQueryDto extends PaginationQueryDto {
+export class LibraryQueryDto extends VoiceListQueryDto {
   @ApiPropertyOptional({ type: [String], enum: VOICE_PROVIDER_KEYS, description: 'Comma separated or repeated' })
   @IsOptional() @ToList() @IsIn(VOICE_PROVIDER_KEYS, { each: true })
   providerKey?: string[];

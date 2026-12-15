@@ -28,6 +28,13 @@ export class VoiceProvidersController {
     return this.providers.status(organizationId, q.live === 'true' || q.live === '1');
   }
 
+  @Get('health')
+  @Permissions('voice:read')
+  @ApiOperation({ summary: 'Live health check of every provider (latency, quota); same body as GET status?live=true' })
+  healthAll(@OrgId() organizationId: string) {
+    return this.providers.status(organizationId, true);
+  }
+
   @Post('test')
   @HttpCode(200)
   @Permissions('voice:manage')

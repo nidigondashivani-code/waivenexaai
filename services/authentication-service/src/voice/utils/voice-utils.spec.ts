@@ -1,9 +1,17 @@
 import { describe, expect, it, jest } from '@jest/globals';
+import { plainToInstance } from 'class-transformer';
+import { validateSync } from 'class-validator';
+import { PaginationQueryDto } from '../../common/http/pagination.js';
+import { AgentListQueryDto } from '../dto/agent-voice.dto.js';
+import { LibraryQueryDto } from '../dto/library.dto.js';
+import { VoiceListQueryDto } from '../dto/list.dto.js';
+import { ProfileListQueryDto } from '../dto/profile.dto.js';
 import { VoiceProviderError } from '../exceptions/voice-provider.error.js';
 import { voiceSettingsErrors } from '../validators/voice.validators.js';
 import { bytesPerSecond, contentTypeOf, estimateCost, estimateDurationSec } from './audio.js';
 import { withRetry } from './retry.js';
 import { applyPronunciation, chunkText, normalizeText } from './text.js';
+import { agentStats, agentView, type AgentRow } from './views.js';
 
 describe('chunkText', () => {
   it('keeps short text whole', () => {
@@ -109,5 +117,59 @@ describe('voice settings validation', () => {
     expect(voiceSettingsErrors({ apiKey: 'x' }, true)).toEqual(['settings.apiKey is not a voice setting']);
     expect(voiceSettingsErrors({ stability: 0.5 }, false).length).toBeGreaterThan(5);
     expect(voiceSettingsErrors([], true)).toEqual(['settings must be an object']);
+  });
+});
+
+describe('agent views', () => {
+  const row = {
+    id: 'a1', organizationId: 'o1', departmentId: null, voiceProfileId: null, workflowId: 'w1', name: 'Ava', description: '', avatar: {},
+    role: '', template: 'custom', businessCategory: '', personality: { greeting: 'Hi' }, languages: {}, knowledge: null, memory: {},
+    workflowConfig: { afterHours: 'ai', escalation: { enabled: true } }, deployment: {}, tests: [], status: 'DRAFT', wizardStep: 1, version: 0,
+    publishedAt: null, createdById: null, createdAt: new Date('2026-01-01T00:00:00Z'), updatedAt: new Date('2026-01-02T00:00:00Z'),
+  } as unknown as AgentRow;
+
+  it('computes call statistics from status / sentiment buckets', () => {
+    expect(agentStats([], 0)).toEqual({ callsToday: 0, totalCalls: 0, avgDurationSec: 0, successRate: 0, csat: 0 });
+    const stats = agentStats(
+      [
+        { status: 'COMPLETED', sentiment: 'POSITIVE', count: 3, durationSec: 300 },
+        { status: 'MISSED', sentiment: null, count: 1, durationSec: 0 },
+        { status: 'QUEUED', sentiment: null, count: 2, durationSec: 0 },
+      ],
+      4,
+    );
+    expect(stats).toEqual({ callsToday: 4, totalCalls: 6, avgDurationSec: 75, successRate: 0.75, csat: 4.8 });
+  });
+
+  it('completes partially configured JSON columns with defaults', () => {
+    const view = agentView(row, { department: null, voiceProfile: null, knowledgeSourceIds: [], stats: agentStats([], 0), createdBy: null });
+    expect(view).toMatchObject({
+      personality: { preset: 'friendly', greeting: 'Hi', instructions: '', traits: [] },
+      languages: { primary: 'en-US', secondary: [], autoDetect: false, translation: false },
+      knowledge: { sourceIds: [], faqs: false, websiteUrl: null },
+      memory: { conversation: true, retentionDays: 30 },
+      workflow: { workflowId: 'w1', afterHours: 'ai', escalation: { enabled: true, keywords: [], target: '' }, transferRules: [], actions: [] },
+      deployment: { channels: [], phoneNumber: null, websiteDomain: null },
+      publishedAt: null,
+      createdAt: '2026-01-01T00:00:00.000Z',
+    });
+  });
+});
+
+describe('voice list queries', () => {
+  const check = (dto: new () => object, pageSize: string) => validateSync(plainToInstance(dto, { pageSize })).map((e) => e.property);
+
+  // Subclasses matter: class-validator once kept the standard 100 limit below the class that raised it.
+  it.each([VoiceListQueryDto, LibraryQueryDto, ProfileListQueryDto, AgentListQueryDto])('%p allows picker-sized pages (up to 500)', (dto) => {
+    expect(check(dto, '500')).toEqual([]);
+    expect(check(dto, '101')).toEqual([]);
+    expect(check(dto, '501')).toEqual(['pageSize']);
+    expect(check(dto, '0')).toEqual(['pageSize']);
+    expect((plainToInstance(dto, {}) as { pageSize: number }).pageSize).toBe(25);
+  });
+
+  it('leaves the standard limit of 100 everywhere else', () => {
+    expect(check(PaginationQueryDto, '100')).toEqual([]);
+    expect(check(PaginationQueryDto, '101')).toEqual(['pageSize']);
   });
 });
