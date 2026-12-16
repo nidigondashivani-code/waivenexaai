@@ -1,19 +1,17 @@
 "use client";
 
 import * as React from "react";
-import dynamic from "next/dynamic";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Button, Card, SearchInput, Skeleton, cn, toast } from "@wavenexa/ui-components";
 import { AlertTriangle, Plug, PlugZap, Settings2 } from "lucide-react";
 import { MountOnOpen } from "@/components/lazy";
-import { EmptyCard, ErrorState, PageShell, TimeAgo, humanize, useCan, useDebouncedValue, useIdParam } from "../../shared";
+import { EmptyCard, ErrorState, PageShell, TimeAgo, humanize, useCan, useDebouncedValue, useIdParam, lazyOverlay } from "../../shared";
 import { useIntegrations } from "../api";
 import { INTEGRATION_CATEGORIES, hasCredentials, oauthBlocked, type IntegrationCategory, type IntegrationProvider } from "../types";
 import { IntegrationStatusBadge, ProviderLogo } from "./provider-badges";
 
-// On-demand overlays: each chunk downloads the first time it opens.
-const ConnectDialog = dynamic(() => import("./connect-dialog").then((m) => m.ConnectDialog), { loading: () => null });
-const IntegrationDetailSheet = dynamic(() => import("./integration-detail").then((m) => m.IntegrationDetailSheet), { loading: () => null });
+const ConnectDialog = lazyOverlay(() => import("./connect-dialog").then((m) => m.ConnectDialog), (p) => p.open);
+const IntegrationDetailSheet = lazyOverlay(() => import("./integration-detail").then((m) => m.IntegrationDetailSheet), (p) => !!p.providerKey);
 
 /**
  * Integrations gallery: searchable, category-filtered provider cards with connection status,

@@ -2,6 +2,7 @@
  * The mock database: seeded on first use, kept in localStorage so changes survive reloads, and
  * resettable from the UI (`resetMockDb()`). Bump DB_VERSION when seed shapes change.
  */
+import { DEMO_PASSWORD } from "@/lib/auth/demo-accounts";
 import { nowIso } from "./http";
 import { seedCore } from "./core/seed";
 import type { MockDb } from "./core/tables";
@@ -14,7 +15,7 @@ export const DB_VERSION = 3;
 let db: MockDb | null = null;
 
 function seed(): MockDb {
-  const fresh = { version: DB_VERSION, seededAt: nowIso(), ...seedCore() } as MockDb;
+  const fresh = { version: DB_VERSION, seededAt: nowIso(), demoPassword: DEMO_PASSWORD, ...seedCore() } as MockDb;
   for (const m of mockModules) m.seed?.(fresh);
   return fresh;
 }
@@ -25,7 +26,8 @@ export function getDb(): MockDb {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       const saved = raw ? (JSON.parse(raw) as MockDb) : null;
-      if (saved?.version === DB_VERSION) {
+      // Reseed when NEXT_PUBLIC_MOCK_PASSWORD changed: the saved accounts still have the old password.
+      if (saved?.version === DB_VERSION && saved.demoPassword === DEMO_PASSWORD) {
         db = saved;
         if (seedKnowledgeDemo(db)) persist();
         return db;

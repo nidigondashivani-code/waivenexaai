@@ -2,24 +2,19 @@
 
 import * as React from "react";
 import type { ListQuery } from "../types";
-import { useDebouncedValue } from "./use-debounced-value";
 
 export interface ListState extends ListQuery {
   search: string;
 }
 
 /**
- * Table state for server-side lists: page, page size, search (debounced into the query), sort and
+ * Table state for server-side lists: page, page size, search, sort and
  * filters. Changing search, sort or a filter returns to page 1.
  */
 export function useListState(initial: Partial<ListState> = {}) {
   const [state, setState] = React.useState<ListState>({ page: 1, pageSize: 25, search: "", order: "desc", ...initial });
-  const search = useDebouncedValue(state.search, 300);
 
-  const query: ListQuery = React.useMemo(() => {
-    const { search: _s, ...rest } = state;
-    return { ...rest, search: search || undefined };
-  }, [state, search]);
+  const query: ListQuery = React.useMemo(() => ({ ...state, search: state.search || undefined }), [state]);
 
   const set = React.useCallback((patch: Partial<ListState>) => {
     setState((s) => {

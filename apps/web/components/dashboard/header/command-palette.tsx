@@ -69,7 +69,7 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
 
   const remote = useQuery({
     queryKey: qk(organizationId, "search", q),
-    queryFn: () => api.get<{ results: SearchResult[] }>("/search", { q }),
+    queryFn: ({ signal }) => api.get<{ results: SearchResult[] }>("/search", { q }, { signal }),
     enabled: open && q.length >= 2,
     staleTime: 15_000,
   });

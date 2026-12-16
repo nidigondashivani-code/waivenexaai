@@ -1,7 +1,9 @@
 "use client";
 
 import * as React from "react";
-import { Checkbox as CheckboxPrimitive, Switch as SwitchPrimitive, RadioGroup as RadioGroupPrimitive } from "radix-ui";
+import * as CheckboxPrimitive from "radix-ui/checkbox";
+import * as SwitchPrimitive from "radix-ui/switch";
+import * as RadioGroupPrimitive from "radix-ui/radio-group";
 import { Check, Minus } from "lucide-react";
 import { cn } from "../lib/utils";
 

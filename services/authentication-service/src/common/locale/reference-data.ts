@@ -101,7 +101,7 @@ export function listTimeZones(): TimeZoneOption[] {
     .sort((a, b) => a.offset.localeCompare(b.offset) || a.code.localeCompare(b.code));
   // Sort numerically by offset (string compare puts "-" before "+", and wrongly orders negatives).
   const minutes = (o: string) => {
-    const [h, m] = o.slice(1).split(':').map(Number);
+    const [h = 0, m = 0] = o.slice(1).split(':').map(Number);
     return (o[0] === '-' ? -1 : 1) * (h * 60 + m);
   };
   tzCache.sort((a, b) => minutes(a.offset) - minutes(b.offset) || a.code.localeCompare(b.code));
@@ -132,6 +132,7 @@ export function canonicalLanguageTag(value: unknown): string | null {
   if (typeof value !== 'string' || value.length === 0 || value.length > 35) return null;
   try {
     const [tag] = Intl.getCanonicalLocales(value);
+    if (!tag) return null;
     const name = languageNames.of(tag);
     return name && name !== tag ? tag : null;
   } catch {

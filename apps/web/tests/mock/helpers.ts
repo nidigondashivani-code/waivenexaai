@@ -7,6 +7,7 @@
  */
 import { mockRequest, resetMockDb } from "@/lib/mock";
 import { signIn } from "@/lib/mock/auth";
+import { DEMO_PASSWORD } from "@/lib/auth/demo-accounts";
 import { DEMO_ORG_ID } from "@/lib/mock/core/seed";
 import { ApiError } from "@/lib/api/client";
 
@@ -22,7 +23,7 @@ const EMAILS = {
 export function signInAs(who: keyof typeof EMAILS) {
   localStorage.clear();
   resetMockDb();
-  const result = signIn(EMAILS[who], "Admin@123", true);
+  const result = signIn(EMAILS[who], DEMO_PASSWORD!, true);
   if (!result.ok) throw new Error(`demo sign-in failed: ${result.code}`);
 }
 

@@ -18,7 +18,7 @@ export function useApiKeys(query: ListQuery) {
   const { organizationId, api } = useOrg();
   return useQuery({
     queryKey: qk(organizationId, MODULE, "list", query),
-    queryFn: () => api.get<Paginated<ApiKey>>("/api-keys", query),
+    queryFn: ({ signal }) => api.get<Paginated<ApiKey>>("/api-keys", query, { signal }),
     placeholderData: keepPreviousData,
   });
 }

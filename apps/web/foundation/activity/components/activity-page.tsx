@@ -3,15 +3,16 @@
 import * as React from "react";
 import { Button, Tabs, TabsList, TabsTrigger } from "@wavenexa/ui-components";
 import { Activity, Download, Eye, LayoutList, ListTree } from "lucide-react";
-import { Can, DataTable, ErrorState, PageShell, TimeAgo, useIdParam, useListState, type DataTableColumn } from "../../shared";
+import { Can, DataTable, ErrorState, PageShell, TimeAgo, useIdParam, useListState, type DataTableColumn, lazyOverlay } from "../../shared";
 import { useActivity, useActivityFacets, useCsvExport } from "../api";
 import type { ActivityEntry } from "../types";
-import { ActivityDetailSheet } from "./activity-detail";
 import { ActivityTimeline } from "./activity-timeline";
 import { ActorCell } from "./actor-cell";
 import { CATEGORY_META, CategoryBadge } from "./category";
 import { LogFilterBar } from "./log-filter-bar";
 import { LogPagination } from "./log-pagination";
+
+const ActivityDetailSheet = lazyOverlay(() => import("./activity-detail").then((m) => m.ActivityDetailSheet), (p) => !!p.id);
 
 const FILTER_KEYS = ["category", "action", "actorUserId", "from", "to"] as const;
 

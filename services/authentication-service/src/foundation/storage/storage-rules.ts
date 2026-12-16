@@ -67,6 +67,7 @@ export function sanitizeFileName(raw: string): string {
   let name = (raw ?? '').split(/[\\/]/).pop() ?? '';
   name = name
     .normalize('NFC')
+    // eslint-disable-next-line no-control-regex -- control characters are exactly what must be stripped
     .replace(/[\u0000-\u001f\u007f<>:"|?*]/g, '')
     .replace(/\s+/g, ' ')
     .trim()

@@ -333,7 +333,7 @@ export class VoiceChangerEngine {
       const name = (e as DOMException)?.name;
       const message = name === "NotAllowedError" || name === "SecurityError" ? "Microphone access was blocked. Allow it in the browser's address bar and try again." : "No microphone could be started. Check that one is connected.";
       this.set({ error: message, source: "none", running: false });
-      throw new Error(message);
+      throw new Error(message, { cause: e });
     }
     await ctx.resume();
     this.stream = stream;

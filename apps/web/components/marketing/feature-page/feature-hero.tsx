@@ -47,7 +47,7 @@ export function FeatureHero({ mod, content }: { mod: PlatformModule; content: Fe
               <Kicker>{hero.eyebrow}</Kicker>
             </Reveal>
 
-            <Reveal delay={0.06}>
+            <Reveal preset="rise">
               <h1
                 id="feature-title"
                 className="mt-6 text-balance text-[2.4rem] font-extrabold leading-[1.06] tracking-[-0.04em] text-foreground sm:text-5xl lg:text-[3.5rem]"
@@ -56,7 +56,7 @@ export function FeatureHero({ mod, content }: { mod: PlatformModule; content: Fe
               </h1>
             </Reveal>
 
-            <Reveal delay={0.12}>
+            <Reveal preset="rise">
               <p className="mt-6 max-w-xl text-pretty text-base leading-relaxed text-muted-foreground sm:text-lg">{hero.lead}</p>
             </Reveal>
 

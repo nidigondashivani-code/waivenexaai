@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Button, Separator, SimpleTooltip, TooltipProvider } from "@wavenexa/ui-components";
+import { Button, Separator } from "@wavenexa/ui-components";
 import { authApi } from "@/lib/api/auth";
 import { oauthUrl } from "@/lib/api/client";
 import type { OAuthProvider } from "@/lib/api/types";
@@ -42,9 +42,9 @@ const PROVIDERS: { id: OAuthProvider; label: string; mark: React.ReactNode }[] =
   { id: "github", label: "GitHub", mark: <GitHubMark /> },
 ];
 
-/** Sign-in buttons for Google, Microsoft and GitHub. Providers the API hasn't configured are disabled. */
+/** Single sign-on buttons, only for the providers this deployment has configured. Renders nothing otherwise. */
 export function OAuthButtons({ label = "or continue with" }: { label?: string }) {
-  const [enabled, setEnabled] = React.useState<OAuthProvider[] | null>(null);
+  const [enabled, setEnabled] = React.useState<OAuthProvider[]>([]);
   const [pending, setPending] = React.useState<OAuthProvider | null>(null);
 
   React.useEffect(() => {
@@ -54,38 +54,31 @@ export function OAuthButtons({ label = "or continue with" }: { label?: string })
       .catch(() => setEnabled([]));
   }, []);
 
+  const providers = PROVIDERS.filter((p) => enabled.includes(p.id));
+  if (providers.length === 0) return null;
+
   return (
-    <TooltipProvider>
+    <>
       <Separator label={label} className="my-6" />
-      <div className="grid grid-cols-3 gap-2.5">
-        {PROVIDERS.map((p) => {
-          const available = enabled === null || enabled.includes(p.id);
-          const button = (
-            <Button
-              type="button"
-              variant="outline"
-              className="w-full"
-              disabled={!available || pending !== null}
-              loading={pending === p.id}
-              leftIcon={p.mark}
-              aria-label={`Continue with ${p.label}`}
-              onClick={() => {
-                setPending(p.id);
-                window.location.assign(oauthUrl(p.id));
-              }}
-            >
-              <span className="hidden sm:inline">{p.label}</span>
-            </Button>
-          );
-          return available ? (
-            <React.Fragment key={p.id}>{button}</React.Fragment>
-          ) : (
-            <SimpleTooltip key={p.id} content={`${p.label} sign-in isn't configured`}>
-              <span tabIndex={0}>{button}</span>
-            </SimpleTooltip>
-          );
-        })}
+      <div className="grid gap-2.5">
+        {providers.map((p) => (
+          <Button
+            key={p.id}
+            type="button"
+            variant="outline"
+            fullWidth
+            disabled={pending !== null}
+            loading={pending === p.id}
+            leftIcon={p.mark}
+            onClick={() => {
+              setPending(p.id);
+              window.location.assign(oauthUrl(p.id));
+            }}
+          >
+            Continue with {p.label}
+          </Button>
+        ))}
       </div>
-    </TooltipProvider>
+    </>
   );
 }

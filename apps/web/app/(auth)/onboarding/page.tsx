@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Button, Spinner, SwitchTransition } from "@wavenexa/ui-components";
 import { OnboardingSteps } from "@/components/auth/onboarding-steps";
@@ -97,6 +98,14 @@ function OnboardingWizard() {
       </SwitchTransition>
 
       <p className="mt-8 border-t border-border pt-5 text-center text-xs text-muted-foreground">
+        {memberships.length > 0 && (
+          <>
+            <Link href={routes.dashboard} className="font-semibold text-primary hover:underline">
+              Back to dashboard
+            </Link>
+            {" · "}
+          </>
+        )}
         Signed in as <span className="font-semibold text-foreground">{user?.email}</span>.{" "}
         <Button
           variant="link"

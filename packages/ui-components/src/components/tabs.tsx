@@ -1,8 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { Tabs as TabsPrimitive } from "radix-ui";
-import { motion } from "framer-motion";
+import * as TabsPrimitive from "radix-ui/tabs";
+import * as m from "framer-motion/m";
 import { cn } from "../lib/utils";
 import { spring } from "../tokens/motion";
 
@@ -65,7 +65,7 @@ export function TabsTrigger({ className, value, children, ...props }: React.Comp
       {...props}
     >
       {active && (
-        <motion.span
+        <m.span
           layoutId={`tab-indicator-${ctx.id}`}
           transition={spring.snappy}
           className={cn(

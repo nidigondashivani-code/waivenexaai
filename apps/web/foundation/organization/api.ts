@@ -40,7 +40,7 @@ export function useLocations(query: ListQuery) {
   const { organizationId, api } = useOrg();
   return useQuery({
     queryKey: qk(organizationId, MODULE, "locations", query),
-    queryFn: () => api.get<Paginated<Location>>("/locations", query),
+    queryFn: ({ signal }) => api.get<Paginated<Location>>("/locations", query, { signal }),
     placeholderData: keepPreviousData,
   });
 }

@@ -11,7 +11,7 @@ function cell(value: unknown): string {
 export function toCsv<T>(rows: T[], columns: { header: string; value: (row: T) => unknown }[]): string {
   const lines = [columns.map((c) => cell(c.header)).join(',')];
   for (const row of rows) lines.push(columns.map((c) => cell(c.value(row))).join(','));
-  return `﻿${lines.join('\r\n')}\r\n`;
+  return `\uFEFF${lines.join('\r\n')}\r\n`;
 }
 
 /** Sends CSV as a download. Use with `@Res()` (passthrough disabled). */

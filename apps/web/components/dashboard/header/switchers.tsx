@@ -13,16 +13,14 @@ import {
   Skeleton,
 } from "@wavenexa/ui-components";
 import { Building2, Check, ChevronsUpDown, Layers, Plus, Settings2 } from "lucide-react";
-import { useQueryClient } from "@tanstack/react-query";
 import { routes } from "@/config/routes";
 import { ROLE_LABELS, type SystemRole } from "@/foundation/shared/types";
 import { useActiveOrganization } from "../organization-context";
 import { useActiveWorkspace } from "../workspace-context";
 
-/** Organization (tenant) switcher. Switching clears nothing: query keys are scoped by organization id. */
+/** Organization (tenant) switcher. The provider drops the previous organization's cached data. */
 export function OrganizationSwitcher() {
   const { active, memberships, switchTo } = useActiveOrganization();
-  const qc = useQueryClient();
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -37,10 +35,7 @@ export function OrganizationSwitcher() {
         {memberships.map((m) => (
           <DropdownMenuItem
             key={m.id}
-            onSelect={() => {
-              switchTo(m.organization.id);
-              void qc.invalidateQueries({ queryKey: [m.organization.id] });
-            }}
+            onSelect={() => switchTo(m.organization.id)}
           >
             <Avatar name={m.organization.name} shape="square" size="xs" />
             <span className="min-w-0 flex-1">

@@ -11,7 +11,7 @@ export function useAuditLog(query: ListQuery) {
   const { organizationId, api } = useOrg();
   return useQuery({
     queryKey: qk(organizationId, MODULE, "list", query),
-    queryFn: () => api.get<Paginated<AuditEntry>>("/audit", query),
+    queryFn: ({ signal }) => api.get<Paginated<AuditEntry>>("/audit", query, { signal }),
     placeholderData: keepPreviousData,
   });
 }

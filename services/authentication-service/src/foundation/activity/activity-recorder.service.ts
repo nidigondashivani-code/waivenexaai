@@ -1,6 +1,6 @@
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { RequestContext } from '../../common/context/request-context.js';
-import { DomainEventsService, type DomainEvent } from '../../common/events/domain-events.service.js';
+import { DomainEventsService, type DomainEvent, type EventData } from '../../common/events/domain-events.service.js';
 import { getEventDefinition, type ActivityCategoryName } from '../../common/events/event-catalog.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 
@@ -38,7 +38,7 @@ export class ActivityRecorder implements OnModuleInit {
 
   async fromEvent(event: DomainEvent): Promise<void> {
     const def = getEventDefinition(event.type);
-    const { __target, ...data } = event.data as Record<string, any> & { __target?: { type: string; id: string } };
+    const { __target, ...data } = event.data as EventData & { __target?: { type: string; id: string } };
     await this.record({
       organizationId: event.organizationId,
       category: def?.category ?? 'SYSTEM',

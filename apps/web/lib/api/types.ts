@@ -1,53 +1,9 @@
 /** Shapes returned by services/authentication-service (see its README / Swagger at /docs). */
 
-export interface PublicUser {
-  id: string;
-  email: string;
-  name: string;
-  avatarUrl: string | null;
-  emailVerified: boolean;
-  hasPassword: boolean;
-  firstName: string | null;
-  lastName: string | null;
-  phone: string | null;
-  mfaEnabled: boolean;
-  lastLoginAt: string | null;
-  createdAt: string;
-}
+import type { Role } from "@wavenexa/shared-types";
 
-export interface OtpInfo {
-  expiresInSeconds: number;
-  resendAvailableInSeconds: number;
-}
-
-export interface RegisterResponse {
-  user: PublicUser;
-  verificationRequired: true;
-  otp: OtpInfo;
-}
-
-export interface AuthResponse {
-  accessToken: string;
-  tokenType: "Bearer";
-  expiresIn: number;
-  user: PublicUser;
-  session: { id: string; expiresAt: string; rememberMe: boolean };
-}
-
-export type Role = "OWNER" | "ADMIN" | "MANAGER" | "MEMBER" | "VIEWER";
-
-export interface Membership {
-  id: string;
-  role: Role;
-  permissions: string[];
-  organization: { id: string; name: string; slug: string };
-  createdAt: string;
-}
-
-export interface MeResponse {
-  user: PublicUser;
-  memberships: Membership[];
-}
+// Shared with the service, so a change to either side is a compile error in the other.
+export type { AuthResponse, Membership, MeResponse, OtpInfo, PublicUser, RegisterResponse, Role } from "@wavenexa/shared-types";
 
 export interface Session {
   id: string;

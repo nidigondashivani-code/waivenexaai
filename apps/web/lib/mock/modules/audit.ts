@@ -42,7 +42,7 @@ export function auditEntry(db: MockDb, row: AuditRow): AuditEntry {
 
 function filtered(ctx: OrgContext): AuditRow[] {
   const q = ctx.query;
-  const module = qs.str(q, "module");
+  const moduleName = qs.str(q, "module");
   const entityType = qs.str(q, "entityType");
   const entityId = qs.str(q, "entityId");
   const action = qs.str(q, "action");
@@ -53,7 +53,7 @@ function filtered(ctx: OrgContext): AuditRow[] {
   return ctx.db.audit.filter(
     (r) =>
       r.organizationId === ctx.organizationId &&
-      (!module || r.module === module) &&
+      (!moduleName || r.module === moduleName) &&
       (!entityType || r.entityType === entityType) &&
       (!entityId || r.entityId === entityId) &&
       (!action || r.action === action) &&

@@ -1,16 +1,11 @@
 "use client";
 
-import * as React from "react";
 import { useActiveOrganization } from "@/components/dashboard/organization-context";
-import { orgApi } from "../services/api";
 
 /** The active organization id, its API client and the caller's effective permissions. */
 export function useOrg() {
-  const { active } = useActiveOrganization();
-  const organizationId = active.organization.id;
-  const api = React.useMemo(() => orgApi(organizationId), [organizationId]);
-  const permissions = React.useMemo(() => new Set(active.permissions), [active.permissions]);
-  return { organizationId, organization: active.organization, role: active.role, permissions, api };
+  const { active, permissions, api } = useActiveOrganization();
+  return { organizationId: active.organization.id, organization: active.organization, role: active.role, permissions, api };
 }
 
 /**

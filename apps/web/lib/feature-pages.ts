@@ -10,7 +10,7 @@
  */
 import type { ModuleId } from "@/config/modules";
 import type { IconName } from "@/lib/icons";
-import { featureSections, integrationGroups } from "@/lib/site";
+import { featureSections, type integrationGroups } from "@/lib/site";
 
 export type IntegrationGroupName = (typeof integrationGroups)[number]["name"];
 

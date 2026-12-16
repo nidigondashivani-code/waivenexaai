@@ -51,7 +51,7 @@ export class BusinessHoursService {
     for (const r of rows) {
       days[r.dayOfWeek] = {
         dayOfWeek: r.dayOfWeek,
-        dayName: DAY_NAMES[r.dayOfWeek],
+        dayName: DAY_NAMES[r.dayOfWeek]!,
         isWorkingDay: r.isWorkingDay,
         opensAt: r.isWorkingDay ? r.opensAt : null,
         closesAt: r.isWorkingDay ? r.closesAt : null,
@@ -80,7 +80,7 @@ export class BusinessHoursService {
       organizationId,
       input.map((d) => ({
         dayOfWeek: d.dayOfWeek,
-        dayName: DAY_NAMES[d.dayOfWeek],
+        dayName: DAY_NAMES[d.dayOfWeek]!,
         isWorkingDay: d.isWorkingDay,
         opensAt: d.isWorkingDay ? d.opensAt! : null,
         closesAt: d.isWorkingDay ? d.closesAt! : null,

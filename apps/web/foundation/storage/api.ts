@@ -13,7 +13,7 @@ export function useStorageFiles(query: ListQuery) {
   const { organizationId, api } = useOrg();
   return useQuery({
     queryKey: qk(organizationId, MODULE, "files", query),
-    queryFn: () => api.get<Paginated<StoredFile>>("/storage/files", query),
+    queryFn: ({ signal }) => api.get<Paginated<StoredFile>>("/storage/files", query, { signal }),
     placeholderData: keepPreviousData,
   });
 }

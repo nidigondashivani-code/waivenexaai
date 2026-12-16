@@ -1,6 +1,7 @@
 "use client";
 
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence } from "framer-motion";
+import * as m from "framer-motion/m";
 import { Bot, Check, MessageCircle, PhoneCall, Sparkles, Workflow } from "lucide-react";
 import { cn } from "@wavenexa/ui-components";
 import { VisualFrame } from "@/components/marketing/feature-split";
@@ -50,7 +51,7 @@ export function CrmVisual() {
         <div className="rounded-2xl border border-primary/10 bg-gradient-to-b from-primary-soft/50 to-white p-3.5">
           <div className="mb-2.5 flex items-center justify-between text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
             <span>Fleet renewal · 2026</span>
-            <motion.span
+            <m.span
               key={stages[stage]}
               initial={{ opacity: 0, y: 4 }}
               animate={{ opacity: 1, y: 0 }}
@@ -60,7 +61,7 @@ export function CrmVisual() {
               )}
             >
               {stages[stage]}
-            </motion.span>
+            </m.span>
           </div>
           <ol className="grid grid-cols-5 gap-1.5">
             {stages.map((s, i) => {
@@ -68,7 +69,7 @@ export function CrmVisual() {
               return (
                 <li key={s} className="flex flex-col gap-1.5">
                   <span className="relative h-1.5 overflow-hidden rounded-full bg-primary/10">
-                    <motion.span
+                    <m.span
                       className={cn("absolute inset-y-0 left-0 rounded-full", won ? "bg-success" : "bg-primary")}
                       initial={false}
                       animate={{ width: done ? "100%" : "0%" }}
@@ -95,7 +96,7 @@ export function CrmVisual() {
                 .map((e, i) => ({ ...e, i }))
                 .reverse()
                 .map((e) => (
-                  <motion.li
+                  <m.li
                     key={e.i}
                     layout
                     initial={{ opacity: 0, x: -16 }}
@@ -114,7 +115,7 @@ export function CrmVisual() {
                       </span>
                     </span>
                     <Check className="size-3.5 shrink-0 text-success" />
-                  </motion.li>
+                  </m.li>
                 ))}
             </AnimatePresence>
           </ol>

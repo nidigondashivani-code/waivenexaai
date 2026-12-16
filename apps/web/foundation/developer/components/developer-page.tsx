@@ -1,22 +1,20 @@
 "use client";
 
 import * as React from "react";
-import dynamic from "next/dynamic";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@wavenexa/ui-components";
 import { AppWindow, BookOpen, Code2, LayoutDashboard, ScrollText, Terminal, UserRound, Webhook } from "lucide-react";
-import { PanelSkeleton } from "@/components/lazy";
-import { PageShell } from "../../shared";
-import { SecretRevealDialog, type RevealedSecret } from "../../apikeys/components/secret-reveal-dialog";
+import { PageShell, lazyOverlay, lazySection } from "../../shared";
+import type { RevealedSecret } from "../../apikeys/components/secret-reveal-dialog";
 import { OverviewTab } from "./overview-tab";
 
-// Only one tab shows at a time: the default tab stays in the page chunk, the others load when first opened.
-const LogsTab = dynamic(() => import("./logs-tab").then((m) => m.LogsTab), { loading: () => <PanelSkeleton rows={5} label="Loading logs" /> });
-const OAuthAppsTab = dynamic(() => import("./oauth-apps-tab").then((m) => m.OAuthAppsTab), { loading: () => <PanelSkeleton rows={5} label="Loading OAuth apps" /> });
-const ReferenceTab = dynamic(() => import("./reference-tab").then((m) => m.ReferenceTab), { loading: () => <PanelSkeleton rows={5} label="Loading API reference" /> });
-const SnippetsTab = dynamic(() => import("./snippets-tab").then((m) => m.SnippetsTab), { loading: () => <PanelSkeleton rows={5} label="Loading snippets" /> });
-const TokensTab = dynamic(() => import("./tokens-tab").then((m) => m.TokensTab), { loading: () => <PanelSkeleton rows={5} label="Loading access tokens" /> });
-const WebhookTestingTab = dynamic(() => import("./webhook-testing-tab").then((m) => m.WebhookTestingTab), { loading: () => <PanelSkeleton rows={5} label="Loading webhook testing" /> });
+const ReferenceTab = lazySection(() => import("./reference-tab").then((m) => m.ReferenceTab));
+const SnippetsTab = lazySection(() => import("./snippets-tab").then((m) => m.SnippetsTab));
+const OAuthAppsTab = lazySection(() => import("./oauth-apps-tab").then((m) => m.OAuthAppsTab));
+const TokensTab = lazySection(() => import("./tokens-tab").then((m) => m.TokensTab));
+const WebhookTestingTab = lazySection(() => import("./webhook-testing-tab").then((m) => m.WebhookTestingTab));
+const LogsTab = lazySection(() => import("./logs-tab").then((m) => m.LogsTab));
+const SecretRevealDialog = lazyOverlay(() => import("../../apikeys/components/secret-reveal-dialog").then((m) => m.SecretRevealDialog), (p) => !!p.secret);
 
 const TABS = [
   { value: "overview", label: "Overview", icon: LayoutDashboard },

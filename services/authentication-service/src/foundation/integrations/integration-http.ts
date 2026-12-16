@@ -1,4 +1,5 @@
 import type { CheckInput, ProviderDefinition } from './integration-catalog.js';
+import { pickText } from '../../common/json/json-path.js';
 
 const TIMEOUT_MS = 10_000;
 
@@ -12,13 +13,12 @@ export class IntegrationHttpError extends Error {
 }
 
 /** Best-effort human message from the error bodies providers return. */
-function providerMessage(body: any): string | null {
-  if (!body || typeof body !== 'object') return typeof body === 'string' && body.length < 300 ? body : null;
-  if (typeof body.error === 'object' && body.error) return body.error.message ?? body.error.description ?? null;
-  return body.error_description ?? body.message ?? (typeof body.error === 'string' ? body.error : null) ?? body.detail ?? null;
+function providerMessage(body: unknown): string | null {
+  if (typeof body === 'string') return body.length < 300 ? body : null;
+  return pickText(body, 'error.message', 'error.description', 'error_description', 'message', 'error', 'detail');
 }
 
-async function readBody(res: Response): Promise<any> {
+async function readBody(res: Response): Promise<unknown> {
   const text = await res.text();
   if (!text) return null;
   try {
@@ -29,7 +29,7 @@ async function readBody(res: Response): Promise<any> {
 }
 
 /** fetch with a timeout; non-2xx and network failures become IntegrationHttpError. */
-export async function requestJson(url: string, init: RequestInit = {}): Promise<any> {
+export async function requestJson(url: string, init: RequestInit = {}): Promise<unknown> {
   let res: Response;
   try {
     res = await fetch(url, { ...init, redirect: 'error', signal: AbortSignal.timeout(TIMEOUT_MS) });
@@ -50,7 +50,7 @@ export async function requestJson(url: string, init: RequestInit = {}): Promise<
 }
 
 /** POST application/x-www-form-urlencoded, JSON response (OAuth token endpoints). */
-export function postForm(url: string, form: Record<string, string | undefined>, headers: Record<string, string> = {}): Promise<any> {
+export function postForm(url: string, form: Record<string, string | undefined>, headers: Record<string, string> = {}): Promise<unknown> {
   const body = new URLSearchParams();
   for (const [k, v] of Object.entries(form)) if (v !== undefined) body.set(k, v);
   return requestJson(url, {

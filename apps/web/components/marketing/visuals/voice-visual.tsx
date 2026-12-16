@@ -1,6 +1,7 @@
 "use client";
 
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence } from "framer-motion";
+import * as m from "framer-motion/m";
 import { AudioLines, Mic, PhoneOff, Smile, Zap } from "lucide-react";
 import { cn } from "@wavenexa/ui-components";
 import { VisualFrame } from "@/components/marketing/feature-split";
@@ -46,7 +47,7 @@ export function VoiceVisual() {
           {barHeights.map((height, i) => {
             const isAgent = speaking === "agent";
             return (
-              <motion.span
+              <m.span
                 key={i}
                 className={cn("w-[3px] rounded-full", isAgent ? "bg-primary" : "bg-sky-brand-400")}
                 style={{ height }}
@@ -61,7 +62,7 @@ export function VoiceVisual() {
         <ol className="flex min-h-[210px] flex-col gap-2.5">
           <AnimatePresence initial={false}>
             {transcript.slice(0, step).map((line, i) => (
-              <motion.li
+              <m.li
                 key={i}
                 layout
                 initial={{ opacity: 0, y: 10 }}
@@ -74,7 +75,7 @@ export function VoiceVisual() {
                 )}
               >
                 {line.text}
-              </motion.li>
+              </m.li>
             ))}
           </AnimatePresence>
         </ol>

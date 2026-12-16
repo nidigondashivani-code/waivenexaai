@@ -1,3 +1,4 @@
+import { DEMO_PASSWORD } from "@/lib/auth/demo-accounts";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Paginated } from "@/foundation/shared/types";
 import type { ActivityDetail, ActivityEntry, ActivityFacets } from "@/foundation/activity/types";
@@ -201,7 +202,7 @@ describe("mock notifications", () => {
     expect(audit.items[0]?.action).toBe("CREATE");
 
     // Switch user without resetting the database.
-    expect(signIn("employee@waivenexa.ai", "Admin@123", true).ok).toBe(true);
+    expect(signIn("employee@waivenexa.ai", DEMO_PASSWORD!, true).ok).toBe(true);
     const [latest] = (await call<Paginated<NotificationItem>>("GET", `${ORG}/notifications?pageSize=1`)).items;
     expect(latest).toMatchObject({ title: "Office closed Monday", category: "system", severity: "WARNING", readAt: null });
   });

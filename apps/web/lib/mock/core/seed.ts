@@ -3,7 +3,7 @@
  * sign-in accounts and ~20 colleagues across departments and teams. Dates are relative to the
  * moment the database is seeded, so the data always looks recent.
  */
-import { DEMO_ACCOUNTS } from "@/lib/auth/demo-accounts";
+import { DEMO_ACCOUNTS, DEMO_PASSWORD } from "@/lib/auth/demo-accounts";
 import { APP_ROLE_TO_ORG_ROLE } from "@/lib/auth/roles";
 import type { SystemRole } from "@/foundation/shared/types";
 import { daysAgo, daysFromNow, minutesAgo, prng } from "../http";
@@ -150,7 +150,7 @@ export function seedCore(): CoreTables {
       lastName: last,
       avatarUrl: null,
       phone: `+91 98${String(45000000 + i * 1234567).slice(0, 8)}`,
-      password: demo.password,
+      password: DEMO_PASSWORD,
       emailVerified: true,
       mfaEnabled: false,
       appRole: demo.role,
@@ -190,7 +190,7 @@ export function seedCore(): CoreTables {
       lastName: p.last,
       avatarUrl: null,
       phone: rand.chance(0.6) ? `+91 9${rand.int(100000000, 999999999)}` : null,
-      password: status === "INVITED" ? null : "Admin@123",
+      password: status === "INVITED" ? null : DEMO_PASSWORD,
       emailVerified: status !== "INVITED",
       mfaEnabled: !!p.mfa,
       appRole: null,

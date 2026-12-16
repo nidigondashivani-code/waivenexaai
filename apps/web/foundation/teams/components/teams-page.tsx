@@ -1,17 +1,15 @@
 "use client";
 
 import * as React from "react";
-import dynamic from "next/dynamic";
 import { Badge, Button } from "@wavenexa/ui-components";
 import { Eye, Pencil, Plus, Trash2, UsersRound } from "lucide-react";
 import { MountOnOpen } from "@/components/lazy";
-import { DataTable, PageShell, TimeAgo, UserCell, useActionParam, useCan, useConfirm, useIdParam, useListState, type DataTableColumn } from "../../shared";
+import { DataTable, PageShell, TimeAgo, UserCell, useActionParam, useCan, useConfirm, useIdParam, useListState, type DataTableColumn, lazyOverlay } from "../../shared";
 import { useDepartmentOptions, useTeamMutations, useTeams } from "../api";
 import type { Team } from "../types";
-import { TeamFormDrawer } from "./team-form";
 
-// On-demand overlay: downloads the first time a team is opened.
-const TeamDetailSheet = dynamic(() => import("./team-detail").then((m) => m.TeamDetailSheet), { loading: () => null });
+const TeamFormDrawer = lazyOverlay(() => import("./team-form").then((m) => m.TeamFormDrawer), (p) => p.open);
+const TeamDetailSheet = lazyOverlay(() => import("./team-detail").then((m) => m.TeamDetailSheet), (p) => !!p.id);
 
 /**
  * Teams: server-side table (search, department filter, sort, pagination), create/edit drawer,

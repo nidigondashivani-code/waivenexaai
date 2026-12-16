@@ -39,7 +39,7 @@ export interface PasswordPolicyResult {
 export function emailFragments(email?: string | null): string[] {
   if (!email) return [];
   const local = email.toLowerCase().split('@')[0] ?? '';
-  const parts = local.split(/[._+\-]+/).filter((p) => p.length >= 4);
+  const parts = local.split(/[._+-]+/).filter((p) => p.length >= 4);
   return [...new Set([local, ...parts])].filter((p) => p.length >= 3);
 }
 

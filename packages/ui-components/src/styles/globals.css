@@ -423,6 +423,52 @@
   }
 }
 
+/* Entrance motion for <Reveal>, <Stagger> and <StaggerItem> (src/motion/motion.tsx). Pure CSS, so content
+ * animates straight from the server-rendered HTML. The reduced-motion rule above turns it off. */
+@keyframes reveal-fade { from { opacity: 0; } }
+@keyframes reveal-fade-up { from { opacity: 0; translate: 0 12px; } }
+@keyframes reveal-fade-down { from { opacity: 0; translate: 0 -12px; } }
+@keyframes reveal-scale-in { from { opacity: 0; scale: 0.96; } }
+@keyframes reveal-slide-in-left { from { opacity: 0; translate: -24px 0; } }
+@keyframes reveal-slide-in-right { from { opacity: 0; translate: 24px 0; } }
+@keyframes reveal-rise { from { translate: 0 12px; } }
+
+@layer base {
+  [data-reveal] {
+    animation: var(--reveal-name) 450ms var(--ease-standard) backwards;
+    animation-delay: calc(var(--reveal-delay, 0s) + var(--stagger-index, 0) * var(--stagger-interval, 0s));
+  }
+  [data-reveal="fade"] { --reveal-name: reveal-fade; }
+  [data-reveal="fadeUp"] { --reveal-name: reveal-fade-up; }
+  [data-reveal="fadeDown"] { --reveal-name: reveal-fade-down; }
+  [data-reveal="scaleIn"] { --reveal-name: reveal-scale-in; }
+  [data-reveal="slideInLeft"] { --reveal-name: reveal-slide-in-left; }
+  [data-reveal="slideInRight"] { --reveal-name: reveal-slide-in-right; }
+  [data-reveal="rise"] { --reveal-name: reveal-rise; }
+
+  /* Position of an item in its stagger; later items share the last slot so long lists don't trail. */
+  [data-stagger-item]:nth-child(2) { --stagger-index: 1; }
+  [data-stagger-item]:nth-child(3) { --stagger-index: 2; }
+  [data-stagger-item]:nth-child(4) { --stagger-index: 3; }
+  [data-stagger-item]:nth-child(5) { --stagger-index: 4; }
+  [data-stagger-item]:nth-child(6) { --stagger-index: 5; }
+  [data-stagger-item]:nth-child(7) { --stagger-index: 6; }
+  [data-stagger-item]:nth-child(8) { --stagger-index: 7; }
+  [data-stagger-item]:nth-child(n + 9) { --stagger-index: 8; }
+
+  /* Scroll-triggered (src/motion/in-view.tsx): hidden only while waiting below the fold. */
+  [data-in-view="static"][data-reveal],
+  [data-in-view="static"] > [data-stagger-item],
+  [data-in-view="pending"][data-reveal],
+  [data-in-view="pending"] > [data-stagger-item] { animation: none; }
+  [data-in-view="pending"][data-reveal],
+  [data-in-view="pending"] > [data-stagger-item] { opacity: 0; }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-reveal] { animation: none; }
+  }
+}
+
 /* ─────────────────────────────────────────────────────────────────────────────
  * 5. UTILITIES
  * ──────────────────────────────────────────────────────────────────────────── */

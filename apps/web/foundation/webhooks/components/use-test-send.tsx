@@ -2,9 +2,11 @@
 
 import * as React from "react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@wavenexa/ui-components";
+import { lazySection } from "../../shared";
 import { useWebhookMutations } from "../api";
 import type { WebhookDeliveryDetail } from "../types";
-import { DeliveryInspector } from "./delivery-log";
+
+const DeliveryInspector = lazySection(() => import("./delivery-log").then((m) => m.DeliveryInspector));
 
 /** Runs a test send and shows the full result (used by the detail sheet and the developer console). */
 export function useTestSend() {

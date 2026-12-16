@@ -26,7 +26,7 @@ export function useMemberSessions(query: ListQuery) {
   const { organizationId, api } = useOrg();
   return useQuery({
     queryKey: qk(organizationId, MODULE, "sessions", query),
-    queryFn: () => api.get<Paginated<MemberSession>>("/security/sessions", query),
+    queryFn: ({ signal }) => api.get<Paginated<MemberSession>>("/security/sessions", query, { signal }),
     placeholderData: keepPreviousData,
   });
 }
@@ -35,7 +35,7 @@ export function useLoginHistory(query: ListQuery) {
   const { organizationId, api } = useOrg();
   return useQuery({
     queryKey: qk(organizationId, MODULE, "login-history", query),
-    queryFn: () => api.get<Paginated<LoginEvent>>("/security/login-history", query),
+    queryFn: ({ signal }) => api.get<Paginated<LoginEvent>>("/security/login-history", query, { signal }),
     placeholderData: keepPreviousData,
   });
 }

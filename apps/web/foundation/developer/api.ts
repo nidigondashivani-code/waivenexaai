@@ -37,7 +37,7 @@ export function usePersonalTokens(query: ListQuery) {
   const { organizationId, api } = useOrg();
   return useQuery({
     queryKey: qk(organizationId, MODULE, "tokens", query),
-    queryFn: () => api.get<Paginated<ApiKey>>("/developer/tokens", query),
+    queryFn: ({ signal }) => api.get<Paginated<ApiKey>>("/developer/tokens", query, { signal }),
     placeholderData: keepPreviousData,
   });
 }
@@ -46,7 +46,7 @@ export function useApiLogs(query: ListQuery) {
   const { organizationId, api } = useOrg();
   return useQuery({
     queryKey: qk(organizationId, MODULE, "logs", query),
-    queryFn: () => api.get<Paginated<ApiLogRow>>("/developer/logs", query),
+    queryFn: ({ signal }) => api.get<Paginated<ApiLogRow>>("/developer/logs", query, { signal }),
     placeholderData: keepPreviousData,
     refetchInterval: 30_000,
   });

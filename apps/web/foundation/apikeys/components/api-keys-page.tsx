@@ -1,19 +1,18 @@
 "use client";
 
 import * as React from "react";
-import dynamic from "next/dynamic";
 import { Button } from "@wavenexa/ui-components";
 import { MountOnOpen } from "@/components/lazy";
 import { Ban, Eye, KeyRound, Pencil, Plus, RefreshCw, Trash2 } from "lucide-react";
-import { DataTable, PageShell, StatusBadge, TimeAgo, formatDate, formatNumber, useActionParam, useCan, useConfirm, useIdParam, useListState, type DataTableColumn } from "../../shared";
+import { DataTable, PageShell, StatusBadge, TimeAgo, formatDate, formatNumber, useActionParam, useCan, useConfirm, useIdParam, useListState, type DataTableColumn, lazyOverlay } from "../../shared";
 import { useApiKeyMutations, useApiKeys, useGrantableScopes } from "../api";
 import type { ApiKey } from "../types";
 import { ScopeBadges } from "./scope-picker";
-import { SecretRevealDialog, type RevealedSecret } from "./secret-reveal-dialog";
+import type { RevealedSecret } from "./secret-reveal-dialog";
 
-// On-demand overlays: each chunk downloads the first time it opens.
-const ApiKeyDetailSheet = dynamic(() => import("./api-key-detail").then((m) => m.ApiKeyDetailSheet), { loading: () => null });
-const ApiKeyFormDialog = dynamic(() => import("./api-key-form").then((m) => m.ApiKeyFormDialog), { loading: () => null });
+const ApiKeyFormDialog = lazyOverlay(() => import("./api-key-form").then((m) => m.ApiKeyFormDialog), (p) => p.open);
+const ApiKeyDetailSheet = lazyOverlay(() => import("./api-key-detail").then((m) => m.ApiKeyDetailSheet), (p) => !!p.id);
+const SecretRevealDialog = lazyOverlay(() => import("./secret-reveal-dialog").then((m) => m.SecretRevealDialog), (p) => !!p.secret);
 
 const STATUS_FILTER = {
   id: "status",

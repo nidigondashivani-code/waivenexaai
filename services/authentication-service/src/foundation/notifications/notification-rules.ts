@@ -1,10 +1,10 @@
 import { Injectable, OnModuleInit } from '@nestjs/common';
-import { DomainEventsService, type DomainEvent } from '../../common/events/domain-events.service.js';
+import { DomainEventsService, type DomainEvent, type EventData } from '../../common/events/domain-events.service.js';
 import type { Role } from '../../common/rbac/rbac.js';
 import { NotificationService, type NotifyInput } from './notification.service.js';
 
 type Rule = Omit<NotifyInput, 'organizationId' | 'type' | 'data'>;
-type RuleFn = (d: Record<string, any>, actor: string) => Rule | Rule[] | null;
+type RuleFn = (d: EventData, actor: string) => Rule | Rule[] | null;
 
 const ADMINS: Role[] = ['OWNER', 'ADMIN'];
 const q = (v: unknown) => (v ? `"${String(v)}"` : '');
@@ -118,7 +118,7 @@ export class NotificationRules implements OnModuleInit {
   async handle(event: DomainEvent): Promise<void> {
     const rule = RULES[event.type];
     if (!rule || !event.organizationId) return;
-    const { __target, ...data } = event.data as Record<string, any>;
+    const { __target, ...data } = event.data;
     const actor = event.actor.label ?? (event.actor.type === 'api_key' ? 'An API key' : 'System');
     const built = rule(data, actor);
     for (const r of built ? ([] as Rule[]).concat(built) : []) {

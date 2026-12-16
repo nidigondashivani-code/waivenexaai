@@ -1,12 +1,14 @@
 "use client";
 
 import * as React from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence } from "framer-motion";
+import * as m from "framer-motion/m";
 import { Alert, Button, Progress, Spinner, cn } from "@wavenexa/ui-components";
 import { ArrowLeft, Check, CircleAlert, PencilLine, Rocket, TriangleAlert } from "lucide-react";
 import { AuthHeading } from "@/components/auth/auth-shell";
 import { orgApi } from "@/lib/api/auth";
 import { ApiError } from "@/lib/api/client";
+import { saveActiveOrganizationId } from "@/lib/auth/active-organization";
 import { slugify } from "@/lib/validation";
 import type { OnboardingDraft, WizardStep } from "./draft";
 
@@ -44,7 +46,7 @@ function TaskIcon({ state }: { state: TaskState }) {
       )}
     >
       <AnimatePresence mode="wait" initial={false}>
-        <motion.span key={state} initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.4, opacity: 0 }} transition={{ duration: 0.18 }}>
+        <m.span key={state} initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.4, opacity: 0 }} transition={{ duration: 0.18 }}>
           {state === "done" ? (
             <Check className="size-3.5" strokeWidth={3} aria-hidden />
           ) : state === "running" ? (
@@ -56,7 +58,7 @@ function TaskIcon({ state }: { state: TaskState }) {
           ) : (
             <span className="block size-1.5 rounded-full bg-current" />
           )}
-        </motion.span>
+        </m.span>
       </AnimatePresence>
     </span>
   );
@@ -138,6 +140,7 @@ export function LaunchStep({
       // 4. Load the new membership so the dashboard opens on the new organization.
       task = "dashboard";
       status("dashboard", "running");
+      saveActiveOrganizationId(created.organizationId);
       await reload();
       status("dashboard", "done");
       setLaunched(true);

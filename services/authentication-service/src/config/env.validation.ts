@@ -167,7 +167,7 @@ export class EnvironmentVariables {
 
   /** Where uploaded files live. "local" writes under STORAGE_DIR. */
   @IsIn(['local'])
-  STORAGE_DRIVER: 'local' = 'local';
+  STORAGE_DRIVER = 'local' as const;
 
   @IsString()
   STORAGE_DIR = './storage';

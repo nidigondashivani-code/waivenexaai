@@ -37,11 +37,12 @@ export const apiAuthAdapter: AuthAdapter = {
     const result = await authApi.login({ email, password, rememberMe });
     if (isMfaChallenge(result)) return { status: "mfa-required", challenge: result };
     tokenStore.set(result.accessToken);
-    return { status: "signed-in", me: await loadProfile() };
+    // Let a failure surface: treating it as "no profile" would bounce the user back to /login.
+    return { status: "signed-in", me: await authApi.me() };
   },
   async establish(auth) {
     tokenStore.set(auth.accessToken);
-    return loadProfile();
+    return authApi.me();
   },
   loadProfile,
   async signOut() {

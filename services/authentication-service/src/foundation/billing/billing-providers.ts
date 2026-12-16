@@ -1,4 +1,5 @@
 import { BadGatewayException, BadRequestException, Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
+import { pickText } from '../../common/json/json-path.js';
 import { AppConfigService } from '../../config/app-config.service.js';
 
 export type BillingProviderName = 'manual' | 'stripe' | 'razorpay';
@@ -204,9 +205,9 @@ async function gatewayFetch(logger: Logger, name: string, url: string, init: Req
     logger.error(`${name} request failed: ${(err as Error).message}`);
     throw new BadGatewayException({ message: `Could not reach ${name}. Please try again.`, code: 'BILLING_PROVIDER_ERROR' });
   }
-  const body = (await res.json().catch(() => ({}))) as Record<string, any>;
+  const body = (await res.json().catch(() => ({}))) as Record<string, unknown>;
   if (!res.ok) {
-    const detail = body?.error?.message ?? body?.error?.description ?? `HTTP ${res.status}`;
+    const detail = pickText(body, 'error.message', 'error.description') ?? `HTTP ${res.status}`;
     logger.error(`${name} rejected checkout: ${detail}`);
     throw new BadGatewayException({ message: `${name} rejected the checkout: ${detail}`, code: 'BILLING_PROVIDER_ERROR' });
   }

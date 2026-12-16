@@ -9,7 +9,11 @@ export interface EventActor {
   label: string | null;
 }
 
-export interface DomainEvent<T extends Record<string, unknown> = Record<string, any>> {
+/** Free-form event payload. Each event type has its own shape, which the catalog and rules read when they build text. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export type EventData = Record<string, any>;
+
+export interface DomainEvent<T extends Record<string, unknown> = EventData> {
   /** Unique per event; webhook receivers use it for idempotency. */
   id: string;
   type: string;

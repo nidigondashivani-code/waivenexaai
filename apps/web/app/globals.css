@@ -71,3 +71,32 @@ html {
 @media (prefers-reduced-motion: reduce) {
   .animate-marquee { animation: none; }
 }
+
+/* Hero illustration (components/marketing/visuals/ai-ecosystem.tsx). Transform and opacity only, so the
+ * browser can run these loops off the main thread. */
+@keyframes eco-spin { to { rotate: 360deg; } }
+@keyframes eco-pop { from { opacity: 0; scale: 0.65; } }
+@keyframes eco-pulse {
+  0% { transform: translate(0, 0); opacity: 0; }
+  33% { opacity: 1; }
+  66%, 100% { transform: translate(var(--dx), var(--dy)); opacity: 0; }
+}
+@keyframes eco-ripple {
+  from { scale: 1; opacity: 0.6; }
+  to { scale: 1.7; opacity: 0; }
+}
+@keyframes eco-bar { 50% { scale: 1 0.45; } }
+@keyframes eco-toast { from { opacity: 0; scale: 0.95; } }
+@keyframes eco-float { 50% { translate: 0 -6px; } }
+
+.eco-orbit { animation: eco-spin 90s linear infinite; }
+.eco-orbit-counter { animation: eco-spin 90s linear infinite reverse; }
+.eco-pop { animation: eco-pop 500ms var(--ease-standard) backwards; }
+.eco-pulse { animation: eco-pulse 3.6s ease-in-out infinite backwards; }
+.eco-ripple { animation: eco-ripple 2.8s ease-out infinite backwards; }
+.eco-bar { animation: eco-bar 1.1s ease-in-out infinite; }
+.eco-toast { animation: eco-toast 400ms ease-out backwards, eco-float 5s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  :is(.eco-orbit, .eco-orbit-counter, .eco-pop, .eco-pulse, .eco-ripple, .eco-bar, .eco-toast) { animation: none; }
+  :is(.eco-pulse, .eco-ripple) { display: none; }
+}

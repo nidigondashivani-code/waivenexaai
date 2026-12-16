@@ -1,21 +1,18 @@
 "use client";
 
 import * as React from "react";
-import dynamic from "next/dynamic";
 import Link from "next/link";
 import { Button, Tabs, TabsContent, TabsList, TabsTrigger } from "@wavenexa/ui-components";
 import { ArrowRight, Bell, Building2, Layers, Settings, ShieldCheck } from "lucide-react";
 import { routes } from "@/config/routes";
-import { PanelSkeleton } from "@/components/lazy";
-import { Can, PageShell, SectionCard } from "../../shared";
-import { LocalizationTab } from "../../organization/components/localization-tab";
+import { Can, PageShell, SectionCard, lazySection } from "../../shared";
 import { useSecurityScore } from "../../security/api";
 import { SecurityScoreRing } from "../../security/components/overview-tab";
 import { useTabParam } from "../../security/components/use-tab-param";
 
-// Only one tab shows at a time: the default tab stays in the page chunk, the others load when first opened.
-const BrandingTab = dynamic(() => import("../../organization/components/branding-tab").then((m) => m.BrandingTab), { loading: () => <PanelSkeleton rows={5} label="Loading appearance settings" /> });
-const AiDefaultsTab = dynamic(() => import("./ai-defaults-tab").then((m) => m.AiDefaultsTab), { loading: () => <PanelSkeleton rows={5} label="Loading AI defaults" /> });
+const BrandingTab = lazySection(() => import("../../organization/components/branding-tab").then((m) => m.BrandingTab));
+const LocalizationTab = lazySection(() => import("../../organization/components/localization-tab").then((m) => m.LocalizationTab));
+const AiDefaultsTab = lazySection(() => import("./ai-defaults-tab").then((m) => m.AiDefaultsTab));
 
 const TABS = ["organization", "workspace", "localization", "appearance", "notifications", "security", "ai"] as const;
 const LABELS: Record<(typeof TABS)[number], string> = {

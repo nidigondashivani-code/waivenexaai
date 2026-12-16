@@ -16,7 +16,10 @@ npm run build:web
 
 By default the platform runs on **dummy authentication and mock data**. It needs no database or API.
 
-### Demo accounts (password `Admin@123`)
+### Demo accounts
+
+They share the password you set as `NEXT_PUBLIC_MOCK_PASSWORD` in `.env.local`. While it is unset they cannot sign in.
+Changing it reseeds the mock data.
 
 | Email | Role | Can |
 | --- | --- | --- |
@@ -25,7 +28,7 @@ By default the platform runs on **dummy authentication and mock data**. It needs
 | manager@waivenexa.ai | Manager | Departments, teams, invitations, activity |
 | employee@waivenexa.ai | Employee | Day-to-day use, read-only organization data |
 
-The login page shows these accounts as one-click buttons. In development:
+The login page never shows these accounts. In development:
 - sign-up verification codes are always `123456`;
 - the forgot-password screen links straight to the reset page.
 
@@ -157,6 +160,11 @@ lib/mock/modules/voice/      Mock voice backend (holds provider keys, calls the 
 | Signed out | `/features/<slug>` | Feature page with **Start free trial** (`/register`) and **Log in** (`/login?next=/dashboard/<module>`) |
 | Signed in, no organization | `/dashboard/**`, any sign-in | → `/onboarding` |
 
+After a sign-in, `lib/auth/landing.ts` picks the page from the role in `/auth/me`: managers start on
+`/dashboard/workspaces`, everyone else on `/dashboard`, whose widgets and sidebar are filtered by permission. A `next`
+page wins if the role may open it. The API has no platform-level super admin: an organization `OWNER` is treated as an
+organization admin, and `SUPER_ADMIN` only exists in the mock data.
+
 `middleware.ts` decides before rendering, using the `wn_authed` session-hint cookie. The hint grants nothing: the API
 authorises every request with the in-memory access token and the httpOnly refresh cookie. `DashboardShell` and
 `useRequireAuth` confirm the session with the API on the client. If the hint was stale they clear it and send the user to
@@ -175,6 +183,17 @@ Legacy URLs redirect permanently: `/account` goes to `/dashboard/account`, and `
 
 The wizard draft and the IDs of anything already created are kept in `sessionStorage`, so a retry or a page reload never
 creates duplicates. When it finishes, the user lands on `/dashboard?welcome=1`, the Foundation Dashboard.
+
+## Performance conventions
+
+- **Load on first use.** Dialogs, drawers and secondary tabs go through `lazyOverlay` / `lazySection`
+  (`foundation/shared/components/lazy.tsx`), charts through its `AreaChart` / `BarChart`. They show a placeholder and
+  recover from a failed download; a bare `React.lazy` does neither.
+- **Animation.** Use `m.*` from `framer-motion/m`, never `motion.*`, inside a layout wrapped in `<MotionFeatures>`.
+  `Reveal` and `Stagger` are plain CSS and need no wrapper. Above the fold use the `rise` preset: text that starts
+  transparent delays the largest paint.
+- **Search boxes** that drive a query use `DebouncedSearch`; list queries pass React Query's `signal` so stale requests are cancelled.
+- **Cached data** is keyed by organization id first. It is dropped when the organization changes, and all of it on sign-out.
 
 ## Theme
 

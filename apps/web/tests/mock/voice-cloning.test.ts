@@ -1,3 +1,4 @@
+import { DEMO_PASSWORD } from "@/lib/auth/demo-accounts";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Paginated } from "@/foundation/shared/types";
 import type { VoiceChangerPreset, VoiceClone } from "@/modules/voice-platform/shared/types";
@@ -199,14 +200,14 @@ describe("mock voice cloning", () => {
   it("lists only clones the caller may see", async () => {
     await call("PATCH", `${CLONES}/vcl_founder`, { permissions: { visibility: "private", userIds: ["usr_rohan"] } });
     // Manager: voice:clone but not voice:manage.
-    signIn("manager@waivenexa.ai", "Admin@123", true);
+    signIn("manager@waivenexa.ai", DEMO_PASSWORD!, true);
     const ids = (await list()).items.map((c) => c.id).sort();
     expect(ids).toEqual(["vcl_founder", "vcl_support_lead"]); // promo draft is private to its creator
     expect((await failure(call("GET", `${CLONES}/vcl_promo_draft`))).status).toBe(404);
     // Shared with them, but only the creator or a manager of the platform may change it.
     expect((await failure(call("PATCH", `${CLONES}/vcl_founder`, { name: "Mine now" }))).code).toBe("CLONE_NOT_OWNER");
     const own = await call<VoiceClone>("POST", CLONES, cloneForm({ name: "Rohan's voice", visibility: "private" }));
-    signIn("superadmin@waivenexa.ai", "Admin@123", true);
+    signIn("superadmin@waivenexa.ai", DEMO_PASSWORD!, true);
     expect((await list()).items.some((c) => c.id === own.id)).toBe(true); // voice:manage sees everything
   });
 

@@ -28,9 +28,9 @@ function Callback() {
     (async () => {
       const auth = tokenStore.get() ? null : await refreshSession();
       if (!auth && !tokenStore.get()) return router.replace("/login?error=OAUTH_FAILED");
-      const me = auth ? await establish(auth) : await authApi.me().catch(() => null);
+      const me = auth ? await establish(auth) : await authApi.me();
       router.replace(routeAfterAuth(me));
-    })();
+    })().catch(() => router.replace("/login?error=OAUTH_FAILED"));
   }, [params, router, establish, routeAfterAuth]);
 
   return (

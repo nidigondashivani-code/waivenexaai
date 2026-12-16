@@ -1,6 +1,6 @@
 "use client";
 
-import { motion } from "framer-motion";
+import * as m from "framer-motion/m";
 import { CalendarCheck, Check, Database, MessageCircle, UserCheck, Zap } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { cn } from "@wavenexa/ui-components";
@@ -23,7 +23,7 @@ export function WorkflowVisual() {
       <div ref={ref} className="p-5 sm:p-6">
         <ol className="relative flex flex-col gap-3">
           <span aria-hidden className="absolute bottom-6 left-[19px] top-6 w-px bg-primary/15" />
-          <motion.span
+          <m.span
             aria-hidden
             className="absolute left-[19px] top-6 w-px origin-top bg-primary"
             initial={false}

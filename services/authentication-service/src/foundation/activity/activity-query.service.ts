@@ -64,8 +64,16 @@ export class ActivityQueryService {
 
   /** Most recent entries (dashboard feed). */
   async recent(organizationId: string, take = 10): Promise<ActivityView[]> {
-    const where = await this.scope(organizationId);
-    const rows = await this.prisma.activityLog.findMany({ where, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take });
+    // One query per part of the scope: each reads the newest rows straight from the (organizationId, createdAt)
+    // index, where a single OR query would sort the organization's whole history.
+    const { OR: parts } = await this.scope(organizationId);
+    const newest = await Promise.all(
+      parts.map((where) => this.prisma.activityLog.findMany({ where, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take })),
+    );
+    const rows = newest
+      .flat()
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime() || (a.id < b.id ? 1 : -1))
+      .slice(0, take);
     const actors = await loadActors(this.prisma, rows.map((r) => r.actorUserId));
     return rows.map((r) => toActivityView(r, actors));
   }
@@ -94,7 +102,7 @@ export class ActivityQueryService {
     };
   }
 
-  private async scope(organizationId: string): Promise<Prisma.ActivityLogWhereInput> {
+  private async scope(organizationId: string): Promise<{ OR: Prisma.ActivityLogWhereInput[] }> {
     const members = await this.prisma.membership.findMany({
       where: { organizationId, status: { not: 'INVITED' } },
       select: { userId: true },

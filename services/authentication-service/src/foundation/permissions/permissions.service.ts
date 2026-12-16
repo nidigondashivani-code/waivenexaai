@@ -275,7 +275,7 @@ export class PermissionsService {
       );
       await this.resolver.invalidate(organizationId);
       for (const [i, u] of updates.entries()) {
-        await this.audit.updated('roles', 'Role', u.role, after[i], organizationId);
+        await this.audit.updated('roles', 'Role', u.role, after[i]!, organizationId);
         this.events.publish('role.updated', organizationId, { id: u.role.id, name: u.role.name }, { target: { type: 'role', id: u.role.id } });
       }
     }

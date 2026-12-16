@@ -21,7 +21,7 @@ import {
   TabsTrigger,
 } from "@wavenexa/ui-components";
 import { Plus, Trash2, UserPlus, X } from "lucide-react";
-import { ErrorState, FormBuilder, KeyValue, MemberMultiPicker, StatusBadge, TimeAgo, UserCell, formatDateTime, useCan, useConfirm, type FieldConfig } from "../../shared";
+import { ErrorState, FormBuilder, KeyValue, MemberMultiPicker, StatusBadge, TimeAgo, UserCell, formatDateTime, useAppRole, useCan, useConfirm, type FieldConfig } from "../../shared";
 import { useReferenceOptions } from "../../organization/reference";
 import { useWorkspace, useWorkspaceMembers, useWorkspaceMutations } from "../api";
 import { PREFERENCE_KEY, workspaceSettingsSchema, type WorkspaceSettingsInput } from "../schemas";
@@ -209,7 +209,7 @@ function PreferencesTab({ workspace }: { workspace: WorkspaceDetail }) {
     { name: "timezone", label: "Time zone", type: "combobox", options: ref.timezones, placeholder: "Use the organization's", disabled: !canEdit, wide: true },
     { name: "defaultLanguage", label: "Default language", type: "combobox", options: ref.languages, placeholder: "Use the organization's", disabled: !canEdit, wide: true },
     { name: "color", label: "Colour", type: "color", disabled: !canEdit },
-    { name: "icon", label: "Icon", type: "text", placeholder: "🚀", disabled: !canEdit },
+    { name: "icon", label: "Icon", type: "text", placeholder: "Emoji or short label", disabled: !canEdit },
     { name: "allowMemberInvites", label: "Members can invite others", type: "switch", description: "Lets workspace members bring colleagues into this workspace.", disabled: !canEdit, wide: true },
   ];
   return (
@@ -235,6 +235,7 @@ function PreferencesTab({ workspace }: { workspace: WorkspaceDetail }) {
 /** Workspace drawer (`?id=`): overview, members and preferences. */
 export function WorkspaceDetailSheet({ id, onClose }: { id: string | null; onClose: () => void }) {
   const { data, isLoading, error, refetch } = useWorkspace(id);
+  const role = useAppRole();
   const [tab, setTab] = React.useState("members");
   React.useEffect(() => setTab("members"), [id]);
   return (
@@ -243,7 +244,7 @@ export function WorkspaceDetailSheet({ id, onClose }: { id: string | null; onClo
         <SheetHeader className="border-b border-border">
           {data ? (
             <div className="flex items-center gap-3">
-              <WorkspaceGlyph workspace={data} size="lg" />
+              <WorkspaceGlyph workspace={data} size="lg" neutral={role !== "SUPER_ADMIN"} />
               <div className="min-w-0">
                 <SheetTitle className="truncate">{data.name}</SheetTitle>
                 <SheetDescription className="truncate">{data.description || `/${data.slug}`}</SheetDescription>

@@ -14,7 +14,7 @@ export function useActivity(query: ListQuery) {
   const { organizationId, api } = useOrg();
   return useQuery({
     queryKey: qk(organizationId, MODULE, "list", query),
-    queryFn: () => api.get<Paginated<ActivityEntry>>("/activity", query),
+    queryFn: ({ signal }) => api.get<Paginated<ActivityEntry>>("/activity", query, { signal }),
     placeholderData: keepPreviousData,
   });
 }

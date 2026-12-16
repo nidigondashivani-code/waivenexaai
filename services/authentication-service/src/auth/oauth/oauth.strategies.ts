@@ -2,7 +2,7 @@ import { Logger } from '@nestjs/common';
 import passport from 'passport';
 import { Strategy as GoogleStrategy, type Profile as GoogleProfile } from 'passport-google-oauth20';
 import { Strategy as GitHubStrategy } from 'passport-github2';
-import { Strategy as MicrosoftStrategy } from 'passport-microsoft';
+import { Strategy as MicrosoftStrategy, type MicrosoftProfile } from 'passport-microsoft';
 import type { AppConfigService, OAuthProviderName } from '../../config/app-config.service.js';
 import { CookieStateStore } from './oauth-state.store.js';
 import type { OAuthProfile } from './oauth.types.js';
@@ -47,7 +47,7 @@ function fromGitHub(p: { id: string; displayName?: string; username?: string; em
   };
 }
 
-function fromMicrosoft(p: { id: string; displayName?: string; emails?: RawEmail[]; _json?: { mail?: string; userPrincipalName?: string } }): OAuthProfile {
+function fromMicrosoft(p: MicrosoftProfile): OAuthProfile {
   const email = p.emails?.[0]?.value ?? p._json?.mail ?? null;
   return {
     provider: 'microsoft',

@@ -44,6 +44,7 @@ export const languageCode = (bcp47: string | undefined | null) => (bcp47 ? bcp47
 /** Collapses whitespace runs and strips control characters (keeps newlines as sentence breaks). */
 export function normalizeText(text: string): string {
   return text
+    // eslint-disable-next-line no-control-regex -- removing control characters is the point
     .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')
     .replace(/\r\n?/g, '\n')
     .replace(/[ \t]+/g, ' ')

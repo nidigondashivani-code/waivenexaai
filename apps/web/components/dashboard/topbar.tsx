@@ -1,12 +1,12 @@
 "use client";
 
 import * as React from "react";
-import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AppHeader, BreadcrumbTrail, Button, Kbd, SidebarTrigger, Tooltip, TooltipContent, TooltipTrigger } from "@wavenexa/ui-components";
 import { Search, Sparkles } from "lucide-react";
 import { breadcrumbFor } from "@/config/navigation";
+import { lazyOverlay } from "@/foundation/shared/components/lazy";
 import { AppsLauncher, HelpMenu, UserMenu } from "./header/menus";
 import { NotificationCenter } from "./header/notification-center";
 import { QuickActions } from "./header/quick-actions";
@@ -17,8 +17,9 @@ import { MountOnOpen } from "@/components/lazy";
  * The search palette and the assistant are only needed once someone opens them (click or Ctrl K / Ctrl J),
  * so their code is split out of the dashboard shell and fetched on first open, then kept mounted.
  */
-const CommandPalette = dynamic(() => import("./header/command-palette").then((m) => m.CommandPalette), { ssr: false });
-const AssistantPanel = dynamic(() => import("./header/assistant-panel").then((m) => m.AssistantPanel), { ssr: false });
+
+const CommandPalette = lazyOverlay(() => import("./header/command-palette").then((m) => m.CommandPalette), (p) => p.open);
+const AssistantPanel = lazyOverlay(() => import("./header/assistant-panel").then((m) => m.AssistantPanel), (p) => p.open);
 
 /** Ctrl/⌘ + key, ignoring keystrokes typed into editable fields only when no modifier is held. */
 function useHotkey(key: string, handler: () => void) {

@@ -1,7 +1,6 @@
 "use client";
 
 import * as React from "react";
-import dynamic from "next/dynamic";
 import {
   Badge,
   Button,
@@ -16,14 +15,13 @@ import {
 } from "@wavenexa/ui-components";
 import { Copy, Crown, Eye, KeyRound, Lock, Pencil, Plus, ShieldCheck, Trash2, Users } from "lucide-react";
 import { MountOnOpen } from "@/components/lazy";
-import { DataTable, ErrorState, PageShell, SectionCard, TimeAgo, useActionParam, useCan, useConfirm, useIdParam, type DataTableColumn } from "../../shared";
+import { DataTable, ErrorState, PageShell, SectionCard, TimeAgo, useActionParam, useCan, useConfirm, useIdParam, type DataTableColumn, lazyOverlay } from "../../shared";
 import { useRoleMutations, useRoles } from "../api";
 import type { CustomRole, RoleRef, SystemRoleInfo } from "../types";
 import { PermissionChecklist } from "./permission-checklist";
 
-// On-demand overlays: each chunk downloads the first time it opens.
-const RoleEditorDrawer = dynamic(() => import("./role-editor").then((m) => m.RoleEditorDrawer), { loading: () => null });
-const RoleMembersSheet = dynamic(() => import("./role-members").then((m) => m.RoleMembersSheet), { loading: () => null });
+const RoleEditorDrawer = lazyOverlay(() => import("./role-editor").then((m) => m.RoleEditorDrawer), (p) => p.open);
+const RoleMembersSheet = lazyOverlay(() => import("./role-members").then((m) => m.RoleMembersSheet), (p) => !!p.target);
 
 const SYSTEM_ICONS: Record<string, React.ReactNode> = {
   OWNER: <Crown />,

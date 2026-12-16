@@ -9,7 +9,6 @@ import { Integrations } from "@/components/marketing/sections/integrations";
 import { PlatformOverview } from "@/components/marketing/sections/platform-overview";
 import { ProductEcosystem } from "@/components/marketing/sections/product-ecosystem";
 import { Security } from "@/components/marketing/sections/security";
-import { Testimonials } from "@/components/marketing/sections/testimonials";
 import { TrustedBy } from "@/components/marketing/sections/trusted-by";
 import {
   AgentBuilderVisualLazy as AgentBuilderVisual,
@@ -56,7 +55,6 @@ export default function HomePage() {
       <Integrations />
       <Security />
       <Pricing />
-      <Testimonials />
       <Faq />
       <FinalCta />
     </>

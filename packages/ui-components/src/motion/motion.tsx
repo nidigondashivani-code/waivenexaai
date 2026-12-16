@@ -1,12 +1,21 @@
-"use client";
-
 import * as React from "react";
-import { motion, AnimatePresence, type HTMLMotionProps } from "framer-motion";
-import { motionPresets, stagger, type MotionPreset } from "./variants";
+import { cn } from "../lib/utils";
+import { InViewGate } from "./in-view";
+import type { MotionPreset } from "./variants";
 
-export interface RevealProps extends Omit<HTMLMotionProps<"div">, "variants"> {
-  /** Animation preset. Default `fadeUp`. */
-  preset?: MotionPreset;
+/*
+ * Entrance animations run in CSS (see "Entrance motion" in styles/globals.css), not in JavaScript: content is
+ * visible in the server-rendered HTML and animates before, or without, hydration.
+ */
+
+/** Entrance presets: the shared motion presets plus `rise`, which moves without fading. */
+export type RevealPreset = MotionPreset | "rise";
+
+type DivProps = React.HTMLAttributes<HTMLDivElement>;
+
+export interface RevealProps extends DivProps {
+  /** Animation preset. Default `fadeUp`. Use `rise` for above-the-fold headlines so the text paints on the first frame. */
+  preset?: RevealPreset;
   /** Delay in seconds. */
   delay?: number;
   /** Animate when scrolled into view instead of on mount. */
@@ -14,54 +23,37 @@ export interface RevealProps extends Omit<HTMLMotionProps<"div">, "variants"> {
 }
 
 /** Animates its content in with a preset (mount or scroll-into-view). */
-export const Reveal = React.forwardRef<HTMLDivElement, RevealProps>(
-  ({ preset = "fadeUp", delay = 0, inView = false, transition, ...props }, ref) => {
-    const trigger = inView
-      ? { whileInView: "visible" as const, viewport: { once: true, margin: "-60px" } }
-      : { animate: "visible" as const };
-    return (
-      <motion.div
-        ref={ref}
-        initial="hidden"
-        exit="exit"
-        variants={motionPresets[preset]}
-        transition={delay ? { delay, ...(transition ?? {}) } : transition}
-        {...trigger}
-        {...props}
-      />
-    );
-  },
-);
-Reveal.displayName = "Reveal";
+export function Reveal({ preset = "fadeUp", delay = 0, inView = false, style, ...props }: RevealProps) {
+  const shared = { "data-reveal": preset, style: delay ? ({ "--reveal-delay": `${delay}s`, ...style } as React.CSSProperties) : style, ...props };
+  return inView ? <InViewGate {...shared} /> : <div {...shared} />;
+}
 
-export interface StaggerProps extends Omit<HTMLMotionProps<"div">, "variants"> {
+export interface StaggerProps extends DivProps {
   /** Seconds between children. Default 0.06. */
   interval?: number;
   delay?: number;
   inView?: boolean;
 }
 
-/** Staggers the entrance of `<StaggerItem>` children. */
-export const Stagger = React.forwardRef<HTMLDivElement, StaggerProps>(
-  ({ interval = 0.06, delay = 0, inView = false, ...props }, ref) => {
-    const trigger = inView
-      ? { whileInView: "visible" as const, viewport: { once: true, margin: "-60px" } }
-      : { animate: "visible" as const };
-    return <motion.div ref={ref} initial="hidden" exit="exit" variants={stagger(interval, delay)} {...trigger} {...props} />;
-  },
-);
-Stagger.displayName = "Stagger";
-
-export interface StaggerItemProps extends Omit<HTMLMotionProps<"div">, "variants"> {
-  preset?: MotionPreset;
+/** Staggers the entrance of `<StaggerItem>` children (by their position in this element). */
+export function Stagger({ interval = 0.06, delay = 0, inView = false, style, ...props }: StaggerProps) {
+  const shared = {
+    "data-stagger": "",
+    style: { "--stagger-interval": `${interval}s`, "--reveal-delay": `${delay}s`, ...style } as React.CSSProperties,
+    ...props,
+  };
+  return inView ? <InViewGate {...shared} /> : <div {...shared} />;
 }
 
-export const StaggerItem = React.forwardRef<HTMLDivElement, StaggerItemProps>(({ preset = "fadeUp", ...props }, ref) => (
-  <motion.div ref={ref} variants={motionPresets[preset]} {...props} />
-));
-StaggerItem.displayName = "StaggerItem";
+export interface StaggerItemProps extends DivProps {
+  preset?: RevealPreset;
+}
 
-/** Cross-fades between children keyed by `presenceKey` (e.g. multi-step forms). */
+export function StaggerItem({ preset = "fadeUp", ...props }: StaggerItemProps) {
+  return <div data-reveal={preset} data-stagger-item="" {...props} />;
+}
+
+/** Fades between children keyed by `presenceKey` (e.g. multi-step forms). */
 export function SwitchTransition({
   presenceKey,
   preset = "fadeUp",
@@ -69,15 +61,13 @@ export function SwitchTransition({
   children,
 }: {
   presenceKey: React.Key;
-  preset?: MotionPreset;
+  preset?: RevealPreset;
   className?: string;
   children: React.ReactNode;
 }) {
   return (
-    <AnimatePresence mode="wait" initial={false}>
-      <motion.div key={presenceKey} className={className} variants={motionPresets[preset]} initial="hidden" animate="visible" exit="exit">
-        {children}
-      </motion.div>
-    </AnimatePresence>
+    <div key={presenceKey} data-reveal={preset} className={cn(className)}>
+      {children}
+    </div>
   );
 }

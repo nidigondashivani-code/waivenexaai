@@ -12,7 +12,7 @@ export function useIntegrations(query: IntegrationListQuery) {
   const { organizationId, api } = useOrg();
   return useQuery({
     queryKey: qk(organizationId, MODULE, "list", query),
-    queryFn: () => api.get<IntegrationProvider[]>("/integrations", { search: query.search, category: query.category }),
+    queryFn: ({ signal }) => api.get<IntegrationProvider[]>("/integrations", { search: query.search, category: query.category }, { signal }),
     placeholderData: keepPreviousData,
   });
 }

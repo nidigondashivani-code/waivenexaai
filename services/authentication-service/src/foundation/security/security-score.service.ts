@@ -36,12 +36,10 @@ export class SecurityScoreService {
   async score(organizationId: string): Promise<SecurityScore> {
     const now = new Date();
     const staleBefore = new Date(now.getTime() - STALE_API_KEY_DAYS * 86_400_000);
-    const [s, members, staleKeys] = await Promise.all([
+    const [s, activeMembers, withMfa, staleKeys] = await Promise.all([
       this.settings.row(organizationId),
-      this.prisma.membership.findMany({
-        where: { organizationId, status: 'ACTIVE' },
-        include: { user: { select: { mfaEnabledAt: true } } },
-      }),
+      this.prisma.membership.count({ where: { organizationId, status: 'ACTIVE' } }),
+      this.prisma.membership.count({ where: { organizationId, status: 'ACTIVE', user: { mfaEnabledAt: { not: null } } } }),
       this.prisma.apiKey.count({
         where: {
           organizationId,
@@ -54,8 +52,7 @@ export class SecurityScoreService {
       }),
     ]);
 
-    const withMfa = members.filter((m) => !!m.user?.mfaEnabledAt).length;
-    const adoption = members.length ? withMfa / members.length : 0;
+    const adoption = activeMembers ? withMfa / activeMembers : 0;
     const classes = [s.passwordRequireUpper, s.passwordRequireLower, s.passwordRequireNumber, s.passwordRequireSymbol].filter(Boolean).length;
     const strongPasswords = s.passwordMinLength >= 12 && classes >= 3;
     const pct = Math.round(adoption * 100);
@@ -66,7 +63,7 @@ export class SecurityScoreService {
         : 'Require 2FA for all members in Security › Authentication.'),
       {
         ...factor('mfa_adoption', 'Members using 2FA', 20, adoption >= MFA_ADOPTION_TARGET,
-          `${withMfa} of ${members.length} active members (${pct}%) have 2FA on.` +
+          `${withMfa} of ${activeMembers} active members (${pct}%) have 2FA on.` +
             (adoption >= MFA_ADOPTION_TARGET ? '' : ` Aim for at least ${MFA_ADOPTION_TARGET * 100}%.`)),
         credit: adoption,
       },

@@ -12,7 +12,7 @@ export function useUsers(query: ListQuery) {
   const { organizationId, api } = useOrg();
   return useQuery({
     queryKey: qk(organizationId, MODULE, "list", query),
-    queryFn: () => api.get<Paginated<Member>>("/users", query),
+    queryFn: ({ signal }) => api.get<Paginated<Member>>("/users", query, { signal }),
     placeholderData: keepPreviousData,
   });
 }

@@ -109,7 +109,7 @@ export function PanelWidget({
 }) {
   return (
     <StaggerItem className={cn("min-w-0", className)}>
-      <Card className="h-full">
+      <Card className="h-full min-w-0">
         <CardHeader>
           <CardTitle>{title}</CardTitle>
           {description && <CardDescription>{description}</CardDescription>}

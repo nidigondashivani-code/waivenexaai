@@ -1,19 +1,17 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@wavenexa/ui-components";
 import { Building2, Clock, Globe2, MapPin, Palette } from "lucide-react";
 import { useSearchParams, useRouter, usePathname } from "next/navigation";
-import { PanelSkeleton } from "@/components/lazy";
-import { PageShell } from "../../shared";
+import { PageShell, lazySection } from "../../shared";
 import { DangerZone } from "./danger-zone";
-import { LocalizationTab } from "./localization-tab";
+import { NewOrganizationButton, OrganizationsCard, useManagesOrganizations } from "./organizations-card";
 import { ProfileTab } from "./profile-tab";
 
-// Only one tab shows at a time: the default tab stays in the page chunk, the others load when first opened.
-const BrandingTab = dynamic(() => import("./branding-tab").then((m) => m.BrandingTab), { loading: () => <PanelSkeleton rows={5} label="Loading branding" /> });
-const HoursTab = dynamic(() => import("./hours-tab").then((m) => m.HoursTab), { loading: () => <PanelSkeleton rows={5} label="Loading hours and holidays" /> });
-const LocationsTab = dynamic(() => import("./locations-tab").then((m) => m.LocationsTab), { loading: () => <PanelSkeleton rows={5} label="Loading locations" /> });
+const BrandingTab = lazySection(() => import("./branding-tab").then((m) => m.BrandingTab));
+const HoursTab = lazySection(() => import("./hours-tab").then((m) => m.HoursTab));
+const LocalizationTab = lazySection(() => import("./localization-tab").then((m) => m.LocalizationTab));
+const LocationsTab = lazySection(() => import("./locations-tab").then((m) => m.LocationsTab));
 
 const TABS = [
   { id: "profile", label: "Profile", icon: Building2, Panel: ProfileTab },
@@ -27,6 +25,7 @@ export function OrganizationPage() {
   const params = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
+  const managesOrganizations = useManagesOrganizations();
   const requested = params.get("tab");
   const tab = TABS.some((t) => t.id === requested) ? requested! : "profile";
 
@@ -44,7 +43,9 @@ export function OrganizationPage() {
       description="Company profile, brand, working hours, regional defaults and physical locations."
       icon={<Building2 />}
       permission="org:read"
+      actions={managesOrganizations ? <NewOrganizationButton /> : undefined}
     >
+      {managesOrganizations && <OrganizationsCard />}
       <Tabs value={tab} onValueChange={select} className="gap-6">
         <TabsList aria-label="Organization settings" className="max-w-full overflow-x-auto">
           {TABS.map(({ id, label, icon: Icon }) => (

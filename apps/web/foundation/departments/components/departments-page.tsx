@@ -1,17 +1,15 @@
 "use client";
 
 import * as React from "react";
-import dynamic from "next/dynamic";
 import { Button } from "@wavenexa/ui-components";
 import { Eye, Network, Pencil, Plus, Trash2 } from "lucide-react";
 import { MountOnOpen } from "@/components/lazy";
-import { DataTable, PageShell, TimeAgo, UserCell, useActionParam, useCan, useConfirm, useIdParam, useListState, type DataTableColumn } from "../../shared";
+import { DataTable, PageShell, TimeAgo, UserCell, useActionParam, useCan, useConfirm, useIdParam, useListState, type DataTableColumn, lazyOverlay } from "../../shared";
 import { useDepartmentMutations, useDepartments } from "../api";
 import type { Department } from "../types";
-import { DepartmentFormDrawer } from "./department-form";
 
-// On-demand overlay: downloads the first time a department is opened.
-const DepartmentDetailSheet = dynamic(() => import("./department-detail").then((m) => m.DepartmentDetailSheet), { loading: () => null });
+const DepartmentFormDrawer = lazyOverlay(() => import("./department-form").then((m) => m.DepartmentFormDrawer), (p) => p.open);
+const DepartmentDetailSheet = lazyOverlay(() => import("./department-detail").then((m) => m.DepartmentDetailSheet), (p) => !!p.id);
 
 /**
  * Departments — the reference Foundation module screen: server-side DataTable (search, sort,

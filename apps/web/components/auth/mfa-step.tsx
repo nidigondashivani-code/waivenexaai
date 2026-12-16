@@ -2,10 +2,11 @@
 
 import * as React from "react";
 import { Alert, Button, FormField, Input, OtpInput } from "@wavenexa/ui-components";
-import { ArrowLeft, ArrowRight, KeyRound, ShieldCheck } from "lucide-react";
+import { ArrowLeft, KeyRound } from "lucide-react";
 import { AuthHeading } from "@/components/auth/auth-shell";
 import { authApi } from "@/lib/api/auth";
 import { ApiError } from "@/lib/api/client";
+import { signInErrorMessage } from "@/lib/api/errors";
 import type { AuthResponse } from "@/lib/api/types";
 
 /** Two-step verification: a code from the authenticator app, or a single-use recovery code. */
@@ -23,11 +24,14 @@ export function MfaStep({
   const [recovery, setRecovery] = React.useState("");
   const [error, setError] = React.useState<string | null>(null);
   const [submitting, setSubmitting] = React.useState(false);
+  const inFlight = React.useRef(false);
 
   async function verify(value?: string) {
+    if (inFlight.current) return;
     const totp = value ?? code;
     if (!useRecovery && !/^\d{6}$/.test(totp)) return setError("Enter the 6-digit code from your authenticator app.");
     if (useRecovery && !/^[a-z2-7]{5}-?[a-z2-7]{5}$/i.test(recovery.trim())) return setError("Recovery codes look like abcde-fghij.");
+    inFlight.current = true;
     setSubmitting(true);
     setError(null);
     try {
@@ -38,16 +42,10 @@ export function MfaStep({
     } catch (err) {
       const apiErr = err instanceof ApiError ? err : null;
       if (apiErr?.code === "MFA_TOKEN_INVALID") return onCancel(apiErr.message);
-      const left = apiErr?.details?.attemptsRemaining;
-      setError(
-        apiErr?.status === 429
-          ? "Too many attempts. Please wait a minute and try again."
-          : apiErr?.code === "MFA_CODE_INVALID"
-            ? `That code didn't work.${typeof left === "number" ? ` ${left} attempt${left === 1 ? "" : "s"} left.` : ""}`
-            : (apiErr?.message ?? "Something went wrong. Please try again."),
-      );
+      setError(signInErrorMessage(err));
       setCode("");
     } finally {
+      inFlight.current = false;
       setSubmitting(false);
     }
   }
@@ -55,10 +53,7 @@ export function MfaStep({
   return (
     <>
       <AuthHeading
-        icon={<ShieldCheck />}
-        kicker="Two-step verification"
-        title="Confirm it's"
-        highlight="you."
+        title="Two-step verification"
         description={
           useRecovery ? "Enter one of the recovery codes you saved when you turned on 2FA." : "Enter the 6-digit code from your authenticator app."
         }
@@ -97,7 +92,7 @@ export function MfaStep({
             />
           </div>
         )}
-        <Button type="submit" size="lg" fullWidth loading={submitting} rightIcon={<ArrowRight />}>
+        <Button type="submit" size="lg" fullWidth loading={submitting}>
           Verify and sign in
         </Button>
         <div className="flex items-center justify-between gap-2 text-sm">

@@ -1,4 +1,9 @@
-/** Every mock API module. Order matters only for seeding (core tables are seeded first). */
+/**
+ * Every mock API module. Order matters only for seeding (core tables are seeded first).
+ *
+ * Modules export `mockModule`, never `module`: that name shadows webpack's own `module`, which React
+ * Refresh reads (`module.hot`) at the end of every file in `next dev`, so the chunk would crash on load.
+ */
 import type { MockModule } from "../router";
 import { module as auth } from "./auth";
 import { module as account } from "./account";

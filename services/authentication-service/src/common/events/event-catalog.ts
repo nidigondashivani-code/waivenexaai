@@ -5,6 +5,8 @@
  *   - notifications (rules in the notifications module)
  * Business modules register their own events the same way (e.g. "voice.call.completed").
  */
+import type { EventData } from './domain-events.service.js';
+
 export type ActivityCategoryName = 'AUTH' | 'USER' | 'ORGANIZATION' | 'API' | 'SYSTEM' | 'SECURITY';
 
 export interface EventDefinition {
@@ -14,7 +16,7 @@ export interface EventDefinition {
   description: string;
   category: ActivityCategoryName;
   /** Activity-log sentence without the actor, e.g. 'invited jane@acme.com as Manager' */
-  describe: (data: Record<string, any>) => string;
+  describe: (data: EventData) => string;
   /** Delivered to webhooks (false for account-level auth events). Default true. */
   webhook?: boolean;
 }

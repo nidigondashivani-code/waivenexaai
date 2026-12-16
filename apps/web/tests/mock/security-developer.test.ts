@@ -1,3 +1,4 @@
+import { DEMO_PASSWORD } from "@/lib/auth/demo-accounts";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { Paginated } from "@/foundation/shared/types";
 import type { AccountSecurity, MfaSetup } from "@/foundation/account/types";
@@ -45,8 +46,8 @@ describe("account security", () => {
 
   it("changes the password after checking the current one", async () => {
     expect((await failure(call("POST", "/auth/password", { currentPassword: "nope", newPassword: "Brand-New-Pass#2026" }))).code).toBe("INVALID_CURRENT_PASSWORD");
-    expect((await failure(call("POST", "/auth/password", { currentPassword: "Admin@123", newPassword: "Short#1a" }))).code).toBe("WEAK_PASSWORD");
-    const r = await call<{ success: boolean; revokedSessions: number }>("POST", "/auth/password", { currentPassword: "Admin@123", newPassword: "Brand-New-Pass#2026" });
+    expect((await failure(call("POST", "/auth/password", { currentPassword: DEMO_PASSWORD!, newPassword: "Short#1a" }))).code).toBe("WEAK_PASSWORD");
+    const r = await call<{ success: boolean; revokedSessions: number }>("POST", "/auth/password", { currentPassword: DEMO_PASSWORD!, newPassword: "Brand-New-Pass#2026" });
     expect(r.success).toBe(true);
     expect(r.revokedSessions).toBeGreaterThan(0);
     expect(getDb().accounts.find((a) => a.email === "admin@waivenexa.ai")!.password).toBe("Brand-New-Pass#2026");

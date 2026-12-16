@@ -3,7 +3,7 @@
 import * as React from "react";
 import { Button, FormField, Input, Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle, Textarea, cn } from "@wavenexa/ui-components";
 import { Lock } from "lucide-react";
-import { ApiError } from "@/lib/api/client";
+import { type ApiError } from "@/lib/api/client";
 import { AgentMultiPicker, KNOWLEDGE_TYPES, type KnowledgeSourceType } from "../../shared";
 import { useKnowledgeMutations } from "../api";
 import { KNOWLEDGE_TYPE_SPECS } from "../constants";

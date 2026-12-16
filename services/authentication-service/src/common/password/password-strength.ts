@@ -46,23 +46,18 @@ function poolSize(pw: string): number {
   if (/[A-Z]/.test(pw)) pool += 26;
   if (/[0-9]/.test(pw)) pool += 10;
   if (/[^A-Za-z0-9]/.test(pw)) pool += 33;
-  if (/[^\x00-\x7F]/.test(pw)) pool += 100;
+  if (/[\u0080-\uffff]/.test(pw)) pool += 100;
   return Math.max(pool, 1);
 }
 
 /** Length that discounts repeats ("aaaa") and sequences ("abcd", "4321"). */
 function effectiveLength(pw: string): number {
-  const chars = [...pw];
   let len = 0;
-  for (let i = 0; i < chars.length; i++) {
-    if (i === 0) {
-      len += 1;
-      continue;
-    }
-    const prev = chars[i - 1].codePointAt(0)!;
-    const cur = chars[i].codePointAt(0)!;
-    const delta = cur - prev;
-    len += delta === 0 || delta === 1 || delta === -1 ? 0.35 : 1;
+  let prev: number | null = null;
+  for (const char of pw) {
+    const cur = char.codePointAt(0)!;
+    len += prev !== null && Math.abs(cur - prev) <= 1 ? 0.35 : 1;
+    prev = cur;
   }
   return len;
 }

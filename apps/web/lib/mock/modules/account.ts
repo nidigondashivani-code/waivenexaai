@@ -133,7 +133,7 @@ function routes(r: Router) {
     account.updatedAt = nowIso();
     accountSecurity(ctx.db, account).passwordChangedAt = account.updatedAt;
     const others = sessionRows(ctx.db).filter((s) => s.userId === account.id && isActiveSession(s) && s.id !== ctx.session?.id);
-    const revokedSessions = revokeSessions(ctx.db, others, ctx.session?.id);
+    const revokedSessions = revokeSessions(others, ctx.session?.id);
     securityEvent(ctx, "auth.password_changed", "Changed their password", { revokedSessions });
     return { success: true, revokedSessions };
   });
@@ -193,7 +193,7 @@ function routes(r: Router) {
 
   r.post("/auth/sessions/revoke-others", (ctx) => {
     const others = sessionRows(ctx.db).filter((s) => s.userId === ctx.user.id && isActiveSession(s) && s.id !== ctx.session?.id);
-    const revokedCount = revokeSessions(ctx.db, others, ctx.session?.id);
+    const revokedCount = revokeSessions(others, ctx.session?.id);
     if (revokedCount) securityEvent(ctx, "auth.sessions_revoked", `Signed out of ${revokedCount} other session${revokedCount === 1 ? "" : "s"}`, { revokedCount });
     return { revokedCount };
   });
@@ -203,7 +203,7 @@ function routes(r: Router) {
     if (!s || !isActiveSession(s)) throw notFound("Session", "SESSION_NOT_FOUND");
     const current = s.id === ctx.session?.id;
     securityEvent(ctx, "auth.session_revoked", current ? "Signed out of this device" : "Signed out of another device", { sessionId: s.id });
-    revokeSessions(ctx.db, [s], ctx.session?.id);
+    revokeSessions([s], ctx.session?.id);
     return { success: true, current };
   });
 }

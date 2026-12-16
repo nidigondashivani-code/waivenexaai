@@ -1,7 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence } from "framer-motion";
+import * as m from "framer-motion/m";
 import { ArrowRight, Check, Sparkles } from "lucide-react";
 import { Button, cn, Stagger, StaggerItem } from "@wavenexa/ui-components";
 import { Section, SectionHeading } from "@/components/marketing/section";
@@ -70,7 +71,7 @@ function BillingToggle({ value, onChange }: { value: Billing; onChange: (b: Bill
               )}
             >
               {selected && (
-                <motion.span
+                <m.span
                   layoutId="billing-pill"
                   aria-hidden
                   className="absolute inset-0 -z-10 rounded-full bg-primary shadow-glow"
@@ -119,7 +120,7 @@ function PlanCard({ tier, billing }: { tier: PricingTier; billing: Billing }) {
           <>
             <span className="relative overflow-hidden text-5xl font-extrabold tracking-tight">
               <AnimatePresence mode="popLayout" initial={false}>
-                <motion.span
+                <m.span
                   key={price}
                   className="inline-block"
                   initial={{ y: 24, opacity: 0 }}
@@ -128,7 +129,7 @@ function PlanCard({ tier, billing }: { tier: PricingTier; billing: Billing }) {
                   transition={{ duration: 0.25 }}
                 >
                   ${price}
-                </motion.span>
+                </m.span>
               </AnimatePresence>
             </span>
             <span className={cn("pb-1.5 text-xs leading-tight", featured ? "text-white/70" : "text-muted-foreground")}>

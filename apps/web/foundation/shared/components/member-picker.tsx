@@ -20,7 +20,7 @@ export function useMemberOptions(selectedIds: string[]) {
   const q = useDebouncedValue(search, 250);
   const results = useQuery({
     queryKey: qk(organizationId, "users", "lookup", q),
-    queryFn: () => api.get<{ users: UserSummary[] }>("/users/lookup", { search: q || undefined }),
+    queryFn: ({ signal }) => api.get<{ users: UserSummary[] }>("/users/lookup", { search: q || undefined }, { signal }),
     staleTime: 30_000,
   });
   const missing = selectedIds.filter((id) => !results.data?.users.some((u) => u.id === id));

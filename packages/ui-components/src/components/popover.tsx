@@ -1,7 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { Popover as PopoverPrimitive, Tooltip as TooltipPrimitive } from "radix-ui";
+import * as PopoverPrimitive from "radix-ui/popover";
+import * as TooltipPrimitive from "radix-ui/tooltip";
 import { cn } from "../lib/utils";
 import { floatingSurface } from "./dropdown-menu";
 

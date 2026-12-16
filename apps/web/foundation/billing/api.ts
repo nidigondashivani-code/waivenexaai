@@ -37,7 +37,7 @@ export function usePlanPreview(input: { planId: PlanId; billingCycle: BillingCyc
   const { organizationId, api } = useOrg();
   return useQuery({
     queryKey: qk(organizationId, MODULE, "preview", input),
-    queryFn: () => api.get<PlanQuote>("/billing/plans/preview", input ?? undefined),
+    queryFn: ({ signal }) => api.get<PlanQuote>("/billing/plans/preview", input ?? undefined, { signal }),
     enabled: !!input,
     retry: false,
     placeholderData: keepPreviousData,
@@ -58,7 +58,7 @@ export function useInvoices(query: ListQuery) {
   const { organizationId, api } = useOrg();
   return useQuery({
     queryKey: qk(organizationId, MODULE, "invoices", query),
-    queryFn: () => api.get<Paginated<Invoice>>("/billing/invoices", query),
+    queryFn: ({ signal }) => api.get<Paginated<Invoice>>("/billing/invoices", query, { signal }),
     placeholderData: keepPreviousData,
   });
 }
@@ -76,7 +76,7 @@ export function usePayments(query: ListQuery) {
   const { organizationId, api } = useOrg();
   return useQuery({
     queryKey: qk(organizationId, MODULE, "payments", query),
-    queryFn: () => api.get<Paginated<Payment>>("/billing/payments", query),
+    queryFn: ({ signal }) => api.get<Paginated<Payment>>("/billing/payments", query, { signal }),
     placeholderData: keepPreviousData,
   });
 }

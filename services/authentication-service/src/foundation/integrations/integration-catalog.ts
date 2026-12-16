@@ -5,6 +5,8 @@
  * dashes → underscores) and the redirect URI `${API_PUBLIC_URL}/integrations/oauth/<key>/callback`
  * registered with the provider.
  */
+import { pick, pickText } from '../../common/json/json-path.js';
+
 export type IntegrationAuthType = 'oauth2' | 'api_key' | 'basic' | 'none';
 export type IntegrationCategory = 'Productivity' | 'Communication' | 'Meetings' | 'Messaging' | 'Payments' | 'CRM' | 'Developer';
 
@@ -33,7 +35,7 @@ export interface LiveCheck {
   url: string;
   init?: RequestInit;
   /** Account label from the JSON response; throw to report a failure the HTTP status does not show. */
-  label?: (body: any) => string | null;
+  label?: (body: unknown) => string | null;
 }
 
 export interface OAuthSpec {
@@ -85,7 +87,7 @@ const MICROSOFT_OAUTH: OAuthSpec = {
 const microsoftMe = ({ accessToken }: CheckInput): LiveCheck => ({
   url: 'https://graph.microsoft.com/v1.0/me',
   init: bearer(accessToken),
-  label: (b) => b?.mail ?? b?.userPrincipalName ?? null,
+  label: (b) => pickText(b, 'mail', 'userPrincipalName'),
 });
 
 export const INTEGRATION_PROVIDERS: readonly ProviderDefinition[] = [
@@ -105,7 +107,7 @@ export const INTEGRATION_PROVIDERS: readonly ProviderDefinition[] = [
       pkce: true,
       authorizeParams: { access_type: 'offline', prompt: 'consent', include_granted_scopes: 'true' },
     },
-    check: ({ accessToken }) => ({ url: 'https://openidconnect.googleapis.com/v1/userinfo', init: bearer(accessToken), label: (b) => b?.email ?? null }),
+    check: ({ accessToken }) => ({ url: 'https://openidconnect.googleapis.com/v1/userinfo', init: bearer(accessToken), label: (b) => pickText(b, 'email') }),
   },
   {
     key: 'microsoft',
@@ -140,8 +142,8 @@ export const INTEGRATION_PROVIDERS: readonly ProviderDefinition[] = [
       url: 'https://slack.com/api/auth.test',
       init: { method: 'POST', ...bearer(accessToken) },
       label: (b) => {
-        if (!b?.ok) throw new Error(`Slack rejected the token (${b?.error ?? 'unknown error'})`);
-        return b.team ?? b.url ?? null;
+        if (!pick(b, 'ok')) throw new Error(`Slack rejected the token (${pickText(b, 'error') ?? 'unknown error'})`);
+        return pickText(b, 'team', 'url');
       },
     }),
   },
@@ -169,7 +171,7 @@ export const INTEGRATION_PROVIDERS: readonly ProviderDefinition[] = [
     docsUrl: 'https://developers.zoom.us/docs/integrations/oauth/',
     brandColor: '#0B5CFF',
     oauth: { authorizeUrl: 'https://zoom.us/oauth/authorize', tokenUrl: 'https://zoom.us/oauth/token', basicAuth: true, pkce: true },
-    check: ({ accessToken }) => ({ url: 'https://api.zoom.us/v2/users/me', init: bearer(accessToken), label: (b) => b?.email ?? null }),
+    check: ({ accessToken }) => ({ url: 'https://api.zoom.us/v2/users/me', init: bearer(accessToken), label: (b) => pickText(b, 'email') }),
   },
   {
     key: 'meta',
@@ -186,7 +188,7 @@ export const INTEGRATION_PROVIDERS: readonly ProviderDefinition[] = [
       tokenUrl: 'https://graph.facebook.com/v19.0/oauth/access_token',
       scopeSeparator: ',',
     },
-    check: ({ accessToken }) => ({ url: 'https://graph.facebook.com/v19.0/me?fields=name', init: bearer(accessToken), label: (b) => b?.name ?? null }),
+    check: ({ accessToken }) => ({ url: 'https://graph.facebook.com/v19.0/me?fields=name', init: bearer(accessToken), label: (b) => pickText(b, 'name') }),
   },
   {
     key: 'whatsapp',
@@ -205,7 +207,7 @@ export const INTEGRATION_PROVIDERS: readonly ProviderDefinition[] = [
     check: ({ fields }) => ({
       url: `https://graph.facebook.com/v19.0/${encodeURIComponent(fields.phoneNumberId ?? '')}?fields=display_phone_number,verified_name`,
       init: bearer(fields.accessToken),
-      label: (b) => [b?.verified_name, b?.display_phone_number].filter(Boolean).join(' · ') || null,
+      label: (b) => [pickText(b, 'verified_name'), pickText(b, 'display_phone_number')].filter(Boolean).join(' · ') || null,
     }),
   },
   {
@@ -224,7 +226,7 @@ export const INTEGRATION_PROVIDERS: readonly ProviderDefinition[] = [
     check: ({ fields }) => ({
       url: `https://api.twilio.com/2010-04-01/Accounts/${encodeURIComponent(fields.accountSid ?? '')}.json`,
       init: basic(fields.accountSid, fields.authToken),
-      label: (b) => b?.friendly_name ?? null,
+      label: (b) => pickText(b, 'friendly_name'),
     }),
   },
   {
@@ -242,7 +244,7 @@ export const INTEGRATION_PROVIDERS: readonly ProviderDefinition[] = [
     check: ({ fields }) => ({
       url: 'https://api.stripe.com/v1/balance',
       init: bearer(fields.secretKey),
-      label: (b) => (b?.livemode ? 'Live mode' : 'Test mode'),
+      label: (b) => (pick(b, 'livemode') ? 'Live mode' : 'Test mode'),
     }),
   },
   {
@@ -283,7 +285,7 @@ export const INTEGRATION_PROVIDERS: readonly ProviderDefinition[] = [
     check: ({ accessToken }) => ({
       url: 'https://login.salesforce.com/services/oauth2/userinfo',
       init: bearer(accessToken),
-      label: (b) => b?.preferred_username ?? b?.email ?? null,
+      label: (b) => pickText(b, 'preferred_username', 'email'),
     }),
   },
   {
@@ -300,7 +302,7 @@ export const INTEGRATION_PROVIDERS: readonly ProviderDefinition[] = [
     check: ({ accessToken }) => ({
       url: 'https://api.hubapi.com/account-info/v3/details',
       init: bearer(accessToken),
-      label: (b) => (b?.portalId ? `Portal ${b.portalId}` : null),
+      label: (b) => (pick(b, 'portalId') ? `Portal ${String(pick(b, 'portalId'))}` : null),
     }),
   },
   {
@@ -323,7 +325,7 @@ export const INTEGRATION_PROVIDERS: readonly ProviderDefinition[] = [
     check: ({ accessToken, config }) => ({
       url: `${config.apiDomain || 'https://www.zohoapis.com'}/crm/v6/users?type=CurrentUser`,
       init: { headers: { Authorization: `Zoho-oauthtoken ${accessToken ?? ''}`, Accept: 'application/json' } },
-      label: (b) => b?.users?.[0]?.email ?? null,
+      label: (b) => pickText(b, 'users.0.email'),
     }),
   },
   {

@@ -1,6 +1,7 @@
 "use client";
 
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence } from "framer-motion";
+import * as m from "framer-motion/m";
 import { BadgeCheck, CheckCheck, ChevronLeft, Phone, ShoppingBag } from "lucide-react";
 import { cn } from "@wavenexa/ui-components";
 import { useSequence } from "./use-sequence";
@@ -42,18 +43,18 @@ export function WhatsAppVisual() {
 
           <ol className="flex h-[430px] flex-col justify-end gap-2 bg-dot-grid px-3 py-4">
             <AnimatePresence initial={false}>
-              {messages.slice(0, step).map((m, i) => (
-                <motion.li
+              {messages.slice(0, step).map((msg, i) => (
+                <m.li
                   key={i}
                   layout
                   initial={{ opacity: 0, y: 12, scale: 0.96 }}
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0 }}
                   transition={{ duration: 0.3 }}
-                  className={cn("flex", m.kind === "text" && m.from === "user" ? "justify-end" : "justify-start")}
+                  className={cn("flex", msg.kind === "text" && msg.from === "user" ? "justify-end" : "justify-start")}
                 >
-                  <Bubble msg={m} />
-                </motion.li>
+                  <Bubble msg={msg} />
+                </m.li>
               ))}
             </AnimatePresence>
           </ol>

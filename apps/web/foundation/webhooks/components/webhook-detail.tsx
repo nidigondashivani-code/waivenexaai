@@ -22,8 +22,6 @@ import { DeliveryLog } from "./delivery-log";
 import { SignatureSnippet } from "./signature-snippet";
 import { useTestSend } from "./use-test-send";
 
-export { useTestSend };
-
 export interface WebhookDetailSheetProps {
   id: string | null;
   onClose: () => void;

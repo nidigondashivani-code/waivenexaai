@@ -19,11 +19,12 @@ import {
   Skeleton,
 } from "@wavenexa/ui-components";
 import { KeyRound, MailPlus, Pencil, ShieldCheck, Trash2, UserCheck, UserX, Users, XCircle } from "lucide-react";
-import { ErrorState, KeyValue, MultiSelect, StatusBadge, TimeAgo, formatDate, formatDateTime, useCan, useConfirm, useOrg } from "../../shared";
+import { ErrorState, KeyValue, MultiSelect, StatusBadge, TimeAgo, formatDate, formatDateTime, useCan, useConfirm, useNeutralTone, useOrg } from "../../shared";
 import { ROLE_LABELS, type SystemRole } from "../../shared/types";
 import { useAuth } from "@/lib/auth/auth-provider";
 import { useUser, useUserFilterOptions, useUserMutations } from "../api";
-import { ROLE_BADGE, canManageRole, grantableRoles } from "../roles";
+import { canManageRole, grantableRoles } from "../roles";
+import { RoleBadges } from "./role-badges";
 import type { Member, MemberDetail } from "../types";
 
 function Section({ title, icon, children, action }: { title: string; icon: React.ReactNode; children: React.ReactNode; action?: React.ReactNode }) {
@@ -79,6 +80,7 @@ function ListEditor({
 
 /** Member detail drawer (`?id=`): profile, role, custom roles, teams, workspaces, permissions and actions. */
 export function UserDetailSheet({ id, onClose, onEdit }: { id: string | null; onClose: () => void; onEdit: (m: Member) => void }) {
+  const neutral = useNeutralTone();
   const { data, isLoading, error, refetch } = useUser(id);
   const { role: myRole, organization } = useOrg();
   const { user: me } = useAuth();
@@ -118,14 +120,7 @@ export function UserDetailSheet({ id, onClose, onEdit }: { id: string | null; on
                 <p className="truncate text-sm text-muted-foreground">{data.email}</p>
                 <div className="mt-1.5 flex flex-wrap gap-1.5">
                   <StatusBadge status={data.status} />
-                  <Badge variant={ROLE_BADGE[data.role]} size="sm">
-                    {data.roleName}
-                  </Badge>
-                  {data.customRoles.map((r) => (
-                    <Badge key={r.id} variant="outline" size="sm" style={{ borderColor: r.color, color: r.color }}>
-                      {r.name}
-                    </Badge>
-                  ))}
+                  <RoleBadges member={data} />
                 </div>
               </div>
             </div>
@@ -265,7 +260,7 @@ export function UserDetailSheet({ id, onClose, onEdit }: { id: string | null; on
                 ) : data.teams.length ? (
                   <div className="flex flex-wrap gap-1.5">
                     {data.teams.map((t) => (
-                      <Badge key={t.id} variant="soft" size="sm">
+                      <Badge key={t.id} variant={neutral ? "secondary" : "soft"} size="sm">
                         {t.name}
                       </Badge>
                     ))}

@@ -21,7 +21,7 @@ export function useRoleMembers(ref: RoleRef | null, query: ListQuery) {
   const path = !ref ? "" : ref.kind === "system" ? `/roles/system/${ref.role.key}/members` : `/roles/${ref.role.id}/members`;
   return useQuery({
     queryKey: qk(organizationId, MODULE, "members", path, query),
-    queryFn: () => api.get<Paginated<RoleMember>>(path, query),
+    queryFn: ({ signal }) => api.get<Paginated<RoleMember>>(path, query, { signal }),
     enabled: !!ref,
     placeholderData: keepPreviousData,
   });

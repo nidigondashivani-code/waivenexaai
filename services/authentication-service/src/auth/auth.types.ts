@@ -1,19 +1,10 @@
+import type * as Contract from '@wavenexa/shared-types';
 import type { User } from '../generated/prisma/client.js';
 
-export interface PublicUser {
-  id: string;
-  email: string;
-  name: string;
-  avatarUrl: string | null;
-  emailVerified: boolean;
-  hasPassword: boolean;
-  firstName: string | null;
-  lastName: string | null;
-  phone: string | null;
-  mfaEnabled: boolean;
-  lastLoginAt: Date | null;
-  createdAt: Date;
-}
+/** Public responses follow the shared contract; dates are serialised on the way out. */
+export type PublicUser = Contract.PublicUser<Date>;
+export type AuthResponse = Contract.AuthResponse<Date>;
+export type MembershipView = Contract.Membership<Date>;
 
 export function toPublicUser(user: User): PublicUser {
   return {
@@ -30,15 +21,6 @@ export function toPublicUser(user: User): PublicUser {
     lastLoginAt: user.lastLoginAt ?? null,
     createdAt: user.createdAt,
   };
-}
-
-/** Body returned by login / verify-email / refresh. */
-export interface AuthResponse {
-  accessToken: string;
-  tokenType: 'Bearer';
-  expiresIn: number;
-  user: PublicUser;
-  session: { id: string; expiresAt: Date; rememberMe: boolean };
 }
 
 /** Internal result: response body plus the raw refresh token destined for the cookie. */

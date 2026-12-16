@@ -1,6 +1,5 @@
 "use client";
 
-import * as React from "react";
 import { Button, Card, Code, Label, ThemeModeSelect, cn, radiusPresets, themeAccents, useTheme } from "@wavenexa/ui-components";
 import { Check } from "lucide-react";
 import { Demo, Section } from "./section";

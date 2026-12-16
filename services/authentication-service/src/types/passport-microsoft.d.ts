@@ -9,10 +9,16 @@ declare module 'passport-microsoft' {
     store?: unknown;
     [key: string]: unknown;
   }
+  export interface MicrosoftProfile {
+    id: string;
+    displayName?: string;
+    emails?: { value?: string }[];
+    _json?: { mail?: string; userPrincipalName?: string };
+  }
   export class Strategy extends OAuth2Strategy {
     constructor(
       options: MicrosoftStrategyOptions,
-      verify: (accessToken: string, refreshToken: string, profile: any, done: (err: unknown, user?: unknown) => void) => void,
+      verify: (accessToken: string, refreshToken: string, profile: MicrosoftProfile, done: (err: unknown, user?: unknown) => void) => void,
     );
     name: string;
   }
