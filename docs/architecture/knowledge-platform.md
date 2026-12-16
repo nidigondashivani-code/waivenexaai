@@ -4,8 +4,8 @@ The Knowledge Platform is the source of organizational documents, FAQs, and cite
 
 ## Run with PostgreSQL
 
-1. Start the Foundation API dependencies using the repo's Docker Compose configuration. The PostgreSQL image includes pgvector. Existing PostgreSQL installations must have permission to enable the `vector` extension before applying the Knowledge migration.
-2. Configure the Foundation API environment and apply migrations with `npm run prisma:deploy -w @wavenexa/authentication-service`. Set `KNOWLEDGE_INDEXER_ENABLED=true` on workers. Workers can share the database queue. For the local Compose ingestion service, set `KNOWLEDGE_EXTRACTOR_URL=http://127.0.0.1:4101/extract` and `KNOWLEDGE_CRAWLER_URL=http://127.0.0.1:4101/crawl`. The full-stack Compose file sets these automatically.
+1. Install PostgreSQL with pgvector and enable the vector extension in the target database.
+2. Configure the Foundation API environment and apply migrations with `npm run prisma:deploy -w @wavenexa/authentication-service`. Set `KNOWLEDGE_INDEXER_ENABLED=true` on workers. Workers can share the database queue. For the native Python ingestion service, set `KNOWLEDGE_EXTRACTOR_URL=http://127.0.0.1:4101/extract` and `KNOWLEDGE_CRAWLER_URL=http://127.0.0.1:4101/crawl`.
 3. Start the Foundation API, and set `NEXT_PUBLIC_AUTH_PROVIDER=api` and `NEXT_PUBLIC_DATA_SOURCE=api` in the web environment. Start the web app and open `/dashboard/knowledge`. The web alias `/api/knowledge/*` proxies to the Foundation API, using `KNOWLEDGE_API_ORIGIN` when configured. Include the Foundation API version prefix in that upstream URL.
 
 `knowledge:read` permits viewing and retrieving material the caller can access. `knowledge:manage` permits editing and ingestion, and `knowledge:analytics` permits reading organization search queries and metrics. An organization API key can retrieve organization-visible material. Department, team, and owner access require a user principal. Public collections are discoverable within the authenticated organization. Base and collection rules both apply.

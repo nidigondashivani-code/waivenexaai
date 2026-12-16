@@ -1,0 +1,34 @@
+# Custom postgres-exporter queries (PG_EXPORTER_EXTEND_QUERY_PATH).
+# wavenexa_queue_depth{queue} = jobs ready to run now. Drives queue-based autoscaling (KEDA) and alerts.
+#   knowledge_index  → ai-worker  (document_versions: QUEUED and due)
+#   webhook_delivery → worker     (webhook_deliveries: PENDING/RETRYING and due)
+wavenexa_queue:
+  query: |
+    SELECT 'knowledge_index' AS queue, count(*)::float8 AS depth
+      FROM document_versions
+     WHERE status = 'QUEUED' AND "runAfter" <= now()
+    UNION ALL
+    SELECT 'webhook_delivery' AS queue, count(*)::float8 AS depth
+      FROM webhook_deliveries
+     WHERE status IN ('PENDING', 'RETRYING') AND "nextAttemptAt" <= now()
+  metrics:
+    - queue:
+        usage: LABEL
+        description: Queue name
+    - depth:
+        usage: GAUGE
+        description: Jobs ready to run
+
+# Knowledge indexing failures waiting for a retry (visibility, not scaling).
+wavenexa_knowledge_index:
+  query: |
+    SELECT status::text AS status, count(*)::float8 AS documents
+      FROM document_versions
+     GROUP BY status
+  metrics:
+    - status:
+        usage: LABEL
+        description: Index status
+    - documents:
+        usage: GAUGE
+        description: Document versions per index status

@@ -30,4 +30,6 @@ export interface AuthAdapter {
   signOut(): Promise<void>;
   /** Called when the session ends on its own (expired, revoked, signed out in another tab). */
   onSessionEnded(listener: () => void): () => void;
+  /** Called when a restored profile turns out to have changed (providers that restore from a cache). */
+  onProfileChanged?(listener: (me: MeResponse) => void): () => void;
 }

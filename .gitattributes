@@ -1,0 +1,11 @@
+# Files that run inside Linux containers or CI must keep LF line endings on every platform
+# (a CRLF shebang or nginx template breaks at runtime).
+*.sh                                          text eol=lf
+Dockerfile                                    text eol=lf
+*.Dockerfile                                  text eol=lf
+infrastructure/**                             text=auto eol=lf
+scripts/ci/**                                 text eol=lf
+scripts/deployment/**                         text eol=lf
+services/devops-service/**                    text=auto eol=lf
+*.png                                         binary
+*.jpg                                         binary

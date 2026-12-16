@@ -5,7 +5,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { Avatar, Badge, Button, Card, PageHeader, Skeleton, Stagger, StaggerItem, cn } from "@wavenexa/ui-components";
+import { Avatar, Badge, Button, Card, PageHeader, Skeleton, Stagger, cn } from "@wavenexa/ui-components";
 import {
   AudioLines,
   Building2,
@@ -13,7 +13,6 @@ import {
   MessageCircle,
   Sparkles,
   HardDrive,
-  KeyRound,
   Layers,
   Network,
   PartyPopper,
@@ -331,7 +330,7 @@ export function DashboardPage() {
                 value={formatNumber(used)}
                 meter={data?.usage ? percentOf(used, limit) : null}
                 hint={data?.usage ? (limit === null ? `Unlimited ${u.unit} this month` : `of ${formatNumber(limit)} ${u.unit} this month`) : null}
-                href={`${routes.billing}?tab=usage`}
+                href={routes.billing}
               />
             );
           })}

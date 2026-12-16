@@ -1,7 +1,9 @@
 import { ApiError } from "@/lib/api/client";
+import type { MeResponse } from "@/lib/api/types";
+import { readCachedProfile, readSession, SESSION_STORAGE_KEY } from "@/lib/mock/session";
 import type { AuthAdapter } from "./types";
 
-/** Loaded on demand: mock code never ships in builds that use a real auth provider. */
+/** Loaded on demand: the mock database (and its seed data) never ships in builds that use a real auth provider. */
 const mock = () => import("@/lib/mock/auth");
 
 const MESSAGES: Record<string, string> = {
@@ -10,20 +12,43 @@ const MESSAGES: Record<string, string> = {
   ACCOUNT_DISABLED: "This account has been deactivated. Contact your administrator.",
 };
 
+const ended = new Set<() => void>();
+const profiles = new Set<(me: MeResponse) => void>();
+
+/** Re-read the profile from the mock database after showing the cached copy. */
+function revalidate(cached: MeResponse) {
+  void mock()
+    .then((m) => m.currentProfile())
+    // Couldn't load the mock (offline, failed chunk): keep the cached session.
+    .catch(() => undefined)
+    .then((me) => {
+      if (me === undefined) return;
+      if (!me) ended.forEach((fn) => fn());
+      else if (JSON.stringify(me) !== JSON.stringify(cached)) profiles.forEach((fn) => fn(me));
+    });
+}
+
 /**
  * Dummy authentication for development: the demo accounts (lib/auth/demo-accounts.ts) and any
  * account created in the app, checked against the mock database. The session lives in
  * localStorage (`wn_session`); no tokens, no server.
+ *
+ * Restoring a session reads only localStorage (the session and a cached profile), so pages render
+ * straight away. Signed-out visitors never download the mock database.
  */
 export const mockAuthAdapter: AuthAdapter = {
   kind: "mock",
   async restore() {
+    if (!readSession()) return null;
+    const cached = readCachedProfile();
+    if (cached) {
+      revalidate(cached);
+      return cached;
+    }
     return (await mock()).currentProfile();
   },
   async signIn({ email, password, rememberMe }) {
     const m = await mock();
-    // Feels like a network round trip, so loading states are visible.
-    await new Promise((r) => setTimeout(r, 450));
     const result = m.signIn(email, password, rememberMe);
     if (!result.ok) {
       throw new ApiError(result.code === "ACCOUNT_DISABLED" ? 403 : 401, {
@@ -44,14 +69,24 @@ export const mockAuthAdapter: AuthAdapter = {
     return (await mock()).currentProfile();
   },
   async signOut() {
-    (await mock()).signOut();
+    if (readSession()) (await mock()).signOut();
   },
   onSessionEnded(listener) {
     // Signing out in another tab removes the stored session.
     const onStorage = (e: StorageEvent) => {
-      if (e.key === "wn_session" && !e.newValue) listener();
+      if (e.key === SESSION_STORAGE_KEY && !e.newValue) listener();
     };
+    ended.add(listener);
     window.addEventListener("storage", onStorage);
-    return () => window.removeEventListener("storage", onStorage);
+    return () => {
+      ended.delete(listener);
+      window.removeEventListener("storage", onStorage);
+    };
+  },
+  onProfileChanged(listener) {
+    profiles.add(listener);
+    return () => {
+      profiles.delete(listener);
+    };
   },
 };

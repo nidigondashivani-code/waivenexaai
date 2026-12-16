@@ -10,10 +10,14 @@ import type { Base, Collection, PageResult } from "./types";
 export const fieldStyle = "w-full rounded-lg border border-border bg-background px-3 py-2 text-sm";
 export const panel = "rounded-xl border border-border bg-card p-4 sm:p-5";
 
+/** True while the response mentions a document version that is still being indexed. */
+const isIndexing = (data: unknown) => !!data && /"status":"(QUEUED|PROCESSING)"/.test(JSON.stringify(data));
+
+/** `poll`: refresh every 4 s, but only while something in the response is still being indexed. */
 export function useKnowledgeData<T>(path: string, enabled = true, poll = false) {
   const { organizationId } = useOrg();
-  return useQuery({ queryKey: ["knowledge", organizationId, path], queryFn: () => knowledgeRequest<T>(organizationId, path), enabled,
-    refetchInterval: poll ? 4000 : false });
+  return useQuery({ queryKey: ["knowledge", organizationId, path], queryFn: ({ signal }) => knowledgeRequest<T>(organizationId, path, "GET", undefined, signal), enabled,
+    refetchInterval: (query) => (poll && isIndexing(query.state.data) ? 4000 : false) });
 }
 
 export function useKnowledgeWrite() {

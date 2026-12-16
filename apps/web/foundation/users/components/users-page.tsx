@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import dynamic from "next/dynamic";
+import { useSearchParams } from "next/navigation";
 import { Badge, Button, toast } from "@wavenexa/ui-components";
 import { Download, Eye, FileUp, MailPlus, Pencil, Trash2, UserCheck, UserPlus, Users, UserX } from "lucide-react";
 import {
@@ -28,6 +29,8 @@ import { ROLE_BADGE, ROLE_ORDER, canManageRole } from "../roles";
 import type { Member } from "../types";
 
 // On-demand overlays: each chunk downloads the first time it opens (the three forms share one).
+const STATUSES = ["ACTIVE", "INVITED", "DEACTIVATED"];
+
 const ImportUsersDialog = dynamic(() => import("./import-dialog").then((m) => m.ImportUsersDialog), { loading: () => null });
 const UserDetailSheet = dynamic(() => import("./user-detail").then((m) => m.UserDetailSheet), { loading: () => null });
 const CreateUserDrawer = dynamic(() => import("./user-forms").then((m) => m.CreateUserDrawer), { loading: () => null });
@@ -75,7 +78,9 @@ function StatusCounts() {
  * deactivate / export, CSV import and export.
  */
 export function UsersPage() {
-  const list = useListState({ sort: "name", order: "asc" });
+  // `?status=INVITED` (from notifications and the dashboard) opens the list already filtered.
+  const status = useSearchParams().get("status");
+  const list = useListState({ sort: "name", order: "asc", ...(status && STATUSES.includes(status) ? { status } : {}) });
   const { data, isLoading, isFetching, error, refetch } = useUsers(list.query);
   const m = useUserMutations();
   const exportUsers = useExportUsers();

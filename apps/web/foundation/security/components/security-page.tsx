@@ -31,7 +31,7 @@ const LABELS: Record<(typeof TABS)[number], string> = {
 
 /** Security: score, sign-in policy, member sessions, login history, IP rules, domains and SSO. */
 export function SecurityPage() {
-  const [tab, setTab] = useTabParam(TABS, "overview");
+  const [tab, setTab] = useTabParam(TABS, "overview", { ip: "ip-rules" });
   const settings = useSecuritySettings();
 
   const withSettings = (render: (s: NonNullable<typeof settings.data>) => React.ReactNode) => {

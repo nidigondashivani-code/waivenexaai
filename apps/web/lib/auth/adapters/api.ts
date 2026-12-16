@@ -1,9 +1,24 @@
 import { authApi, isMfaChallenge } from "@/lib/api/auth";
-import { refreshSession, tokenStore } from "@/lib/api/client";
+import { ApiError, refreshSession, tokenStore } from "@/lib/api/client";
 import { hasSessionHint } from "../session-hint";
 import type { AuthAdapter } from "./types";
 
-const loadProfile = () => authApi.me().catch(() => null);
+let restoring: ReturnType<typeof loadProfile> | undefined;
+/**
+ * The profile of the current session, or null when the session is gone (401/403). A transient
+ * failure (network, 5xx) is retried once instead of signing the person out.
+ */
+async function loadProfile() {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await authApi.me();
+    } catch (err) {
+      const signedOut = err instanceof ApiError && (err.status === 401 || err.status === 403);
+      if (signedOut || attempt >= 1) return null;
+      await new Promise((r) => setTimeout(r, 800));
+    }
+  }
+}
 
 /**
  * services/authentication-service: short-lived JWT access token kept in memory, rotated with an
@@ -13,7 +28,10 @@ export const apiAuthAdapter: AuthAdapter = {
   kind: "api",
   async restore() {
     if (!hasSessionHint()) return null;
-    return (await refreshSession()) ? loadProfile() : null;
+    restoring ??= refreshSession()
+      .then((session) => session ? loadProfile() : null)
+      .finally(() => { restoring = undefined; });
+    return restoring;
   },
   async signIn({ email, password, rememberMe }) {
     const result = await authApi.login({ email, password, rememberMe });

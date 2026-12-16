@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { Avatar, Badge, Button, Card, EmptyState } from "@wavenexa/ui-components";
 import { Building2, UserRound } from "lucide-react";
 import { routes } from "@/config/routes";
@@ -16,6 +17,14 @@ import { TwoFactorCard } from "./two-factor-card";
 export function AccountPage() {
   const { status, user, memberships } = useAuth();
   const security = useAccountSecurity();
+
+  // Older links used `?tab=security|sessions`; scroll to that section once it has rendered.
+  const section = useSearchParams().get("tab");
+  React.useEffect(() => {
+    if ((section === "security" || section === "sessions") && !security.isLoading) {
+      document.getElementById(section)?.scrollIntoView({ block: "start" });
+    }
+  }, [section, security.isLoading]);
 
   return (
     <PageShell
@@ -39,18 +48,22 @@ export function AccountPage() {
         </Card>
       )}
 
-      {security.isLoading ? (
-        <PageSkeleton cards={2} />
-      ) : security.error ? (
-        <ErrorState error={security.error} onRetry={() => security.refetch()} />
-      ) : (
-        <>
-          <TwoFactorCard security={security.data!} />
-          <PasswordCard security={security.data!} />
-        </>
-      )}
+      <div id="security" className="grid scroll-mt-24 gap-6">
+        {security.isLoading ? (
+          <PageSkeleton cards={2} />
+        ) : security.error ? (
+          <ErrorState error={security.error} onRetry={() => security.refetch()} />
+        ) : (
+          <>
+            <TwoFactorCard security={security.data!} />
+            <PasswordCard security={security.data!} />
+          </>
+        )}
+      </div>
 
-      <SessionsCard />
+      <div id="sessions" className="scroll-mt-24">
+        <SessionsCard />
+      </div>
 
       <SectionCard
         title="Organizations"

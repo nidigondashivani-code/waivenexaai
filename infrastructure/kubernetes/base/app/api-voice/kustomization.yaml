@@ -1,0 +1,66 @@
+# Role "api-voice" of the backend image: same container, different environment.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../api-runtime
+labels:
+  - pairs:
+      app.kubernetes.io/name: api-voice
+    includeSelectors: true
+    includeTemplates: true
+patches:
+  - target:
+      kind: (Deployment|Service|ServiceAccount)
+      name: api-runtime
+    patch: |-
+      - op: replace
+        path: /metadata/name
+        value: api-voice
+  - target:
+      kind: Deployment
+      name: api-runtime
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/serviceAccountName
+        value: api-voice
+      - op: replace
+        path: /spec/template/spec/topologySpreadConstraints/0/labelSelector/matchLabels
+        value: {app.kubernetes.io/name: api-voice}
+      - op: replace
+        path: /spec/template/spec/topologySpreadConstraints/1/labelSelector/matchLabels
+        value: {app.kubernetes.io/name: api-voice}
+      - op: replace
+        path: /metadata/labels/wavenexa.ai~1tier
+        value: app
+      - op: replace
+        path: /spec/template/metadata/labels/wavenexa.ai~1tier
+        value: app
+      - op: replace
+        path: /metadata/labels/app.kubernetes.io~1component
+        value: backend
+      - op: replace
+        path: /spec/template/metadata/labels/app.kubernetes.io~1component
+        value: backend
+      - op: replace
+        path: /spec/template/spec/containers/0/env/0/value
+        value: api-voice
+      - op: replace
+        path: /spec/template/spec/containers/0/env/1/value
+        value: "0"
+      - op: replace
+        path: /spec/template/spec/containers/0/env/2/value
+        value: "false"
+  # Voice + AI agent replies: SSE streams up to LLM_TIMEOUT_MS, so drain longer before shutdown.
+  - target:
+      kind: Deployment
+      name: api-runtime
+    patch: |-
+      - op: add
+        path: /spec/template/metadata/labels/wavenexa.ai~1ai-client
+        value: "true"
+      - op: replace
+        path: /spec/template/spec/terminationGracePeriodSeconds
+        value: 330
+      - op: replace
+        path: /spec/template/spec/containers/0/lifecycle/preStop/sleep/seconds
+        value: 15

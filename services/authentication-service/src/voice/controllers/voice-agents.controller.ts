@@ -1,10 +1,11 @@
-import { Body, Controller, Get, HttpCode, Post, Put, Query, Req, Res } from '@nestjs/common';
+import { Body, Controller, Delete, Patch, Get, HttpCode, Post, Put, Query, Req, Res } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiProduces, ApiSecurity, ApiTags } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
 import { Permissions } from '../../common/decorators/permissions.decorator.js';
 import { OrgId, UuidParam } from '../../foundation/shared/org-param.js';
 import { AgentListQueryDto, AgentRespondDto, AgentVoiceConfigDto, AgentVoiceTestDto } from '../dto/agent-voice.dto.js';
 import { AgentPreviewDto, AgentSpeechDto } from '../dto/speech.dto.js';
+import { AgentDraftsService } from '../services/agent-drafts.service.js';
 import { VoiceAgentBrainService } from '../services/voice-agent-brain.service.js';
 import { VoiceAgentVoiceService } from '../services/voice-agent-voice.service.js';
 import { VoiceSpeechService } from '../services/voice-speech.service.js';
@@ -18,6 +19,7 @@ import { audioResponse, callerOf, LlmThrottle, requestSignal, SynthesisThrottle 
 @Controller('organizations/:organizationId/voice/agents')
 export class VoiceAgentsController {
   constructor(
+    private readonly drafts: AgentDraftsService,
     private readonly agents: VoiceAgentVoiceService,
     private readonly speech: VoiceSpeechService,
     private readonly brain: VoiceAgentBrainService,
@@ -28,6 +30,56 @@ export class VoiceAgentsController {
   @ApiOperation({ summary: 'Voice agents with their voice profile and call statistics: search, status, template, department, profile; pagination' })
   list(@OrgId() organizationId: string, @Query() q: AgentListQueryDto) {
     return this.agents.list(organizationId, q);
+  }
+
+  @Post()
+  @Permissions('voice:create')
+  create(@OrgId() organizationId: string, @Body() input: unknown) {
+    return this.drafts.save(callerOf(organizationId), input);
+  }
+
+  @Patch(':agentId')
+  @Permissions('voice:create')
+  update(@OrgId() organizationId: string, @UuidParam('agentId') agentId: string, @Body() input: unknown) {
+    return this.drafts.save(callerOf(organizationId), input, agentId);
+  }
+
+  @Post(':agentId/test')
+  @Permissions('voice:create')
+  simulate(@OrgId() org: string, @UuidParam('agentId') id: string, @Body() input: unknown) {
+    return this.drafts.simulate(org, id, input);
+  }
+
+  @Get(':agentId/readiness')
+  @Permissions('voice:read')
+  readiness(@OrgId() org: string, @UuidParam('agentId') id: string) {
+    return this.drafts.readiness(org, id);
+  }
+
+  @Post(':agentId/duplicate')
+  @Permissions('voice:create')
+  duplicate(@OrgId() org: string, @UuidParam('agentId') id: string) {
+    return this.drafts.duplicate(callerOf(org), id);
+  }
+
+  @Post(':agentId/publish')
+  @HttpCode(200)
+  @Permissions('voice:publish')
+  publish(@OrgId() org: string, @UuidParam('agentId') id: string) {
+    return this.drafts.changeStatus(org, id, true);
+  }
+
+  @Post(':agentId/pause')
+  @HttpCode(200)
+  @Permissions('voice:publish')
+  pause(@OrgId() org: string, @UuidParam('agentId') id: string) {
+    return this.drafts.changeStatus(org, id, false);
+  }
+
+  @Delete(':agentId')
+  @Permissions('voice:delete')
+  remove(@OrgId() organizationId: string, @UuidParam('agentId') agentId: string) {
+    return this.drafts.remove(organizationId, agentId);
   }
 
   @Get(':agentId')

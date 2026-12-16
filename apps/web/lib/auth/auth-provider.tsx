@@ -4,7 +4,7 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import type { AuthResponse, MeResponse, Membership, PublicUser } from "../api/types";
 import { loginUrl, routes, safeNext } from "@/config/routes";
-import { clearSessionHint, setSessionHint } from "./session-hint";
+import { clearSessionHint, hasSessionHint, setSessionHint } from "./session-hint";
 import { authAdapter, type SignInInput, type SignInResult } from "./adapters";
 import type { AppRole } from "./roles";
 
@@ -41,11 +41,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [status, setStatus] = React.useState<Status>("loading");
   const [me, setMe] = React.useState<MeResponse | null>(null);
 
-  const apply = React.useCallback((data: MeResponse | null, rememberMe = true) => {
+  /** `rememberMe` is known when a session starts; on restore the existing hint cookie is kept as it is. */
+  const apply = React.useCallback((data: MeResponse | null, rememberMe?: boolean) => {
     setMe(data);
     setStatus(data ? "authenticated" : "unauthenticated");
-    if (data) setSessionHint(rememberMe);
-    else clearSessionHint();
+    if (!data) clearSessionHint();
+    else if (rememberMe !== undefined) setSessionHint(rememberMe);
+    else if (!hasSessionHint()) setSessionHint(false);
     return data;
   }, []);
 
@@ -65,6 +67,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   // The provider ended the session (expired, revoked, signed out elsewhere): sign out locally.
   React.useEffect(() => authAdapter.onSessionEnded(() => apply(null)), [apply]);
+  React.useEffect(() => authAdapter.onProfileChanged?.((data) => apply(data)), [apply]);
 
   const signIn = React.useCallback(
     async (input: SignInInput) => {

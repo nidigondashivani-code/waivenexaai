@@ -1,0 +1,182 @@
+# Generic AI-tier service: Deployment + Service + ServiceAccount + HPA + PDB + NetworkPolicy, already
+# hardened (restricted PSS, read-only root, default-deny friendly). Instantiate it per service, see
+# README.md. Contract for the container: listens on PORT (8080), serves GET /livez and /readyz,
+# logs JSON lines with level/time/msg/organizationId to stdout.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: ai-service
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ai-service
+  labels:
+    app.kubernetes.io/component: ai
+  annotations:
+    prometheus.io/probe: "true"
+    prometheus.io/probe-path: /readyz
+    prometheus.io/probe-module: http_2xx
+spec:
+  type: ClusterIP
+  selector: {}
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ai-service
+  labels:
+    app.kubernetes.io/component: ai
+    wavenexa.ai/tier: ai
+spec:
+  revisionHistoryLimit: 10
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 25%
+  selector:
+    matchLabels: {}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/component: ai
+        wavenexa.ai/tier: ai
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8080"
+        prometheus.io/path: /metrics
+    spec:
+      serviceAccountName: ai-service
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 60
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: app
+          image: wavenexa/ai-service
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: wavenexa-config
+          env:
+            - name: PORT
+              value: "8080"
+            - name: SERVICE_NAME
+              value: ai-service
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: "2"
+              memory: 2Gi
+          startupProbe:
+            httpGet:
+              path: /livez
+              port: http
+            periodSeconds: 5
+            failureThreshold: 30
+          livenessProbe:
+            httpGet:
+              path: /livez
+              port: http
+            periodSeconds: 15
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            periodSeconds: 10
+            failureThreshold: 3
+          lifecycle:
+            preStop:
+              sleep:
+                seconds: 10
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 1Gi
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: ai-service
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: ai-service
+  minReplicas: 1
+  maxReplicas: 6
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70
+    - type: Resource
+      resource:
+        name: memory
+        target:
+          type: Utilization
+          averageUtilization: 80
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: ai-service
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels: {}
+---
+# Reachable only from AI clients (api, api-voice, ai-worker) and the health monitor; egress only to
+# the model servers through ai-gateway. Widen deliberately per service.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: ai-service
+spec:
+  podSelector:
+    matchLabels: {}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              wavenexa.ai/ai-client: "true"
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: health-monitor
+      ports:
+        - {protocol: TCP, port: 8080}
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: ai-gateway
+      ports:
+        - {protocol: TCP, port: 8080}

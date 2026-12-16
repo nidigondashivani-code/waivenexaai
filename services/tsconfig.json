@@ -9,5 +9,5 @@
     "verbatimModuleSyntax": false
   },
   "include": ["**/*.ts"],
-  "exclude": ["**/node_modules/**", "authentication-service/**"]
+  "exclude": ["**/node_modules/**", "authentication-service/**", "devops-service/**"]
 }

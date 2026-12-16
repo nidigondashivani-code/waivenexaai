@@ -35,11 +35,15 @@ export function getDb(): MockDb {
     }
   }
   db = seed();
-  persist();
+  write();
   return db;
 }
 
-export function persist() {
+let pending: ReturnType<typeof setTimeout> | null = null;
+
+function write() {
+  if (pending) clearTimeout(pending);
+  pending = null;
   if (!db || typeof window === "undefined") return;
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
@@ -48,8 +52,31 @@ export function persist() {
   }
 }
 
+/**
+ * Save the database. Serialising all of it is the slow part, so writes in quick succession are
+ * combined into one, shortly after the last change, and anything pending is written before the
+ * page is hidden or closed. Tests write straight away.
+ */
+export function persist() {
+  if (!db || typeof window === "undefined") return;
+  if (process.env.NODE_ENV === "test") return write();
+  pending ??= setTimeout(write, 300);
+}
+
+/** Write any pending change now. */
+export function flushPersist() {
+  if (pending) write();
+}
+
+if (typeof window !== "undefined") {
+  window.addEventListener("pagehide", flushPersist);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") flushPersist();
+  });
+}
+
 /** Throw away every change and start again from the seed data. */
 export function resetMockDb() {
   db = seed();
-  persist();
+  write();
 }

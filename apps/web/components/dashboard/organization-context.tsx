@@ -1,6 +1,9 @@
 "use client";
 
 import * as React from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { allNavItems } from "@/config/navigation";
+import { matchesPrefix, routes } from "@/config/routes";
 import type { Membership } from "@/lib/api/types";
 
 const STORAGE_KEY = "wn_active_org";
@@ -24,13 +27,29 @@ export function OrganizationProvider({ memberships, children }: { memberships: M
 
   const active = memberships.find((m) => m.organization.id === activeId) ?? memberships[0]!;
 
+  const router = useRouter();
+  const pathname = usePathname();
   const switchTo = React.useCallback((organizationId: string) => {
     localStorage.setItem(STORAGE_KEY, organizationId);
     setActiveId(organizationId);
-  }, []);
+    // A record page (an agent, a conversation…) belongs to the old organization: go to its list instead.
+    const list = sectionOf(pathname);
+    if (list && list !== pathname) router.replace(list);
+  }, [pathname, router]);
 
   const value = React.useMemo(() => ({ active, memberships, switchTo }), [active, memberships, switchTo]);
   return <OrganizationContext.Provider value={value}>{children}</OrganizationContext.Provider>;
+}
+
+/** The menu page a path belongs to (the longest matching menu link). */
+function sectionOf(pathname: string): string | undefined {
+  let best: string | undefined;
+  for (const item of allNavItems()) {
+    // The dashboard home matches every path; only a real section counts.
+    if (item.href === routes.dashboard) continue;
+    if (matchesPrefix(pathname, item.href) && (!best || item.href.length > best.length)) best = item.href;
+  }
+  return best;
 }
 
 export function useActiveOrganization() {

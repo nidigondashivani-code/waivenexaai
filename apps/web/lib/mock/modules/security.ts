@@ -270,7 +270,7 @@ function assertCanManage(ctx: OrgContext, targetUserId: string) {
 }
 
 /** Revoke sessions; signs the browser out when its own session is among them. */
-export function revokeSessions(db: MockDb, rows: SessionRow[], currentSessionId: string | null | undefined) {
+export function revokeSessions(_db: MockDb, rows: SessionRow[], currentSessionId: string | null | undefined) {
   const now = nowIso();
   rows.forEach((s) => (s.revokedAt = now));
   if (currentSessionId && rows.some((s) => s.id === currentSessionId)) clearSession();

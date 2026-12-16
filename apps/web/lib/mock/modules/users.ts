@@ -9,7 +9,7 @@ import type { BulkResult, ImportRowResult, ImportSummary, InvitationPreview, Mem
 import data from "../data/users.json";
 import { badRequest, conflict, daysAgo, daysFromNow, file, forbidden, MockHttpError, notFound, paginate, prng, qs, toCsv, type Query } from "../http";
 import type { MockModule, OrgContext, RequestContext, Router } from "../router";
-import { findAccount, startSession } from "../auth";
+import { findAccount, startSession } from "../auth-operations";
 import { DEMO_ORG_ID } from "../core/seed";
 import { ROLE_ORDER } from "../core/rbac";
 import { logActivity, logAudit } from "../core/logs";

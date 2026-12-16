@@ -2,7 +2,7 @@
 
 - **Date:** 2026-12-15
 - **Host:** 12th Gen Intel(R) Core(TM) i5-12450H, 16 GB RAM visible to Node
-- **Ollama runtime:** Ollama in Docker Desktop (WSL2 VM: 12 vCPUs, 7.6 GB RAM), CPU only, no GPU passthrough; host i5-12450H, 15.6 GB RAM, RTX 2050 unused
+- **Ollama runtime:** Ollama (WSL2 VM: 12 vCPUs, 7.6 GB RAM), CPU only, no GPU passthrough; host i5-12450H, 15.6 GB RAM, RTX 2050 unused
 - **Settings:** agent prompt as in production, temperature 0.4, max 400 tokens, streamed
 
 ## Speed
@@ -104,7 +104,7 @@ First warm run of each scenario. ✗ marks a failed check.
 
 The scores are close, and the replies show where the two models actually differ:
 
-- **Speed.** On this machine (CPU only, in the Docker VM), 3B gets the first sentence to speech in about 1.5 s and
+- **Speed.** On this machine (CPU only, in the WSL2 VM), 3B gets the first sentence to speech in about 1.5 s and
   7B in about 4.1 s. A pause of around 1.5 s still feels conversational on a phone call. A 4 s pause does not.
   Non-Latin scripts cost more: Hindi replies take 3 to 5 times longer than English (7B: about 19 s for the full reply).
   This is because Devanagari needs many more tokens per word.

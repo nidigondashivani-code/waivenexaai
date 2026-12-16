@@ -1,0 +1,37 @@
+# Caps what one environment can consume on a shared cluster. Overlays scale these per environment.
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: wavenexa-quota
+spec:
+  hard:
+    requests.cpu: "24"
+    requests.memory: 64Gi
+    limits.cpu: "64"
+    limits.memory: 128Gi
+    requests.storage: 500Gi
+    persistentvolumeclaims: "20"
+    pods: "150"
+    services.loadbalancers: "0"
+    services.nodeports: "0"
+---
+# Defaults for any container that does not declare resources (every manifest here does).
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: wavenexa-defaults
+spec:
+  limits:
+    - type: Container
+      default:
+        cpu: 500m
+        memory: 512Mi
+      defaultRequest:
+        cpu: 50m
+        memory: 64Mi
+      max:
+        cpu: "16"
+        memory: 64Gi
+    - type: PersistentVolumeClaim
+      max:
+        storage: 1Ti

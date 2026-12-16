@@ -1,0 +1,100 @@
+# Fills the shared model-store volume: starts a private Ollama server on the volume, pulls OLLAMA_MODEL
+# and exits. The only AI-tier pod with internet egress (registry.ollama.ai); serving pods stay offline.
+# Re-run after changing OLLAMA_MODEL (same delete-then-apply pattern as db-migrate).
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: model-pull
+automountServiceAccountToken: false
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: model-pull
+  labels:
+    app.kubernetes.io/name: model-pull
+    app.kubernetes.io/component: ai
+    wavenexa.ai/tier: ai
+spec:
+  backoffLimit: 4
+  activeDeadlineSeconds: 7200
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: model-pull
+        app.kubernetes.io/component: ai
+        wavenexa.ai/tier: ai
+        wavenexa.ai/internet-egress: "true"
+    spec:
+      restartPolicy: OnFailure
+      serviceAccountName: model-pull
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: pull
+          image: ollama/ollama
+          imagePullPolicy: IfNotPresent
+          command: [/bin/sh, -c]
+          args:
+            - |
+              set -eu
+              ollama serve & server=$!
+              for i in $(seq 1 60); do ollama list >/dev/null 2>&1 && break; sleep 2; done
+              for model in $(echo "$OLLAMA_MODEL $OLLAMA_EXTRA_MODELS" | tr ',' ' '); do
+                echo "pulling $model"; ollama pull "$model"
+              done
+              ollama list
+              kill "$server"
+          env:
+            - name: OLLAMA_HOST
+              value: 127.0.0.1:11434
+            - name: OLLAMA_MODELS
+              value: /models
+            - name: HOME
+              value: /home/ollama
+            - name: OLLAMA_MODEL
+              valueFrom:
+                configMapKeyRef:
+                  name: wavenexa-config
+                  key: OLLAMA_MODEL
+            - name: OLLAMA_EXTRA_MODELS
+              valueFrom:
+                configMapKeyRef:
+                  name: wavenexa-config
+                  key: OLLAMA_EXTRA_MODELS
+                  optional: true
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              cpu: "2"
+              memory: 2Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: models
+              mountPath: /models
+            - name: home
+              mountPath: /home/ollama
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: models
+          persistentVolumeClaim:
+            claimName: model-store
+        - name: home
+          emptyDir: {}
+        - name: tmp
+          emptyDir: {}

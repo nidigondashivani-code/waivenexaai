@@ -89,9 +89,10 @@ export const isMarketingPath = (pathname: string) => pathname === routes.home ||
  */
 export function safeNext(next: string | null | undefined, fallback: string = routes.dashboard): string {
   if (!next || !next.startsWith("/") || next.startsWith("//") || next.startsWith("/\\")) return fallback;
-  const pathname = next.split(/[?#]/, 1)[0] ?? "";
-  if (isGuestOnlyPath(pathname)) return fallback;
-  return next;
+  if (/[\\\x00-\x1f]/.test(next)) return fallback;
+  const url = new URL(next, "https://local.invalid");
+  if (url.pathname.startsWith("//") || isGuestOnlyPath(url.pathname.replace(/\/+$/, ""))) return fallback;
+  return url.pathname + url.search + url.hash;
 }
 
 /** `/login`, remembering where the visitor was headed. */

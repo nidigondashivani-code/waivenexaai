@@ -48,16 +48,27 @@ export class VoiceProvidersService {
     private readonly audit: AuditService,
   ) {}
 
+  private async views(rows: ProviderRow[]): Promise<ProviderView[]> {
+    const ids = rows.map(row => row.id);
+    const [usage, counts] = await Promise.all([
+      this.usage.providerUsage(ids),
+      this.prisma.voice.groupBy({ by: ['providerId'], where: { providerId: { in: ids } }, _count: { _all: true } }),
+    ]);
+    const totals = new Map(counts.map(row => [row.providerId, row._count._all]));
+    return rows.map(row => providerView(row, this.manager.definition(row.key), {
+      usage: usage.get(row.id)!, voiceCount: totals.get(row.id) ?? 0, keySource: this.manager.keySource(row),
+    }));
+  }
+
   async view(row: ProviderRow): Promise<ProviderView> {
-    const [usage, voiceCount] = await Promise.all([this.usage.providerUsage(row.id), this.prisma.voice.count({ where: { providerId: row.id } })]);
-    return providerView(row, this.manager.definition(row.key), { usage, voiceCount, keySource: this.manager.keySource(row) });
+    return (await this.views([row]))[0]!;
   }
 
   async list(organizationId: string) {
     const rows = await this.manager.ensureProviders(organizationId);
     const registered = new Set(rows.map((r) => keyFromDb(r.key)));
     return {
-      items: await Promise.all(rows.map((r) => this.view(r))),
+      items: await this.views(rows),
       catalog: this.manager.catalog().map((d) => ({
         key: d.key,
         name: d.name,

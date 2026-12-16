@@ -67,6 +67,32 @@ describe("api client", () => {
     expect(fetchMock.mock.calls[2]![1].headers.Authorization).toBe("Bearer fresh");
   });
 
+  it("retries delayed 401 responses with the token already refreshed", async () => {
+    const { request, tokenStore, refreshSession } = await import("@/lib/api/client");
+    tokenStore.set("old");
+    let respond!: (r: Response) => void;
+    fetchMock.mockReturnValueOnce(new Promise<Response>(resolve => { respond = resolve; }))
+      .mockResolvedValueOnce(json(200, authBody("new")))
+      .mockResolvedValueOnce(json(200, { ok: true }));
+    const pending = request("/auth/me");
+    await refreshSession();
+    respond(json(401, {}));
+    await expect(pending).resolves.toEqual({ ok: true });
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(fetchMock.mock.calls[2]![1].headers.Authorization).toBe("Bearer new");
+  });
+
+  it("does not restore a stale session after sign-out", async () => {
+    const { refreshSession, tokenStore } = await import("@/lib/api/client");
+    let respond!: (r: Response) => void;
+    fetchMock.mockReturnValueOnce(new Promise<Response>(resolve => { respond = resolve; }));
+    const pending = refreshSession();
+    tokenStore.set(null);
+    respond(json(200, authBody("old")));
+    await expect(pending).resolves.toBeNull();
+    expect(tokenStore.get()).toBeNull();
+  });
+
   it("shares one refresh between concurrent callers (rotation-safe)", async () => {
     const { refreshSession } = await import("@/lib/api/client");
     let resolve!: (r: Response) => void;

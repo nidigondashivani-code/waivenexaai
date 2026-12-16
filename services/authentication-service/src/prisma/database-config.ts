@@ -80,7 +80,7 @@ function stripManagedParams(url: URL): { connectionString: string; sslmode: stri
  * node-postgres pool settings for the runtime connection.
  * TLS: with DATABASE_SSL_CA the server certificate is verified against that CA (and host name);
  * otherwise `sslmode=require|verify-full` verifies against Node's public CA store, and `sslmode=disable`
- * (or no sslmode, e.g. a local Docker Postgres) connects without TLS.
+ * (or no sslmode, e.g. a local Postgres) connects without TLS.
  */
 export function buildPoolConfig(env: DatabaseEnv, baseDir: string): PoolConfig {
   const url = parseDatabaseUrl('DATABASE_URL', env.DATABASE_URL);

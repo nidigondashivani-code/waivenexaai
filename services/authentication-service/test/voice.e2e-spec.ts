@@ -442,6 +442,27 @@ describe('Voice Platform × ElevenLabs (e2e, in-memory Prisma, fake ElevenLabs)'
     await f.http.get(v(`/agents/${f.orgId}/voice`)).set(f.as(viewer.token)).expect(404);
   });
 
+  it('creates, edits and removes scoped drafts without accepting privileged fields', async () => {
+    const path = v('/agents');
+    const headers = f.as(admin.token);
+    await f.http.post(path).set(headers).send({ name: 'Draft', status: 'PUBLISHED' }).expect(400);
+    await f.http.post(path).set(f.as(viewer.token)).send({ name: 'Draft' }).expect(403);
+    const { body } = await f.http.post(path).set(headers).send({ name: 'Draft', template: 'sales' }).expect(201);
+    expect(body).toMatchObject({ status: 'DRAFT', name: 'Draft', template: 'sales' });
+    const detail = path + '/' + body.id;
+    expect((await f.http.get(detail + '/readiness').set(headers).expect(200)).body.ready).toBe(false);
+    await f.http.post(detail + '/publish').set(headers).send({}).expect(400);
+    await f.http.post(detail + '/pause').set(headers).send({}).expect(400);
+    const copy = await f.http.post(detail + '/duplicate').set(headers).send({}).expect(201);
+    expect(copy.body.name).toBe('Draft (copy)');
+    await f.http.delete(path + '/' + copy.body.id).set(headers).expect(200);
+    await f.http.patch(detail).set(headers).send({ voiceProfileId: 'bad-id' }).expect(400);
+    await f.http.patch(detail).set(headers).send({ name: 'Edited', wizardStep: 2 }).expect(200);
+    expect((await f.http.get(detail).set(headers).expect(200)).body.name).toBe('Edited');
+    await f.http.delete(detail).set(headers).expect(200);
+    await f.http.get(detail).set(headers).expect(404);
+  });
+
   it('agent directory: list with voice profile, knowledge and call statistics; filters, picker-sized pages, detail', async () => {
     const ben = await f.db.voiceAgent.create({
       data: { organizationId: f.orgId, name: 'Ben', role: 'Sales lead', template: 'sales', status: 'PUBLISHED', voiceProfileId: profileId, avatar: {}, personality: { greeting: 'Hello!' }, languages: { primary: 'en-GB' }, knowledge: { faqs: true }, memory: {}, workflowConfig: {}, deployment: { channels: ['phone'] } },

@@ -236,7 +236,7 @@ function backoffSeconds(w: WebhookRow, attempt: number) {
 }
 
 /** One simulated HTTP attempt: updates the delivery and the endpoint's health counters. */
-function attempt(db: MockDb, w: WebhookRow, d: WebhookDeliveryRow, opts: { manual: boolean; random?: () => number }) {
+function attempt(_db: MockDb, w: WebhookRow, d: WebhookDeliveryRow, opts: { manual: boolean; random?: () => number }) {
   const rnd = opts.random ?? Math.random;
   const fails = w.simulate === "down" || (w.simulate === "flaky" && rnd() < 0.3);
   const now = d.updatedAt && !opts.manual ? d.updatedAt : nowIso();

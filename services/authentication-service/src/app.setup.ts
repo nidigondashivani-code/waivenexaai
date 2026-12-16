@@ -9,7 +9,7 @@ import { createHttpLogger } from './common/middleware/http-logger.middleware.js'
 import { API_PREFIX } from './auth/refresh-cookie.service.js';
 
 /** Shared by main.ts and e2e tests so both run the exact same pipeline. */
-export function configureApp(app: NestExpressApplication, opts: { swagger?: boolean } = {}): INestApplication {
+export function configureApp(app: NestExpressApplication, opts: { swagger?: boolean; shutdownHooks?: boolean } = {}): INestApplication {
   const config = app.get(AppConfigService);
 
   if (config.get('TRUST_PROXY')) app.set('trust proxy', 1);
@@ -48,7 +48,7 @@ export function configureApp(app: NestExpressApplication, opts: { swagger?: bool
       stopAtFirstError: false,
     }),
   );
-  app.enableShutdownHooks();
+  if (opts.shutdownHooks !== false) app.enableShutdownHooks();
 
   if (opts.swagger !== false) {
     const doc = new DocumentBuilder()

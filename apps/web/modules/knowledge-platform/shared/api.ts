@@ -5,9 +5,9 @@ import type { SearchResponse } from "./types";
 type Payload = Record<string, unknown> | FormData;
 type Method = "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
 
-export function knowledgeRequest<T>(organizationId: string, path: string, method: Method = "GET", body?: Payload) {
+export function knowledgeRequest<T>(organizationId: string, path: string, method: Method = "GET", body?: Payload, signal?: AbortSignal) {
   const prefix = isMockData ? `/organizations/${encodeURIComponent(organizationId)}/knowledge` : "/knowledge";
-  return request<T>(`${prefix}/${path}`, { method, body, headers: { "x-organization-id": organizationId } });
+  return request<T>(`${prefix}/${path}`, { method, body, signal, headers: { "x-organization-id": organizationId } });
 }
 
 export interface KnowledgeQuery extends Record<string, unknown> {

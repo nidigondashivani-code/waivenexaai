@@ -29,7 +29,6 @@ import { useConfirm } from "@/foundation/shared/components/confirm-dialog";
 import { StatWidget } from "@/foundation/shared/components/display";
 import { useCan } from "@/foundation/shared/hooks/use-organization";
 import { useDebouncedValue } from "@/foundation/shared/hooks/use-debounced-value";
-import { ApiError } from "@/lib/api/client";
 import { AgentAvatarTile, AgentStatusBadge, PreviewButton, VoicePage, AGENT_TEMPLATES, formatPercent, templateLabel, type AgentTemplate, type VoiceAgent } from "../../shared";
 import { useAgentMutations, useAgents } from "../api";
 import { AGENT_STATUSES } from "../constants";

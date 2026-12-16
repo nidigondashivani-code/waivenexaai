@@ -1,0 +1,156 @@
+# Ollama serving the Qwen family (OLLAMA_MODEL from wavenexa-config, default qwen2.5:7b).
+# Reachable only from ai-gateway (NetworkPolicy). Runs non-root with a read-only root filesystem: models
+# come from the shared model-store volume, HOME (keys) and /tmp are emptyDirs.
+# Additional models: components/llm-model. GPU nodes: components/gpu.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: ollama-qwen
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ollama-qwen
+  labels:
+    app.kubernetes.io/name: ollama-qwen
+    app.kubernetes.io/component: ai
+  annotations:
+    prometheus.io/probe: "true"
+    prometheus.io/probe-path: /api/tags
+    prometheus.io/probe-module: http_2xx
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: ollama-qwen
+  ports:
+    - name: http
+      port: 11434
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ollama-qwen
+  labels:
+    app.kubernetes.io/name: ollama-qwen
+    app.kubernetes.io/component: ai
+    wavenexa.ai/tier: ai
+    wavenexa.ai/model-family: qwen
+spec:
+  revisionHistoryLimit: 5
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: ollama-qwen
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: ollama-qwen
+        app.kubernetes.io/component: ai
+        wavenexa.ai/tier: ai
+        wavenexa.ai/model-server: "true"
+        wavenexa.ai/model-family: qwen
+    spec:
+      serviceAccountName: ollama-qwen
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 60
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        # Group 1000 is shared by every pod that mounts platform volumes (app, ollama, backups), so
+        # fsGroup never re-owns a shared volume back and forth.
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: ollama-qwen
+      containers:
+        - name: ollama
+          image: ollama/ollama
+          imagePullPolicy: IfNotPresent
+          args: [serve]
+          ports:
+            - name: http
+              containerPort: 11434
+          env:
+            - name: OLLAMA_HOST
+              value: 0.0.0.0:11434
+            - name: OLLAMA_MODELS
+              value: /models
+            - name: HOME
+              value: /home/ollama
+            - name: OLLAMA_NOPRUNE
+              value: "1"
+            - name: OLLAMA_KEEP_ALIVE
+              valueFrom:
+                configMapKeyRef:
+                  name: wavenexa-config
+                  key: OLLAMA_KEEP_ALIVE
+            - name: OLLAMA_NUM_PARALLEL
+              value: "4"
+            - name: OLLAMA_MAX_LOADED_MODELS
+              value: "1"
+          resources:
+            requests:
+              cpu: "2"
+              memory: 8Gi
+            limits:
+              cpu: "8"
+              memory: 12Gi
+          startupProbe:
+            httpGet:
+              path: /
+              port: http
+            periodSeconds: 5
+            failureThreshold: 60
+          livenessProbe:
+            httpGet:
+              path: /
+              port: http
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /api/tags
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+          lifecycle:
+            preStop:
+              sleep:
+                seconds: 10
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: models
+              mountPath: /models
+            - name: home
+              mountPath: /home/ollama
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: models
+          persistentVolumeClaim:
+            claimName: model-store
+        - name: home
+          emptyDir: {}
+        - name: tmp
+          emptyDir:
+            sizeLimit: 2Gi

@@ -1,0 +1,77 @@
+// Single-user development only. No connection to the configured external database.
+import { PGlite } from "@electric-sql/pglite";
+import { vector } from "@electric-sql/pglite/vector";
+import { PGLiteSocketServer } from "@electric-sql/pglite-socket";
+import { createHash, randomBytes } from "node:crypto";
+import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+
+if (process.env.NODE_ENV === "production") throw Error("Embedded storage is for development only");
+const check = process.argv.includes("--check");
+const temporary = check || process.argv.includes("--temporary");
+process.chdir(fileURLToPath(new URL("../services/authentication-service/", import.meta.url)));
+const dir = ".local-data";
+const secrets = () => Object.fromEntries(["JWT_ACCESS_SECRET", "TOKEN_HASH_SECRET", "DATA_ENCRYPTION_KEY"]
+  .map(name => [name, randomBytes(32).toString("hex")]));
+let keys = secrets();
+if (!temporary) {
+  await mkdir(dir, { recursive: true, mode: 0o700 });
+  try {
+    await writeFile(dir + "/keys.json", JSON.stringify(keys), { flag: "wx", mode: 0o600 });
+  } catch (error) {
+    if (error.code !== "EEXIST") throw error;
+    keys = JSON.parse(await readFile(dir + "/keys.json", "utf8"));
+  }
+}
+
+const db = await PGlite.create({ dataDir: temporary ? "memory://" : dir + "/postgres", extensions: { vector } });
+const socket = new PGLiteSocketServer({ db, host: "127.0.0.1", port: 0 });
+let app;
+async function close() {
+  await app?.close();
+  await socket.stop();
+  await db.close();
+}
+try {
+  await db.exec("CREATE TABLE IF NOT EXISTS local_migrations (name text PRIMARY KEY, checksum text NOT NULL)");
+  for (const name of (await readdir("prisma/migrations")).sort()) {
+    if (!/^\d+_/.test(name)) continue;
+    const sql = (await readFile("prisma/migrations/" + name + "/migration.sql", "utf8")).replaceAll("\r\n", "\n");
+    const checksum = createHash("sha256").update(sql).digest("hex");
+    const { rows } = await db.query("SELECT checksum FROM local_migrations WHERE name=$1", [name]);
+    if (rows.length) {
+      if (rows[0].checksum !== checksum) throw Error("Changed migration: " + name);
+      continue;
+    }
+    await db.transaction(async tx => {
+      await tx.exec(sql);
+      await tx.query("INSERT INTO local_migrations VALUES ($1,$2)", [name, checksum]);
+    });
+    console.log("Applied", name);
+  }
+  await socket.start();
+  const url = "postgresql://postgres@" + socket.getServerConn() + "/postgres";
+  Object.assign(process.env, keys, {
+    NODE_ENV: "development", WAVENEXA_EMBEDDED: "1", DATABASE_URL: url, DIRECT_URL: url,
+    DATABASE_SSL_CA: "", DATABASE_POOL_MAX: "1", ELEVENLABS_MOCK: "true", ELEVENLABS_API_KEY: "",
+    REDIS_URL: "", FRONTEND_URL: "http://localhost:3000",
+  });
+  const { NestFactory } = await import("@nestjs/core");
+  const { AppModule } = await import("../services/authentication-service/dist/app.module.js");
+  const { configureApp } = await import("../services/authentication-service/dist/app.setup.js");
+  app = await NestFactory.create(AppModule, { abortOnError: false, logger: check ? ["warn", "error"] : ["log", "warn", "error"] });
+  configureApp(app, { shutdownHooks: false });
+  await app.listen(check ? 0 : Number(process.env.PORT || 4000), "localhost");
+  console.log("Embedded development API ready on", await app.getUrl());
+  if (check) {
+    const { checkLocal } = await import("./check-local.mjs");
+    await checkLocal(app);
+    await close();
+  } else {
+    for (const signal of ["SIGINT", "SIGTERM"]) process.once(signal, () => void close());
+  }
+} catch (error) {
+  console.error(error.message);
+  await close().catch(() => {});
+  process.exitCode = 1;
+}

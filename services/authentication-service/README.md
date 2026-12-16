@@ -16,14 +16,11 @@ class-validator · Swagger · @nestjs/throttler · helmet · Jest 30 (ts-jest, E
 ## Setup
 
 Requirements: Node >= 22.12 (developed on Node 24), npm workspaces (run installs from the repo root),
-and Docker for Postgres.
+and PostgreSQL with pgvector installed. Create the database and grant the application role access before deploying migrations.
 
 ```bash
 # from the repo root
 npm install
-
-# Postgres on localhost:5433
-docker compose -f docker/docker-compose.auth.yml up -d
 
 cd services/authentication-service
 cp .env.example .env          # then set JWT_ACCESS_SECRET and TOKEN_HASH_SECRET
@@ -75,7 +72,6 @@ refuses to start without a database. In development it starts and logs the reaso
 | `npm run prisma:migrate` | `prisma migrate dev` (create or apply migrations against a running DB) |
 | `npm run prisma:deploy` | `prisma migrate deploy` |
 | `npm run prisma:validate` / `prisma:studio` | Validate schema / open Studio |
-| `npm run db:up` / `db:down` | Start / stop the Postgres container |
 
 Tests do **not** need a database. They use an in-memory Prisma fake (`test/support/fake-prisma.ts`) and a
 mocked `MailService`.
@@ -93,7 +89,7 @@ They are validated at boot (`src/config/env.validation.ts`). The app refuses to 
 | `API_PUBLIC_URL` | `http://localhost:4000/api/v1` | Used to build OAuth callback URLs |
 | `FRONTEND_URL` | `http://localhost:3000` | CORS origin (credentials enabled), OAuth redirect target, reset links |
 | `TRUST_PROXY` | `false` | Set `true` behind a proxy so IPs and rate limits use `X-Forwarded-For` |
-| `DATABASE_URL` | **required** | `postgresql://wavenexa:wavenexa@localhost:5433/wavenexa_auth?schema=public` |
+| `DATABASE_URL` | **required** | `postgresql://wavenexa:wavenexa@localhost:5432/wavenexa_auth?schema=public` |
 | `JWT_ACCESS_SECRET` | **required** (>= 32 chars) | HS256 signing key |
 | `JWT_ACCESS_TTL_SECONDS` | `900` | Access-token lifetime (15 min) |
 | `JWT_ISSUER` / `JWT_AUDIENCE` | `wavenexa-auth` / `wavenexa-api` | |
@@ -666,8 +662,7 @@ message text.
 `src/ai/llm/llm.benchmark.spec.ts` compares models on this path (speed and scripted quality checks). It is skipped unless
 `LLM_BENCHMARK=1`; results go to `docs/benchmarks/`.
 
-Run Ollama locally with `docker compose -f docker/docker-compose.auth.yml up -d ollama ollama-pull`, or install it and
-run `ollama pull qwen2.5:7b`. The full stack (`docker-compose.yml`) includes both services. Another model backend
+Install Ollama locally and run `ollama pull qwen2.5:7b`. Another model backend
 (Claude, OpenAI, vLLM) means implementing `LlmProvider` (`src/ai/llm/llm-provider.interface.ts`) and adding it to
 `LLM_PROVIDER_FACTORIES` in `llm.service.ts`.
 

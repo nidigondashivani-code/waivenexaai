@@ -1,0 +1,155 @@
+# Production overlay.
+# Production: external secrets (wavenexa-production-*), KEDA autoscaling, dedicated AI node pool, PDBs
+# with minAvailable, higher resources. Recommended: its own cluster, and managed PostgreSQL/Redis
+# (components/managed-data).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: wavenexa-production
+
+resources:
+  - ../../base
+
+components:
+  - ../../components/external-secrets
+  - ../../components/keda
+  - ../../components/ai-node-pool
+  # Choose the cloud integration (ingress class/annotations):
+  # - ../../components/cloud/aws
+  # - ../../components/cloud/azure
+  # - ../../components/cloud/gcp
+  # - ../../components/cloud/digitalocean
+  # Managed PostgreSQL/Redis instead of the in-cluster StatefulSets (recommended):
+  # - ../../components/managed-data
+  # NVIDIA GPUs for model servers:
+  # - ../../components/gpu
+  # Additional LLM family (see the component README):
+  # - ../../components/llm-model
+
+labels:
+  - pairs:
+      app.kubernetes.io/instance: wavenexa-production
+      wavenexa.ai/environment: production
+    includeSelectors: false
+    includeTemplates: true
+
+configMapGenerator:
+  - name: wavenexa-config
+    behavior: merge
+    envs: [config.env]
+  - name: gateway-config
+    behavior: merge
+    envs: [gateway.env]
+  - name: ai-gateway-config
+    behavior: merge
+    envs: [ai-gateway.env]
+
+patches:
+  - target:
+      kind: Namespace
+    patch: |-
+      - op: replace
+        path: /metadata/labels/wavenexa.ai~1environment
+        value: production
+  # Cluster-scoped binding: unique per environment on a shared cluster.
+  - target:
+      kind: ClusterRoleBinding
+      name: wavenexa-devops-readonly
+    patch: |-
+      - op: replace
+        path: /metadata/name
+        value: wavenexa-devops-readonly-production
+  - target:
+      kind: Ingress
+      name: wavenexa
+    patch: |-
+      - op: replace
+        path: /spec/rules/0/host
+        value: app.wavenexa.example.com
+      - op: replace
+        path: /spec/tls/0/hosts/0
+        value: app.wavenexa.example.com
+      - op: add
+        path: /metadata/annotations/cert-manager.io~1cluster-issuer
+        value: letsencrypt
+  - target:
+      kind: ResourceQuota
+      name: wavenexa-quota
+    patch: |-
+      - op: replace
+        path: /spec/hard/requests.cpu
+        value: "64"
+      - op: replace
+        path: /spec/hard/requests.memory
+        value: 256Gi
+      - op: replace
+        path: /spec/hard/limits.cpu
+        value: "160"
+      - op: replace
+        path: /spec/hard/limits.memory
+        value: 512Gi
+      - op: replace
+        path: /spec/hard/requests.storage
+        value: 2Ti
+  # Disruption budgets keep at least half of every service up during drains and upgrades.
+  - target:
+      kind: PodDisruptionBudget
+    patch: |-
+      - op: remove
+        path: /spec/maxUnavailable
+      - op: add
+        path: /spec/minAvailable
+        value: 50%
+  # Every autoscaled service runs at least two replicas (spread across zones) in production.
+  - target:
+      kind: HorizontalPodAutoscaler
+    patch: |-
+      - op: replace
+        path: /spec/minReplicas
+        value: 2
+  - target:
+      kind: ScaledObject
+      name: (worker|ai-worker|ollama-qwen)
+    patch: |-
+      - op: replace
+        path: /spec/minReplicaCount
+        value: 2
+      - op: replace
+        path: /spec/fallback/replicas
+        value: 2
+  # More headroom for the request-serving backend.
+  - target:
+      kind: Deployment
+      name: (api|api-voice)
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/0/resources
+        value:
+          requests: {cpu: 500m, memory: 768Mi}
+          limits: {cpu: "2", memory: 2Gi}
+  - target:
+      kind: PersistentVolumeClaim
+      name: storage
+    patch: |-
+      - op: replace
+        path: /spec/resources/requests/storage
+        value: 200Gi
+  - target:
+      kind: PersistentVolumeClaim
+      name: backups
+    patch: |-
+      - op: replace
+        path: /spec/resources/requests/storage
+        value: 200Gi
+  - target:
+      kind: StatefulSet
+      name: postgres
+    patch: |-
+      - op: replace
+        path: /spec/volumeClaimTemplates/0/spec/resources/requests/storage
+        value: 100Gi
+      - op: replace
+        path: /spec/template/spec/containers/0/resources
+        value:
+          requests: {cpu: "1", memory: 2Gi}
+          limits: {cpu: "4", memory: 8Gi}

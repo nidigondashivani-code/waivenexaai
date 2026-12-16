@@ -133,85 +133,110 @@ export class VoiceUsageService {
     }
   }
 
-  /** This month's usage of one provider (the provider card). */
-  async providerUsage(providerId: string): Promise<ProviderUsage> {
-    const where = { providerId, createdAt: { gte: monthStart() } };
-    const [all, failed] = await Promise.all([
-      this.prisma.voiceGeneration.aggregate({ where, _sum: { characters: true, durationSec: true, cost: true }, _count: true }),
-      this.prisma.voiceGeneration.count({ where: { ...where, status: 'FAILED' } }),
-    ]);
-    const requests = typeof all._count === 'number' ? all._count : 0;
-    return {
-      requestsThisMonth: requests,
-      charactersThisMonth: Number(all._sum?.characters ?? 0),
-      audioSecondsThisMonth: Math.round(Number(all._sum?.durationSec ?? 0)),
-      costThisMonth: round(Number(all._sum?.cost ?? 0)),
-      errorRate: requests ? round(failed / requests, 4) : 0,
-    };
+  /** Monthly totals in one grouped query for the entire provider directory. */
+  async providerUsage(providerIds: string[]) {
+    const groups = await this.prisma.voiceGeneration.groupBy({
+      by: ['providerId', 'status'],
+      where: { providerId: { in: providerIds }, createdAt: { gte: monthStart() } },
+      _sum: { characters: true, durationSec: true, cost: true },
+      _count: { _all: true },
+    });
+    const result = new Map<string, ProviderUsage>();
+    for (const id of providerIds) {
+      let requests = 0, failed = 0, characters = 0, seconds = 0, cost = 0;
+      for (const row of groups) {
+        if (row.providerId !== id) continue;
+        requests += row._count._all;
+        if (row.status === 'FAILED') failed += row._count._all;
+        characters += row._sum.characters ?? 0;
+        seconds += row._sum.durationSec ?? 0;
+        cost += Number(row._sum.cost ?? 0);
+      }
+      result.set(id, { requestsThisMonth: requests, charactersThisMonth: characters, audioSecondsThisMonth: Math.round(seconds),
+        costThisMonth: round(cost), errorRate: requests ? round(failed / requests, 4) : 0 });
+    }
+    return result;
   }
 
   /** Voice usage analytics over a range: totals, success/failure rates, cost, timings, by provider / voice / kind / day. */
   async summary(organizationId: string, range: UsageRange = '30d', filter: { agentId?: string; providerId?: string } = {}) {
     const to = new Date();
     const from = new Date(to.getTime() - RANGES[range] * 86_400_000);
-    const rows = await this.prisma.voiceGeneration.findMany({
-      where: { organizationId, createdAt: { gte: from }, ...(filter.agentId ? { agentId: filter.agentId } : {}), ...(filter.providerId ? { providerId: filter.providerId } : {}) },
+    const empty = () => ({ requests: 0, failures: 0, characters: 0, audioSeconds: 0, estimatedCost: 0 });
+    type Stats = ReturnType<typeof empty>;
+    const providers = new Map<string, Stats>();
+    const voices = new Map<string, Stats>();
+    const names = new Map<string, string>();
+    const kinds = new Map<string, Stats>();
+    const days = new Map<string, Stats>();
+    const ok = empty();
+    let requests = 0, failed = 0, cancelled = 0, streams = 0;
+    let streamingMs = 0, generationMs = 0, latency = 0;
+    // Read newest first so concurrent inserts do not extend the scan. Break timestamp ties by id.
+    const batch = 2000;
+    let cursor: { createdAt: Date; id: string } | undefined;
+    const load = (after?: { createdAt: Date; id: string }) => this.prisma.voiceGeneration.findMany({
+      where: {
+        organizationId, createdAt: { gte: from },
+        ...(filter.agentId && { agentId: filter.agentId }), ...(filter.providerId && { providerId: filter.providerId }),
+        ...(after && { OR: [{ createdAt: { lt: after.createdAt } }, { createdAt: after.createdAt, id: { lt: after.id } }] }),
+      },
       select: {
-        providerKey: true, voiceId: true, voiceName: true, providerVoiceId: true, kind: true, status: true, characters: true,
-        durationSec: true, cost: true, latencyMs: true, totalMs: true, streamed: true, createdAt: true,
+        id: true, providerKey: true, voiceId: true, voiceName: true, providerVoiceId: true, kind: true,
+        status: true, characters: true, durationSec: true, cost: true, latencyMs: true, totalMs: true,
+        streamed: true, createdAt: true,
       },
-      orderBy: { createdAt: 'asc' },
-      take: 100_000,
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: batch,
     });
-    const requests = rows.length;
-    const ok = rows.filter((r) => r.status === 'SUCCEEDED');
-    const failed = rows.filter((r) => r.status === 'FAILED').length;
-    const cancelled = rows.filter((r) => r.status === 'CANCELLED').length;
-    const sum = <T>(xs: T[], f: (x: T) => number) => xs.reduce((a, x) => a + f(x), 0);
-    const avg = <T>(xs: T[], f: (x: T) => number) => (xs.length ? Math.round(sum(xs, f) / xs.length) : 0);
-    const streams = ok.filter((r) => r.streamed);
-    const generations = ok.filter((r) => !r.streamed);
-
-    const group = <K extends string>(key: (r: (typeof rows)[number]) => K) => {
-      const m = new Map<K, typeof rows>();
-      for (const r of rows) m.set(key(r), [...(m.get(key(r)) ?? []), r]);
-      return m;
-    };
-    const stats = (xs: typeof rows) => ({
-      requests: xs.length,
-      failures: xs.filter((r) => r.status === 'FAILED').length,
-      characters: sum(xs, (r) => r.characters),
-      audioSeconds: round(sum(xs, (r) => r.durationSec)),
-      estimatedCost: round(sum(xs, (r) => Number(r.cost)), 4),
-    });
-
+    function bucket(groups: Map<string, Stats>, key: string) {
+      let value = groups.get(key);
+      if (!value) { value = empty(); groups.set(key, value); }
+      return value;
+    }
+    for (;;) {
+      const rows = await load(cursor);
+      for (const r of rows) {
+        requests++;
+        const voice = r.voiceId ?? r.providerVoiceId;
+        if (!names.has(voice)) names.set(voice, r.voiceName);
+        const targets = [bucket(providers, keyFromDb(r.providerKey)), bucket(voices, voice),
+          bucket(kinds, r.kind.toLowerCase()), bucket(days, r.createdAt.toISOString().slice(0, 10))];
+        if (r.status === 'SUCCEEDED') {
+          targets.push(ok);
+          latency += r.latencyMs;
+          if (r.streamed) { streams++; streamingMs += r.totalMs; }
+          else generationMs += r.totalMs;
+        } else if (r.status === 'FAILED') failed++;
+        else cancelled++;
+        const cost = Number(r.cost);
+        for (const target of targets) {
+          target.requests++;
+          if (r.status === 'FAILED') target.failures++;
+          target.characters += r.characters;
+          target.audioSeconds += r.durationSec;
+          target.estimatedCost += cost;
+        }
+      }
+      if (rows.length < batch) break;
+      const last = rows[rows.length - 1]!;
+      cursor = { createdAt: last.createdAt, id: last.id };
+    }
+    const stats = (x: Stats) => ({ ...x, audioSeconds: round(x.audioSeconds), estimatedCost: round(x.estimatedCost, 4) });
+    const avg = (total: number, n: number) => n ? Math.round(total / n) : 0;
     return {
-      range,
-      from: from.toISOString(),
-      to: to.toISOString(),
+      range, from: from.toISOString(), to: to.toISOString(),
       totals: {
-        requests,
-        succeeded: ok.length,
-        failed,
-        cancelled,
-        successRate: requests ? round(ok.length / requests, 4) : 0,
-        failureRate: requests ? round(failed / requests, 4) : 0,
-        characters: sum(ok, (r) => r.characters),
-        audioSeconds: round(sum(ok, (r) => r.durationSec)),
-        estimatedCost: round(sum(ok, (r) => Number(r.cost)), 4),
-        avgLatencyMs: avg(ok, (r) => r.latencyMs),
-        avgGenerationMs: avg(generations, (r) => r.totalMs),
-        streams: streams.length,
-        streamingMs: sum(streams, (r) => r.totalMs),
-        avgStreamingMs: avg(streams, (r) => r.totalMs),
+        requests, succeeded: ok.requests, failed, cancelled,
+        successRate: requests ? round(ok.requests / requests, 4) : 0, failureRate: requests ? round(failed / requests, 4) : 0,
+        characters: ok.characters, audioSeconds: round(ok.audioSeconds), estimatedCost: round(ok.estimatedCost, 4),
+        avgLatencyMs: avg(latency, ok.requests), avgGenerationMs: avg(generationMs, ok.requests - streams),
+        streams, streamingMs, avgStreamingMs: avg(streamingMs, streams),
       },
-      byProvider: [...group((r) => keyFromDb(r.providerKey) as VoiceProviderKey)].map(([providerKey, xs]) => ({ providerKey, ...stats(xs) })),
-      byVoice: [...group((r) => (r.voiceId ?? r.providerVoiceId) as string)]
-        .map(([voiceId, xs]) => ({ voiceId, voiceName: xs[xs.length - 1]!.voiceName, ...stats(xs) }))
-        .sort((a, b) => b.requests - a.requests)
-        .slice(0, 20),
-      byKind: [...group((r) => r.kind.toLowerCase())].map(([kind, xs]) => ({ kind, ...stats(xs) })),
-      daily: [...group((r) => new Date(r.createdAt).toISOString().slice(0, 10))].map(([date, xs]) => ({ date, ...stats(xs) })),
+      byProvider: [...providers].map(([key, x]) => ({ providerKey: key as VoiceProviderKey, ...stats(x) })),
+      byVoice: [...voices].sort((a, b) => b[1].requests - a[1].requests).slice(0, 20)
+        .map(([voiceId, x]) => ({ voiceId, voiceName: names.get(voiceId)!, ...stats(x) })),
+      byKind: [...kinds].map(([kind, x]) => ({ kind, ...stats(x) })),
+      daily: [...days].reverse().map(([date, x]) => ({ date, ...stats(x) })),
     };
   }
 
@@ -224,7 +249,7 @@ export class VoiceUsageService {
       ...(q.status ? { status: q.status.toUpperCase() as GenerationStatus } : {}),
     };
     const [items, total] = await Promise.all([
-      this.prisma.voiceGeneration.findMany({ where, orderBy: { createdAt: 'desc' }, skip: (q.page - 1) * q.pageSize, take: q.pageSize }),
+      this.prisma.voiceGeneration.findMany({ where, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], skip: (q.page - 1) * q.pageSize, take: q.pageSize }),
       this.prisma.voiceGeneration.count({ where }),
     ]);
     return { items: items.map(generationView), total, page: q.page, pageSize: q.pageSize, pageCount: Math.max(1, Math.ceil(total / q.pageSize)) };

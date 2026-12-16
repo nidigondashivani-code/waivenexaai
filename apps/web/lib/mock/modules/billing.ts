@@ -21,7 +21,6 @@ import type {
   Invoice,
   InvoiceDetail,
   InvoiceLine,
-  InvoiceStatus,
   Payment,
   PaymentMethod,
   PaymentMethodType,

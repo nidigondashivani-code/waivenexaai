@@ -3,12 +3,16 @@
 import * as React from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
-/** Active tab kept in `?tab=` so tabs are linkable and survive reloads. */
-export function useTabParam<T extends string>(tabs: readonly T[], fallback: T): [T, (tab: string) => void] {
+/**
+ * Active tab kept in `?tab=` so tabs are linkable and survive reloads. `aliases` maps older or
+ * informal tab names (in stored notifications, bookmarks) to a real tab.
+ */
+export function useTabParam<T extends string>(tabs: readonly T[], fallback: T, aliases: Record<string, T> = {}): [T, (tab: string) => void] {
   const params = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
-  const raw = params.get("tab");
+  const given = params.get("tab");
+  const raw = (given && aliases[given]) || given;
   const tab = (tabs as readonly string[]).includes(raw ?? "") ? (raw as T) : fallback;
   const set = React.useCallback(
     (next: string) => {

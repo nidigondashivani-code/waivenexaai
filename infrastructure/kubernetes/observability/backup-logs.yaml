@@ -1,0 +1,102 @@
+# The "logs" backup target: archives the Loki volume (all environments on this cluster). The Loki PVC
+# is ReadWriteOnce, so the Job is scheduled onto Loki's node (pod affinity) and mounts it read-only.
+# Same image and conventions as base/jobs/backup-cronjobs.yaml (backup-<target>, args run <target>).
+# backup-config/backup-secrets in this namespace are optional: without them archives stay on the
+# backups volume unencrypted; set BACKUP_REMOTE / BACKUP_ENCRYPTION_KEY for off-cluster copies.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: backups
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 50Gi
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: backup-logs
+  labels:
+    app.kubernetes.io/name: backup
+    app.kubernetes.io/component: devops
+    wavenexa.ai/backup-target: logs
+spec:
+  schedule: "0 5 * * 0"
+  timeZone: Etc/UTC
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 900
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    metadata:
+      labels:
+        app.kubernetes.io/name: backup
+        wavenexa.ai/backup-target: logs
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 10800
+      ttlSecondsAfterFinished: 604800
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: backup
+            wavenexa.ai/backup-target: logs
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          affinity:
+            podAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                - topologyKey: kubernetes.io/hostname
+                  labelSelector:
+                    matchLabels:
+                      app.kubernetes.io/name: loki
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            runAsGroup: 10001
+            fsGroup: 10001
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: backup
+              image: wavenexa/backup
+              imagePullPolicy: IfNotPresent
+              args: [run, logs]
+              envFrom:
+                - configMapRef:
+                    name: backup-config
+                    optional: true
+                - secretRef:
+                    name: backup-secrets
+                    optional: true
+              env:
+                - {name: APP_ENV, value: observability}
+                - {name: LOKI_DATA_DIR, value: /data/loki}
+                - {name: BACKUP_MANIFEST_DIR, value: /backups/manifests}
+              resources:
+                requests: {cpu: 100m, memory: 256Mi}
+                limits: {cpu: "1", memory: 1Gi}
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities: {drop: [ALL]}
+              volumeMounts:
+                - {name: loki, mountPath: /data/loki, readOnly: true}
+                - {name: backups, mountPath: /backups}
+                - {name: home, mountPath: /var/lib/wavenexa}
+                - {name: tmp, mountPath: /tmp}
+          volumes:
+            - name: loki
+              persistentVolumeClaim:
+                claimName: data-loki-0
+                readOnly: true
+            - name: backups
+              persistentVolumeClaim:
+                claimName: backups
+            - name: home
+              emptyDir: {}
+            - name: tmp
+              emptyDir:
+                sizeLimit: 20Gi

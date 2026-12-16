@@ -7,7 +7,7 @@
  */
 import type { IconName } from "@/lib/icons";
 import { matchesPrefix, routes } from "./routes";
-import { modulePath, modules } from "./modules";
+import { liveModules } from "./modules";
 import { isKnowledgePath, knowledgeNav, knowledgePath } from "@/modules/knowledge-platform/shared/navigation";
 
 export interface NavItem {
@@ -129,7 +129,7 @@ export const voiceNav: NavSection[] = [
     id: "voice-intelligence",
     label: "Intelligence",
     items: [
-      { label: "Knowledge", href: V.knowledge, icon: "BookOpen", permission: "voice:read", description: "Knowledge sources connected to voice agents", keywords: ["rag", "faq", "documents", "policies"] },
+      { label: "Agent knowledge sources", href: V.knowledge, icon: "BookOpen", permission: "voice:read", description: "Knowledge sources connected to voice agents", keywords: ["rag", "faq", "documents", "policies"] },
       { label: "Workflow", href: V.workflow, icon: "Workflow", permission: "voice:read", description: "Voice agent pipelines: knowledge, tools, APIs, output", keywords: ["pipeline", "automation", "tools"] },
     ],
   },
@@ -175,7 +175,7 @@ export function breadcrumbFor(pathname: string): { label: string; href?: string 
     const deeper = pathname !== item.href;
     return [root, deeper ? { label: item.label, href: item.href } : { label: item.label }, ...(deeper ? [{ label: pathname.endsWith("/new") ? "New" : "Details" }] : [])];
   }
-  const moduleItems = modules.map((m) => ({ label: m.name, href: modulePath(m.id) }));
+  const moduleItems = liveModules().map((m) => ({ label: m.name, href: m.dashboardPath! }));
   const item = [...allNavItems(), ...moduleItems].find((i) => !("exact" in i && i.exact) && matchesPrefix(pathname, i.href));
   if (item) {
     const deeper = pathname !== item.href;

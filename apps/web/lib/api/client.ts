@@ -25,6 +25,7 @@ export class ApiError extends Error {
 
 /* ── Access token: kept in memory only (never localStorage). ─────────────── */
 
+let sessionVersion = 0;
 let accessToken: string | null = null;
 let refreshInFlight: Promise<AuthResponse | null> | null = null;
 const listeners = new Set<(auth: AuthResponse | null) => void>();
@@ -32,6 +33,8 @@ const listeners = new Set<(auth: AuthResponse | null) => void>();
 export const tokenStore = {
   get: () => accessToken,
   set(token: string | null) {
+    sessionVersion++;
+    refreshInFlight = null;
     accessToken = token;
   },
   /** Notified whenever a refresh succeeds or fails, so React state stays in sync. */
@@ -48,20 +51,23 @@ export const tokenStore = {
  * Concurrent callers share one request (the server rotates the token, so parallel refreshes would trip reuse detection).
  */
 export function refreshSession(): Promise<AuthResponse | null> {
+  const version = sessionVersion;
   refreshInFlight ??= (async () => {
     try {
       const res = await fetch(`${API_URL}/auth/refresh`, { method: "POST", credentials: "include" });
       if (!res.ok) throw new Error(String(res.status));
       const auth = (await res.json()) as AuthResponse;
+      if (version !== sessionVersion) return null;
       accessToken = auth.accessToken;
       listeners.forEach((fn) => fn(auth));
       return auth;
     } catch {
+      if (version !== sessionVersion) return null;
       accessToken = null;
       listeners.forEach((fn) => fn(null));
       return null;
     } finally {
-      refreshInFlight = null;
+      if (version === sessionVersion) refreshInFlight = null;
     }
   })();
   return refreshInFlight;
@@ -76,6 +82,13 @@ export interface RequestOptions {
   auth?: boolean;
   headers?: Record<string, string>;
   signal?: AbortSignal;
+}
+
+// A delayed 401 may belong to an older token that another request already refreshed.
+async function retryWithCurrentSession(sentToken: string | null, version: number) {
+  if (version !== sessionVersion) return false;
+  if (sentToken !== accessToken) return !!accessToken;
+  return !!(await refreshSession());
 }
 
 export async function request<T>(path: string, { method = "GET", body, auth = true, headers = {}, signal }: RequestOptions = {}): Promise<T> {
@@ -101,12 +114,13 @@ export async function request<T>(path: string, { method = "GET", body, auth = tr
       body: body ? (isForm ? (body as FormData) : JSON.stringify(body)) : undefined,
     });
 
+  const version = sessionVersion;
+  const sentToken = accessToken;
   let res: Response;
   try {
     res = await send();
     if (res.status === 401 && auth && path !== "/auth/refresh") {
-      const refreshed = await refreshSession();
-      if (refreshed) res = await send();
+      if (!signal?.aborted && await retryWithCurrentSession(sentToken, version)) res = await send();
     }
   } catch (err) {
     if ((err as Error).name === "AbortError") throw err;
@@ -133,8 +147,10 @@ export async function download(path: string, fallbackName: string): Promise<void
       credentials: "include",
       headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {},
     });
+  const version = sessionVersion;
+  const sentToken = accessToken;
   let res = await get();
-  if (res.status === 401 && (await refreshSession())) res = await get();
+  if (res.status === 401 && (await retryWithCurrentSession(sentToken, version))) res = await get();
   if (!res.ok) throw new ApiError(res.status, await res.json().catch(() => null));
   const disposition = res.headers.get("content-disposition") ?? "";
   const name = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(disposition)?.[1];

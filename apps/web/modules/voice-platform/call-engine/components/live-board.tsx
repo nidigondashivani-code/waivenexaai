@@ -18,10 +18,9 @@ const COLUMNS: { id: Column; title: string; icon: React.ComponentType<{ classNam
   { id: "scheduled", title: "Scheduled", icon: CalendarClock, tone: "text-muted-foreground bg-muted", empty: "Nothing scheduled" },
 ];
 
-function LiveCallCard({ call, column, now, onOpen, onTransfer }: { call: VoiceCall; column: Column; now: number; onOpen: () => void; onTransfer: () => void }) {
-  const { end } = useCallMutations();
-  const canCall = useCan("voice:create");
-  const reduce = useReducedMotion();
+/** The only part of a card that changes every second, so only it re-renders on each tick. */
+function CallTimer({ call, column }: { call: VoiceCall; column: Column }) {
+  const now = useNow(1000);
   const timer =
     column === "inProgress"
       ? { label: "Talking", value: elapsed(call.startedAt, now) }
@@ -29,15 +28,37 @@ function LiveCallCard({ call, column, now, onOpen, onTransfer }: { call: VoiceCa
         ? { label: call.scheduledAt ? timeFmt.format(new Date(call.scheduledAt)) : "—", value: untilLabel(call.scheduledAt, now) }
         : { label: column === "ringing" ? "Waiting" : "In queue", value: elapsed(call.queuedAt, now) };
   return (
+    <div className="shrink-0 text-right">
+      <p className="font-mono text-sm font-semibold tabular-nums" aria-live={column === "inProgress" ? "off" : undefined}>
+        {timer.value}
+      </p>
+      <p className="text-2xs text-muted-foreground">{timer.label}</p>
+    </div>
+  );
+}
+
+interface CardProps {
+  call: VoiceCall;
+  column: Column;
+  canCall: boolean;
+  ending: boolean;
+  onOpen: (id: string) => void;
+  onTransfer: (id: string, customer: string) => void;
+  onEnd: (id: string) => void;
+}
+
+const LiveCallCard = React.memo(function LiveCallCard({ call, column, canCall, ending, onOpen, onTransfer, onEnd }: CardProps) {
+  const reduce = useReducedMotion();
+  return (
     <motion.li layout={!reduce} initial={reduce ? false : { opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.97 }} transition={{ duration: 0.2 }} className="list-none">
       <div
         role="button"
         tabIndex={0}
-        onClick={onOpen}
+        onClick={() => onOpen(call.id)}
         onKeyDown={(e) => {
           if (e.key === "Enter" || e.key === " ") {
             e.preventDefault();
-            onOpen();
+            onOpen(call.id);
           }
         }}
         aria-label={`${call.customer.name}, ${call.direction} call, open details`}
@@ -49,12 +70,7 @@ function LiveCallCard({ call, column, now, onOpen, onTransfer }: { call: VoiceCa
             <p className="truncate text-sm font-semibold">{call.customer.name}</p>
             <p className="truncate text-xs tabular-nums text-muted-foreground">{call.customer.phone}</p>
           </div>
-          <div className="shrink-0 text-right">
-            <p className="font-mono text-sm font-semibold tabular-nums" aria-live={column === "inProgress" ? "off" : undefined}>
-              {timer.value}
-            </p>
-            <p className="text-2xs text-muted-foreground">{timer.label}</p>
-          </div>
+          <CallTimer call={call} column={column} />
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           <Badge variant="secondary" size="sm">
@@ -78,7 +94,7 @@ function LiveCallCard({ call, column, now, onOpen, onTransfer }: { call: VoiceCa
                 leftIcon={<ArrowRightLeft />}
                 onClick={(e) => {
                   e.stopPropagation();
-                  onTransfer();
+                  onTransfer(call.id, call.customer.name);
                 }}
               >
                 Transfer
@@ -89,10 +105,10 @@ function LiveCallCard({ call, column, now, onOpen, onTransfer }: { call: VoiceCa
               variant="ghost"
               className="text-destructive hover:bg-destructive/10"
               leftIcon={<PhoneOff />}
-              disabled={end.isPending}
+              disabled={ending}
               onClick={(e) => {
                 e.stopPropagation();
-                end.mutate(call.id);
+                onEnd(call.id);
               }}
             >
               {column === "scheduled" ? "Cancel" : "End"}
@@ -102,12 +118,20 @@ function LiveCallCard({ call, column, now, onOpen, onTransfer }: { call: VoiceCa
       </div>
     </motion.li>
   );
-}
+});
 
 /** Live board: four columns that update every few seconds as simulated calls progress. */
 export function LiveBoard({ onOpen, onTransfer }: { onOpen: (id: string) => void; onTransfer: (id: string, customer: string) => void }) {
   const { data, isLoading, error, refetch } = useLiveBoard();
-  const now = useNow(1000);
+  const { end } = useCallMutations();
+  const canCall = useCan("voice:create");
+  // Stable callbacks, so cards re-render only when their own call changes.
+  const latest = React.useRef({ onOpen, onTransfer, end: end.mutate });
+  latest.current = { onOpen, onTransfer, end: end.mutate };
+  const open = React.useCallback((id: string) => latest.current.onOpen(id), []);
+  const transfer = React.useCallback((id: string, customer: string) => latest.current.onTransfer(id, customer), []);
+  const endCall = React.useCallback((id: string) => latest.current.end(id), []);
+  const endingId = end.isPending ? end.variables : undefined;
   if (error && !data) return <ErrorState error={error} onRetry={() => refetch()} />;
   return (
     <div className="grid grid-cols-1 gap-4 md:grid-cols-2 2xl:grid-cols-4">
@@ -140,7 +164,7 @@ export function LiveBoard({ onOpen, onTransfer }: { onOpen: (id: string) => void
               <ul className="grid gap-2" aria-live="polite">
                 <AnimatePresence initial={false}>
                   {calls.map((c) => (
-                    <LiveCallCard key={c.id} call={c} column={col.id} now={now} onOpen={() => onOpen(c.id)} onTransfer={() => onTransfer(c.id, c.customer.name)} />
+                    <LiveCallCard key={c.id} call={c} column={col.id} canCall={canCall} ending={endingId === c.id} onOpen={open} onTransfer={transfer} onEnd={endCall} />
                   ))}
                 </AnimatePresence>
               </ul>

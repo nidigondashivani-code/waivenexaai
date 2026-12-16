@@ -1,0 +1,404 @@
+# Zero-trust networking for one environment namespace. Everything is denied, then each flow is allowed
+# explicitly. Most rules select pods by capability labels set on the workloads:
+#   wavenexa.ai/db-client, redis-client, ai-client, internet-egress, kube-api-client, model-server.
+# Tier isolation: the AI tier is reachable only through ai-gateway, and Ollama only from ai-gateway.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-all
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-dns
+spec:
+  podSelector: {}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+        # NodeLocal DNSCache, where installed.
+        - ipBlock:
+            cidr: 169.254.20.10/32
+      ports:
+        - {protocol: UDP, port: 53}
+        - {protocol: TCP, port: 53}
+---
+# Prometheus (metrics, blackbox probes) from the shared observability namespace.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-observability-scrape
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: wavenexa-observability
+---
+# Edge: the gateway accepts traffic from the ingress controller / cloud load balancer (any source,
+# because cloud load balancers in IP mode connect from VPC addresses).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: gateway
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: gateway
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - ports:
+        - {protocol: TCP, port: 8080}
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: web
+      ports:
+        - {protocol: TCP, port: 3000}
+    - to:
+        - podSelector:
+            matchExpressions:
+              - {key: app.kubernetes.io/name, operator: In, values: [api, api-voice]}
+      ports:
+        - {protocol: TCP, port: 4000}
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: devops-service
+      ports:
+        - {protocol: TCP, port: 4300}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: web
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: web
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - {key: app.kubernetes.io/name, operator: In, values: [gateway, health-monitor]}
+      ports:
+        - {protocol: TCP, port: 3000}
+  egress:
+    # Server-side rewrite /api/knowledge/* → api.
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: api
+      ports:
+        - {protocol: TCP, port: 4000}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: backend-http
+spec:
+  podSelector:
+    matchExpressions:
+      - {key: app.kubernetes.io/name, operator: In, values: [api, api-voice]}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - {key: app.kubernetes.io/name, operator: In, values: [gateway, web, health-monitor]}
+      ports:
+        - {protocol: TCP, port: 4000}
+---
+# Workers serve only health endpoints.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: workers
+spec:
+  podSelector:
+    matchExpressions:
+      - {key: app.kubernetes.io/name, operator: In, values: [worker, ai-worker]}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: health-monitor
+      ports:
+        - {protocol: TCP, port: 4000}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: postgres
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: postgres
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              wavenexa.ai/db-client: "true"
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: health-monitor
+      ports:
+        - {protocol: TCP, port: 5432}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: db-clients
+spec:
+  podSelector:
+    matchLabels:
+      wavenexa.ai/db-client: "true"
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: postgres
+      ports:
+        - {protocol: TCP, port: 5432}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: redis
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: redis
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              wavenexa.ai/redis-client: "true"
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: health-monitor
+      ports:
+        - {protocol: TCP, port: 6379}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: redis-clients
+spec:
+  podSelector:
+    matchLabels:
+      wavenexa.ai/redis-client: "true"
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: redis
+      ports:
+        - {protocol: TCP, port: 6379}
+---
+# Backend → AI tier: only the AI gateway and the knowledge ingestion service.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: ai-clients
+spec:
+  podSelector:
+    matchLabels:
+      wavenexa.ai/ai-client: "true"
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: ai-gateway
+      ports:
+        - {protocol: TCP, port: 8080}
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: knowledge-ingestion
+      ports:
+        - {protocol: TCP, port: 4101}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: ai-gateway
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: ai-gateway
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              wavenexa.ai/ai-client: "true"
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: health-monitor
+      ports:
+        - {protocol: TCP, port: 8080}
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              wavenexa.ai/model-server: "true"
+      ports:
+        - {protocol: TCP, port: 11434}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: knowledge-ingestion
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: knowledge-ingestion
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              wavenexa.ai/ai-client: "true"
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: health-monitor
+      ports:
+        - {protocol: TCP, port: 4101}
+---
+# Model servers (Ollama has no authentication): ai-gateway only. No egress besides DNS.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: model-servers
+spec:
+  podSelector:
+    matchLabels:
+      wavenexa.ai/model-server: "true"
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: ai-gateway
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: health-monitor
+      ports:
+        - {protocol: TCP, port: 11434}
+  egress: []
+---
+# Public internet (ElevenLabs, Twilio/WhatsApp, OAuth providers, SMTP, webhooks, crawls, model
+# registry, object storage). Private and link-local ranges are excluded, so a compromised pod cannot
+# use this rule to reach internal services or the cloud metadata endpoint.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: internet-egress
+spec:
+  podSelector:
+    matchLabels:
+      wavenexa.ai/internet-egress: "true"
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+              - 100.64.0.0/10
+              - 169.254.0.0/16
+      ports:
+        - {protocol: TCP, port: 443}
+        - {protocol: TCP, port: 80}
+        - {protocol: TCP, port: 587}
+        - {protocol: TCP, port: 465}
+---
+# Kubernetes API server (address differs per cluster/cloud, often private).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: kube-api-clients
+spec:
+  podSelector:
+    matchLabels:
+      wavenexa.ai/kube-api-client: "true"
+  policyTypes: [Egress]
+  egress:
+    - ports:
+        - {protocol: TCP, port: 443}
+        - {protocol: TCP, port: 6443}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: devops-service
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: devops-service
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - {key: app.kubernetes.io/name, operator: In, values: [gateway, health-monitor]}
+      ports:
+        - {protocol: TCP, port: 4300}
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: wavenexa-observability
+      ports:
+        - {protocol: TCP, port: 9090}
+        - {protocol: TCP, port: 3100}
+        - {protocol: TCP, port: 9093}
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: health-monitor
+      ports:
+        - {protocol: TCP, port: 4310}
+---
+# The health-check service probes every workload in the namespace.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: health-monitor
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: health-monitor
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: devops-service
+      ports:
+        - {protocol: TCP, port: 4310}
+  egress:
+    - to:
+        - podSelector: {}

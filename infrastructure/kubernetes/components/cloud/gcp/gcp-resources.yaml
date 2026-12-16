@@ -1,0 +1,31 @@
+apiVersion: cloud.google.com/v1
+kind: BackendConfig
+metadata:
+  name: wavenexa-gateway
+spec:
+  timeoutSec: 330
+  connectionDraining:
+    drainingTimeoutSec: 60
+  healthCheck:
+    type: HTTP
+    requestPath: /readyz
+    port: 8080
+  # securityPolicy:
+  #   name: wavenexa-cloud-armor   (Cloud Armor WAF / rate limiting)
+---
+apiVersion: networking.gke.io/v1beta1
+kind: FrontendConfig
+metadata:
+  name: wavenexa-frontend
+spec:
+  redirectToHttps:
+    enabled: true
+  sslPolicy: wavenexa-modern-tls
+---
+apiVersion: networking.gke.io/v1
+kind: ManagedCertificate
+metadata:
+  name: wavenexa-cert
+spec:
+  domains:
+    - wavenexa.example.com
