@@ -53,7 +53,7 @@ Two variables in `.env.local` (see `.env.example`) choose the backends. Pages, h
 With the real API:
 
 ```bash
-npm run db:up -w @wavenexa/authentication-service
+# Start PostgreSQL with pgvector and configure the local database as described in the root README.
 npm run prisma:deploy -w @wavenexa/authentication-service
 npm run dev:auth-api                       # http://localhost:4000/api/v1, Swagger at /docs
 # apps/web/.env.local: NEXT_PUBLIC_AUTH_PROVIDER=api, NEXT_PUBLIC_DATA_SOURCE=api
@@ -81,14 +81,12 @@ app/
     dashboard/account/       My account: profile, password, 2FA, sessions
     dashboard/voice/         Voice Platform (own sidebar): providers, library, profiles, agents, cloning, changer,
                              calls, conversations, recordings, analytics, knowledge, workflow, settings
-    dashboard/<module>/      Other business modules (agents, whatsapp, crm, …): landing pages only, not built yet
   api/voice/providers/       Voice gateway: runs VoiceProvider adapters server side
   (auth)/invite/             Public · accept an invitation
 config/
   routes.ts                  Route map + access rules (public / guest-only / protected), safeNext, loginUrl
   modules.ts                 Module registry: feature slug ↔ dashboard path, icons, groups
   navigation.ts              Sidebar sections + breadcrumbs, derived from modules.ts
-  module-guides.ts           First-run content for each dashboard module
 components/
   providers.tsx              ThemeProvider (blue accent; marketing forced light) + AuthProvider + Toaster
   marketing/                 Navbar, footer, landing sections, feature-page sections, animated visuals
@@ -115,8 +113,9 @@ middleware.ts                Route guards (see below)
 To add a Foundation-based business module, build its screens from `foundation/shared` (copy the structure of
 `foundation/departments`), gate it with permissions from `useCan`, and never re-implement auth, users, roles or settings.
 
-To add a business module landing page, add it to `config/modules.ts`, `config/module-guides.ts` and `lib/feature-pages.ts`, and create
-`app/(dashboard)/dashboard/<id>/page.tsx`. The sidebar, feature page, sitemap and middleware redirect pick it up automatically.
+To add a business module, add it to `config/modules.ts` and `lib/feature-pages.ts` (its public feature page). Once its
+dashboard exists, set `dashboardPath`: the app launcher, search, breadcrumbs and the signed-in feature-page redirect then
+link to it. Until then the dashboard doesn't link to it at all.
 
 ## Voice Platform
 

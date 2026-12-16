@@ -5,7 +5,7 @@
 import type { MeResponse, Organization, PasswordStrengthResponse } from "@/lib/api/types";
 import { badRequest, conflict, daysAgo, MockHttpError, nowIso, slugify, uid, unauthorized } from "../http";
 import type { MockModule, Router } from "../router";
-import { currentProfile, findAccount, signIn, signOut, startSession } from "../auth";
+import { currentProfile, findAccount, signIn, signOut, startSession } from "../auth-operations";
 import { readSession } from "../session";
 import { DEFAULT_ROLE_PERMISSIONS } from "../core/rbac";
 import type { MockDb } from "../core/tables";
@@ -140,8 +140,8 @@ function routes(r: Router) {
   /* ── session ───────────────────────────────────────────────────────── */
   r.post(
     "/auth/login",
-    ({ body }) => {
-      const result = signIn(String(body.email ?? ""), String(body.password ?? ""), body.rememberMe !== false);
+    ({ db, body }) => {
+      const result = signIn(db, String(body.email ?? ""), String(body.password ?? ""), body.rememberMe !== false);
       if (result.ok) return result.auth;
       const messages = {
         INVALID_CREDENTIALS: "Incorrect email or password.",
@@ -153,16 +153,16 @@ function routes(r: Router) {
     { public: true },
   );
 
-  r.get("/auth/me", (): MeResponse => {
-    const me = currentProfile();
+  r.get("/auth/me", ({ db }): MeResponse => {
+    const me = currentProfile(db);
     if (!me) throw unauthorized();
     return me;
   });
 
   r.post(
     "/auth/logout",
-    () => {
-      signOut();
+    ({ db }) => {
+      signOut(db);
       return { success: true };
     },
     { public: true },

@@ -1,0 +1,15 @@
+# Local staging area for backup archives (and the archive store itself when BACKUP_REMOTE is empty).
+# With BACKUP_REMOTE set (rclone: S3 / Azure Blob / GCS / Spaces), archives are uploaded off-cluster.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: backups
+  labels:
+    app.kubernetes.io/name: backups
+    app.kubernetes.io/component: data
+    wavenexa.ai/tier: ops
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 50Gi

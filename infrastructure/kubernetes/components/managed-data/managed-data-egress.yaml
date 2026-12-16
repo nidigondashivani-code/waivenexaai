@@ -1,0 +1,36 @@
+# Egress from database/cache clients to the managed services' private endpoints.
+# Replace the CIDRs with the managed database / cache subnets of your VPC/VNet.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: managed-database-egress
+spec:
+  podSelector:
+    matchLabels:
+      wavenexa.ai/db-client: "true"
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - ipBlock:
+            cidr: 10.100.0.0/24
+      ports:
+        - {protocol: TCP, port: 5432}
+        # Supabase / PgBouncer transaction pooler
+        - {protocol: TCP, port: 6543}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: managed-redis-egress
+spec:
+  podSelector:
+    matchLabels:
+      wavenexa.ai/redis-client: "true"
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - ipBlock:
+            cidr: 10.100.1.0/24
+      ports:
+        - {protocol: TCP, port: 6379}
+        - {protocol: TCP, port: 6380}

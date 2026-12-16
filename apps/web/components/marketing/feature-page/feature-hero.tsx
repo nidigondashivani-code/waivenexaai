@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ArrowRight, CalendarDays, ChevronRight, ShieldCheck } from "lucide-react";
 import { Button, Reveal } from "@wavenexa/ui-components";
 import { Kicker } from "@/components/marketing/section";
-import { modulePath, type PlatformModule } from "@/config/modules";
+import type { PlatformModule } from "@/config/modules";
 import { loginUrl, routes } from "@/config/routes";
 import { SiteIcon } from "@/lib/icons";
 import type { FeaturePageContent } from "@/lib/feature-pages";
@@ -72,8 +72,8 @@ export function FeatureHero({ mod, content }: { mod: PlatformModule; content: Fe
             <Reveal delay={0.24} className="mt-5 flex flex-col gap-2 text-sm text-muted-foreground">
               <p>
                 Already a customer?{" "}
-                <Link href={loginUrl(modulePath(mod.id))} className={`${linkFocus} font-semibold text-primary underline-offset-4 hover:underline`}>
-                  Log in to open {mod.name}
+                <Link href={mod.dashboardPath ? loginUrl(mod.dashboardPath) : routes.login} className={`${linkFocus} font-semibold text-primary underline-offset-4 hover:underline`}>
+                  {mod.dashboardPath ? `Log in to open ${mod.name}` : "Log in"}
                 </Link>
               </p>
               <p className="flex items-center gap-2">

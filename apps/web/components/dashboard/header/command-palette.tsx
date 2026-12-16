@@ -6,7 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Dialog, DialogContent, DialogTitle, Kbd, Spinner, cn } from "@wavenexa/ui-components";
 import { ArrowRight, Building2, CornerDownLeft, FileText, KeyRound, Layers, Network, Search, ShieldCheck, User, UsersRound, Webhook, Plug } from "lucide-react";
 import { allNavItems } from "@/config/navigation";
-import { modulePath, modules } from "@/config/modules";
+import { liveModules } from "@/config/modules";
 import { SiteIcon } from "@/lib/icons";
 import { useDebouncedValue } from "@/foundation/shared/hooks/use-debounced-value";
 import { useOrg } from "@/foundation/shared/hooks/use-organization";
@@ -85,7 +85,11 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
   const entries: Entry[] = React.useMemo(() => {
     const out: Entry[] = [];
     const t = text.trim();
+    const seen = new Set<string>();
     for (const item of allNavItems()) {
+      // The same page can be in more than one menu (Foundation and a platform); list it once.
+      if (seen.has(item.href)) continue;
+      seen.add(item.href);
       if (item.permission && !permissions.has(item.permission)) continue;
       if (t && !matches(t, item.label, item.description, ...(item.keywords ?? []))) continue;
       out.push({ id: `nav:${item.href}`, group: "Pages & settings", title: item.label, subtitle: item.description, icon: <SiteIcon name={item.icon} className="size-4" />, run: () => go(item.href) });
@@ -95,9 +99,9 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
       out.push({ id: `qa:${a.label}`, group: "Quick actions", title: a.label, icon: <a.icon className="size-4" />, run: () => go(a.href) });
     }
     if (t) {
-      for (const m of modules) {
+      for (const m of liveModules()) {
         if (!matches(t, m.name, m.summary)) continue;
-        out.push({ id: `app:${m.id}`, group: "Apps", title: m.name, subtitle: m.summary, icon: <SiteIcon name={m.icon} className="size-4" />, run: () => go(modulePath(m.id)) });
+        out.push({ id: `app:${m.id}`, group: "Apps", title: m.name, subtitle: m.summary, icon: <SiteIcon name={m.icon} className="size-4" />, run: () => go(m.dashboardPath!) });
       }
       for (const m of memberships) {
         if (!matches(t, m.organization.name, m.organization.slug)) continue;

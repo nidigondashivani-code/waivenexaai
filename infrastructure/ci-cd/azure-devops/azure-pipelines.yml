@@ -1,0 +1,100 @@
+# WaiveNexa AI — Azure DevOps pipeline.
+# Create it with: Pipelines → New pipeline → existing YAML file → /infrastructure/ci-cd/azure-devops/azure-pipelines.yml
+# Every step calls scripts/ci/*.sh (shared with GitHub Actions, GitLab CI and Jenkins).
+#
+# Library variable group "wavenexa-common": IMAGE_REGISTRY.
+# Library variable group "wavenexa-<environment>" (link secrets from Azure Key Vault):
+#   IMAGE_REGISTRY (e.g. myacr.azurecr.io/wavenexa), KUBE_CONFIG (base64, secret), DEPLOY_TARGET,
+#   HEALTH_URL, DEVOPS_API_TOKEN (secret, optional)
+# Service connection "wavenexa-registry" (Docker Registry) for pushes.
+# Environments "staging" and "production": add Approvals and checks on production.
+
+trigger:
+  branches: { include: [main] }
+  tags: { include: ["v*"] }
+pr:
+  branches: { include: ["*"] }
+
+variables:
+  - group: wavenexa-common          # IMAGE_REGISTRY
+  - name: NODE_VERSION
+    value: "24.x"
+  - name: NEXT_TELEMETRY_DISABLED
+    value: "1"
+  - name: npm_config_cache
+    value: $(Pipeline.Workspace)/.npm
+  - name: IMAGE_TAG
+    value: $[ replace(variables['Build.SourceBranch'], 'refs/tags/', '') ]
+  - name: isTag
+    value: $[ startsWith(variables['Build.SourceBranch'], 'refs/tags/v') ]
+  - name: isMain
+    value: $[ eq(variables['Build.SourceBranch'], 'refs/heads/main') ]
+
+pool: { vmImage: ubuntu-latest }
+
+stages:
+  - stage: CI
+    displayName: Install · Build · Lint · Unit Test · Security Scan
+    jobs:
+      - job: ci
+        timeoutInMinutes: 60
+        steps:
+          - task: NodeTool@0
+            inputs: { versionSpec: $(NODE_VERSION) }
+          - task: Cache@2
+            inputs: { key: 'npm | "$(Agent.OS)" | package-lock.json', path: $(npm_config_cache) }
+          - script: bash scripts/ci/install.sh
+            displayName: Install
+          - script: bash scripts/ci/build.sh
+            displayName: Build
+          - script: bash scripts/ci/lint.sh
+            displayName: Lint
+          - script: bash scripts/ci/test.sh
+            displayName: Unit Test
+          - script: bash scripts/ci/security-scan.sh
+            displayName: Security Scan
+          - publish: reports/security
+            artifact: security-reports
+            condition: always()
+
+  - stage: Containers
+    displayName: Build Containers · Push Images
+    dependsOn: CI
+    jobs:
+      - job: images
+        timeoutInMinutes: 60
+        steps:
+          - script: |
+              if [ "$(isTag)" != "True" ]; then echo "##vso[task.setvariable variable=IMAGE_TAG]$(git rev-parse --short=12 HEAD)"; fi
+              if [ "$(isTag)" = "True" ]; then env=production; elif [ "$(isMain)" = "True" ]; then env=staging; else env=development; fi
+              echo "##vso[task.setvariable variable=TARGET_ENV]$env"
+            displayName: Release metadata
+          - task: Docker@2
+            displayName: Registry login
+            condition: or(eq(variables.isTag, 'True'), eq(variables.isMain, 'True'))
+            inputs: { command: login, containerRegistry: wavenexa-registry }
+          - script: |
+              docker buildx create --use --driver docker-container >/dev/null
+              if [ "$(isTag)" = "True" ] || [ "$(isMain)" = "True" ]; then export PUSH=1; else export PUSH=0; fi
+              bash scripts/ci/build-images.sh
+              if [ "$PUSH" = 0 ]; then SECURITY_SOFT_FAIL=1 bash scripts/ci/scan-images.sh; fi
+            displayName: Build Containers / Push Images
+            env: { IMAGE_REGISTRY: $(IMAGE_REGISTRY) }
+
+  - stage: DeployStaging
+    displayName: Deploy staging
+    dependsOn: Containers
+    condition: and(succeeded(), eq(variables.isMain, 'True'))
+    variables: [{ group: wavenexa-staging }]
+    jobs:
+      - template: deploy-job.yml
+        parameters: { environment: staging }
+
+  - stage: DeployProduction
+    displayName: Deploy production
+    dependsOn: Containers
+    condition: and(succeeded(), eq(variables.isTag, 'True'))
+    variables: [{ group: wavenexa-production }]
+    jobs:
+      - template: deploy-job.yml
+        parameters: { environment: production }

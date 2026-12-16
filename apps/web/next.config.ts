@@ -1,42 +1,39 @@
-import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
-import path from "node:path";
 import type { NextConfig } from "next";
+import { PHASE_DEVELOPMENT_SERVER } from "next/constants";
 
-const nextConfig: NextConfig = {
-  reactStrictMode: true,
-  poweredByHeader: false,
-  // `npm run lint` covers the whole monorepo with its own config.
-  eslint: { ignoreDuringBuilds: true },
-  // Lets a test build (NEXT_DIST_DIR=.next-e2e) run next to a `next dev` server without sharing .next.
-  distDir: process.env.NEXT_DIST_DIR || ".next",
-  // Self-contained server bundle for the Docker image (apps/web/Dockerfile).
-  output: "standalone",
-  outputFileTracingRoot: path.join(__dirname, "../.."),
-  transpilePackages: ["@wavenexa/ui-components"],
-  // Each page ships only the design-system components it uses. Next assumes an optimised package never changes and
-  // remembers its export list, so a component added to ours later would be `undefined`. Hence: production builds
-  // only, and (in `webpack` below) a build cache that resets when the list changes.
-  experimental: { optimizePackageImports: process.env.NODE_ENV === "production" ? ["@wavenexa/ui-components"] : [] },
-  webpack(config: { cache?: boolean | { version?: string } }) {
-    if (typeof config.cache === "object") {
-      const exportList = readFileSync(path.join(__dirname, "../../packages/ui-components/src/index.ts"));
-      config.cache.version = `${config.cache.version ?? ""}|${createHash("sha256").update(exportList).digest("hex")}`;
-    }
-    return config;
-  },
-  async rewrites() {
-    const foundation = (process.env.KNOWLEDGE_API_ORIGIN || process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api/v1").replace(/\/$/, "");
-    return [{ source: "/api/knowledge/:path*", destination: `${foundation}/knowledge/:path*` }];
-  },
-  async redirects() {
-    return [
-      // Routes from the separate auth portal, before the platform became one app.
-      { source: "/account", destination: "/dashboard/account", permanent: true },
-      { source: "/onboarding/organization", destination: "/onboarding", permanent: true },
-      { source: "/onboarding/workspace", destination: "/onboarding", permanent: true },
-    ];
-  },
-};
+/** Modules that had a placeholder dashboard page; until they are built, their old URLs open the feature page. */
+const UNBUILT_MODULES = [
+  ["agents", "ai-agents"],
+  ["whatsapp", "whatsapp-ai"],
+  ["crm", "crm"],
+  ["analytics", "analytics"],
+  ["workflows", "workflow-automation"],
+] as const;
 
-export default nextConfig;
+export default function config(phase: string): NextConfig {
+  return {
+    reactStrictMode: true,
+    poweredByHeader: false,
+    // `next dev` and `next build`/`next start` use separate folders, so a running dev server can never
+    // overwrite the production build (which makes `next start` serve stale pages, 404s and missing chunks).
+    // NEXT_DIST_DIR overrides both, e.g. for a test build next to a dev server.
+    distDir: process.env.NEXT_DIST_DIR || (phase === PHASE_DEVELOPMENT_SERVER ? ".next-dev" : ".next"),
+    transpilePackages: ["@wavenexa/ui-components"],
+    // Tree-shake barrel imports so each page ships only the components and icons it uses.
+    experimental: { optimizePackageImports: ["@wavenexa/ui-components", "lucide-react", "framer-motion"] },
+    async rewrites() {
+      const foundation = (process.env.KNOWLEDGE_API_ORIGIN || process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api/v1").replace(/\/$/, "");
+      return [{ source: "/api/knowledge/:path*", destination: `${foundation}/knowledge/:path*` }];
+    },
+    async redirects() {
+      return [
+        // Routes from the separate auth portal, before the platform became one app.
+        { source: "/account", destination: "/dashboard/account", permanent: true },
+        { source: "/onboarding/organization", destination: "/onboarding", permanent: true },
+        { source: "/onboarding/workspace", destination: "/onboarding", permanent: true },
+        // Not permanent: these dashboards come back once the modules are built.
+        ...UNBUILT_MODULES.map(([id, slug]) => ({ source: `/dashboard/${id}/:path*`, destination: `/features/${slug}`, permanent: false })),
+      ];
+    },
+  };
+}

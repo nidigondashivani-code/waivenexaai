@@ -59,7 +59,7 @@ function useCheckoutReturn(): CheckoutState | null {
 
 /** Billing: plan and usage, plan comparison, invoices and payments, payment methods, billing details. */
 export function BillingPage() {
-  const [tab, setTab] = useTabParam(TABS, "overview");
+  const [tab, setTab] = useTabParam(TABS, "overview", { usage: "overview" });
   const checkout = useCheckoutReturn();
 
   return (

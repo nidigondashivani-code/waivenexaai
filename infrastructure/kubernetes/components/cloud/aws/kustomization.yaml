@@ -1,0 +1,26 @@
+# AWS (EKS): AWS Load Balancer Controller → Application Load Balancer, TLS with an ACM certificate.
+# Set certificate-arn (or rely on ACM auto-discovery for the host). Storage: the default gp3 class for
+# RWO; install the EFS CSI driver and make an EFS class the target of the RWX claims (storage,
+# model-store) via a storageClassName patch in the overlay.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+patches:
+  - target:
+      kind: Ingress
+      name: wavenexa
+    patch: |-
+      - op: replace
+        path: /spec/ingressClassName
+        value: alb
+      - op: replace
+        path: /metadata/annotations
+        value:
+          alb.ingress.kubernetes.io/scheme: internet-facing
+          alb.ingress.kubernetes.io/target-type: ip
+          alb.ingress.kubernetes.io/listen-ports: '[{"HTTP": 80}, {"HTTPS": 443}]'
+          alb.ingress.kubernetes.io/ssl-redirect: "443"
+          alb.ingress.kubernetes.io/ssl-policy: ELBSecurityPolicy-TLS13-1-2-2021-06
+          alb.ingress.kubernetes.io/certificate-arn: arn:aws:acm:REGION:ACCOUNT:certificate/CERTIFICATE_ID
+          alb.ingress.kubernetes.io/healthcheck-path: /readyz
+          alb.ingress.kubernetes.io/load-balancer-attributes: idle_timeout.timeout_seconds=330,routing.http.drop_invalid_header_fields.enabled=true
+          # alb.ingress.kubernetes.io/wafv2-acl-arn: arn:aws:wafv2:...  (AWS WAF)

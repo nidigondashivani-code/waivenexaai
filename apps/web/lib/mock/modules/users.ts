@@ -9,8 +9,7 @@ import type { BulkResult, ImportRowResult, ImportSummary, InvitationPreview, Mem
 import data from "../data/users.json";
 import { badRequest, conflict, daysAgo, daysFromNow, file, forbidden, MockHttpError, notFound, paginate, prng, qs, toCsv, type Query } from "../http";
 import type { MockModule, OrgContext, RequestContext, Router } from "../router";
-import { DEMO_PASSWORD } from "@/lib/auth/demo-accounts";
-import { findAccount, startSession } from "../auth";
+import { findAccount, startSession } from "../auth-operations";
 import { DEMO_ORG_ID } from "../core/seed";
 import { ROLE_ORDER } from "../core/rbac";
 import { logActivity, logAudit } from "../core/logs";
@@ -811,7 +810,7 @@ function seed(db: MockDb) {
       lastName: p.last,
       avatarUrl: null,
       phone: p.phone ?? null,
-      password: invited ? null : DEMO_PASSWORD,
+      password: invited ? null : "Admin@123",
       emailVerified: !invited,
       mfaEnabled: !!p.mfa,
       appRole: null,

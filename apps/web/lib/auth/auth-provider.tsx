@@ -1,13 +1,10 @@
 "use client";
 
 import * as React from "react";
-import { usePathname, useRouter } from "next/navigation";
-import { useQueryClient } from "@tanstack/react-query";
+import { useRouter } from "next/navigation";
 import type { AuthResponse, MeResponse, Membership, PublicUser } from "../api/types";
-import { isProtectedPath, loginUrl, routes } from "@/config/routes";
-import { readActiveOrganizationId } from "./active-organization";
-import { landingPath } from "./landing";
-import { clearSessionHint, setSessionHint } from "./session-hint";
+import { loginUrl, routes, safeNext } from "@/config/routes";
+import { clearSessionHint, hasSessionHint, setSessionHint } from "./session-hint";
 import { authAdapter, type SignInInput, type SignInResult } from "./adapters";
 import type { AppRole } from "./roles";
 
@@ -29,7 +26,7 @@ interface AuthContextValue {
   /** Reload user + memberships (e.g. after creating an organization). */
   reload: () => Promise<MeResponse | null>;
   logout: () => Promise<void>;
-  /** Where to send the user after signing in: `next` if their role can open it, else their role's home. */
+  /** Where to send the user after signing in. */
   routeAfterAuth: (me: MeResponse | null, next?: string | null) => string;
 }
 
@@ -43,39 +40,34 @@ const AuthContext = React.createContext<AuthContextValue | null>(null);
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [status, setStatus] = React.useState<Status>("loading");
   const [me, setMe] = React.useState<MeResponse | null>(null);
-  const pathname = usePathname();
-  const shouldRestoreSession = isProtectedPath(pathname);
-  const restoreStarted = React.useRef(false);
 
-  const queryClient = useQueryClient();
-  const userId = React.useRef<string | null>(null);
-
-  const apply = React.useCallback((data: MeResponse | null, rememberMe = true) => {
-    // Cached API responses belong to the person who loaded them: drop them on sign-out or a change of user.
-    const nextUserId = data?.user.id ?? null;
-    if (userId.current && userId.current !== nextUserId) queryClient.clear();
-    userId.current = nextUserId;
+  /** `rememberMe` is known when a session starts; on restore the existing hint cookie is kept as it is. */
+  const apply = React.useCallback((data: MeResponse | null, rememberMe?: boolean) => {
     setMe(data);
     setStatus(data ? "authenticated" : "unauthenticated");
-    if (data) setSessionHint(rememberMe);
-    else clearSessionHint();
+    if (!data) clearSessionHint();
+    else if (rememberMe !== undefined) setSessionHint(rememberMe);
+    else if (!hasSessionHint()) setSessionHint(false);
     return data;
-  }, [queryClient]);
+  }, []);
 
   // Restore the session on first load.
   React.useEffect(() => {
-    // Middleware gates these routes by the session hint. Restore only when a protected client tree
-    // needs the profile; public pages and auth forms don't need a mock-storage read or API refresh.
-    if (!shouldRestoreSession || status !== "loading" || restoreStarted.current) return;
-    restoreStarted.current = true;
+    let cancelled = false;
     authAdapter
       .restore()
       .catch(() => null)
-      .then((data) => apply(data));
-  }, [apply, shouldRestoreSession, status]);
+      .then((data) => {
+        if (!cancelled) apply(data);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [apply]);
 
   // The provider ended the session (expired, revoked, signed out elsewhere): sign out locally.
   React.useEffect(() => authAdapter.onSessionEnded(() => apply(null)), [apply]);
+  React.useEffect(() => authAdapter.onProfileChanged?.((data) => apply(data)), [apply]);
 
   const signIn = React.useCallback(
     async (input: SignInInput) => {
@@ -96,7 +88,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [apply]);
 
   const routeAfterAuth = React.useCallback((data: MeResponse | null, next?: string | null) => {
-    return data ? landingPath(data, next, readActiveOrganizationId()) : routes.dashboard;
+    // New accounts set up their organization first; the wizard ends on the dashboard.
+    if (data && data.memberships.length === 0) return routes.onboarding;
+    return safeNext(next, routes.dashboard);
   }, []);
 
   const value = React.useMemo<AuthContextValue>(

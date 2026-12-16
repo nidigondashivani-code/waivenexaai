@@ -1,0 +1,580 @@
+# WaiveNexa AI — complete platform on Docker Compose (development, testing, staging, production).
+#
+#   scripts/deployment/generate-secrets.sh development            # once per environment
+#   scripts/deployment/compose.sh development up -d --build        # wraps the command below
+#   docker compose --env-file infrastructure/compose/env/development.env \
+#                  -f infrastructure/compose/compose.yaml up -d --build
+#
+# Everything environment-specific comes from env/<env>.env (configuration) and secrets/<env>/ (secrets).
+# Nothing here hardcodes a host port, credential or environment. Scale any stateless service with
+#   docker compose ... up -d --scale api=3 --scale ai-worker=2
+#
+# Networks (least privilege):
+#   edge      public; only the gateway publishes ports
+#   app       gateway ↔ web / api tiers / devops (internet egress for third-party APIs)
+#   data      internal; postgres + redis, reachable only by backend tiers, backup and exporters
+#   ai        internal; ai-gateway ↔ model servers ↔ knowledge ingestion; no route to the data tier
+#   models    model servers' egress to download models (ollama registry)
+#   ops       internal; docker-socket-proxy, devops-service, health-monitor, log collector
+#   monitoring internal; metrics and logs backends (compose.observability.yaml)
+
+name: ${COMPOSE_PROJECT_NAME:-wavenexa-${APP_ENV:-development}}
+
+include:
+  - compose.observability.yaml
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: ${LOG_MAX_SIZE:-20m}
+    max-file: ${LOG_MAX_FILES:-5}
+    tag: "{{.Name}}"
+
+x-hardening: &hardening
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+  logging: *logging
+
+x-api-build: &api-build
+  context: ../..
+  dockerfile: infrastructure/docker/api.Dockerfile
+  target: runtime
+  args:
+    VERSION: ${IMAGE_TAG:-local}
+
+# Backend configuration shared by every API role. Secrets are NOT here: they arrive as files in
+# /run/secrets and are exported by the image's secrets-env entrypoint (SECRETS_DIR).
+x-api-env: &api-env
+  APP_ENV: ${APP_ENV:-development}
+  NODE_ENV: ${NODE_ENV:-production}
+  PORT: ${API_PORT:-4000}
+  LOG_FORMAT: json
+  SECRETS_DIR: /run/secrets
+  API_PUBLIC_URL: ${PUBLIC_URL:-http://localhost:8080}/api/v1
+  FRONTEND_URL: ${PUBLIC_URL:-http://localhost:8080}
+  TRUST_PROXY: "true"
+  COOKIE_SECURE: ${COOKIE_SECURE:-false}
+  COOKIE_SAMESITE: ${COOKIE_SAMESITE:-lax}
+  DATABASE_POOL_MAX: ${DATABASE_POOL_MAX:-10}
+  THROTTLE_LIMIT: ${THROTTLE_LIMIT:-100}
+  THROTTLE_AUTH_LIMIT: ${THROTTLE_AUTH_LIMIT:-10}
+  STORAGE_DRIVER: local
+  STORAGE_DIR: /data/storage
+  STORAGE_MAX_UPLOAD_MB: ${STORAGE_MAX_UPLOAD_MB:-100}
+  LOG_RETENTION_DAYS: ${LOG_RETENTION_DAYS:-90}
+  BILLING_PROVIDER: ${BILLING_PROVIDER:-manual}
+  GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+  MICROSOFT_CLIENT_ID: ${MICROSOFT_CLIENT_ID:-}
+  MICROSOFT_TENANT: ${MICROSOFT_TENANT:-common}
+  GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
+  RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID:-}
+  TWILIO_SMS_FROM: ${TWILIO_SMS_FROM:-}
+  TWILIO_WHATSAPP_FROM: ${TWILIO_WHATSAPP_FROM:-}
+  ELEVENLABS_BASE_URL: ${ELEVENLABS_BASE_URL:-}
+  ELEVENLABS_MOCK: ${ELEVENLABS_MOCK:-false}
+  VOICE_AUDIO_STORAGE: ${VOICE_AUDIO_STORAGE:-local}
+  VOICE_SYNTHESIS_RATE_LIMIT: ${VOICE_SYNTHESIS_RATE_LIMIT:-30}
+  LLM_PROVIDER: ${LLM_PROVIDER:-ollama}
+  OLLAMA_BASE_URL: http://ai-gateway:${AI_GATEWAY_PORT:-8080}
+  OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5:7b}
+  OLLAMA_KEEP_ALIVE: ${OLLAMA_KEEP_ALIVE:-30m}
+  LLM_TIMEOUT_MS: ${LLM_TIMEOUT_MS:-300000}
+  LLM_RATE_LIMIT: ${LLM_RATE_LIMIT:-20}
+  KNOWLEDGE_EXTRACTOR_URL: http://knowledge-ingestion:4101/extract
+  KNOWLEDGE_CRAWLER_URL: http://knowledge-ingestion:4101/crawl
+  KNOWLEDGE_EMBEDDING_PROVIDERS: ${KNOWLEDGE_EMBEDDING_PROVIDERS:-[]}
+  # Role defaults (API replicas): no background loops. Workers override below.
+  WEBHOOK_WORKER_INTERVAL_MS: "0"
+  KNOWLEDGE_INDEXER_ENABLED: "false"
+
+x-api-secrets: &api-secrets
+  - DATABASE_URL
+  - DIRECT_URL
+  - REDIS_URL
+  - JWT_ACCESS_SECRET
+  - TOKEN_HASH_SECRET
+  - DATA_ENCRYPTION_KEY
+  - KNOWLEDGE_INGESTION_TOKEN
+  - KNOWLEDGE_EMBEDDING_TOKEN
+  - ELEVENLABS_API_KEY
+  - TWILIO_ACCOUNT_SID
+  - TWILIO_AUTH_TOKEN
+  - GOOGLE_CLIENT_SECRET
+  - MICROSOFT_CLIENT_SECRET
+  - GITHUB_CLIENT_SECRET
+  - STRIPE_SECRET_KEY
+  - RAZORPAY_KEY_SECRET
+  - SUPABASE_SERVICE_ROLE_KEY
+
+x-api-service: &api-service
+  <<: *hardening
+  image: ${IMAGE_REGISTRY:-wavenexa}/wavenexa-api:${IMAGE_TAG:-local}
+  build: *api-build
+  pull_policy: ${PULL_POLICY:-missing}
+  read_only: true
+  tmpfs: ["/tmp"]
+  secrets: *api-secrets
+  volumes:
+    - storage-data:/data/storage
+  networks: [app, data, ai]
+  depends_on:
+    migrate: { condition: service_completed_successfully }
+    redis: { condition: service_healthy }
+  stop_grace_period: 30s
+
+services:
+  # ── Edge ─────────────────────────────────────────────────────────────────────────────────────
+  gateway:
+    <<: *hardening
+    image: ${IMAGE_REGISTRY:-wavenexa}/wavenexa-gateway:${IMAGE_TAG:-local}
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/gateway.Dockerfile
+      args: { VERSION: "${IMAGE_TAG:-local}" }
+    pull_policy: ${PULL_POLICY:-missing}
+    read_only: true
+    tmpfs: ["/tmp"]
+    environment:
+      NGX_ROLE: gateway
+      NGX_PORT: ${GATEWAY_PORT:-8080}
+      NGX_TLS_MODE: http
+      NGX_SERVER_NAME: ${GATEWAY_SERVER_NAME:-_}
+      NGX_TRUSTED_PROXY_CIDR: ${GATEWAY_TRUSTED_PROXY_CIDR:-127.0.0.1/32}
+      NGX_WEB_PORT: ${WEB_PORT:-3000}
+      NGX_API_PORT: ${API_PORT:-4000}
+      NGX_VOICE_PORT: ${API_PORT:-4000}
+      NGX_DEVOPS_PORT: ${DEVOPS_PORT:-4300}
+      NGX_DEVOPS_ALLOW_CIDR: ${DEVOPS_ALLOW_CIDR:-0.0.0.0/0}
+      NGX_RATE_LIMIT_API: ${RATE_LIMIT_API_RPS:-20}
+      NGX_RATE_LIMIT_WEB: ${RATE_LIMIT_WEB_RPS:-50}
+      NGX_RATE_LIMIT_AUTH: ${RATE_LIMIT_AUTH_RPM:-30}
+      NGX_RATE_LIMIT_AI: ${RATE_LIMIT_AI_RPM:-30}
+      NGX_RATE_LIMIT_BURST: ${RATE_LIMIT_BURST:-40}
+      NGX_MAX_BODY_SIZE: ${GATEWAY_MAX_BODY_SIZE:-110m}
+      NGX_PROXY_TIMEOUT: ${GATEWAY_PROXY_TIMEOUT:-60s}
+      NGX_STREAM_TIMEOUT: ${GATEWAY_STREAM_TIMEOUT:-600s}
+    ports:
+      - "${GATEWAY_BIND_ADDRESS:-0.0.0.0}:${GATEWAY_HTTP_PORT:-8080}:${GATEWAY_PORT:-8080}"
+    networks: [edge, app]
+    labels: { com.wavenexa.tier: edge }
+    depends_on:
+      web: { condition: service_started }
+      api: { condition: service_started }
+    deploy:
+      resources:
+        limits: { cpus: "${GATEWAY_CPUS:-1}", memory: "${GATEWAY_MEMORY:-256m}" }
+
+  # ── Application tier ─────────────────────────────────────────────────────────────────────────
+  web:
+    <<: *hardening
+    # NEXT_PUBLIC_* are build-time values, so the web image is built per environment (tag suffix).
+    image: ${IMAGE_REGISTRY:-wavenexa}/wavenexa-web:${IMAGE_TAG:-local}-${APP_ENV:-development}
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/web.Dockerfile
+      args:
+        VERSION: ${IMAGE_TAG:-local}
+        NEXT_PUBLIC_API_URL: ${PUBLIC_URL:-http://localhost:8080}/api/v1
+        NEXT_PUBLIC_SITE_URL: ${PUBLIC_URL:-http://localhost:8080}
+        NEXT_PUBLIC_AUTH_PROVIDER: api
+        NEXT_PUBLIC_DATA_SOURCE: api
+        KNOWLEDGE_API_ORIGIN: http://api:${API_PORT:-4000}/api/v1
+    pull_policy: ${PULL_POLICY:-missing}
+    read_only: true
+    tmpfs: ["/tmp", "/repo/apps/web/.next/cache:uid=1000,gid=1000"]
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+      PORT: ${WEB_PORT:-3000}
+      VOICE_GATEWAY_ENABLED: ${VOICE_GATEWAY_ENABLED:-true}
+    networks: [app]
+    labels: { com.wavenexa.tier: app }
+    deploy:
+      replicas: ${WEB_REPLICAS:-1}
+      resources:
+        limits: { cpus: "${WEB_CPUS:-1}", memory: "${WEB_MEMORY:-768m}" }
+
+  # One-shot: applies Prisma migrations; every API role starts only after it succeeds.
+  migrate:
+    image: ${IMAGE_REGISTRY:-wavenexa}/wavenexa-api-migrate:${IMAGE_TAG:-local}
+    build:
+      <<: *api-build
+      target: migrate
+    pull_policy: ${PULL_POLICY:-missing}
+    restart: "no"
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    logging: *logging
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+      SECRETS_DIR: /run/secrets
+    secrets: [DATABASE_URL, DIRECT_URL]
+    networks: [data]
+    labels: { com.wavenexa.tier: app }
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  api:
+    <<: *api-service
+    environment:
+      <<: *api-env
+      SERVICE_NAME: api
+    labels: { com.wavenexa.tier: app }
+    deploy:
+      replicas: ${API_REPLICAS:-1}
+      resources:
+        limits: { cpus: "${API_CPUS:-1}", memory: "${API_MEMORY:-1g}" }
+
+  # Same image; the gateway sends /api/v1/organizations/*/voice/* here (voice + AI agent replies).
+  api-voice:
+    <<: *api-service
+    environment:
+      <<: *api-env
+      SERVICE_NAME: api-voice
+    labels: { com.wavenexa.tier: app }
+    deploy:
+      replicas: ${API_VOICE_REPLICAS:-1}
+      resources:
+        limits: { cpus: "${API_VOICE_CPUS:-1}", memory: "${API_VOICE_MEMORY:-1g}" }
+
+  # Background jobs: webhook delivery/retry worker (claims rows safely, so replicas can scale out).
+  worker:
+    <<: *api-service
+    environment:
+      <<: *api-env
+      SERVICE_NAME: worker
+      WEBHOOK_WORKER_INTERVAL_MS: ${WEBHOOK_WORKER_INTERVAL_MS:-5000}
+    networks: [app, data]
+    labels: { com.wavenexa.tier: app }
+    deploy:
+      replicas: ${WORKER_REPLICAS:-1}
+      resources:
+        limits: { cpus: "${WORKER_CPUS:-0.5}", memory: "${WORKER_MEMORY:-512m}" }
+
+  # AI worker: knowledge indexing and embeddings (queue in Postgres, FOR UPDATE SKIP LOCKED).
+  ai-worker:
+    <<: *api-service
+    environment:
+      <<: *api-env
+      SERVICE_NAME: ai-worker
+      KNOWLEDGE_INDEXER_ENABLED: "true"
+    labels: { com.wavenexa.tier: ai }
+    deploy:
+      replicas: ${AI_WORKER_REPLICAS:-1}
+      resources:
+        limits: { cpus: "${AI_WORKER_CPUS:-1}", memory: "${AI_WORKER_MEMORY:-1g}" }
+
+  knowledge-ingestion:
+    <<: *hardening
+    image: ${IMAGE_REGISTRY:-wavenexa}/wavenexa-knowledge-ingestion:${IMAGE_TAG:-local}
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/knowledge-ingestion.Dockerfile
+      args: { VERSION: "${IMAGE_TAG:-local}" }
+    pull_policy: ${PULL_POLICY:-missing}
+    read_only: true
+    tmpfs: ["/tmp"]
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+      SECRETS_DIR: /run/secrets
+    secrets: [KNOWLEDGE_INGESTION_TOKEN]
+    # ai: reachable by the API tiers; models: outbound internet for website crawling.
+    networks: [ai, models]
+    labels: { com.wavenexa.tier: ai }
+    deploy:
+      replicas: ${INGESTION_REPLICAS:-1}
+      resources:
+        limits: { cpus: "${INGESTION_CPUS:-1}", memory: "${INGESTION_MEMORY:-512m}" }
+
+  # ── AI tier ──────────────────────────────────────────────────────────────────────────────────
+  # The only route from the backend to model servers. Model management APIs are blocked here.
+  ai-gateway:
+    <<: *hardening
+    image: ${IMAGE_REGISTRY:-wavenexa}/wavenexa-gateway:${IMAGE_TAG:-local}
+    pull_policy: ${PULL_POLICY:-missing}
+    read_only: true
+    tmpfs: ["/tmp"]
+    environment:
+      NGX_ROLE: ai-gateway
+      NGX_PORT: ${AI_GATEWAY_PORT:-8080}
+      NGX_OLLAMA_HOST: ollama-qwen
+      NGX_OLLAMA_PORT: ${OLLAMA_PORT:-11434}
+      NGX_STREAM_TIMEOUT: ${AI_GATEWAY_TIMEOUT:-600s}
+      NGX_AI_MAX_INFLIGHT: ${AI_MAX_INFLIGHT:-32}
+    networks: [ai]
+    labels: { com.wavenexa.tier: ai }
+    depends_on:
+      gateway: { condition: service_started }   # same image; built by the gateway service
+    deploy:
+      resources:
+        limits: { cpus: "${AI_GATEWAY_CPUS:-0.5}", memory: "${AI_GATEWAY_MEMORY:-128m}" }
+
+  # Model server for Qwen (Ollama). No published port: Ollama has no authentication.
+  ollama-qwen:
+    <<: *hardening
+    image: ${OLLAMA_IMAGE:-ollama/ollama:latest}
+    environment:
+      OLLAMA_HOST: 0.0.0.0:${OLLAMA_PORT:-11434}
+      OLLAMA_MODELS: /models
+      OLLAMA_KEEP_ALIVE: ${OLLAMA_KEEP_ALIVE:-30m}
+      OLLAMA_NUM_PARALLEL: ${OLLAMA_NUM_PARALLEL:-2}
+      OLLAMA_MAX_LOADED_MODELS: ${OLLAMA_MAX_LOADED_MODELS:-1}
+      OLLAMA_NOPRUNE: "true"
+    volumes:
+      - model-store:/models
+    networks: [ai, models]
+    labels: { com.wavenexa.tier: ai }
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 15s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+    deploy:
+      replicas: ${OLLAMA_REPLICAS:-1}
+      resources:
+        limits: { cpus: "${OLLAMA_CPUS:-4}", memory: "${OLLAMA_MEMORY:-10g}" }
+
+  # One-shot: pulls the configured model into the shared model store (instant once present).
+  model-pull:
+    image: ${OLLAMA_IMAGE:-ollama/ollama:latest}
+    restart: "no"
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    logging: *logging
+    environment:
+      OLLAMA_HOST: http://ollama-qwen:${OLLAMA_PORT:-11434}
+    entrypoint: ["ollama", "pull", "${OLLAMA_MODEL:-qwen2.5:7b}"]
+    networks: [ai]
+    labels: { com.wavenexa.tier: ai }
+    depends_on:
+      ollama-qwen: { condition: service_healthy }
+
+  # ── Data tier ────────────────────────────────────────────────────────────────────────────────
+  postgres:
+    <<: *hardening
+    image: ${POSTGRES_IMAGE:-pgvector/pgvector:0.8.0-pg17}
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-wavenexa}
+      POSTGRES_DB: ${POSTGRES_DB:-wavenexa}
+      POSTGRES_PASSWORD_FILE: /run/secrets/POSTGRES_PASSWORD
+      PGDATA: /var/lib/postgresql/data/pgdata
+    command:
+      - postgres
+      - -c
+      - max_connections=${POSTGRES_MAX_CONNECTIONS:-200}
+      - -c
+      - shared_buffers=${POSTGRES_SHARED_BUFFERS:-256MB}
+      - -c
+      - log_min_duration_statement=${POSTGRES_SLOW_QUERY_MS:-1000}
+    secrets: [POSTGRES_PASSWORD]
+    shm_size: 256m
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    networks: [data]
+    labels: { com.wavenexa.tier: data }
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    deploy:
+      resources:
+        limits: { cpus: "${POSTGRES_CPUS:-2}", memory: "${POSTGRES_MEMORY:-2g}" }
+
+  redis:
+    <<: *hardening
+    image: ${REDIS_IMAGE:-redis:7.4-alpine}
+    cap_add: [CHOWN, SETGID, SETUID]
+    secrets: [REDIS_PASSWORD]
+    # The password goes into a private config file, never onto the command line.
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >-
+        umask 077 &&
+        printf 'requirepass %s\n' "$$(cat /run/secrets/REDIS_PASSWORD)" > /tmp/redis.conf &&
+        chown redis:redis /tmp/redis.conf &&
+        exec docker-entrypoint.sh redis-server /tmp/redis.conf
+        --appendonly yes --maxmemory ${REDIS_MAXMEMORY:-512mb} --maxmemory-policy allkeys-lru
+    tmpfs: ["/tmp"]
+    volumes:
+      - redis-data:/data
+    networks: [data]
+    labels: { com.wavenexa.tier: data }
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$(cat /run/secrets/REDIS_PASSWORD)\" redis-cli ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    deploy:
+      resources:
+        limits: { cpus: "${REDIS_CPUS:-1}", memory: "${REDIS_MEMORY:-768m}" }
+
+  # ── Operations ───────────────────────────────────────────────────────────────────────────────
+  # Read-only Docker API for the log collector and the DevOps service. Container restarts through the
+  # DevOps API need DOCKER_PROXY_ALLOW_RESTARTS=1 (and POST=1); exec-based backups need EXEC=1.
+  docker-socket-proxy:
+    image: ${DOCKER_PROXY_IMAGE:-tecnativa/docker-socket-proxy:v0.3.0}
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      CONTAINERS: 1
+      INFO: 1
+      PING: 1
+      VERSION: 1
+      EVENTS: 1
+      POST: ${DOCKER_PROXY_ALLOW_POST:-0}
+      ALLOW_RESTARTS: ${DOCKER_PROXY_ALLOW_RESTARTS:-0}
+      EXEC: ${DOCKER_PROXY_ALLOW_EXEC:-0}
+    volumes:
+      - ${DOCKER_SOCKET:-/var/run/docker.sock}:/var/run/docker.sock:ro
+    networks: [ops]
+    labels: { com.wavenexa.tier: ops }
+
+  devops-service:
+    <<: *hardening
+    image: ${IMAGE_REGISTRY:-wavenexa}/wavenexa-devops-service:${IMAGE_TAG:-local}
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/devops-service.Dockerfile
+      args: { VERSION: "${IMAGE_TAG:-local}" }
+    pull_policy: ${PULL_POLICY:-missing}
+    read_only: true
+    tmpfs: ["/tmp"]
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+      PORT: ${DEVOPS_PORT:-4300}
+      SECRETS_DIR: /run/secrets
+      ORCHESTRATOR: docker
+      DOCKER_HOST: tcp://docker-socket-proxy:2375
+      COMPOSE_PROJECT_NAME: ${COMPOSE_PROJECT_NAME:-wavenexa-${APP_ENV:-development}}
+      PROMETHEUS_URL: http://prometheus:9090
+      LOKI_URL: http://loki:3100
+      ALERTMANAGER_URL: http://alertmanager:9093
+      BACKUP_MANIFEST_DIR: /backups/manifests
+      HEALTH_TARGETS: ${HEALTH_TARGETS:-gateway=http://gateway:8080/healthz,web=http://web:3000/robots.txt,api=http://api:4000/api/v1/health/db,api-voice=http://api-voice:4000/api/v1/health/db,worker=http://worker:4000/api/v1/health,ai-worker=http://ai-worker:4000/api/v1/health,ai-gateway=http://ai-gateway:8080/healthz,ollama-qwen=http://ai-gateway:8080/api/tags,knowledge-ingestion=tcp://knowledge-ingestion:4101}
+      CI_PROVIDER: ${CI_PROVIDER:-none}
+      CI_REPOSITORY: ${CI_REPOSITORY:-}
+      CI_TOKEN_FILE: /run/secrets/GITHUB_TOKEN
+      BACKUP_SERVICE: backup
+      BACKUP_TARGETS: postgres,knowledge,redis,files,config,logs,models
+      DEVOPS_ADMIN_EMAILS: ${DEVOPS_ADMIN_EMAILS:-}
+      DEVOPS_OPERATOR_EMAILS: ${DEVOPS_OPERATOR_EMAILS:-}
+      DEVOPS_VIEWER_EMAILS: ${DEVOPS_VIEWER_EMAILS:-}
+    secrets: [DEVOPS_API_TOKENS, DEVOPS_JWT_SECRET, GITHUB_TOKEN]
+    volumes:
+      - backup-data:/backups:ro
+    networks: [app, ai, ops, monitoring]
+    labels: { com.wavenexa.tier: ops }
+    depends_on:
+      docker-socket-proxy: { condition: service_started }
+
+  # Probes every service, exports wavenexa_service_up for alerting, optionally restarts unhealthy
+  # containers (AUTOHEAL=true + DOCKER_PROXY_ALLOW_POST=1 + DOCKER_PROXY_ALLOW_RESTARTS=1).
+  health-monitor:
+    <<: *hardening
+    image: ${IMAGE_REGISTRY:-wavenexa}/wavenexa-devops-service:${IMAGE_TAG:-local}
+    pull_policy: ${PULL_POLICY:-missing}
+    read_only: true
+    tmpfs: ["/tmp"]
+    command: ["health-monitor"]
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+      HEALTH_MONITOR_PORT: ${HEALTH_MONITOR_PORT:-4310}
+      HEALTH_INTERVAL_SECONDS: ${HEALTH_INTERVAL_SECONDS:-15}
+      HEALTH_TARGETS: ${HEALTH_TARGETS:-gateway=http://gateway:8080/healthz,web=http://web:3000/robots.txt,api=http://api:4000/api/v1/health/db,api-voice=http://api-voice:4000/api/v1/health/db,worker=http://worker:4000/api/v1/health,ai-worker=http://ai-worker:4000/api/v1/health,ai-gateway=http://ai-gateway:8080/healthz,ollama-qwen=http://ai-gateway:8080/api/tags,knowledge-ingestion=tcp://knowledge-ingestion:4101}
+      ORCHESTRATOR: docker
+      DOCKER_HOST: tcp://docker-socket-proxy:2375
+      COMPOSE_PROJECT_NAME: ${COMPOSE_PROJECT_NAME:-wavenexa-${APP_ENV:-development}}
+      AUTOHEAL: ${AUTOHEAL:-false}
+    networks: [app, ai, ops, monitoring]
+    labels: { com.wavenexa.tier: ops }
+    depends_on:
+      devops-service: { condition: service_started }   # same image; built by devops-service
+
+  # Scheduled backups (cron inside the container) + on-demand `run` / `restore` (see infrastructure/backup).
+  backup:
+    <<: *hardening
+    image: ${IMAGE_REGISTRY:-wavenexa}/wavenexa-backup:${IMAGE_TAG:-local}
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/backup.Dockerfile
+      args: { VERSION: "${IMAGE_TAG:-local}" }
+    pull_policy: ${PULL_POLICY:-missing}
+    command: ["cron"]
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+      SECRETS_DIR: /run/secrets
+      STORAGE_DIR: /data/storage
+      OLLAMA_MODELS_DIR: /data/models
+      LOKI_DATA_DIR: /data/loki
+      CONFIG_DIRS: /config/compose-env /config/monitoring
+      BACKUP_REMOTE: ${BACKUP_REMOTE:-/backups/archive}
+      BACKUP_MANIFEST_DIR: /backups/manifests
+      BACKUP_RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:-14}
+      BACKUP_INCLUDE_MODELS: ${BACKUP_INCLUDE_MODELS:-0}
+      BACKUP_SCHEDULE_POSTGRES: ${BACKUP_SCHEDULE_POSTGRES:-0 2 * * *}
+      BACKUP_SCHEDULE_KNOWLEDGE: ${BACKUP_SCHEDULE_KNOWLEDGE:-30 2 * * *}
+      BACKUP_SCHEDULE_REDIS: ${BACKUP_SCHEDULE_REDIS:-0 */6 * * *}
+      BACKUP_SCHEDULE_FILES: ${BACKUP_SCHEDULE_FILES:-0 3 * * *}
+      BACKUP_SCHEDULE_CONFIG: ${BACKUP_SCHEDULE_CONFIG:-0 4 * * 0}
+      BACKUP_SCHEDULE_LOGS: ${BACKUP_SCHEDULE_LOGS:-0 5 * * 0}
+      BACKUP_SCHEDULE_MODELS: ${BACKUP_SCHEDULE_MODELS:-off}
+    # DATABASE_URL / REDIS_URL carry the credentials; restores need write access to the volumes.
+    secrets: [DATABASE_URL, REDIS_URL, BACKUP_ENCRYPTION_KEY]
+    volumes:
+      - backup-data:/backups
+      - storage-data:/data/storage
+      - model-store:/data/models:ro
+      - loki-data:/data/loki:ro
+      - ./env:/config/compose-env:ro
+      - ../monitoring:/config/monitoring:ro
+    networks: [data, models]
+    labels: { com.wavenexa.tier: ops }
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+
+networks:
+  edge: {}
+  app: {}
+  data: { internal: true }
+  ai: { internal: true }
+  models: {}
+  ops: { internal: true }
+  monitoring: { internal: true }
+
+volumes:
+  postgres-data: {}
+  redis-data: {}
+  storage-data: {}        # uploads + voice recordings
+  model-store: {}         # Ollama models (Qwen, future LLMs)
+  backup-data: {}         # local backup archive + manifests (BACKUP_REMOTE may point off-host)
+
+# Secrets are files under secrets/<env>/ (scripts/deployment/generate-secrets.sh creates them).
+secrets:
+  DATABASE_URL: { file: "./secrets/${APP_ENV:-development}/DATABASE_URL" }
+  DIRECT_URL: { file: "./secrets/${APP_ENV:-development}/DIRECT_URL" }
+  REDIS_URL: { file: "./secrets/${APP_ENV:-development}/REDIS_URL" }
+  POSTGRES_PASSWORD: { file: "./secrets/${APP_ENV:-development}/POSTGRES_PASSWORD" }
+  REDIS_PASSWORD: { file: "./secrets/${APP_ENV:-development}/REDIS_PASSWORD" }
+  JWT_ACCESS_SECRET: { file: "./secrets/${APP_ENV:-development}/JWT_ACCESS_SECRET" }
+  TOKEN_HASH_SECRET: { file: "./secrets/${APP_ENV:-development}/TOKEN_HASH_SECRET" }
+  DATA_ENCRYPTION_KEY: { file: "./secrets/${APP_ENV:-development}/DATA_ENCRYPTION_KEY" }
+  KNOWLEDGE_INGESTION_TOKEN: { file: "./secrets/${APP_ENV:-development}/KNOWLEDGE_INGESTION_TOKEN" }
+  KNOWLEDGE_EMBEDDING_TOKEN: { file: "./secrets/${APP_ENV:-development}/KNOWLEDGE_EMBEDDING_TOKEN" }
+  ELEVENLABS_API_KEY: { file: "./secrets/${APP_ENV:-development}/ELEVENLABS_API_KEY" }
+  TWILIO_ACCOUNT_SID: { file: "./secrets/${APP_ENV:-development}/TWILIO_ACCOUNT_SID" }
+  TWILIO_AUTH_TOKEN: { file: "./secrets/${APP_ENV:-development}/TWILIO_AUTH_TOKEN" }
+  GOOGLE_CLIENT_SECRET: { file: "./secrets/${APP_ENV:-development}/GOOGLE_CLIENT_SECRET" }
+  MICROSOFT_CLIENT_SECRET: { file: "./secrets/${APP_ENV:-development}/MICROSOFT_CLIENT_SECRET" }
+  GITHUB_CLIENT_SECRET: { file: "./secrets/${APP_ENV:-development}/GITHUB_CLIENT_SECRET" }
+  STRIPE_SECRET_KEY: { file: "./secrets/${APP_ENV:-development}/STRIPE_SECRET_KEY" }
+  RAZORPAY_KEY_SECRET: { file: "./secrets/${APP_ENV:-development}/RAZORPAY_KEY_SECRET" }
+  SUPABASE_SERVICE_ROLE_KEY: { file: "./secrets/${APP_ENV:-development}/SUPABASE_SERVICE_ROLE_KEY" }
+  GRAFANA_ADMIN_PASSWORD: { file: "./secrets/${APP_ENV:-development}/GRAFANA_ADMIN_PASSWORD" }
+  DEVOPS_API_TOKENS: { file: "./secrets/${APP_ENV:-development}/DEVOPS_API_TOKENS" }
+  DEVOPS_JWT_SECRET: { file: "./secrets/${APP_ENV:-development}/DEVOPS_JWT_SECRET" }
+  GITHUB_TOKEN: { file: "./secrets/${APP_ENV:-development}/GITHUB_TOKEN" }
+  BACKUP_ENCRYPTION_KEY: { file: "./secrets/${APP_ENV:-development}/BACKUP_ENCRYPTION_KEY" }

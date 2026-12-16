@@ -1,0 +1,232 @@
+# KEDA ScaledObjects: scale on CPU, memory, request rate and queue depth. KEDA creates and owns the
+# HorizontalPodAutoscaler (keda-hpa-<name>), so the plain HPAs for these workloads are deleted below.
+# Metrics come from the cluster Prometheus:
+#   wavenexa:gateway_requests:rate1m / wavenexa:ai_gateway_requests:rate1m  (Loki recording rules over
+#     the gateway access logs, remote-written to Prometheus)
+#   wavenexa_queue_depth{queue=...}                                         (postgres-exporter)
+# "ENVIRONMENT" in each query is replaced with the overlay's APP_ENV (see kustomization.yaml).
+---
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: api
+  labels:
+    app.kubernetes.io/name: api
+spec:
+  scaleTargetRef:
+    name: api
+  minReplicaCount: 2
+  maxReplicaCount: 30
+  pollingInterval: 15
+  cooldownPeriod: 300
+  # Keep serving at the last known size when Prometheus is unreachable.
+  fallback:
+    failureThreshold: 3
+    replicas: 2
+  advanced:
+    horizontalPodAutoscalerConfig:
+      behavior:
+        scaleUp:
+          stabilizationWindowSeconds: 30
+          policies:
+            - {type: Percent, value: 100, periodSeconds: 60}
+        scaleDown:
+          stabilizationWindowSeconds: 300
+          policies:
+            - {type: Percent, value: 25, periodSeconds: 60}
+  triggers:
+    - type: prometheus
+      name: requests
+      metadata:
+        serverAddress: http://prometheus.wavenexa-observability.svc.cluster.local:9090
+        query: sum(wavenexa:gateway_requests:rate1m{environment="ENVIRONMENT",route=~"api|auth|whatsapp"})
+        threshold: "40"
+        ignoreNullValues: "true"
+    - type: cpu
+      metricType: Utilization
+      metadata:
+        value: "65"
+    - type: memory
+      metricType: Utilization
+      metadata:
+        value: "80"
+---
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: api-voice
+  labels:
+    app.kubernetes.io/name: api-voice
+spec:
+  scaleTargetRef:
+    name: api-voice
+  minReplicaCount: 2
+  maxReplicaCount: 30
+  pollingInterval: 15
+  cooldownPeriod: 300
+  # Keep serving at the last known size when Prometheus is unreachable.
+  fallback:
+    failureThreshold: 3
+    replicas: 2
+  advanced:
+    horizontalPodAutoscalerConfig:
+      behavior:
+        scaleUp:
+          stabilizationWindowSeconds: 30
+          policies:
+            - {type: Percent, value: 100, periodSeconds: 60}
+        scaleDown:
+          stabilizationWindowSeconds: 300
+          policies:
+            - {type: Percent, value: 25, periodSeconds: 60}
+  triggers:
+    - type: prometheus
+      name: requests
+      metadata:
+        serverAddress: http://prometheus.wavenexa-observability.svc.cluster.local:9090
+        query: sum(wavenexa:gateway_requests:rate1m{environment="ENVIRONMENT",route=~"voice|ai"})
+        threshold: "10"
+        ignoreNullValues: "true"
+    - type: cpu
+      metricType: Utilization
+      metadata:
+        value: "60"
+    - type: memory
+      metricType: Utilization
+      metadata:
+        value: "80"
+---
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: worker
+  labels:
+    app.kubernetes.io/name: worker
+spec:
+  scaleTargetRef:
+    name: worker
+  minReplicaCount: 1
+  maxReplicaCount: 20
+  pollingInterval: 15
+  cooldownPeriod: 300
+  # Keep serving at the last known size when Prometheus is unreachable.
+  fallback:
+    failureThreshold: 3
+    replicas: 1
+  advanced:
+    horizontalPodAutoscalerConfig:
+      behavior:
+        scaleUp:
+          stabilizationWindowSeconds: 30
+          policies:
+            - {type: Percent, value: 100, periodSeconds: 60}
+        scaleDown:
+          stabilizationWindowSeconds: 300
+          policies:
+            - {type: Percent, value: 25, periodSeconds: 60}
+  triggers:
+    - type: prometheus
+      name: queue
+      metadata:
+        serverAddress: http://prometheus.wavenexa-observability.svc.cluster.local:9090
+        query: max(wavenexa_queue_depth{environment="ENVIRONMENT",queue="webhook_delivery"})
+        threshold: "100"
+        ignoreNullValues: "true"
+    - type: cpu
+      metricType: Utilization
+      metadata:
+        value: "70"
+    - type: memory
+      metricType: Utilization
+      metadata:
+        value: "80"
+---
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: ai-worker
+  labels:
+    app.kubernetes.io/name: ai-worker
+spec:
+  scaleTargetRef:
+    name: ai-worker
+  minReplicaCount: 1
+  maxReplicaCount: 20
+  pollingInterval: 15
+  cooldownPeriod: 300
+  # Keep serving at the last known size when Prometheus is unreachable.
+  fallback:
+    failureThreshold: 3
+    replicas: 1
+  advanced:
+    horizontalPodAutoscalerConfig:
+      behavior:
+        scaleUp:
+          stabilizationWindowSeconds: 30
+          policies:
+            - {type: Percent, value: 100, periodSeconds: 60}
+        scaleDown:
+          stabilizationWindowSeconds: 300
+          policies:
+            - {type: Percent, value: 25, periodSeconds: 60}
+  triggers:
+    - type: prometheus
+      name: queue
+      metadata:
+        serverAddress: http://prometheus.wavenexa-observability.svc.cluster.local:9090
+        query: max(wavenexa_queue_depth{environment="ENVIRONMENT",queue="knowledge_index"})
+        threshold: "20"
+        ignoreNullValues: "true"
+    - type: cpu
+      metricType: Utilization
+      metadata:
+        value: "70"
+    - type: memory
+      metricType: Utilization
+      metadata:
+        value: "80"
+---
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: ollama-qwen
+  labels:
+    app.kubernetes.io/name: ollama-qwen
+spec:
+  scaleTargetRef:
+    name: ollama-qwen
+  minReplicaCount: 1
+  maxReplicaCount: 8
+  pollingInterval: 15
+  cooldownPeriod: 600
+  # Keep serving at the last known size when Prometheus is unreachable.
+  fallback:
+    failureThreshold: 3
+    replicas: 1
+  advanced:
+    horizontalPodAutoscalerConfig:
+      behavior:
+        scaleUp:
+          stabilizationWindowSeconds: 30
+          policies:
+            - {type: Percent, value: 100, periodSeconds: 60}
+        scaleDown:
+          stabilizationWindowSeconds: 600
+          policies:
+            - {type: Percent, value: 25, periodSeconds: 60}
+  triggers:
+    - type: prometheus
+      name: inflight
+      metadata:
+        serverAddress: http://prometheus.wavenexa-observability.svc.cluster.local:9090
+        query: sum(wavenexa:ai_gateway_requests:rate1m{environment="ENVIRONMENT",route="inference"})
+        threshold: "2"
+        ignoreNullValues: "true"
+    - type: cpu
+      metricType: Utilization
+      metadata:
+        value: "75"
+    - type: memory
+      metricType: Utilization
+      metadata:
+        value: "85"

@@ -9,8 +9,12 @@ import { ProfileListQueryDto } from '../dto/profile.dto.js';
 import { VoiceProviderError } from '../exceptions/voice-provider.error.js';
 import { voiceSettingsErrors } from '../validators/voice.validators.js';
 import { bytesPerSecond, contentTypeOf, estimateCost, estimateDurationSec } from './audio.js';
+import { validateEnv } from '../../config/env.validation.js';
+import { silentMp3 } from '../elevenlabs/elevenlabs.mock.js';
 import { withRetry } from './retry.js';
 import { applyPronunciation, chunkText, normalizeText } from './text.js';
+import { buildAgentSystemPrompt, isHandoff, languageName, toSpokenText } from './agent-prompt.js';
+import { SentenceChunker } from './sentence-chunker.js';
 import { agentStats, agentView, type AgentRow } from './views.js';
 
 describe('chunkText', () => {
@@ -171,5 +175,90 @@ describe('voice list queries', () => {
   it('leaves the standard limit of 100 everywhere else', () => {
     expect(check(PaginationQueryDto, '100')).toEqual([]);
     expect(check(PaginationQueryDto, '101')).toEqual(['pageSize']);
+  });
+});
+
+describe('agent brain prompt', () => {
+  const input = {
+    organizationName: 'Acme',
+    agent: { name: 'Ava', role: 'Front desk receptionist', description: 'Answers calls for the clinic.', businessCategory: 'Healthcare', personality: { preset: 'friendly', traits: ['patient'], greeting: 'Hi, this is Ava.', instructions: 'Never give medical advice.' } },
+    language: 'es-MX',
+    ai: { tone: 'empathetic', systemPrompt: 'We are open 9 to 5.', guardrails: ['Do not share patient data'], handoffMessage: 'Let me connect you with our team.' },
+  };
+
+  it('describes the agent, the organization defaults and spoken-reply rules', () => {
+    const prompt = buildAgentSystemPrompt(input);
+    for (const part of ['You are Ava, Front desk receptionist, an AI voice agent for Acme.', 'warm, upbeat and approachable; patient', 'Overall tone: empathetic', 'Never give medical advice.', 'We are open 9 to 5.', '- Do not share patient data', 'Reply in Mexican Spanish', 'reply exactly: "Let me connect you with our team."']) {
+      expect(prompt).toContain(part);
+    }
+    const bare = buildAgentSystemPrompt({ ...input, agent: { ...input.agent, role: '', description: '', businessCategory: '', personality: {} }, ai: { ...input.ai, systemPrompt: '', guardrails: [] } });
+    expect(bare).toContain('You are Ava, an AI voice agent for Acme.');
+    expect(bare).not.toContain('Rules you must always follow');
+    expect(bare).not.toContain('Organization guidelines');
+  });
+
+  it('makes replies speakable and recognizes the handoff', () => {
+    expect(toSpokenText('## Sure!\n**Your** order: [track it](https://x.y/z)\n- ships `today`\n1. call us https://acme.test')).toBe('Sure! Your order: track it ships today call us');
+    expect(isHandoff('Let me connect you with our team', 'Let me connect you with our team.')).toBe(true);
+    expect(isHandoff('Let me check that for you.', 'Let me connect you with our team.')).toBe(false);
+    // What qwen2.5:7b actually answered in a live run:
+    expect(isHandoff("I'm sorry, but I can't provide pricing information. Let me connect you with our team.", 'Let me connect you with our team.')).toBe(true);
+    expect(isHandoff('Let me connect you with our team, or I can book a demo now.', 'Let me connect you with our team.')).toBe(false);
+    expect(languageName('not a tag!')).toBe('not a tag!');
+  });
+});
+
+describe('ElevenLabs development mock', () => {
+  it('produces whole silent MP3 frames, longer for longer text', () => {
+    const short = silentMp3('Hi');
+    const long = silentMp3('x'.repeat(300)); // ~20 s at 15 characters per second
+    expect([...short.subarray(0, 4)]).toEqual([0xff, 0xfb, 0x90, 0x64]);
+    expect(short.length % 417).toBe(0);
+    expect(estimateDurationSec(long.length, 'mp3_44100_128')).toBeCloseTo(20, 0);
+  });
+
+  it('is refused in production', () => {
+    const base = { DATABASE_URL: 'postgresql://u:p@localhost:5432/db', JWT_ACCESS_SECRET: 'x'.repeat(40), TOKEN_HASH_SECRET: 'y'.repeat(40), DATA_ENCRYPTION_KEY: Buffer.alloc(32, 1).toString('base64'), ELEVENLABS_MOCK: 'true' };
+    expect(() => validateEnv({ ...base, NODE_ENV: 'production' })).toThrow(/ELEVENLABS_MOCK/);
+    expect(validateEnv({ ...base, NODE_ENV: 'development' }).ELEVENLABS_MOCK).toBe(true);
+  });
+});
+
+describe('SentenceChunker', () => {
+  const run = (deltas: string[], min?: number) => {
+    const c = new SentenceChunker(min);
+    const out = deltas.flatMap((d) => c.push(d));
+    const rest = c.flush();
+    return rest ? [...out, rest] : out;
+  };
+
+  it('emits sentences as soon as they are complete, across token boundaries', () => {
+    const c = new SentenceChunker();
+    expect(c.push('Thanks for calling WaiveNexa')).toEqual([]);
+    expect(c.push(' AI today.')).toEqual([]); // the space after the period has not arrived yet
+    expect(c.push(' How can')).toEqual(['Thanks for calling WaiveNexa AI today.']);
+    expect(c.push(' I help you?')).toEqual([]);
+    expect(c.flush()).toBe('How can I help you?');
+  });
+
+  it('keeps abbreviations, initials and decimals inside a sentence', () => {
+    expect(run(['Dr. Smith sees patients on Monday. ', 'The fee is 3.5 percent, e.g. for card payments. ', 'Ask J. Doe.'])).toEqual([
+      'Dr. Smith sees patients on Monday.',
+      'The fee is 3.5 percent, e.g. for card payments.',
+      'Ask J. Doe.',
+    ]);
+  });
+
+  it('joins fragments shorter than the minimum with the next sentence', () => {
+    expect(run(['Sure! ', 'Your order ships tomorrow morning. ', 'Thanks!'])).toEqual(['Sure! Your order ships tomorrow morning.', 'Thanks!']);
+  });
+
+  it('splits CJK text at full-width punctuation, and cuts run-ons at a comma', () => {
+    expect(run(['您好，欢迎致电。我们的营业时间是早上九点到晚上六点。请问有什么可以帮您？'], 4)).toEqual(['您好，欢迎致电。', '我们的营业时间是早上九点到晚上六点。', '请问有什么可以帮您？']);
+    const long = `${'word '.repeat(30)}and then, ${'more '.repeat(30)}`;
+    const pieces = run([long]);
+    expect(pieces.length).toBeGreaterThan(1);
+    expect(pieces[0]!.endsWith('and then,')).toBe(true);
+    expect(pieces.join(' ').replace(/\s+/g, ' ')).toBe(long.trim().replace(/\s+/g, ' '));
   });
 });

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, Check, LogIn } from "lucide-react";
 import { Button, Reveal } from "@wavenexa/ui-components";
-import { modulePath, type PlatformModule } from "@/config/modules";
+import type { PlatformModule } from "@/config/modules";
 import { loginUrl, routes } from "@/config/routes";
 
 const assurances = ["14-day free trial", "No credit card required", "Live in under 2 weeks"];
@@ -36,7 +36,7 @@ export function FeatureCta({ mod }: { mod?: PlatformModule }) {
                   <Link href={routes.register}>Start free trial</Link>
                 </Button>
                 <Button asChild size="xl" variant="outline" leftIcon={<LogIn className="text-primary" />}>
-                  <Link href={mod ? loginUrl(modulePath(mod.id)) : routes.login}>{mod ? `Log in to open ${mod.name}` : "Log in"}</Link>
+                  <Link href={mod?.dashboardPath ? loginUrl(mod.dashboardPath) : routes.login}>{mod?.dashboardPath ? `Log in to open ${mod.name}` : "Log in"}</Link>
                 </Button>
               </div>
               <ul className="mt-8 flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm text-muted-foreground">

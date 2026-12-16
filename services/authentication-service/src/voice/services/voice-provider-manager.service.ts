@@ -5,6 +5,7 @@ import { PrismaService } from '../../prisma/prisma.service.js';
 import { voiceError } from '../exceptions/voice-http.exception.js';
 import { asVoiceProviderError, VoiceProviderError } from '../exceptions/voice-provider.error.js';
 import type { ProviderConnectionResult, ProviderDefinition, ProviderHealthResult, VoiceProvider, VoiceProviderKey } from '../interfaces/voice-provider.interface.js';
+import { mockElevenLabsForDevelopment, TEST_KEY, type FakeElevenLabs } from '../elevenlabs/elevenlabs.mock.js';
 import { VoiceProviderRegistry } from '../providers/voice-provider.registry.js';
 import { withRetry } from '../utils/retry.js';
 import { keyFromDb, keyToDb, type KeySource, type ProviderRow } from '../utils/views.js';
@@ -46,7 +47,15 @@ export class VoiceProviderManager {
     private readonly registry: VoiceProviderRegistry,
     private readonly encryption: EncryptionService,
     private readonly config: AppConfigService,
-  ) {}
+  ) {
+    if (config.get('ELEVENLABS_MOCK')) {
+      this.elevenLabsMock = mockElevenLabsForDevelopment(config.get('ELEVENLABS_MOCK_LATENCY_MS'));
+      this.logger.warn('ELEVENLABS_MOCK is on: ElevenLabs requests are answered in-process with silent audio; nothing is sent to ElevenLabs.');
+    }
+  }
+
+  /** Development mock (ELEVENLABS_MOCK): every ElevenLabs request is answered here, never on the network. */
+  private readonly elevenLabsMock: FakeElevenLabs | null = null;
 
   /* ------------------------------------------------------------------ rows */
 
@@ -133,6 +142,8 @@ export class VoiceProviderManager {
   private envKey(def: ProviderDefinition | null): string | null {
     if (!def?.envKey) return null;
     const value = def.envKey === 'ELEVENLABS_API_KEY' ? this.config.get('ELEVENLABS_API_KEY') : process.env[def.envKey];
+    // In mock mode the provider is live without a key; whatever key is used only reaches the mock.
+    if (!value?.trim() && def.key === 'elevenlabs' && this.elevenLabsMock) return TEST_KEY;
     return value?.trim() || null;
   }
 
@@ -183,6 +194,7 @@ export class VoiceProviderManager {
       sttModel: row.sttModel,
       outputFormat: row.outputFormat,
       timeoutMs: row.timeoutMs || this.config.get('VOICE_PROVIDER_TIMEOUT_MS'),
+      ...(this.elevenLabsMock && keyFromDb(row.key) === 'elevenlabs' ? { fetch: this.elevenLabsMock.fetch as typeof fetch } : {}),
     });
   }
 

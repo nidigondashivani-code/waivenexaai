@@ -1,0 +1,83 @@
+# Requires the KEDA operator (keda.sh, v2.12+). Replaces CPU/memory HPAs with request-rate and
+# queue-depth scaling for the backend, workers and model servers.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+resources:
+  - scaledobjects.yaml
+patches:
+  - patch: |-
+      $patch: delete
+      apiVersion: autoscaling/v2
+      kind: HorizontalPodAutoscaler
+      metadata:
+        name: api
+  - patch: |-
+      $patch: delete
+      apiVersion: autoscaling/v2
+      kind: HorizontalPodAutoscaler
+      metadata:
+        name: api-voice
+  - patch: |-
+      $patch: delete
+      apiVersion: autoscaling/v2
+      kind: HorizontalPodAutoscaler
+      metadata:
+        name: worker
+  - patch: |-
+      $patch: delete
+      apiVersion: autoscaling/v2
+      kind: HorizontalPodAutoscaler
+      metadata:
+        name: ai-worker
+  - patch: |-
+      $patch: delete
+      apiVersion: autoscaling/v2
+      kind: HorizontalPodAutoscaler
+      metadata:
+        name: ollama-qwen
+replacements:
+  - source:
+      kind: ConfigMap
+      name: wavenexa-config
+      fieldPath: data.APP_ENV
+    targets:
+      - select:
+          kind: ScaledObject
+          name: api
+        fieldPaths:
+          - spec.triggers.[name=requests].metadata.query
+        options:
+          delimiter: '"'
+          index: 1
+      - select:
+          kind: ScaledObject
+          name: api-voice
+        fieldPaths:
+          - spec.triggers.[name=requests].metadata.query
+        options:
+          delimiter: '"'
+          index: 1
+      - select:
+          kind: ScaledObject
+          name: worker
+        fieldPaths:
+          - spec.triggers.[name=queue].metadata.query
+        options:
+          delimiter: '"'
+          index: 1
+      - select:
+          kind: ScaledObject
+          name: ai-worker
+        fieldPaths:
+          - spec.triggers.[name=queue].metadata.query
+        options:
+          delimiter: '"'
+          index: 1
+      - select:
+          kind: ScaledObject
+          name: ollama-qwen
+        fieldPaths:
+          - spec.triggers.[name=inflight].metadata.query
+        options:
+          delimiter: '"'
+          index: 1

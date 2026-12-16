@@ -1,10 +1,10 @@
 "use client";
 
 import * as React from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { AnimatePresence, useReducedMotion } from "framer-motion";
-import * as m from "framer-motion/m";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Avatar, Badge, Button, Card, PageHeader, Skeleton, Stagger, cn } from "@wavenexa/ui-components";
 import {
   AudioLines,
@@ -24,14 +24,24 @@ import {
   X,
 } from "lucide-react";
 import { routes } from "@/config/routes";
+import { ChartSkeleton } from "@/components/lazy";
 import { useAuth } from "@/lib/auth/auth-provider";
-import { formatBytes, formatDate, formatNumber, relativeTime, useAppRole, useCan, useOrg } from "../../shared";
+import { formatBytes, formatDate, formatNumber, relativeTime, useCan, useOrg } from "../../shared";
 import { ActivityTimeline } from "../../activity/components/activity-timeline";
 import { useDashboardOverview } from "../api";
-import { ApiUsageChart, WebhookChart } from "./charts";
-import { SecurityScore } from "./panels";
+import { SecurityScore, SystemHealth } from "./panels";
 import { NotificationsCard, QuickActionsCard } from "./home-cards";
 import { KpiWidget, PanelWidget, percentOf, type WidgetState } from "./widget";
+
+// Recharts is client-only and heavy: load each chart in its own chunk, behind a same-size skeleton.
+const ApiUsageChart = dynamic(() => import("./charts").then((m) => m.ApiUsageChart), {
+  ssr: false,
+  loading: () => <ChartSkeleton className="h-52" label="Loading API usage chart" />,
+});
+const WebhookChart = dynamic(() => import("./charts").then((m) => m.WebhookChart), {
+  ssr: false,
+  loading: () => <ChartSkeleton className="h-48" label="Loading webhook chart" />,
+});
 
 function greeting(date = new Date()) {
   const h = date.getHours();
@@ -47,7 +57,7 @@ function WelcomeBanner({ organization }: { organization: string }) {
   return (
     <AnimatePresence initial>
       {show && (
-        <m.div
+        <motion.div
           initial={reduce ? false : { opacity: 0, y: -8 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, height: 0 }}
@@ -73,7 +83,7 @@ function WelcomeBanner({ organization }: { organization: string }) {
               </button>
             </div>
           </div>
-        </m.div>
+        </motion.div>
       )}
     </AnimatePresence>
   );
@@ -93,26 +103,21 @@ export function DashboardPage() {
   const state: WidgetState = { loading: isLoading, error: !data ? error : null, onRetry: () => refetch() };
   const firstName = user?.name.split(" ")[0] ?? "there";
 
-  // The Organization Dashboard is a shorter overview: people, structure, plan and activity.
-  const appRole = useAppRole();
-  const compact = appRole === "ORG_ADMIN";
-  // Storage, API keys, webhooks and integrations have their own pages: these two dashboards leave them out.
-  const platform = !compact && appRole !== "SUPER_ADMIN";
-
   const can = {
     workspaces: useCan("workspace:read"),
     billing: useCan("billing:read"),
-    storage: useCan("storage:read") && platform,
+    storage: useCan("storage:read"),
     people: useCan("member:read"),
     invite: useCan("member:invite"),
     departments: useCan("department:read"),
     teams: useCan("team:read"),
-    roles: useCan("role:read") && !compact,
-    apiKeys: useCan("apikey:read") && platform,
-    webhooks: useCan("webhook:read") && platform,
-    integrations: useCan("integration:read") && platform,
-    security: useCan("security:read") && !compact,
+    roles: useCan("role:read"),
+    apiKeys: useCan("apikey:read"),
+    webhooks: useCan("webhook:read"),
+    integrations: useCan("integration:read"),
+    security: useCan("security:read"),
     activity: useCan("activity:read"),
+    system: useCan("settings:read"),
   };
 
   const org = data?.organization;
@@ -143,12 +148,12 @@ export function DashboardPage() {
       />
 
       {/* Organization hero */}
-      <Card className={cn("overflow-hidden", compact && "px-4 py-3")}>
-        <div className={compact ? "flex flex-wrap items-center gap-3" : "flex flex-col gap-4 sm:flex-row sm:items-center"}>
-          <Avatar name={organization.name} src={org?.logoUrl ?? undefined} shape="square" size={compact ? "md" : "lg"} />
-          <div className={cn("min-w-0 flex-1", compact && "basis-48")}>
+      <Card className="overflow-hidden">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+          <Avatar name={organization.name} src={org?.logoUrl ?? undefined} shape="square" size="lg" />
+          <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className={cn("truncate font-extrabold tracking-tight", compact ? "text-base" : "text-lg")}>{org?.name ?? organization.name}</h2>
+              <h2 className="truncate text-lg font-extrabold tracking-tight">{org?.name ?? organization.name}</h2>
               {org ? <Badge size="sm">{org.planName} plan</Badge> : isLoading ? <Skeleton className="h-5 w-16" /> : null}
               <Badge variant="secondary" size="sm" className="capitalize">
                 {role.toLowerCase()}
@@ -172,7 +177,7 @@ export function DashboardPage() {
       </Card>
 
       {/* KPIs */}
-      <Stagger className={cn("grid gap-4 sm:grid-cols-2", compact ? "xl:grid-cols-5" : platform ? "xl:grid-cols-4" : "xl:grid-cols-3")} interval={0.04}>
+      <Stagger className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" interval={0.04}>
         {can.workspaces && (
           <KpiWidget
             label="Workspace"
@@ -325,19 +330,26 @@ export function DashboardPage() {
                 value={formatNumber(used)}
                 meter={data?.usage ? percentOf(used, limit) : null}
                 hint={data?.usage ? (limit === null ? `Unlimited ${u.unit} this month` : `of ${formatNumber(limit)} ${u.unit} this month`) : null}
-                href={`${routes.billing}?tab=usage`}
+                href={routes.billing}
               />
             );
           })}
         </Stagger>
       )}
 
-      {/* Security */}
-      {can.security && (
-        <Stagger className="grid gap-4" interval={0.06}>
-          <PanelWidget title="Security score" description="Based on your organization's security policies" href={routes.security} hrefLabel="Improve" state={state}>
-            {data?.security && <SecurityScore data={data.security} />}
-          </PanelWidget>
+      {/* Security and platform health */}
+      {(can.security || can.system) && (
+        <Stagger className={cn("grid gap-4", can.security && can.system && "lg:grid-cols-2")} interval={0.06}>
+          {can.security && (
+            <PanelWidget title="Security score" description="Based on your organization's security policies" href={routes.security} hrefLabel="Improve" state={state}>
+              {data?.security && <SecurityScore data={data.security} />}
+            </PanelWidget>
+          )}
+          {can.system && (
+            <PanelWidget title="System health" description="Platform services" state={state}>
+              {data?.system && <SystemHealth data={data.system} />}
+            </PanelWidget>
+          )}
         </Stagger>
       )}
 
@@ -355,7 +367,7 @@ export function DashboardPage() {
             <ActivityTimeline items={data?.recentActivity} compact empty={<p className="py-8 text-center text-sm text-muted-foreground">No activity yet.</p>} />
           </PanelWidget>
         )}
-        {!compact && <NotificationsCard />}
+        <NotificationsCard />
         <QuickActionsCard />
       </Stagger>
 

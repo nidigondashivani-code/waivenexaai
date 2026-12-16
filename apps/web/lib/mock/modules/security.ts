@@ -270,7 +270,7 @@ function assertCanManage(ctx: OrgContext, targetUserId: string) {
 }
 
 /** Revoke sessions; signs the browser out when its own session is among them. */
-export function revokeSessions(rows: SessionRow[], currentSessionId: string | null | undefined) {
+export function revokeSessions(_db: MockDb, rows: SessionRow[], currentSessionId: string | null | undefined) {
   const now = nowIso();
   rows.forEach((s) => (s.revokedAt = now));
   if (currentSessionId && rows.some((s) => s.id === currentSessionId)) clearSession();
@@ -316,8 +316,7 @@ const blockedView = (r: BlockedIpRow) => ({ id: r.id, cidr: r.cidr, reason: r.re
 const STALE_API_KEY_DAYS = 90;
 const MFA_ADOPTION_TARGET = 0.9;
 
-/** Points earned per factor are what the dashboard shows; the Security page shows the hints. */
-export function score(db: MockDb, organizationId: string) {
+function score(db: MockDb, organizationId: string): SecurityScore {
   const s = securitySettings(db, organizationId);
   const members = db.memberships.filter((m) => m.organizationId === organizationId && m.status === "ACTIVE");
   const withMfa = members.filter((m) => db.accounts.find((a) => a.id === m.userId)?.mfaEnabled).length;
@@ -358,7 +357,7 @@ export function score(db: MockDb, organizationId: string) {
     ),
   ];
   const total = Math.round(factors.reduce((t, x) => t + x.weight * x.credit, 0));
-  return { score: Math.max(0, Math.min(100, total)), factors: factors.map(({ credit, ...x }) => ({ ...x, earned: Math.round(x.weight * credit) })) };
+  return { score: Math.max(0, Math.min(100, total)), factors: factors.map(({ credit: _c, ...x }): SecurityScoreFactor => x) };
 }
 
 /* ── validation ─────────────────────────────────────────────────────────── */
@@ -380,10 +379,7 @@ function stringList(value: unknown, field: string): string[] {
 /* ── routes ─────────────────────────────────────────────────────────────── */
 
 function routes(r: Router) {
-  r.org.get("/security/score", (ctx): SecurityScore => {
-    const { score: total, factors } = score(ctx.db, ctx.organizationId);
-    return { score: total, factors: factors.map(({ earned: _earned, ...factor }): SecurityScoreFactor => factor) };
-  }, { permission: "security:read" });
+  r.org.get("/security/score", (ctx) => score(ctx.db, ctx.organizationId), { permission: "security:read" });
   r.org.get("/security/settings", (ctx) => settingsView(ctx), { permission: "security:read" });
 
   r.org.patch(
@@ -607,7 +603,7 @@ function routes(r: Router) {
         target: { type: "user", id: s.userId },
         metadata: { sessionId: s.id, device: browserName(s.userAgent) },
       });
-      revokeSessions([s], ctx.session?.id);
+      revokeSessions(ctx.db, [s], ctx.session?.id);
       return { success: true };
     },
     { permission: "security:manage" },
@@ -622,7 +618,7 @@ function routes(r: Router) {
       assertCanManage(ctx, userId);
       const keep = userId === ctx.user.id ? ctx.session?.id : undefined;
       const rows = sessionRows(ctx.db).filter((s) => s.userId === userId && isActiveSession(s) && s.id !== keep);
-      const revokedCount = revokeSessions(rows, ctx.session?.id);
+      const revokedCount = revokeSessions(ctx.db, rows, ctx.session?.id);
       const target = userSummary(ctx.db, userId);
       logAudit(ctx, { module: MODULE, action: "UPDATE", entityType: "UserSessions", entityId: userId, oldValue: { activeSessionsRevoked: 0 }, newValue: { activeSessionsRevoked: revokedCount } });
       logActivity(ctx, {

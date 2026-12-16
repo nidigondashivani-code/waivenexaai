@@ -39,11 +39,11 @@ export class VoiceClonesController {
     return this.clones.list(callerOf(organizationId), q);
   }
 
-  @Post(['clones', 'cloning'])
+  @Post(['clones', 'cloning', 'clone'])
   @Permissions('voice:clone')
   @UseInterceptors(SAMPLES)
   @ApiConsumes('multipart/form-data')
-  @ApiOperation({ summary: 'Create an instant clone from audio samples (`files`); speaker consent is required' })
+  @ApiOperation({ summary: 'Create an instant clone from audio samples (multipart `files`, with name and description); speaker consent is required. Also POST voice/clone' })
   create(@OrgId() organizationId: string, @Body() dto: CreateCloneDto, @UploadedFiles() files: UploadedSample[] | undefined) {
     return this.clones.create(callerOf(organizationId), dto, files);
   }

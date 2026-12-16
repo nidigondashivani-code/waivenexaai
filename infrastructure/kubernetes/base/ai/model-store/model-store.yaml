@@ -1,0 +1,17 @@
+# Model storage: Ollama model blobs shared by every ollama-qwen replica (OLLAMA_MODELS=/models).
+# Filled once by the model-pull Job (../../jobs/model-pull.yaml); serving pods have no internet egress.
+# ReadWriteMany so replicas on different nodes share one copy; development overlays use ReadWriteOnce.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: model-store
+  labels:
+    app.kubernetes.io/name: model-store
+    app.kubernetes.io/component: ai
+    wavenexa.ai/tier: ai
+    wavenexa.ai/backup: "true"
+spec:
+  accessModes: [ReadWriteMany]
+  resources:
+    requests:
+      storage: 50Gi

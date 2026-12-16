@@ -1,0 +1,156 @@
+# DevOps control plane (services/devops-service): deployments, pods, scaling, restarts, rollbacks,
+# backups/restores, metrics, logs, alerts, pipelines. Only workload with a Kubernetes API token; its RBAC
+# (rbac.yaml) is limited to this namespace plus read-only node/metrics access. Reached via the gateway
+# at /devops/ (restricted by NGX_DEVOPS_ALLOW_CIDR) and authenticated with DEVOPS_API_TOKENS / JWT.
+apiVersion: v1
+kind: Service
+metadata:
+  name: devops-service
+  labels:
+    app.kubernetes.io/name: devops-service
+    app.kubernetes.io/component: devops
+  annotations:
+    prometheus.io/probe: "true"
+    prometheus.io/probe-path: /readyz
+    prometheus.io/probe-module: http_2xx
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: devops-service
+  ports:
+    - name: http
+      port: 4300
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: devops-service
+  labels:
+    app.kubernetes.io/name: devops-service
+    app.kubernetes.io/component: devops
+    wavenexa.ai/tier: ops
+spec:
+  replicas: 2
+  revisionHistoryLimit: 10
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: devops-service
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: devops-service
+        app.kubernetes.io/component: devops
+        wavenexa.ai/tier: ops
+        wavenexa.ai/kube-api-client: "true"
+        wavenexa.ai/internet-egress: "true"
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "4300"
+        prometheus.io/path: /metrics
+    spec:
+      serviceAccountName: devops-service
+      automountServiceAccountToken: true
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: devops-service
+      containers:
+        - name: devops
+          image: wavenexa/devops-service
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 4300
+          envFrom:
+            - configMapRef:
+                name: devops-config
+            - secretRef:
+                name: devops-secrets
+          env:
+            - name: PORT
+              value: "4300"
+            - name: SERVICE_NAME
+              value: devops-service
+            - name: ORCHESTRATOR
+              value: kubernetes
+            - name: APP_ENV
+              valueFrom:
+                configMapKeyRef:
+                  name: wavenexa-config
+                  key: APP_ENV
+            - name: JWT_ISSUER
+              valueFrom:
+                configMapKeyRef:
+                  name: wavenexa-config
+                  key: JWT_ISSUER
+                  optional: true
+            - name: JWT_AUDIENCE
+              valueFrom:
+                configMapKeyRef:
+                  name: wavenexa-config
+                  key: JWT_AUDIENCE
+                  optional: true
+            # Pipeline token: CI_TOKEN in devops-secrets, or GITHUB_TOKEN as written by generate-secrets.sh.
+            - name: CI_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: devops-secrets
+                  key: GITHUB_TOKEN
+                  optional: true
+            - name: DEVOPS_NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+          resources:
+            requests:
+              cpu: 50m
+              memory: 96Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          livenessProbe:
+            httpGet:
+              path: /livez
+              port: http
+            periodSeconds: 15
+            timeoutSeconds: 3
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          lifecycle:
+            preStop:
+              sleep:
+                seconds: 5
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 64Mi

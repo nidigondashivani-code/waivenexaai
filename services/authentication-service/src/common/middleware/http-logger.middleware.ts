@@ -11,7 +11,8 @@ const logger = new Logger('HTTP');
 export function createHttpLogger(format: 'json' | 'pretty') {
   return function httpLogger(req: Request, res: Response, next: NextFunction): void {
     const started = process.hrtime.bigint();
-    res.once('finish', () => {
+    res.once('close', () => {
+      const aborted = !res.writableFinished;
       if (req.originalUrl.startsWith('/api/v1/health')) return;
       const ctx = RequestContext.get();
       const entry = {
@@ -24,12 +25,14 @@ export function createHttpLogger(format: 'json' | 'pretty') {
         apiKeyId: ctx?.apiKeyId,
         organizationId: ctx?.organizationId,
         ip: ctx?.ip,
+        aborted: aborted || undefined,
+        characters: res.getHeader('x-voice-characters'),
       };
-      const level = res.statusCode >= 500 ? 'error' : res.statusCode >= 400 ? 'warn' : 'log';
+      const level = res.statusCode >= 500 ? 'error' : res.statusCode >= 400 || aborted ? 'warn' : 'log';
       if (format === 'json') {
         process.stdout.write(`${JSON.stringify({ level, time: new Date().toISOString(), msg: 'request', ...entry })}\n`);
       } else {
-        logger[level](`${entry.method} ${entry.path} ${entry.status} ${entry.durationMs}ms [${entry.requestId}]`);
+        logger[level](`${entry.method} ${entry.path} ${entry.status} ${entry.durationMs}ms [${entry.requestId}]${aborted ? ' aborted' : ''}${entry.characters ? ` characters=${entry.characters}` : ''}`);
       }
     });
     next();

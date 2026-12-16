@@ -1,0 +1,3 @@
+# Only meaningful with NGX_TLS_MODE=https: plain HTTP on NGX_PORT redirects to HTTPS.
+# Rendered for both modes; with NGX_TLS_MODE=http the include below is empty and the block is skipped.
+include /tmp/nginx/listen/redirect-${NGX_TLS_MODE}.conf;

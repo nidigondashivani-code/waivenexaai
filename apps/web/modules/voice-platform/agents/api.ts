@@ -31,7 +31,7 @@ export function useAgentReadiness(id: string | undefined) {
 export function useKnowledgeOptions() {
   const { api, key } = useVoiceApi();
   return useQuery({
-    queryKey: key("knowledge", "options"),
+    queryKey: key("knowledge", "list"),
     queryFn: () => api.get<Paginated<VoiceKnowledgeSource>>("/knowledge", { page: 1, pageSize: 100, sort: "name", order: "asc" }),
     select: (d) => d.items,
     staleTime: 30_000,
@@ -41,7 +41,7 @@ export function useKnowledgeOptions() {
 export function useWorkflowOptions() {
   const { api, key } = useVoiceApi();
   return useQuery({
-    queryKey: key("workflows", "options"),
+    queryKey: key("workflows", "list"),
     queryFn: () => api.get<Paginated<VoiceWorkflow>>("/workflows", { page: 1, pageSize: 100, sort: "name", order: "asc" }),
     select: (d) => d.items,
     staleTime: 30_000,

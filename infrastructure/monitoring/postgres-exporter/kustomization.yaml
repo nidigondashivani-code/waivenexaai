@@ -1,0 +1,7 @@
+# Kubernetes packaging of queries.yaml (custom postgres-exporter metrics, incl. wavenexa_queue_depth).
+# Referenced by infrastructure/kubernetes/base/ops/exporters; Compose mounts the same file directly.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+configMapGenerator:
+  - name: postgres-exporter-queries
+    files: [queries.yaml]

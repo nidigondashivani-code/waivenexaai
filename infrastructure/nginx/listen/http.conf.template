@@ -1,0 +1,2 @@
+# Plain HTTP (TLS terminated upstream of the gateway: Kubernetes Ingress / cloud load balancer).
+listen ${NGX_PORT};

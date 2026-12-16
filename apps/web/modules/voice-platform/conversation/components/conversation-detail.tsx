@@ -3,7 +3,7 @@
 import * as React from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { Badge, Button, Card, CardDescription, CardHeader, CardTitle, Skeleton, Spinner, Stagger, StaggerItem, cn } from "@wavenexa/ui-components";
+import { Badge, Button, Card, CardDescription, CardHeader, CardTitle, Skeleton, Spinner, Stagger, StaggerItem, cn, toast } from "@wavenexa/ui-components";
 import { motion, useReducedMotion } from "framer-motion";
 import {
   AlertTriangle,
@@ -343,7 +343,7 @@ export function ConversationDetailPage({ conversationId }: { conversationId: str
                 {playback.isLoading(conversationId) ? <Spinner className="size-3.5" /> : playing ? <Waveform active /> : <Play className="size-3.5 fill-current" />}
                 {playing ? "Stop" : "Play conversation"}
               </Button>
-              <Button size="sm" variant="outline" leftIcon={<Download />} onClick={() => void api.download(`/conversations/${conversationId}/transcript`, `transcript-${conversationId}.txt`)}>
+              <Button size="sm" variant="outline" leftIcon={<Download />} onClick={() => api.download(`/conversations/${conversationId}/transcript`, `transcript-${conversationId}.txt`).catch((e: Error) => toast.error("Couldn't download the transcript", { description: e.message }))}>
                 Transcript
               </Button>
               {data.callId && (

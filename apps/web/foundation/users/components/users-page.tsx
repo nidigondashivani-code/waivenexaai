@@ -1,7 +1,9 @@
 "use client";
 
 import * as React from "react";
-import { Button, toast } from "@wavenexa/ui-components";
+import dynamic from "next/dynamic";
+import { useSearchParams } from "next/navigation";
+import { Badge, Button, toast } from "@wavenexa/ui-components";
 import { Download, Eye, FileUp, MailPlus, Pencil, Trash2, UserCheck, UserPlus, Users, UserX } from "lucide-react";
 import {
   DataTable,
@@ -19,21 +21,21 @@ import {
   useOrg,
   type DataTableColumn,
   type DataTableFilter,
-  useNeutralTone,
-  lazyOverlay,
 } from "../../shared";
 import { MountOnOpen } from "@/components/lazy";
 import { ROLE_LABELS } from "../../shared/types";
 import { useExportUsers, useUserFilterOptions, useUserMutations, useUsers } from "../api";
-import { ROLE_ORDER, canManageRole } from "../roles";
+import { ROLE_BADGE, ROLE_ORDER, canManageRole } from "../roles";
 import type { Member } from "../types";
-import { RoleBadges } from "./role-badges";
 
-const InviteUserDialog = lazyOverlay(() => import("./user-forms").then((m) => m.InviteUserDialog), (p) => p.open);
-const CreateUserDrawer = lazyOverlay(() => import("./user-forms").then((m) => m.CreateUserDrawer), (p) => p.open);
-const EditUserDrawer = lazyOverlay(() => import("./user-forms").then((m) => m.EditUserDrawer), (p) => !!p.member);
-const ImportUsersDialog = lazyOverlay(() => import("./import-dialog").then((m) => m.ImportUsersDialog), (p) => p.open);
-const UserDetailSheet = lazyOverlay(() => import("./user-detail").then((m) => m.UserDetailSheet), (p) => !!p.id);
+// On-demand overlays: each chunk downloads the first time it opens (the three forms share one).
+const STATUSES = ["ACTIVE", "INVITED", "DEACTIVATED"];
+
+const ImportUsersDialog = dynamic(() => import("./import-dialog").then((m) => m.ImportUsersDialog), { loading: () => null });
+const UserDetailSheet = dynamic(() => import("./user-detail").then((m) => m.UserDetailSheet), { loading: () => null });
+const CreateUserDrawer = dynamic(() => import("./user-forms").then((m) => m.CreateUserDrawer), { loading: () => null });
+const EditUserDrawer = dynamic(() => import("./user-forms").then((m) => m.EditUserDrawer), { loading: () => null });
+const InviteUserDialog = dynamic(() => import("./user-forms").then((m) => m.InviteUserDialog), { loading: () => null });
 
 /** CSV of the selected rows (bulk export), built in the browser from what is on screen. */
 function downloadSelected(rows: Member[]) {
@@ -48,7 +50,7 @@ function downloadSelected(rows: Member[]) {
       .map(esc)
       .join(","),
   );
-  const url = URL.createObjectURL(new Blob([`\uFEFF${[header.join(","), ...lines].join("\r\n")}\r\n`], { type: "text/csv;charset=utf-8" }));
+  const url = URL.createObjectURL(new Blob([`﻿${[header.join(","), ...lines].join("\r\n")}\r\n`], { type: "text/csv;charset=utf-8" }));
   const a = Object.assign(document.createElement("a"), { href: url, download: `members-selected-${new Date().toISOString().slice(0, 10)}.csv` });
   document.body.appendChild(a);
   a.click();
@@ -60,12 +62,11 @@ function StatusCounts() {
   const active = useUsers({ page: 1, pageSize: 1, status: "ACTIVE" });
   const invited = useUsers({ page: 1, pageSize: 1, status: "INVITED" });
   const deactivated = useUsers({ page: 1, pageSize: 1, status: "DEACTIVATED" });
-  const neutral = useNeutralTone();
   const value = (q: typeof active) => (q.data ? q.data.total.toLocaleString() : "—");
   return (
     <div className="grid gap-4 sm:grid-cols-3">
-      <StatWidget label="Active" value={value(active)} icon={<UserCheck />} tone={neutral ? "neutral" : "success"} hint="Members with access" />
-      <StatWidget label="Invited" value={value(invited)} icon={<MailPlus />} tone={neutral ? "neutral" : "info"} hint="Waiting to accept" />
+      <StatWidget label="Active" value={value(active)} icon={<UserCheck />} tone="success" hint="Members with access" />
+      <StatWidget label="Invited" value={value(invited)} icon={<MailPlus />} tone="info" hint="Waiting to accept" />
       <StatWidget label="Deactivated" value={value(deactivated)} icon={<UserX />} tone="neutral" hint="Seat kept, no access" />
     </div>
   );
@@ -77,7 +78,9 @@ function StatusCounts() {
  * deactivate / export, CSV import and export.
  */
 export function UsersPage() {
-  const list = useListState({ sort: "name", order: "asc" });
+  // `?status=INVITED` (from notifications and the dashboard) opens the list already filtered.
+  const status = useSearchParams().get("status");
+  const list = useListState({ sort: "name", order: "asc", ...(status && STATUSES.includes(status) ? { status } : {}) });
   const { data, isLoading, isFetching, error, refetch } = useUsers(list.query);
   const m = useUserMutations();
   const exportUsers = useExportUsers();
@@ -153,7 +156,15 @@ export function UsersPage() {
       sortField: "role",
       cell: (u) => (
         <div className="flex flex-wrap items-center gap-1">
-          <RoleBadges member={u} max={2} />
+          <Badge variant={ROLE_BADGE[u.role]} size="sm">
+            {u.roleName}
+          </Badge>
+          {u.customRoles.slice(0, 2).map((r) => (
+            <Badge key={r.id} variant="outline" size="sm" style={{ borderColor: r.color, color: r.color }}>
+              {r.name}
+            </Badge>
+          ))}
+          {u.customRoles.length > 2 && <span className="text-xs text-muted-foreground">+{u.customRoles.length - 2}</span>}
         </div>
       ),
     },

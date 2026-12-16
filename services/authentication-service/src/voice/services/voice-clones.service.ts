@@ -226,7 +226,7 @@ export class VoiceClonesService {
       { retry: false });
       await this.prisma.voiceClone.update({ where: { id: clone.id }, data: { progress: 80, stage: STAGES[2]!, providerVoiceId: created.providerVoiceId } });
       const { value: rv } = await this.manager.execute(row, 'voices.get', (p) => p.getVoice(created.providerVoiceId));
-      const voice = await this.library.upsertProviderVoice(row, { ...rv, category: 'cloned' });
+      const voice = await this.library.upsertProviderVoice(row, { ...rv, category: 'cloned' }, { createdById: clone.createdById });
       await this.library.invalidate(row.id);
       const done = await this.prisma.voiceClone.update({
         where: { id: clone.id },

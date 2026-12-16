@@ -1,0 +1,452 @@
+openapi: 3.1.0
+info:
+  title: WaiveNexa AI — DevOps API
+  version: 1.0.0
+  description: |
+    Control plane for the WaiveNexa AI platform: deployments, servers, containers, pods, metrics, logs,
+    alerts, autoscaling, CI/CD pipelines, backups and security events. Backend only (no UI).
+
+    **Authentication.** `Authorization: Bearer <token>` with either an operator token (configured as a
+    sha256 hash in `DEVOPS_API_TOKENS`) or an access token issued by the WaiveNexa API (HS256, role from the
+    `DEVOPS_*_EMAILS` allowlists).
+
+    **Roles.** `viewer` reads; `operator` also restarts, scales, rolls back, backs up and restores; `admin`
+    also silences alerts and reads the audit trail.
+
+    **Envelope.** Success: `{"data": ...}`. Failure: `{"error": {"code", "message", "details?", "requestId"}}`.
+    Upstream failures (Kubernetes, Docker, Prometheus, Loki, Alertmanager, CI) map to 502/503/404/409 with
+    codes like `KUBERNETES_ERROR`, `LOKI_UNREACHABLE`; upstream response bodies are never returned.
+    Every mutation is audited (`msg: "audit"` JSON log line) and rate-limited per actor.
+
+    **Runtime support.** `ORCHESTRATOR=kubernetes|docker|none`. Operations a runtime cannot perform return
+    501 with a stable code (e.g. `ROLLBACK_NOT_SUPPORTED` on Docker, `PODS_NOT_SUPPORTED` on Docker), or 503
+    `ORCHESTRATOR_DISABLED`.
+servers:
+  - url: /api/v1/devops
+security:
+  - bearer: []
+tags:
+  - name: probes
+  - name: cluster
+  - name: deployments
+  - name: servers
+  - name: containers
+  - name: pods
+  - name: monitoring
+  - name: logs
+  - name: alerts
+  - name: scaling
+  - name: pipelines
+  - name: backups
+  - name: security
+
+paths:
+  /cluster/health:
+    get:
+      tags: [cluster]
+      summary: Aggregate platform health (probes + orchestrator workload readiness)
+      x-role: viewer
+      responses:
+        '200': { $ref: '#/components/responses/ClusterHealth' }
+        default: { $ref: '#/components/responses/Error' }
+
+  /deployments:
+    get:
+      tags: [deployments]
+      summary: List deployments (Kubernetes Deployments/StatefulSets, or Compose services)
+      x-role: viewer
+      responses:
+        '200': { $ref: '#/components/responses/DeploymentList' }
+        default: { $ref: '#/components/responses/Error' }
+  /deployments/{name}:
+    parameters: [{ $ref: '#/components/parameters/Name' }]
+    get:
+      tags: [deployments]
+      summary: Deployment detail with revision history and recent events
+      x-role: viewer
+      responses:
+        '200': { $ref: '#/components/responses/Generic' }
+        default: { $ref: '#/components/responses/Error' }
+  /deployments/{name}/restart:
+    parameters: [{ $ref: '#/components/parameters/Name' }]
+    post:
+      tags: [deployments]
+      summary: Rolling restart (Kubernetes) or sequential container restart (Docker)
+      x-role: operator
+      responses:
+        '202': { $ref: '#/components/responses/Action' }
+        default: { $ref: '#/components/responses/Error' }
+  /deployments/{name}/scale:
+    parameters: [{ $ref: '#/components/parameters/Name' }]
+    post:
+      tags: [deployments]
+      summary: Set the replica count (Kubernetes only; an autoscaler may later change it)
+      x-role: operator
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [replicas]
+              properties: { replicas: { type: integer, minimum: 0, maximum: 100 } }
+      responses:
+        '202': { $ref: '#/components/responses/Action' }
+        default: { $ref: '#/components/responses/Error' }
+  /deployments/{name}/rollback:
+    parameters: [{ $ref: '#/components/parameters/Name' }]
+    post:
+      tags: [deployments]
+      summary: Roll back to the previous (or a given) revision — Kubernetes only
+      x-role: operator
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties: { revision: { type: integer, minimum: 1, description: Defaults to the previous revision } }
+      responses:
+        '202': { $ref: '#/components/responses/Action' }
+        default: { $ref: '#/components/responses/Error' }
+
+  /servers:
+    get:
+      tags: [servers]
+      summary: Kubernetes nodes (capacity, allocatable, live usage when metrics-server is installed) or the Docker host
+      x-role: viewer
+      responses:
+        '200': { $ref: '#/components/responses/Generic' }
+        default: { $ref: '#/components/responses/Error' }
+
+  /containers:
+    get:
+      tags: [containers]
+      summary: All containers (Kubernetes id = `<pod>:<container>`)
+      x-role: viewer
+      parameters:
+        - { name: service, in: query, schema: { type: string }, description: Filter by service/app name }
+      responses:
+        '200': { $ref: '#/components/responses/Generic' }
+        default: { $ref: '#/components/responses/Error' }
+  /containers/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      tags: [containers]
+      summary: Container status (never includes environment variables)
+      x-role: viewer
+      responses:
+        '200': { $ref: '#/components/responses/Generic' }
+        default: { $ref: '#/components/responses/Error' }
+  /containers/{id}/restart:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    post:
+      tags: [containers]
+      summary: Restart a container (Kubernetes deletes the pod so its controller replaces it)
+      x-role: operator
+      responses:
+        '202': { $ref: '#/components/responses/Action' }
+        default: { $ref: '#/components/responses/Error' }
+
+  /pods:
+    get:
+      tags: [pods]
+      summary: Pods in the platform namespace (Kubernetes only)
+      x-role: viewer
+      parameters:
+        - { name: app, in: query, schema: { type: string }, description: Shortcut for selector app.kubernetes.io/name=<app> }
+        - { name: selector, in: query, schema: { type: string }, description: Kubernetes label selector }
+      responses:
+        '200': { $ref: '#/components/responses/Generic' }
+        default: { $ref: '#/components/responses/Error' }
+  /pods/{name}:
+    parameters: [{ $ref: '#/components/parameters/Name' }]
+    get:
+      tags: [pods]
+      summary: Pod status and recent events
+      x-role: viewer
+      responses:
+        '200': { $ref: '#/components/responses/Generic' }
+        default: { $ref: '#/components/responses/Error' }
+  /pods/{name}/logs:
+    parameters: [{ $ref: '#/components/parameters/Name' }]
+    get:
+      tags: [pods]
+      summary: Recent log lines of a pod (Docker mode - a container id or name)
+      x-role: viewer
+      parameters:
+        - { name: container, in: query, schema: { type: string } }
+        - { name: tail, in: query, schema: { type: integer, minimum: 1, maximum: 5000, default: 200 } }
+        - { name: sinceSeconds, in: query, schema: { type: integer, minimum: 1 } }
+      responses:
+        '200': { $ref: '#/components/responses/Generic' }
+        default: { $ref: '#/components/responses/Error' }
+
+  /metrics:
+    get:
+      tags: [monitoring]
+      summary: List metric presets
+      x-role: viewer
+      responses:
+        '200': { $ref: '#/components/responses/Generic' }
+  /metrics/{preset}:
+    get:
+      tags: [monitoring]
+      summary: Current value, or a time series with `range`
+      description: |
+        Presets: cpu, memory, disk, container_cpu, container_memory, request_rate, error_rate, latency_p95,
+        ai_requests, voice_requests, whatsapp_requests, model_requests, queue_depth, db_connections,
+        redis_memory, service_up. Clients never send PromQL; each preset's query can be overridden with
+        METRIC_QUERY_<PRESET>.
+      x-role: viewer
+      parameters:
+        - { name: preset, in: path, required: true, schema: { type: string } }
+        - { name: range, in: query, schema: { type: string, example: 6h }, description: 'Duration: 30s, 15m, 6h, 7d' }
+        - { name: step, in: query, schema: { type: string, example: 1m } }
+      responses:
+        '200': { $ref: '#/components/responses/Generic' }
+        default: { $ref: '#/components/responses/Error' }
+  /monitoring/overview:
+    get:
+      tags: [monitoring]
+      summary: Health, firing alerts and headline metrics in one call (partial results when a source is down)
+      x-role: viewer
+      responses:
+        '200': { $ref: '#/components/responses/Generic' }
+
+  /logs:
+    get:
+      tags: [logs]
+      summary: Centralized log search (Loki)
+      x-role: viewer
+      parameters:
+        - { name: service, in: query, schema: { type: string } }
+        - { name: level, in: query, schema: { type: string, enum: [debug, log, info, warn, error] } }
+        - { name: environment, in: query, schema: { type: string }, description: Defaults to this deployment's APP_ENV }
+        - { name: organizationId, in: query, schema: { type: string } }
+        - { name: requestId, in: query, schema: { type: string } }
+        - { name: contains, in: query, schema: { type: string, maxLength: 200 } }
+        - { name: since, in: query, schema: { type: string, default: 1h } }
+        - { name: start, in: query, schema: { type: string, format: date-time } }
+        - { name: end, in: query, schema: { type: string, format: date-time } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 5000, default: 200 } }
+      responses:
+        '200': { $ref: '#/components/responses/Generic' }
+        default: { $ref: '#/components/responses/Error' }
+
+  /alerts:
+    get:
+      tags: [alerts]
+      summary: Active alerts (Alertmanager)
+      x-role: viewer
+      parameters:
+        - { name: severity, in: query, schema: { type: string } }
+        - { name: service, in: query, schema: { type: string } }
+        - { name: category, in: query, schema: { type: string } }
+        - { name: environment, in: query, schema: { type: string } }
+        - { name: silenced, in: query, schema: { type: boolean, default: false } }
+      responses:
+        '200': { $ref: '#/components/responses/Generic' }
+        default: { $ref: '#/components/responses/Error' }
+  /alerts/silences:
+    post:
+      tags: [alerts]
+      summary: Silence matching alerts for up to 7 days
+      x-role: admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [matchers, durationMinutes, comment]
+              properties:
+                matchers:
+                  type: array
+                  minItems: 1
+                  maxItems: 10
+                  items: { type: object, required: [name, value], properties: { name: { type: string }, value: { type: string } } }
+                durationMinutes: { type: integer, minimum: 1, maximum: 10080 }
+                comment: { type: string, maxLength: 500 }
+      responses:
+        '201': { $ref: '#/components/responses/Generic' }
+        default: { $ref: '#/components/responses/Error' }
+
+  /scaling:
+    get:
+      tags: [scaling]
+      summary: Autoscaler status — HPAs and KEDA ScaledObjects (CPU, memory, request rate, queue depth)
+      x-role: viewer
+      responses:
+        '200': { $ref: '#/components/responses/Generic' }
+        default: { $ref: '#/components/responses/Error' }
+
+  /pipelines:
+    get:
+      tags: [pipelines]
+      summary: Recent CI/CD runs (GitHub Actions, GitLab CI, Azure DevOps or Jenkins)
+      x-role: viewer
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+        - { name: status, in: query, schema: { type: string, enum: [queued, running, succeeded, failed, cancelled, skipped, unknown] } }
+      responses:
+        '200': { $ref: '#/components/responses/Generic' }
+        default: { $ref: '#/components/responses/Error' }
+  /pipelines/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      tags: [pipelines]
+      summary: One pipeline run
+      x-role: viewer
+      responses:
+        '200': { $ref: '#/components/responses/Generic' }
+        default: { $ref: '#/components/responses/Error' }
+
+  /backups:
+    get:
+      tags: [backups]
+      summary: Backup schedules, recent backup/restore runs and stored backups (manifests)
+      x-role: viewer
+      responses:
+        '200': { $ref: '#/components/responses/Generic' }
+        default: { $ref: '#/components/responses/Error' }
+    post:
+      tags: [backups]
+      summary: Start a backup now (Kubernetes - Job from CronJob backup-<target>; Docker - exec in the backup service)
+      x-role: operator
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [target]
+              properties:
+                target: { type: string, enum: [all, database, redis, uploads, knowledge, models, config, logs, voice] }
+      responses:
+        '202': { $ref: '#/components/responses/Action' }
+        default: { $ref: '#/components/responses/Error' }
+  /backups/{id}/restore:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    post:
+      tags: [backups]
+      summary: Restore a backup (destructive — requires `confirm` equal to the id)
+      x-role: operator
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [target, confirm]
+              properties:
+                target: { type: string }
+                confirm: { type: string, description: Must equal the backup id }
+      responses:
+        '202': { $ref: '#/components/responses/Action' }
+        default: { $ref: '#/components/responses/Error' }
+
+  /security/events:
+    get:
+      tags: [security]
+      summary: Audit records, auth denials, 401/403/429 responses and security alerts
+      x-role: viewer
+      parameters:
+        - { name: since, in: query, schema: { type: string, default: 24h } }
+        - { name: environment, in: query, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 2000, default: 200 } }
+      responses:
+        '200': { $ref: '#/components/responses/Generic' }
+        default: { $ref: '#/components/responses/Error' }
+  /audit:
+    get:
+      tags: [security]
+      summary: Recent control-plane actions on this replica (full trail is in Loki)
+      x-role: admin
+      parameters:
+        - { name: actor, in: query, schema: { type: string } }
+        - { name: action, in: query, schema: { type: string } }
+        - { name: result, in: query, schema: { type: string, enum: [success, failure, denied] } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 500, default: 100 } }
+      responses:
+        '200': { $ref: '#/components/responses/Generic' }
+        default: { $ref: '#/components/responses/Error' }
+
+components:
+  securitySchemes:
+    bearer: { type: http, scheme: bearer }
+  parameters:
+    Name: { name: name, in: path, required: true, schema: { type: string, pattern: '^[A-Za-z0-9][A-Za-z0-9_.:-]{0,252}$' } }
+    Id: { name: id, in: path, required: true, schema: { type: string, pattern: '^[A-Za-z0-9][A-Za-z0-9_.:-]{0,252}$' } }
+  schemas:
+    Error:
+      type: object
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: { type: string, example: ORCHESTRATOR_DISABLED }
+            message: { type: string }
+            details: { type: object }
+            requestId: { type: string }
+    Action:
+      type: object
+      properties:
+        accepted: { type: boolean }
+        name: { type: string }
+        detail: { type: string }
+    Deployment:
+      type: object
+      properties:
+        name: { type: string }
+        kind: { type: string, enum: [Deployment, StatefulSet, ComposeService] }
+        component: { type: [string, 'null'] }
+        tier: { type: [string, 'null'] }
+        desiredReplicas: { type: integer }
+        readyReplicas: { type: integer }
+        availableReplicas: { type: integer }
+        updatedReplicas: { type: integer }
+        images: { type: array, items: { type: string } }
+        revision: { type: [string, 'null'] }
+        status: { type: string, enum: [available, progressing, degraded, unavailable, scaled-down] }
+    ProbeResult:
+      type: object
+      properties:
+        name: { type: string }
+        target: { type: string }
+        status: { type: string, enum: [up, down] }
+        latencyMs: { type: integer }
+        statusCode: { type: integer }
+        error: { type: string }
+        checkedAt: { type: string, format: date-time }
+  responses:
+    Error:
+      description: Error envelope
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    Generic:
+      description: Success envelope
+      content: { application/json: { schema: { type: object, properties: { data: {} } } } }
+    Action:
+      description: Accepted
+      content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/Action' } } } } }
+    DeploymentList:
+      description: Deployments
+      content:
+        application/json:
+          schema: { type: object, properties: { data: { type: array, items: { $ref: '#/components/schemas/Deployment' } } } }
+    ClusterHealth:
+      description: Aggregate health (200 even when unhealthy)
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              data:
+                type: object
+                properties:
+                  status: { type: string, enum: [healthy, degraded, unhealthy] }
+                  environment: { type: string }
+                  orchestrator: { type: object }
+                  services: { type: array, items: { $ref: '#/components/schemas/ProbeResult' } }
+                  deployments: { type: [object, 'null'] }
+                  checkedAt: { type: string, format: date-time }

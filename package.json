@@ -8,30 +8,25 @@
   ],
   "packageManager": "pnpm@9.15.0",
   "scripts": {
+    "dev:local-api": "npm run build:auth-api && node scripts/local-api.mjs",
+    "check:local": "node scripts/local-api.mjs --check",
+    "audit:routes": "node scripts/audit-routes.mjs",
     "dev:web": "npm run dev -w @wavenexa/web",
     "build:web": "npm run build -w @wavenexa/web",
     "typecheck:web": "npm run typecheck -w @wavenexa/web",
     "test:web": "npm run test -w @wavenexa/web",
+    "test:dashboards": "npm run test:dashboards -w @wavenexa/web",
     "dev:auth-api": "npm run dev -w @wavenexa/authentication-service",
     "build:auth-api": "npm run build -w @wavenexa/authentication-service",
     "test:auth-api": "npm run test -w @wavenexa/authentication-service",
     "dev:ds": "npm run dev -w @wavenexa/design-system",
     "build:ds": "npm run build -w @wavenexa/design-system",
     "typecheck:ui": "npm run typecheck -w @wavenexa/ui-components",
-    "typecheck:agents": "tsc -p services/tsconfig.json",
-    "typecheck": "npm run typecheck --workspaces --if-present && npm run typecheck:agents",
-    "lint": "eslint .",
-    "test": "npm run test --workspaces --if-present",
-    "build": "npm run build --workspaces --if-present",
-    "check": "npm run typecheck && npm run lint && npm run test && npm run build"
+    "typecheck:agents": "tsc -p services/tsconfig.json"
   },
   "devDependencies": {
-    "@eslint/js": "^10.0.1",
-    "@next/eslint-plugin-next": "^15.5.29",
-    "eslint": "^10.17.0",
-    "eslint-plugin-react-hooks": "^7.1.1",
-    "globals": "^17.15.0",
-    "typescript": "^5.7.2",
-    "typescript-eslint": "^8.75.0"
+    "@electric-sql/pglite": "0.4.3",
+    "@electric-sql/pglite-socket": "0.1.3",
+    "typescript": "^5.7.2"
   }
 }

@@ -46,8 +46,11 @@ describe("route middleware", () => {
     });
     it("send signed-in users straight to the matching module", () => {
       expect(location("/features/voice-ai", true)).toBe("http://localhost:3000/dashboard/voice");
-      expect(location("/features/crm", true)).toBe("http://localhost:3000/dashboard/crm");
-      expect(location("/features/ai-agents", true)).toBe("http://localhost:3000/dashboard/agents");
+      expect(location("/features/knowledge-ai", true)).toBe("http://localhost:3000/dashboard/knowledge");
+    });
+    it("leave feature pages of modules without a dashboard yet as they are", () => {
+      expect(location("/features/crm", true)).toBeNull();
+      expect(location("/features/ai-agents", true)).toBeNull();
     });
     it("leave the overview and unknown slugs alone", () => {
       expect(location("/features", true)).toBeNull();

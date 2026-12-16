@@ -5,12 +5,13 @@
     "**/*.css"
   ],
   "scripts": {
-    "dev": "next dev -p 3000",
+    "dev": "next dev --turbopack -p 3000",
     "build": "next build",
     "start": "next start -p 3000",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "test:dashboards": "vitest run --config vitest.dashboards.config.mts"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.13",

@@ -236,7 +236,7 @@ function backoffSeconds(w: WebhookRow, attempt: number) {
 }
 
 /** One simulated HTTP attempt: updates the delivery and the endpoint's health counters. */
-function attempt(w: WebhookRow, d: WebhookDeliveryRow, opts: { manual: boolean; random?: () => number }) {
+function attempt(_db: MockDb, w: WebhookRow, d: WebhookDeliveryRow, opts: { manual: boolean; random?: () => number }) {
   const rnd = opts.random ?? Math.random;
   const fails = w.simulate === "down" || (w.simulate === "flaky" && rnd() < 0.3);
   const now = d.updatedAt && !opts.manual ? d.updatedAt : nowIso();
@@ -307,7 +307,7 @@ export function dispatchWebhookEvent(ctx: OrgContext, type: string, eventData: R
   };
   for (const w of targets) {
     const d = newDelivery(w, envelope);
-    attempt(w, d, { manual: false });
+    attempt(ctx.db, w, d, { manual: false });
     deliveries(ctx.db).unshift(d);
   }
 }
@@ -394,7 +394,7 @@ function routes(r: Router) {
       const original = requireDelivery(ctx, ctx.params.deliveryId!);
       const w = requireWebhook(ctx, original.webhookId);
       const d = newDelivery(w, structuredClone(original.payload));
-      attempt(w, d, { manual: true });
+      attempt(ctx.db, w, d, { manual: true });
       deliveries(ctx.db).unshift(d);
       return deliveryDetail(ctx.db, w, d);
     },
@@ -510,7 +510,7 @@ function routes(r: Router) {
         data: { ...custom, webhookId: w.id, url: w.url, message: "This is a test event sent from WaiveNexa AI." },
       };
       const d = newDelivery(w, envelope);
-      attempt(w, d, { manual: true });
+      attempt(ctx.db, w, d, { manual: true });
       deliveries(ctx.db).unshift(d);
       logActivity(ctx, { category: "API", action: "webhook.test", description: `Sent a test webhook to ${w.url}`, target: { type: "webhook", id: w.id }, metadata: { status: d.status } });
       return deliveryDetail(ctx.db, w, d);
@@ -613,7 +613,7 @@ function seed(db: MockDb) {
       // Simulate the whole retry chain for historical deliveries.
       const live = { ...w, status: "ACTIVE" as WebhookStatus };
       do {
-        attempt(live, d, { manual: false, random: rand.next });
+        attempt(db, live, d, { manual: false, random: rand.next });
         if (d.status === "RETRYING") d.updatedAt = d.nextAttemptAt!;
       } while (d.status === "RETRYING" && Date.parse(d.updatedAt) < Date.now() - 60_000);
       if (d.status === "RETRYING") d.updatedAt = minutesAgo(1);

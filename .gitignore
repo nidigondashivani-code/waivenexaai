@@ -1,4 +1,5 @@
 node_modules/
+.local-data/
 .next/
 .next-*/
 out/
@@ -12,7 +13,12 @@ coverage/
 .env.production
 .env.development
 .env.test
-.env.docker
+.env.*
 # Templates with placeholders only are committed.
 !.env.example
-!.env.docker.example
+
+# DevOps: generated secrets, deploy state and scan reports (never committed)
+infrastructure/compose/secrets/*/
+infrastructure/kubernetes/.deploy-*
+/.deploy-state/
+/reports/

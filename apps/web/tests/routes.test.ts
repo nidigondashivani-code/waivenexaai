@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { breadcrumbFor, dashboardNav, isNavItemActive, isOrganizationSection, visibleNav } from "@/config/navigation";
-import { dashboardPathForFeature, featurePath, modulePath, moduleForPath, modules } from "@/config/modules";
+import { breadcrumbFor, dashboardNav, isNavItemActive } from "@/config/navigation";
+import { dashboardPathForFeature, featurePath, liveModules, modulePath, moduleForPath, modules } from "@/config/modules";
 import { isMarketingPath, isProtectedPath, loginUrl, safeNext } from "@/config/routes";
 
 describe("safeNext (open-redirect guard)", () => {
@@ -15,6 +15,10 @@ describe("safeNext (open-redirect guard)", () => {
   it("never returns a guest-only page (which would bounce straight back)", () => {
     expect(safeNext("/login?next=/x")).toBe("/dashboard");
     expect(safeNext("/register")).toBe("/dashboard");
+    expect(safeNext("/login/?next=/dashboard")).toBe("/dashboard");
+    expect(safeNext("/dashboard/../register")).toBe("/dashboard");
+    expect(safeNext("/a/..//example.com")).toBe("/dashboard");
+    expect(safeNext("/dashboard/users?page=2#team")).toBe("/dashboard/users?page=2#team");
   });
   it("uses the fallback when empty", () => {
     expect(safeNext(null, "/x")).toBe("/x");
@@ -45,16 +49,17 @@ describe("module registry", () => {
     expect(new Set(modules.map((m) => m.id)).size).toBe(modules.length);
     expect(new Set(modules.map((m) => m.slug)).size).toBe(modules.length);
   });
-  it("maps every feature page to its dashboard module", () => {
+  it("maps feature pages to the dashboard of modules that have one, and no others", () => {
     for (const m of modules) {
       expect(dashboardPathForFeature(featurePath(m))).toBe(modulePath(m.id));
-      expect(moduleForPath(`${modulePath(m.id)}/anything`)?.id).toBe(m.id);
+      if (m.dashboardPath) expect(moduleForPath(`${m.dashboardPath}/anything`)?.id).toBe(m.id);
     }
+    expect(liveModules().map((m) => m.id).sort()).toEqual(["knowledge", "voice"]);
     expect(dashboardPathForFeature("/pricing")).toBeNull();
   });
   it("keeps business modules out of the Foundation sidebar", () => {
     const hrefs = dashboardNav.flatMap((s) => s.items.map((i) => i.href));
-    for (const m of modules) expect(hrefs).not.toContain(modulePath(m.id));
+    for (const m of liveModules()) expect(hrefs).not.toContain(m.dashboardPath);
   });
 });
 
@@ -99,26 +104,5 @@ describe("foundation sidebar", () => {
       "Developer",
       "Settings",
     ]);
-  });
-});
-
-describe("sidebar per dashboard", () => {
-  const all = new Set(dashboardNav.flatMap((s) => s.items.flatMap((i) => i.permission ?? [])));
-  const labels = (role?: Parameters<typeof visibleNav>[1]) => visibleNav(all, role).flatMap((s) => s.items.map((i) => i.label));
-  const everything = dashboardNav.flatMap((s) => s.items.map((i) => i.label));
-
-  it("is shorter for organization admins only", () => {
-    const removed = ["Roles", "Integrations", "Notifications", "Storage", "Security"];
-    expect(labels("ORG_ADMIN")).toEqual(everything.filter((l) => !removed.includes(l)));
-    for (const role of ["SUPER_ADMIN", "MANAGER", "EMPLOYEE", "VIEWER"] as const) expect(labels(role)).toEqual(everything);
-  });
-  it("never shows an empty section", () => {
-    const sections = visibleNav(new Set(["storage:read", "integration:read"]), "ORG_ADMIN");
-    expect(sections.map((s) => s.id)).toEqual(["overview"]);
-  });
-  it("knows the Organization pages", () => {
-    expect(isOrganizationSection("/dashboard/users")).toBe(true);
-    expect(isOrganizationSection("/dashboard")).toBe(false);
-    expect(isOrganizationSection("/dashboard/roles")).toBe(false);
   });
 });

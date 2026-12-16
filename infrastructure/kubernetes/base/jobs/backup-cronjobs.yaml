@@ -1,0 +1,691 @@
+# One CronJob per backup target, named backup-<target> (the prefix devops-service lists and
+# triggers). Each runs `run <target>` in the wavenexa/backup image (infrastructure/backup):
+# zstd -> AES-256 (BACKUP_ENCRYPTION_KEY) -> sha256 -> rclone to BACKUP_REMOTE, manifest in
+# BACKUP_MANIFEST_DIR, pruned after BACKUP_RETENTION_DAYS. Times are UTC. The logs target backs up
+# the Loki volume and therefore lives in infrastructure/kubernetes/observability.
+---
+# Whole PostgreSQL database (pg_dump -Fc), incl. knowledge base and pgvector embeddings
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: backup-postgres
+  labels:
+    app.kubernetes.io/name: backup
+    app.kubernetes.io/component: devops
+    wavenexa.ai/tier: ops
+    wavenexa.ai/backup-target: postgres
+spec:
+  schedule: "0 2 * * *"
+  timeZone: Etc/UTC
+  suspend: false
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 900
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    metadata:
+      labels:
+        app.kubernetes.io/name: backup
+        wavenexa.ai/backup-target: postgres
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 10800
+      ttlSecondsAfterFinished: 604800
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: backup
+            app.kubernetes.io/component: devops
+            wavenexa.ai/tier: ops
+            wavenexa.ai/backup-target: postgres
+            wavenexa.ai/db-client: "true"
+            wavenexa.ai/redis-client: "true"
+            wavenexa.ai/internet-egress: "true"
+        spec:
+          restartPolicy: Never
+          serviceAccountName: backup
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            # The backup image runs as 10001:10001. Supplementary group 1000 (owner group of the
+            # platform volumes) lets it read uploads and models; read-only mounts are never re-owned.
+            runAsUser: 10001
+            runAsGroup: 10001
+            fsGroup: 10001
+            supplementalGroups: [1000]
+            fsGroupChangePolicy: OnRootMismatch
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: backup
+              image: wavenexa/backup
+              imagePullPolicy: IfNotPresent
+              args: [run, postgres]
+              envFrom:
+                - configMapRef:
+                    name: backup-config
+                - secretRef:
+                    name: backup-secrets
+              env:
+                - name: APP_ENV
+                  valueFrom:
+                    configMapKeyRef:
+                      name: wavenexa-config
+                      key: APP_ENV
+                - name: DATABASE_URL
+                  valueFrom:
+                    secretKeyRef:
+                      name: wavenexa-secrets
+                      key: DATABASE_URL
+                - name: REDIS_URL
+                  valueFrom:
+                    secretKeyRef:
+                      name: wavenexa-secrets
+                      key: REDIS_URL
+              resources:
+                requests:
+                  cpu: 100m
+                  memory: 256Mi
+                limits:
+                  cpu: "1"
+                  memory: 1Gi
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: [ALL]
+              volumeMounts:
+                - name: backups
+                  mountPath: /backups
+                - name: home
+                  mountPath: /var/lib/wavenexa
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: backups
+              persistentVolumeClaim:
+                claimName: backups
+            - name: home
+              emptyDir: {}
+            - name: tmp
+              emptyDir:
+                sizeLimit: 20Gi
+---
+# Knowledge Platform tables only (fast, targeted knowledge-base restore)
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: backup-knowledge
+  labels:
+    app.kubernetes.io/name: backup
+    app.kubernetes.io/component: devops
+    wavenexa.ai/tier: ops
+    wavenexa.ai/backup-target: knowledge
+spec:
+  schedule: "30 2 * * *"
+  timeZone: Etc/UTC
+  suspend: false
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 900
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    metadata:
+      labels:
+        app.kubernetes.io/name: backup
+        wavenexa.ai/backup-target: knowledge
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 10800
+      ttlSecondsAfterFinished: 604800
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: backup
+            app.kubernetes.io/component: devops
+            wavenexa.ai/tier: ops
+            wavenexa.ai/backup-target: knowledge
+            wavenexa.ai/db-client: "true"
+            wavenexa.ai/redis-client: "true"
+            wavenexa.ai/internet-egress: "true"
+        spec:
+          restartPolicy: Never
+          serviceAccountName: backup
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            # The backup image runs as 10001:10001. Supplementary group 1000 (owner group of the
+            # platform volumes) lets it read uploads and models; read-only mounts are never re-owned.
+            runAsUser: 10001
+            runAsGroup: 10001
+            fsGroup: 10001
+            supplementalGroups: [1000]
+            fsGroupChangePolicy: OnRootMismatch
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: backup
+              image: wavenexa/backup
+              imagePullPolicy: IfNotPresent
+              args: [run, knowledge]
+              envFrom:
+                - configMapRef:
+                    name: backup-config
+                - secretRef:
+                    name: backup-secrets
+              env:
+                - name: APP_ENV
+                  valueFrom:
+                    configMapKeyRef:
+                      name: wavenexa-config
+                      key: APP_ENV
+                - name: DATABASE_URL
+                  valueFrom:
+                    secretKeyRef:
+                      name: wavenexa-secrets
+                      key: DATABASE_URL
+                - name: REDIS_URL
+                  valueFrom:
+                    secretKeyRef:
+                      name: wavenexa-secrets
+                      key: REDIS_URL
+              resources:
+                requests:
+                  cpu: 100m
+                  memory: 256Mi
+                limits:
+                  cpu: "1"
+                  memory: 1Gi
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: [ALL]
+              volumeMounts:
+                - name: backups
+                  mountPath: /backups
+                - name: home
+                  mountPath: /var/lib/wavenexa
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: backups
+              persistentVolumeClaim:
+                claimName: backups
+            - name: home
+              emptyDir: {}
+            - name: tmp
+              emptyDir:
+                sizeLimit: 20Gi
+---
+# Redis RDB snapshot (redis-cli --rdb)
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: backup-redis
+  labels:
+    app.kubernetes.io/name: backup
+    app.kubernetes.io/component: devops
+    wavenexa.ai/tier: ops
+    wavenexa.ai/backup-target: redis
+spec:
+  schedule: "0 */6 * * *"
+  timeZone: Etc/UTC
+  suspend: false
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 900
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    metadata:
+      labels:
+        app.kubernetes.io/name: backup
+        wavenexa.ai/backup-target: redis
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 10800
+      ttlSecondsAfterFinished: 604800
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: backup
+            app.kubernetes.io/component: devops
+            wavenexa.ai/tier: ops
+            wavenexa.ai/backup-target: redis
+            wavenexa.ai/db-client: "true"
+            wavenexa.ai/redis-client: "true"
+            wavenexa.ai/internet-egress: "true"
+        spec:
+          restartPolicy: Never
+          serviceAccountName: backup
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            # The backup image runs as 10001:10001. Supplementary group 1000 (owner group of the
+            # platform volumes) lets it read uploads and models; read-only mounts are never re-owned.
+            runAsUser: 10001
+            runAsGroup: 10001
+            fsGroup: 10001
+            supplementalGroups: [1000]
+            fsGroupChangePolicy: OnRootMismatch
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: backup
+              image: wavenexa/backup
+              imagePullPolicy: IfNotPresent
+              args: [run, redis]
+              envFrom:
+                - configMapRef:
+                    name: backup-config
+                - secretRef:
+                    name: backup-secrets
+              env:
+                - name: APP_ENV
+                  valueFrom:
+                    configMapKeyRef:
+                      name: wavenexa-config
+                      key: APP_ENV
+                - name: DATABASE_URL
+                  valueFrom:
+                    secretKeyRef:
+                      name: wavenexa-secrets
+                      key: DATABASE_URL
+                - name: REDIS_URL
+                  valueFrom:
+                    secretKeyRef:
+                      name: wavenexa-secrets
+                      key: REDIS_URL
+              resources:
+                requests:
+                  cpu: 100m
+                  memory: 256Mi
+                limits:
+                  cpu: "1"
+                  memory: 1Gi
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: [ALL]
+              volumeMounts:
+                - name: backups
+                  mountPath: /backups
+                - name: home
+                  mountPath: /var/lib/wavenexa
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: backups
+              persistentVolumeClaim:
+                claimName: backups
+            - name: home
+              emptyDir: {}
+            - name: tmp
+              emptyDir:
+                sizeLimit: 20Gi
+---
+# STORAGE_DIR: uploaded files and voice recordings
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: backup-files
+  labels:
+    app.kubernetes.io/name: backup
+    app.kubernetes.io/component: devops
+    wavenexa.ai/tier: ops
+    wavenexa.ai/backup-target: files
+spec:
+  schedule: "0 3 * * *"
+  timeZone: Etc/UTC
+  suspend: false
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 900
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    metadata:
+      labels:
+        app.kubernetes.io/name: backup
+        wavenexa.ai/backup-target: files
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 10800
+      ttlSecondsAfterFinished: 604800
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: backup
+            app.kubernetes.io/component: devops
+            wavenexa.ai/tier: ops
+            wavenexa.ai/backup-target: files
+            wavenexa.ai/db-client: "true"
+            wavenexa.ai/redis-client: "true"
+            wavenexa.ai/internet-egress: "true"
+        spec:
+          restartPolicy: Never
+          serviceAccountName: backup
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            # The backup image runs as 10001:10001. Supplementary group 1000 (owner group of the
+            # platform volumes) lets it read uploads and models; read-only mounts are never re-owned.
+            runAsUser: 10001
+            runAsGroup: 10001
+            fsGroup: 10001
+            supplementalGroups: [1000]
+            fsGroupChangePolicy: OnRootMismatch
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: backup
+              image: wavenexa/backup
+              imagePullPolicy: IfNotPresent
+              args: [run, files]
+              envFrom:
+                - configMapRef:
+                    name: backup-config
+                - secretRef:
+                    name: backup-secrets
+              env:
+                - name: APP_ENV
+                  valueFrom:
+                    configMapKeyRef:
+                      name: wavenexa-config
+                      key: APP_ENV
+                - name: DATABASE_URL
+                  valueFrom:
+                    secretKeyRef:
+                      name: wavenexa-secrets
+                      key: DATABASE_URL
+                - name: REDIS_URL
+                  valueFrom:
+                    secretKeyRef:
+                      name: wavenexa-secrets
+                      key: REDIS_URL
+              resources:
+                requests:
+                  cpu: 100m
+                  memory: 256Mi
+                limits:
+                  cpu: "1"
+                  memory: 1Gi
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: [ALL]
+              volumeMounts:
+                - name: backups
+                  mountPath: /backups
+                - name: home
+                  mountPath: /var/lib/wavenexa
+                - name: tmp
+                  mountPath: /tmp
+                - name: storage
+                  mountPath: /data/storage
+                  readOnly: true
+          volumes:
+            - name: backups
+              persistentVolumeClaim:
+                claimName: backups
+            - name: home
+              emptyDir: {}
+            - name: tmp
+              emptyDir:
+                sizeLimit: 20Gi
+            - name: storage
+              persistentVolumeClaim:
+                claimName: storage
+                readOnly: true
+---
+# Non-secret runtime configuration (ConfigMaps of this environment)
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: backup-config
+  labels:
+    app.kubernetes.io/name: backup
+    app.kubernetes.io/component: devops
+    wavenexa.ai/tier: ops
+    wavenexa.ai/backup-target: config
+spec:
+  schedule: "0 4 * * 0"
+  timeZone: Etc/UTC
+  suspend: false
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 900
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    metadata:
+      labels:
+        app.kubernetes.io/name: backup
+        wavenexa.ai/backup-target: config
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 10800
+      ttlSecondsAfterFinished: 604800
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: backup
+            app.kubernetes.io/component: devops
+            wavenexa.ai/tier: ops
+            wavenexa.ai/backup-target: config
+            wavenexa.ai/db-client: "true"
+            wavenexa.ai/redis-client: "true"
+            wavenexa.ai/internet-egress: "true"
+        spec:
+          restartPolicy: Never
+          serviceAccountName: backup
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            # The backup image runs as 10001:10001. Supplementary group 1000 (owner group of the
+            # platform volumes) lets it read uploads and models; read-only mounts are never re-owned.
+            runAsUser: 10001
+            runAsGroup: 10001
+            fsGroup: 10001
+            supplementalGroups: [1000]
+            fsGroupChangePolicy: OnRootMismatch
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: backup
+              image: wavenexa/backup
+              imagePullPolicy: IfNotPresent
+              args: [run, config]
+              envFrom:
+                - configMapRef:
+                    name: backup-config
+                - secretRef:
+                    name: backup-secrets
+              env:
+                - name: APP_ENV
+                  valueFrom:
+                    configMapKeyRef:
+                      name: wavenexa-config
+                      key: APP_ENV
+                - name: DATABASE_URL
+                  valueFrom:
+                    secretKeyRef:
+                      name: wavenexa-secrets
+                      key: DATABASE_URL
+                - name: REDIS_URL
+                  valueFrom:
+                    secretKeyRef:
+                      name: wavenexa-secrets
+                      key: REDIS_URL
+              resources:
+                requests:
+                  cpu: 100m
+                  memory: 256Mi
+                limits:
+                  cpu: "1"
+                  memory: 1Gi
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: [ALL]
+              volumeMounts:
+                - name: backups
+                  mountPath: /backups
+                - name: home
+                  mountPath: /var/lib/wavenexa
+                - name: tmp
+                  mountPath: /tmp
+                - name: cfg-wavenexa-config
+                  mountPath: /config/wavenexa-config
+                  readOnly: true
+                - name: cfg-gateway-config
+                  mountPath: /config/gateway-config
+                  readOnly: true
+                - name: cfg-ai-gateway-config
+                  mountPath: /config/ai-gateway-config
+                  readOnly: true
+                - name: cfg-devops-config
+                  mountPath: /config/devops-config
+                  readOnly: true
+                - name: cfg-backup-config
+                  mountPath: /config/backup-config
+                  readOnly: true
+          volumes:
+            - name: backups
+              persistentVolumeClaim:
+                claimName: backups
+            - name: home
+              emptyDir: {}
+            - name: tmp
+              emptyDir:
+                sizeLimit: 20Gi
+            - name: cfg-wavenexa-config
+              configMap:
+                name: wavenexa-config
+            - name: cfg-gateway-config
+              configMap:
+                name: gateway-config
+            - name: cfg-ai-gateway-config
+              configMap:
+                name: ai-gateway-config
+            - name: cfg-devops-config
+              configMap:
+                name: devops-config
+            - name: cfg-backup-config
+              configMap:
+                name: backup-config
+---
+# Ollama model store (suspended by default: models can be pulled again; trigger on demand)
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: backup-models
+  labels:
+    app.kubernetes.io/name: backup
+    app.kubernetes.io/component: devops
+    wavenexa.ai/tier: ops
+    wavenexa.ai/backup-target: models
+spec:
+  schedule: "0 5 * * 6"
+  timeZone: Etc/UTC
+  suspend: true
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 900
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    metadata:
+      labels:
+        app.kubernetes.io/name: backup
+        wavenexa.ai/backup-target: models
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 10800
+      ttlSecondsAfterFinished: 604800
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: backup
+            app.kubernetes.io/component: devops
+            wavenexa.ai/tier: ops
+            wavenexa.ai/backup-target: models
+            wavenexa.ai/db-client: "true"
+            wavenexa.ai/redis-client: "true"
+            wavenexa.ai/internet-egress: "true"
+        spec:
+          restartPolicy: Never
+          serviceAccountName: backup
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            # The backup image runs as 10001:10001. Supplementary group 1000 (owner group of the
+            # platform volumes) lets it read uploads and models; read-only mounts are never re-owned.
+            runAsUser: 10001
+            runAsGroup: 10001
+            fsGroup: 10001
+            supplementalGroups: [1000]
+            fsGroupChangePolicy: OnRootMismatch
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: backup
+              image: wavenexa/backup
+              imagePullPolicy: IfNotPresent
+              args: [run, models]
+              envFrom:
+                - configMapRef:
+                    name: backup-config
+                - secretRef:
+                    name: backup-secrets
+              env:
+                - name: APP_ENV
+                  valueFrom:
+                    configMapKeyRef:
+                      name: wavenexa-config
+                      key: APP_ENV
+                - name: DATABASE_URL
+                  valueFrom:
+                    secretKeyRef:
+                      name: wavenexa-secrets
+                      key: DATABASE_URL
+                - name: REDIS_URL
+                  valueFrom:
+                    secretKeyRef:
+                      name: wavenexa-secrets
+                      key: REDIS_URL
+              resources:
+                requests:
+                  cpu: 100m
+                  memory: 256Mi
+                limits:
+                  cpu: "1"
+                  memory: 1Gi
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: [ALL]
+              volumeMounts:
+                - name: backups
+                  mountPath: /backups
+                - name: home
+                  mountPath: /var/lib/wavenexa
+                - name: tmp
+                  mountPath: /tmp
+                - name: models
+                  mountPath: /data/models
+                  readOnly: true
+          volumes:
+            - name: backups
+              persistentVolumeClaim:
+                claimName: backups
+            - name: home
+              emptyDir: {}
+            - name: tmp
+              emptyDir:
+                sizeLimit: 20Gi
+            - name: models
+              persistentVolumeClaim:
+                claimName: model-store
+                readOnly: true

@@ -25,7 +25,7 @@ import {
   SimpleTooltip,
 } from "@wavenexa/ui-components";
 import { BookOpen, Code2, Crown, DatabaseZap, ExternalLink, Grip, Keyboard, LifeBuoy, LogOut, MessageSquare, Settings, ShieldCheck, UserRound } from "lucide-react";
-import { modulePath, modules } from "@/config/modules";
+import { liveModules } from "@/config/modules";
 import { routes } from "@/config/routes";
 import { API_URL } from "@/lib/api/client";
 import { useAuth } from "@/lib/auth/auth-provider";
@@ -53,10 +53,10 @@ export function AppsLauncher() {
       <PopoverContent align="end" className="w-80 p-3">
         <p className="mb-2 px-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">WaiveNexa apps</p>
         <div className="grid grid-cols-3 gap-1">
-          {modules.map((m) => (
+          {liveModules().map((m) => (
             <Link
               key={m.id}
-              href={modulePath(m.id)}
+              href={m.dashboardPath!}
               className="flex flex-col items-center gap-1.5 rounded-xl p-2.5 text-center transition-colors hover:bg-muted focus-visible:bg-muted focus-visible:outline-none"
             >
               <IconTile size="sm">

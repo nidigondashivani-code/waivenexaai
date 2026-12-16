@@ -1,0 +1,18 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: api-runtime
+  labels:
+    app.kubernetes.io/component: backend
+  annotations:
+    # Blackbox probing by Prometheus (see infrastructure/kubernetes/observability/prometheus).
+    prometheus.io/probe: "true"
+    prometheus.io/probe-path: /api/v1/health/db
+    prometheus.io/probe-module: http_2xx
+spec:
+  type: ClusterIP
+  selector: {}
+  ports:
+    - name: http
+      port: 4000
+      targetPort: http

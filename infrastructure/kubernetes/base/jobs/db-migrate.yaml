@@ -1,0 +1,73 @@
+# One-shot Prisma migrations (image wavenexa/api-migrate). Jobs are immutable, so the deploy script
+# (scripts/deployment/deploy-k8s.sh) deletes the previous run, applies this with the new image tag and
+# waits for completion before rolling out the backend.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: db-migrate
+automountServiceAccountToken: false
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: db-migrate
+  labels:
+    app.kubernetes.io/name: migrate
+    app.kubernetes.io/component: backend
+    wavenexa.ai/tier: app
+spec:
+  backoffLimit: 3
+  activeDeadlineSeconds: 900
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: migrate
+        app.kubernetes.io/component: backend
+        wavenexa.ai/tier: app
+        wavenexa.ai/db-client: "true"
+    spec:
+      restartPolicy: OnFailure
+      serviceAccountName: db-migrate
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: migrate
+          image: wavenexa/api-migrate
+          imagePullPolicy: IfNotPresent
+          envFrom:
+            - configMapRef:
+                name: wavenexa-config
+            - secretRef:
+                name: wavenexa-secrets
+          env:
+            - name: SERVICE_NAME
+              value: db-migrate
+            - name: HOME
+              value: /tmp
+            - name: npm_config_cache
+              value: /tmp/.npm
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: "1"
+              memory: 768Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 512Mi

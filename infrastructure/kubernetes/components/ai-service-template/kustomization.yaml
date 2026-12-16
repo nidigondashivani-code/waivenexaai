@@ -1,0 +1,5 @@
+# Template only: instantiate per service (README.md), never reference this folder directly.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ai-service.yaml

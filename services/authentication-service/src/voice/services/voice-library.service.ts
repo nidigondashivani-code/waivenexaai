@@ -233,7 +233,8 @@ export class VoiceLibraryService {
   }
 
   /** Adds (or refreshes) one provider voice in the library, e.g. a new clone. */
-  async upsertProviderVoice(row: ProviderRow, rv: ProviderVoice): Promise<VoiceRow> {
+  /** Adds or refreshes a provider voice in the library. `createdById` is kept only when the voice is new (clones). */
+  async upsertProviderVoice(row: ProviderRow, rv: ProviderVoice, opts: { createdById?: string | null } = {}): Promise<VoiceRow> {
     const data = {
       name: rv.name,
       description: rv.description,
@@ -253,7 +254,7 @@ export class VoiceLibraryService {
     };
     return this.prisma.voice.upsert({
       where: { providerId_providerVoiceId: { providerId: row.id, providerVoiceId: rv.providerVoiceId } },
-      create: { organizationId: row.organizationId, providerId: row.id, providerVoiceId: rv.providerVoiceId, previewText: `Hi, I'm ${rv.name}. This is how I sound.`, ...data },
+      create: { organizationId: row.organizationId, providerId: row.id, providerVoiceId: rv.providerVoiceId, previewText: `Hi, I'm ${rv.name}. This is how I sound.`, createdById: opts.createdById ?? null, ...data },
       update: data,
     });
   }

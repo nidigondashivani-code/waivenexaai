@@ -1,0 +1,33 @@
+# Deploy → Health Check → Rollback (on failure) for one environment. Used by azure-pipelines.yml.
+parameters:
+  - name: environment
+    type: string
+
+jobs:
+  - deployment: deploy
+    displayName: Deploy ${{ parameters.environment }}
+    environment: ${{ parameters.environment }}
+    timeoutInMinutes: 45
+    variables:
+      AUTO_ROLLBACK: "0"
+      SKIP_HEALTH_CHECK: "1"
+    strategy:
+      runOnce:
+        deploy:
+          steps:
+            - checkout: self
+            - script: |
+                tag="$(Build.SourceBranch)"; case "$tag" in refs/tags/*) tag="${tag#refs/tags/}";; *) tag="$(git rev-parse --short=12 HEAD)";; esac
+                echo "##vso[task.setvariable variable=IMAGE_TAG]$tag"
+                mkdir -p ~/.kube && (umask 077; printf '%s' "$KUBE_CONFIG" | base64 -d > ~/.kube/config)
+              displayName: Credentials
+              env: { KUBE_CONFIG: $(KUBE_CONFIG) }
+            - script: bash scripts/ci/deploy.sh "${DEPLOY_TARGET:-kubernetes}" "${{ parameters.environment }}"
+              displayName: Deploy
+              env: { IMAGE_REGISTRY: $(IMAGE_REGISTRY) }
+            - script: bash scripts/ci/health-check.sh "$(HEALTH_URL)"
+              displayName: Health Check
+              env: { DEVOPS_API_TOKEN: $(DEVOPS_API_TOKEN) }
+            - script: bash scripts/ci/rollback.sh "${DEPLOY_TARGET:-kubernetes}" "${{ parameters.environment }}"
+              displayName: Rollback
+              condition: failed()

@@ -5,7 +5,7 @@ import type { PreviewDto, SpeechDto } from '../dto/speech.dto.js';
 import { toVoiceHttpException, voiceError } from '../exceptions/voice-http.exception.js';
 import { asVoiceProviderError, VoiceProviderError } from '../exceptions/voice-provider.error.js';
 import { DEFAULT_VOICE_SETTINGS, type VoiceSettings } from '../interfaces/voice-provider.interface.js';
-import { contentTypeOf } from '../utils/audio.js';
+import { contentTypeOf, estimateDurationSec } from '../utils/audio.js';
 import type { AudioSink } from '../utils/stream-sink.js';
 import { applyPronunciation, chunkText, normalizeText, type PronunciationRule } from '../utils/text.js';
 import { keyFromDb, readRules, readSettings, voiceRef, type ProviderRow, type VoiceRow } from '../utils/views.js';
@@ -348,21 +348,46 @@ export class VoiceSpeechService {
           ? `${target.provider.name} runs in demo mode (no API key)`
           : `${target.provider.name} is not connected (check the API key)`;
       const text = normalizeText(dto.text).slice(0, SPEECH_MAX_CHARS);
-      return { mode: 'simulated' as const, audioUrl: null, contentType: null, text, voice: ref, settings: target.settings, characters: text.length, latencyMs: 0, providerKey, generationId: null, note: `${reason}: playing a browser preview instead.` };
+      return { mode: 'simulated' as const, audioUrl: null, contentType: null, durationSec: null, text, voice: ref, settings: target.settings, language: target.language ?? target.voice.language, characters: text.length, latencyMs: 0, providerKey, generationId: null, note: `${reason}: playing a browser preview instead.` };
     }
     const r = await this.synthesize(caller, dto, { kind: 'TTS', signal, maxChars: SPEECH_MAX_CHARS });
     return {
       mode: 'provider' as const,
       audioUrl: `data:${r.contentType};base64,${r.audio.toString('base64')}`,
       contentType: r.contentType,
+      durationSec: estimateDurationSec(r.audio.length, r.outputFormat) || null,
       text: normalizeText(dto.text),
       voice: ref,
       settings: r.target.settings,
+      language: r.target.language ?? r.target.voice.language,
       characters: r.characters,
       latencyMs: r.latencyMs,
       providerKey,
       generationId: r.generationId,
       note: null,
+    };
+  }
+
+  /**
+   * `POST voice/generate`: text to speech as `{ audioUrl, duration, voiceId }` (audio inline as a data
+   * URL). Without a live provider `audioUrl` is null and `mode` is `simulated`.
+   */
+  async generate(caller: Caller, dto: SpeechDto, signal?: AbortSignal) {
+    const r = await this.speech(caller, dto, signal);
+    return {
+      audioUrl: r.audioUrl,
+      /** Seconds (estimated from size and format); null when simulated */
+      duration: r.durationSec,
+      voiceId: r.voice.id,
+      voiceName: r.voice.name,
+      providerKey: r.providerKey,
+      language: r.language,
+      contentType: r.contentType,
+      characters: r.characters,
+      latencyMs: r.latencyMs,
+      mode: r.mode,
+      generationId: r.generationId,
+      note: r.note,
     };
   }
 

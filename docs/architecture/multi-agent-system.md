@@ -341,7 +341,6 @@ Each folder under `services/` is an independently deployable NestJS service with
 
 ```text
 service/
-├── Dockerfile
 ├── package.json
 ├── tsconfig.json
 ├── src/

@@ -12,7 +12,7 @@ import { AppConfigService } from './app-config.service.js';
       // .env.local (secrets, gitignored) wins over .env; real environment variables win over both.
       envFilePath: ['.env.local', '.env'],
       // Tests must never pick up a developer's real database or keys.
-      ignoreEnvFile: process.env.NODE_ENV === 'test',
+      ignoreEnvFile: process.env.NODE_ENV === 'test' || process.env.WAVENEXA_EMBEDDED === '1',
       validate: validateEnv,
     }),
   ],

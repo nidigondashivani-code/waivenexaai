@@ -136,7 +136,7 @@ const DEFAULTS: Record<ModelName, Row> = {
   },
   voice: {
     description: '', languages: [], gender: 'NEUTRAL', age: 'MIDDLE_AGED', accent: '', emotions: [], speakingStyle: '',
-    category: 'PREMADE', quality: 'HIGH', tags: [], labels: {}, previewText: '', previewUrl: null, synced: false, usageCount: 0,
+    category: 'PREMADE', quality: 'HIGH', tags: [], labels: {}, previewText: '', previewUrl: null, synced: false, usageCount: 0, createdById: null,
   },
   voiceFavorite: {},
   voiceProfile: { description: '', accent: '', pronunciation: [], isDefault: false, createdById: null },

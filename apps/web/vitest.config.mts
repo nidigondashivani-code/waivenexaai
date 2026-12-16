@@ -8,6 +8,8 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     include: ["tests/**/*.test.{ts,tsx}"],
+    // The every-dashboard smoke test takes minutes: run it with `npm run test:dashboards`.
+    exclude: ["**/node_modules/**", "tests/**/*.smoke.test.tsx"],
     css: false,
     env: { NEXT_PUBLIC_MOCK_PASSWORD: "Vitest-only-1!" },
     server: { deps: { inline: ["@wavenexa/ui-components"] } },

@@ -1,0 +1,16 @@
+{
+  "name": "@wavenexa/devops-service",
+  "version": "1.0.0",
+  "private": true,
+  "description": "WaiveNexa AI DevOps control plane: deployments, pods, containers, metrics, logs, alerts, scaling, pipelines, backups.",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node src/main.ts",
+    "health-monitor": "node src/health-monitor.ts",
+    "test": "node --test \"test/**/*.test.ts\"",
+    "typecheck": "tsc -p tsconfig.json"
+  }
+}

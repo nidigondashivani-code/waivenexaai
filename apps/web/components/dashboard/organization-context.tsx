@@ -1,18 +1,16 @@
 "use client";
 
 import * as React from "react";
-import { useQueryClient } from "@tanstack/react-query";
-import { orgApi, type OrgApi } from "@/foundation/shared/services/api";
+import { usePathname, useRouter } from "next/navigation";
+import { allNavItems } from "@/config/navigation";
+import { matchesPrefix, routes } from "@/config/routes";
 import type { Membership } from "@/lib/api/types";
-import { pickActiveMembership, readActiveOrganizationId, saveActiveOrganizationId } from "@/lib/auth/active-organization";
+
+const STORAGE_KEY = "wn_active_org";
 
 interface OrganizationContextValue {
   /** The organization (tenant) the dashboard is currently showing. */
   active: Membership;
-  /** Effective permissions in the active organization. */
-  permissions: ReadonlySet<string>;
-  /** API client scoped to the active organization. */
-  api: OrgApi;
   memberships: Membership[];
   switchTo: (organizationId: string) => void;
 }
@@ -25,31 +23,33 @@ const OrganizationContext = React.createContext<OrganizationContextValue | null>
  * `active.organization.id` as the `x-organization-id` header.
  */
 export function OrganizationProvider({ memberships, children }: { memberships: Membership[]; children: React.ReactNode }) {
-  const [activeId, setActiveId] = React.useState<string | null>(readActiveOrganizationId);
+  const [activeId, setActiveId] = React.useState<string | null>(() => (typeof window === "undefined" ? null : localStorage.getItem(STORAGE_KEY)));
 
-  const active = pickActiveMembership(memberships, activeId)!;
+  const active = memberships.find((m) => m.organization.id === activeId) ?? memberships[0]!;
 
-  const organizationId = active.organization.id;
-  const api = React.useMemo(() => orgApi(organizationId), [organizationId]);
-  const permissions = React.useMemo(() => new Set(active.permissions), [active.permissions]);
-
-  // Switching drops the previous organization's data from memory, once the screens have moved to the new one.
-  // (Signing out clears everything: see AuthProvider.)
-  const queryClient = useQueryClient();
-  const loadedOrganizationId = React.useRef(organizationId);
-  React.useEffect(() => {
-    if (loadedOrganizationId.current === organizationId) return;
-    queryClient.removeQueries({ queryKey: [loadedOrganizationId.current] });
-    loadedOrganizationId.current = organizationId;
-  }, [queryClient, organizationId]);
-
+  const router = useRouter();
+  const pathname = usePathname();
   const switchTo = React.useCallback((organizationId: string) => {
-    saveActiveOrganizationId(organizationId);
+    localStorage.setItem(STORAGE_KEY, organizationId);
     setActiveId(organizationId);
-  }, []);
+    // A record page (an agent, a conversation…) belongs to the old organization: go to its list instead.
+    const list = sectionOf(pathname);
+    if (list && list !== pathname) router.replace(list);
+  }, [pathname, router]);
 
-  const value = React.useMemo(() => ({ active, permissions, api, memberships, switchTo }), [active, permissions, api, memberships, switchTo]);
+  const value = React.useMemo(() => ({ active, memberships, switchTo }), [active, memberships, switchTo]);
   return <OrganizationContext.Provider value={value}>{children}</OrganizationContext.Provider>;
+}
+
+/** The menu page a path belongs to (the longest matching menu link). */
+function sectionOf(pathname: string): string | undefined {
+  let best: string | undefined;
+  for (const item of allNavItems()) {
+    // The dashboard home matches every path; only a real section counts.
+    if (item.href === routes.dashboard) continue;
+    if (matchesPrefix(pathname, item.href) && (!best || item.href.length > best.length)) best = item.href;
+  }
+  return best;
 }
 
 export function useActiveOrganization() {

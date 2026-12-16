@@ -1,0 +1,17 @@
+# Uploaded files, knowledge sources and voice recordings (STORAGE_DIR=/data/storage), shared by every
+# backend replica: ReadWriteMany (EFS / Azure Files / Filestore / NFS). Development overlays switch to
+# ReadWriteOnce. No storageClassName: the cluster default class is used, so it is cloud portable.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: storage
+  labels:
+    app.kubernetes.io/name: storage
+    app.kubernetes.io/component: data
+    wavenexa.ai/tier: data
+    wavenexa.ai/backup: "true"
+spec:
+  accessModes: [ReadWriteMany]
+  resources:
+    requests:
+      storage: 20Gi

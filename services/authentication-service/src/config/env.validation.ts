@@ -240,6 +240,42 @@ export class EnvironmentVariables {
   @IsIn(['none', 'local'])
   VOICE_AUDIO_STORAGE: 'none' | 'local' = 'none';
 
+  /**
+   * Development only: answer every ElevenLabs request from the in-process mock (no network, no credits).
+   * Any key works and audio is playable silence. Refused when NODE_ENV=production.
+   */
+  @Transform(toBool) @IsBoolean()
+  ELEVENLABS_MOCK = false;
+
+  /** Simulated ElevenLabs time to first byte in mock mode, so latency measurements stay realistic. */
+  @Transform(toInt) @IsInt() @Min(0) @Max(10_000)
+  ELEVENLABS_MOCK_LATENCY_MS = 300;
+
+  // --- LLM for AI agent replies (voice agents' "brain"). Server side only. ---
+  /** "ollama" runs a local model through Ollama; "none" turns agent replies off (503). */
+  @IsIn(['ollama', 'none'])
+  LLM_PROVIDER: 'ollama' | 'none' = 'ollama';
+
+  /** Ollama server. Never exposed to the browser; keep it on a private network (Ollama has no auth). */
+  @Matches(/^https?:\/\/[^\s/]+(:\d+)?\/?$/, { message: 'OLLAMA_BASE_URL must be an http(s) origin, e.g. http://localhost:11434' })
+  OLLAMA_BASE_URL = 'http://localhost:11434';
+
+  /** Model tag, pulled beforehand with `ollama pull <model>`. */
+  @IsString() @Matches(/^[a-zA-Z0-9._:/-]{1,100}$/)
+  OLLAMA_MODEL = 'qwen2.5:7b';
+
+  /** Time for one reply, including loading the model into memory (about 2 min for qwen2.5:7b on a CPU). */
+  @Transform(toInt) @IsInt() @Min(1000) @Max(600_000)
+  LLM_TIMEOUT_MS = 300_000;
+
+  /** How long Ollama keeps the model loaded after a reply ("30m", "1h", "-1" = always), so replies stay fast. */
+  @Matches(/^(-1|0|\d+(ms|s|m|h)?)$/, { message: 'OLLAMA_KEEP_ALIVE must be a duration like 30m, 1h, or -1' })
+  OLLAMA_KEEP_ALIVE = '30m';
+
+  /** Agent reply requests per THROTTLE_TTL_MS per client (each one runs the model). */
+  @Transform(toInt) @IsInt() @Min(1)
+  LLM_RATE_LIMIT = 20;
+
   // --- Notification channels (Twilio). SMS / WhatsApp are offered only when configured. ---
   @Transform(emptyToUndefined) @IsOptional() @IsString()
   TWILIO_ACCOUNT_SID?: string;
@@ -261,6 +297,9 @@ export function validateEnv(raw: Record<string, unknown>): EnvironmentVariables 
       .map((e) => `  - ${e.property}: ${Object.values(e.constraints ?? {}).join(', ')}`)
       .join('\n');
     throw new Error(`Invalid environment configuration:\n${details}`);
+  }
+  if (env.ELEVENLABS_MOCK && env.NODE_ENV === 'production') {
+    throw new Error('Invalid environment configuration:\n  - ELEVENLABS_MOCK: the ElevenLabs mock cannot run in production (it fakes speech).');
   }
   return env;
 }
