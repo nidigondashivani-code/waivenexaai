@@ -44,7 +44,7 @@ services:
 
   alertmanager:
     <<: *obs
-    image: ${ALERTMANAGER_IMAGE:-prom/alertmanager:v0.28.1}
+    image: ${ALERTMANAGER_IMAGE:-prom/alertmanager:v0.35.1}
     command:
       - --config.file=/etc/alertmanager/alertmanager.yml
       - --storage.path=/alertmanager
