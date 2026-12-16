@@ -28,8 +28,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with: { node-version: "${{ env.NODE_VERSION }}", cache: npm }
       - name: Install
         run: bash scripts/ci/install.sh
@@ -41,8 +41,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with: { node-version: "${{ env.NODE_VERSION }}", cache: npm }
       - run: bash scripts/ci/install.sh
       - name: Lint (types, Compose, Kubernetes, Dockerfiles, shell)
@@ -53,8 +53,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with: { node-version: "${{ env.NODE_VERSION }}", cache: npm }
       - run: bash scripts/ci/install.sh
       - name: Unit tests
@@ -68,9 +68,9 @@ jobs:
       contents: read
       security-events: write
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with: { fetch-depth: 0 }
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with: { node-version: "${{ env.NODE_VERSION }}", cache: npm }
       - run: bash scripts/ci/install.sh
       - name: Security scan (npm audit, gitleaks, trivy fs/config, SBOM)
@@ -79,7 +79,7 @@ jobs:
         if: always() && hashFiles('reports/security/gitleaks.sarif') != ''
         uses: github/codeql-action/upload-sarif@v3
         with: { sarif_file: reports/security/gitleaks.sarif, category: gitleaks }
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with: { name: security-reports, path: reports/security/, retention-days: 30 }
 
@@ -98,7 +98,7 @@ jobs:
       environment: ${{ steps.meta.outputs.environment }}
       registry: ${{ steps.meta.outputs.registry }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: Release metadata
         id: meta
         run: |
@@ -117,11 +117,11 @@ jobs:
           else
             echo "push=0" >> "$GITHUB_OUTPUT"
           fi
-      - uses: docker/setup-qemu-action@v3
-      - uses: docker/setup-buildx-action@v3
+      - uses: docker/setup-qemu-action@v4
+      - uses: docker/setup-buildx-action@v4
       - name: Registry login
         if: steps.meta.outputs.push == '1'
-        uses: docker/login-action@v3
+        uses: docker/login-action@v4
         with:
           registry: ${{ vars.IMAGE_REGISTRY_HOST || 'ghcr.io' }}
           username: ${{ vars.IMAGE_REGISTRY_USER || github.actor }}
@@ -142,7 +142,7 @@ jobs:
           IMAGE_TAG: ${{ steps.meta.outputs.image_tag }}
           SECURITY_SOFT_FAIL: "1"
         run: bash scripts/ci/scan-images.sh
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always() && steps.meta.outputs.push == '0'
         with: { name: image-scan-reports, path: reports/security/, retention-days: 14, if-no-files-found: ignore }
 

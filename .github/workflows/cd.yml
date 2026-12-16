@@ -61,7 +61,7 @@ jobs:
       AUTO_ROLLBACK: "0"        # the Rollback step below handles failures
       SKIP_HEALTH_CHECK: "1"    # the Health Check step below runs it
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: Normalise registry
         run: echo "IMAGE_REGISTRY=${IMAGE_REGISTRY,,}" >> "$GITHUB_ENV"
       - name: Cluster credentials
