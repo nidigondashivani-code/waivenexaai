@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import type { PasswordResetToken } from '#database/generated/prisma/client.js';
-import { PrismaService } from '#database/prisma.service.js';
+import type { PasswordResetToken } from '#prisma/generated/prisma/client.js';
+import { PrismaService } from '#prisma/prisma.service.js';
 
 /** Single-use password reset links (only their hashes are stored). */
 @Injectable()

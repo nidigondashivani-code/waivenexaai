@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { CacheService } from '#common/cache/cache.service.js';
 import { AppConfigService } from '#config/app-config.service.js';
-import type { Prisma } from '#database/generated/prisma/client.js';
+import type { Prisma } from '#prisma/generated/prisma/client.js';
 import type { LibraryQueryDto } from '../dto/library.dto.js';
 import { voiceError } from '../exceptions/voice-http.exception.js';
 import type { ProviderVoice } from '../interfaces/voice-provider.interface.js';

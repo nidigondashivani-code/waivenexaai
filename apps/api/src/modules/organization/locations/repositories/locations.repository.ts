@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import { PrismaService } from '#database/prisma.service.js';
-import type { OrganizationLocation, Prisma } from '#database/generated/prisma/client.js';
+import { PrismaService } from '#prisma/prisma.service.js';
+import type { OrganizationLocation, Prisma } from '#prisma/generated/prisma/client.js';
 import { ilike, pageArgs } from '#common/http/pagination.js';
 import type { ListLocationsQueryDto } from '../dto/location.dto.js';
 

@@ -1,8 +1,8 @@
 import { Injectable } from '@nestjs/common';
-import { PrismaService } from '#database/prisma.service.js';
-import type { BillingAccount, Prisma, Subscription } from '#database/generated/prisma/client.js';
+import { PrismaService } from '#prisma/prisma.service.js';
+import type { BillingAccount, Prisma, Subscription } from '#prisma/generated/prisma/client.js';
 
-export type { BillingAccount, Subscription } from '#database/generated/prisma/client.js';
+export type { BillingAccount, Subscription } from '#prisma/generated/prisma/client.js';
 
 /** Data access for subscriptions, billing accounts and the usage figures billing reads. */
 @Injectable()

@@ -1,9 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { ilike, sortArgs } from '#common/http/pagination.js';
 import { USER_SUMMARY_SELECT } from '#shared/entities/user-summary.js';
-import type { Prisma } from '#database/generated/prisma/client.js';
-import { PrismaService } from '#database/prisma.service.js';
-import type { DbClient, Transaction } from '#database/unit-of-work.js';
+import type { Prisma } from '#prisma/generated/prisma/client.js';
+import { PrismaService } from '#prisma/prisma.service.js';
+import type { DbClient, Transaction } from '#prisma/unit-of-work.js';
 import type { AgentListQueryDto } from '../dto/agent-voice.dto.js';
 import type { AgentRow } from '../utils/views.js';
 

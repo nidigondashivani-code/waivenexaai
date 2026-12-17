@@ -1,9 +1,9 @@
 import { Injectable } from '@nestjs/common';
-import type { Prisma } from '#database/generated/prisma/client.js';
-import type { VoiceKnowledgeType } from '#database/generated/prisma/enums.js';
+import type { Prisma } from '#prisma/generated/prisma/client.js';
+import type { VoiceKnowledgeType } from '#prisma/generated/prisma/enums.js';
 import { ilike, pageArgs, sortArgs } from '#common/http/pagination.js';
-import { PrismaService } from '#database/prisma.service.js';
-import type { DbClient, Transaction } from '#database/unit-of-work.js';
+import { PrismaService } from '#prisma/prisma.service.js';
+import type { DbClient, Transaction } from '#prisma/unit-of-work.js';
 import type { VoiceListQueryDto } from '../dto/list.dto.js';
 
 const SOURCE_INCLUDE = { agents: { select: { agentId: true } } } satisfies Prisma.VoiceKnowledgeSourceInclude;

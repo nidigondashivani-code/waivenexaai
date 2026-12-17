@@ -1,6 +1,6 @@
 import { BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import type { ResolvedMembership } from '#common/http/express-augment.js';
-import type { Transaction, UnitOfWork } from '#database/unit-of-work.js';
+import type { Transaction, UnitOfWork } from '#prisma/unit-of-work.js';
 import { defaults } from '../constants/knowledge-settings.defaults.js';
 import type { SearchParams } from '../interfaces/knowledge.interfaces.js';
 import type { EmbeddingClient } from '../providers/embedding.client.js';

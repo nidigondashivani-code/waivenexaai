@@ -1,9 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { z } from 'zod';
 import { paginated } from '#common/http/pagination.js';
-import { UnitOfWork, type Transaction } from '#database/unit-of-work.js';
+import { UnitOfWork, type Transaction } from '#prisma/unit-of-work.js';
 import { AuditService } from '#modules/foundation/audit/services/audit.service.js';
-import { VoiceKnowledgeType, VoiceWorkflowStatus } from '#database/generated/prisma/enums.js';
+import { VoiceKnowledgeType, VoiceWorkflowStatus } from '#prisma/generated/prisma/enums.js';
 import { voiceError } from '../exceptions/voice-http.exception.js';
 import type { VoiceListQueryDto } from '../dto/list.dto.js';
 import { VoiceCatalogRepository, type KnowledgeSourceRow as Source, type WorkflowRow as Workflow } from '../repositories/voice-catalog.repository.js';

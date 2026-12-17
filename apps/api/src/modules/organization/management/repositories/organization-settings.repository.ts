@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import { PrismaService } from '#database/prisma.service.js';
-import type { Prisma } from '#database/generated/prisma/client.js';
+import { PrismaService } from '#prisma/prisma.service.js';
+import type { Prisma } from '#prisma/generated/prisma/client.js';
 
 /** Data access for an organization's settings row (one per organization). */
 @Injectable()

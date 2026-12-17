@@ -1,8 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { ilike } from '#common/http/pagination.js';
 import { USER_SUMMARY_SELECT } from '#shared/entities/user-summary.js';
-import type { Prisma } from '#database/generated/prisma/client.js';
-import { PrismaService } from '#database/prisma.service.js';
+import type { Prisma } from '#prisma/generated/prisma/client.js';
+import { PrismaService } from '#prisma/prisma.service.js';
 import type { CloneListQueryDto } from '../dto/clone.dto.js';
 import { upper, type CloneRow } from '../utils/views.js';
 

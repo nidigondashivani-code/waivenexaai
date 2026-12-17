@@ -1,8 +1,8 @@
 import { Injectable } from '@nestjs/common';
-import { PrismaService } from '#database/prisma.service.js';
-import type { Coupon } from '#database/generated/prisma/client.js';
+import { PrismaService } from '#prisma/prisma.service.js';
+import type { Coupon } from '#prisma/generated/prisma/client.js';
 
-export type { Coupon } from '#database/generated/prisma/client.js';
+export type { Coupon } from '#prisma/generated/prisma/client.js';
 
 /** Data access for platform-wide promotion codes. */
 @Injectable()

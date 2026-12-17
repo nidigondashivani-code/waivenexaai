@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import { Prisma } from '#database/generated/prisma/client.js';
-import { PrismaService } from '#database/prisma.service.js';
+import { Prisma } from '#prisma/generated/prisma/client.js';
+import { PrismaService } from '#prisma/prisma.service.js';
 import type { SearchHit, SearchParams } from '../interfaces/knowledge.interfaces.js';
 
 /** Hybrid (full-text + pgvector) chunk search, plus the search and retrieval logs it writes. */

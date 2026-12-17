@@ -1,4 +1,4 @@
-import { MembershipRole } from '#database/generated/prisma/enums.js';
+import { MembershipRole } from '#prisma/generated/prisma/enums.js';
 
 /**
  * Foundation RBAC — the single source of truth for system roles and system permissions.

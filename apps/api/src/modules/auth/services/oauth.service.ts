@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import { OAuthProvider } from '#database/generated/prisma/enums.js';
-import type { User } from '#database/generated/prisma/client.js';
+import { OAuthProvider } from '#prisma/generated/prisma/enums.js';
+import type { User } from '#prisma/generated/prisma/client.js';
 import type { RequestMeta } from '#common/http/request-meta.js';
 import { AuthService } from './auth.service.js';
 import type { IssuedAuth } from '../interfaces/auth.types.js';

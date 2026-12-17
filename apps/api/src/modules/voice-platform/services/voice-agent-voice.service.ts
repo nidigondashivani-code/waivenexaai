@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { paginated } from '#common/http/pagination.js';
 import { AuditService } from '#modules/foundation/audit/services/audit.service.js';
-import type { Prisma } from '#database/generated/prisma/client.js';
+import type { Prisma } from '#prisma/generated/prisma/client.js';
 import type { AgentListQueryDto, AgentVoiceConfigDto, AgentVoiceSettingsDto, AgentVoiceTestDto } from '../dto/agent-voice.dto.js';
 import { voiceError } from '../exceptions/voice-http.exception.js';
 import { VoiceAgentsRepository } from '../repositories/voice-agents.repository.js';

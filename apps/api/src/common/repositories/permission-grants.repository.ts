@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { PrismaService } from '#database/prisma.service.js';
+import { PrismaService } from '#prisma/prisma.service.js';
 
 /** Custom-role assignments and per-user permission overrides, read by PermissionResolver. */
 @Injectable()

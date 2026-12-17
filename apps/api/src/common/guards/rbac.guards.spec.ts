@@ -7,7 +7,7 @@ import { RolesGuard } from './roles.guard.js';
 import { PermissionsGuard } from './permissions.guard.js';
 import { MembershipResolver } from './membership-resolver.service.js';
 import { MembershipRepository } from '../repositories/membership.repository.js';
-import type { PrismaService } from '#database/prisma.service.js';
+import type { PrismaService } from '#prisma/prisma.service.js';
 import { computeEffectivePermissions, hasPermission, permissionsFor, roleSatisfies, type Role } from '../rbac/rbac.js';
 import type { PermissionResolver } from '../rbac/permission-resolver.service.js';
 import type { AccessPolicyService } from '../security/access-policy.service.js';

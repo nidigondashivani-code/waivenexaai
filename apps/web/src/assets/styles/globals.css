@@ -69,7 +69,7 @@ html {
   .animate-marquee { animation: none; }
 }
 
-/* Hero illustration (src/modules/marketing/components/visuals/ai-ecosystem.tsx). Transform and opacity only, so the
+/* Hero illustration (src/app/marketing/components/visuals/ai-ecosystem.tsx). Transform and opacity only, so the
  * browser can run these loops off the main thread. */
 @keyframes eco-spin { to { rotate: 360deg; } }
 @keyframes eco-pop { from { opacity: 0; scale: 0.65; } }

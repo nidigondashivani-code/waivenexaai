@@ -17,7 +17,7 @@ import { BillingModule } from './billing/billing.module.js';
 import { SecurityModule } from './security/security.module.js';
 import { DeveloperModule } from '../developer/developer.module.js';
 import { SettingsModule } from '../settings/settings.module.js';
-import { DashboardModule } from '../dashboard/dashboard.module.js';
+import { DashboardModule } from './dashboard/dashboard.module.js';
 import { SearchModule } from './search/search.module.js';
 
 /**

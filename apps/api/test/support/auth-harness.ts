@@ -4,8 +4,8 @@ import { EmailVerificationService } from '#modules/auth/services/email-verificat
 import { PasswordResetService } from '#modules/auth/services/password-reset.service.js';
 import { SessionService } from '#modules/auth/services/session.service.js';
 import { TokenService } from '#modules/auth/services/token.service.js';
-import type { PrismaService } from '#database/prisma.service.js';
-import { UnitOfWork } from '#database/unit-of-work.js';
+import type { PrismaService } from '#prisma/prisma.service.js';
+import { UnitOfWork } from '#prisma/unit-of-work.js';
 import { SessionRepository } from '#modules/auth/repositories/session.repository.js';
 import { UserAccountRepository } from '#modules/auth/repositories/user-account.repository.js';
 import { EmailVerificationRepository } from '#modules/auth/repositories/email-verification.repository.js';

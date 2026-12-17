@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { RequestContext } from '#common/context/request-context.js';
 import { paginated } from '#common/http/pagination.js';
 import { AuditService } from '#modules/foundation/audit/services/audit.service.js';
-import { UnitOfWork } from '#database/unit-of-work.js';
+import { UnitOfWork } from '#prisma/unit-of-work.js';
 import type { VoiceListQueryDto } from '../dto/list.dto.js';
 import { voiceError } from '../exceptions/voice-http.exception.js';
 import { VoicePresetsRepository, type PresetRow } from '../repositories/voice-presets.repository.js';

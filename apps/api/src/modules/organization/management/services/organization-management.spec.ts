@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from '@jest/globals';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { createFakePrisma, type FakePrisma } from '../../../../../test/support/fake-prisma.js';
-import type { PrismaService } from '#database/prisma.service.js';
+import type { PrismaService } from '#prisma/prisma.service.js';
 import { OrganizationProfileService } from './organization-profile.service.js';
 import { BrandingService, DEFAULT_BRANDING } from './branding.service.js';
 import { BusinessHoursService } from './business-hours.service.js';

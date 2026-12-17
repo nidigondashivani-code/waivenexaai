@@ -1,9 +1,9 @@
 import { afterAll, beforeAll, describe, expect, it } from '@jest/globals';
 import { createFoundationApp, type FoundationApp } from './support/foundation-app.js';
 import { generateApiKey } from '../src/modules/developer/apikeys/utils/api-key-format.js';
-import { DashboardService } from '../src/modules/dashboard/services/dashboard.service.js';
+import { DashboardService } from '../src/modules/foundation/dashboard/services/dashboard.service.js';
 import { UsageService } from '../src/modules/foundation/billing/services/usage.service.js';
-import { DEFAULT_SECURITY, securityScore } from '../src/modules/dashboard/utils/security-score.js';
+import { DEFAULT_SECURITY, securityScore } from '../src/modules/foundation/dashboard/utils/security-score.js';
 
 /** Dashboard overview: real aggregates, permission-filtered sections, caching and system health. */
 describe('Dashboard overview (e2e, in-memory Prisma)', () => {

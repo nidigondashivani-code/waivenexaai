@@ -1,10 +1,10 @@
 import { Injectable } from '@nestjs/common';
-import { PrismaService } from '#database/prisma.service.js';
+import { PrismaService } from '#prisma/prisma.service.js';
 import { pageArgs } from '#common/http/pagination.js';
-import type { BillingAccount, Invoice, Payment, Prisma } from '#database/generated/prisma/client.js';
+import type { BillingAccount, Invoice, Payment, Prisma } from '#prisma/generated/prisma/client.js';
 import type { ListInvoicesQueryDto } from '../dto/billing.dto.js';
 
-export type { Invoice, Payment } from '#database/generated/prisma/client.js';
+export type { Invoice, Payment } from '#prisma/generated/prisma/client.js';
 
 export type PaymentWithInvoice = Payment & { invoice: { number: string } | null };
 

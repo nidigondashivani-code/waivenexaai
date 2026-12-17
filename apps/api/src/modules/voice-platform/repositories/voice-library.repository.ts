@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import type { Prisma } from '#database/generated/prisma/client.js';
-import { PrismaService } from '#database/prisma.service.js';
+import type { Prisma } from '#prisma/generated/prisma/client.js';
+import { PrismaService } from '#prisma/prisma.service.js';
 import { ilike } from '#common/http/pagination.js';
 import type { LibraryQueryDto } from '../dto/library.dto.js';
 import { upper, type ProviderRow, type VoiceRow } from '../utils/views.js';

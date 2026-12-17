@@ -1,7 +1,7 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import type { Prisma } from '#database/generated/prisma/client.js';
+import type { Prisma } from '#prisma/generated/prisma/client.js';
 import type { ResolvedMembership } from '#common/http/express-augment.js';
-import { type Transaction, UnitOfWork } from '#database/unit-of-work.js';
+import { type Transaction, UnitOfWork } from '#prisma/unit-of-work.js';
 import { DOCUMENT_KINDS, EMBEDDING_DIMENSIONS, MAX_TEXT, PAGE_SIZE, VISIBILITIES } from '../constants/knowledge.constants.js';
 import { defaults } from '../constants/knowledge-settings.defaults.js';
 import type { Input, KnowledgeSettingsValues, Resource, Scope } from '../interfaces/knowledge.interfaces.js';

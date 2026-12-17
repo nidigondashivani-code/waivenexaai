@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { PrismaService } from '#database/prisma.service.js';
+import { PrismaService } from '#prisma/prisma.service.js';
 import { USER_SUMMARY_SELECT } from '#shared/entities/user-summary.js';
 
 /**

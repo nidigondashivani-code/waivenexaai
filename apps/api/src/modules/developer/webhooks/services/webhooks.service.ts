@@ -3,7 +3,7 @@ import { DomainEventsService } from '#common/events/domain-events.service.js';
 import { EVENT_CATALOG, WEBHOOK_EVENT_TYPES } from '#common/events/event-catalog.js';
 import { paginated } from '#common/http/pagination.js';
 import { EncryptionService } from '#common/security/encryption.service.js';
-import type { Prisma, Webhook, WebhookDelivery } from '#database/generated/prisma/client.js';
+import type { Prisma, Webhook, WebhookDelivery } from '#prisma/generated/prisma/client.js';
 import { AuditService } from '#modules/foundation/audit/services/audit.service.js';
 import type { CreateWebhookDto, ListDeliveriesQueryDto, ListWebhooksQueryDto, TestWebhookDto, UpdateWebhookDto } from '../dto/webhook.dto.js';
 import { deliveryHeaders, WebhookDeliveryService, type WebhookEnvelope } from './webhook-delivery.service.js';

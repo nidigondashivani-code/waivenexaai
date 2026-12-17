@@ -24,8 +24,8 @@ npm install
 
 cd apps/api
 cp .env.example .env          # then set JWT_ACCESS_SECRET and TOKEN_HASH_SECRET
-npm run prisma:generate       # generates src/database/generated/prisma (gitignored)
-npm run prisma:deploy         # applies prisma/migrations (or `npm run prisma:migrate` while developing)
+npm run prisma:generate       # generates src/prisma/generated/prisma (gitignored)
+npm run prisma:deploy         # applies the root prisma/migrations (or `npm run prisma:migrate` while developing)
 npm run dev                   # nest start --watch on :4000
 ```
 
@@ -47,7 +47,7 @@ gives the API `DATABASE_URL`. URL-encode special characters in the password (`@`
 ```bash
 npm run db:check            # env vars, both connections (with TLS), migration state; changes nothing
 npm run db:migrate:status   # Prisma's view of pending migrations
-npm run db:migrate:deploy   # apply prisma/migrations (production / CI)
+npm run db:migrate:deploy   # apply the root prisma/migrations (production / CI)
 npm run db:migrate:create   # new migration from schema changes, without applying it
 npm run db:pull             # print the live database schema (introspection, read-only)
 ```
@@ -684,14 +684,15 @@ Nothing else changes. `voice-provider.registry.spec.ts` shows a complete example
 ## Project layout
 
 ```
-prisma/schema.prisma            data model (User, OAuthAccount, Session, RefreshToken, EmailVerificationToken,
+../../prisma/schema.prisma      data model (repo root) (User, OAuthAccount, Session, RefreshToken, EmailVerificationToken,
                                 OrganizationBranding, OrganizationBusinessHour, Holiday, OrganizationSettings,
                                 PasswordResetToken, Organization, Workspace, Membership)
-prisma/migrations/              initial SQL migration
+../../prisma/migrations/        SQL migrations (repo root)
 prisma.config.ts                Prisma 7 config (loads .env)
 src/main.ts, app.module.ts, app.setup.ts   bootstrap; app.setup is shared with the e2e test
 src/config/                     validated env + typed AppConfigService
-src/database/                     PrismaService (pg driver adapter)
+src/prisma/                     PrismaService (pg driver adapter), unit of work, generated client
+src/database/                   database connection config (URLs, TLS)
 src/shared/mail/                       MailService (abstract) + ConsoleMailService (dev)
 src/common/                     decorators, guards (JWT/Roles/Permissions), exception filter,
                                 request-id middleware, crypto, password policy/strength, RBAC map

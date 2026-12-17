@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import { PrismaService } from '#database/prisma.service.js';
-import type { Prisma, Webhook, WebhookDelivery } from '#database/generated/prisma/client.js';
+import { PrismaService } from '#prisma/prisma.service.js';
+import type { Prisma, Webhook, WebhookDelivery } from '#prisma/generated/prisma/client.js';
 import { ilike, pageArgs, sortArgs } from '#common/http/pagination.js';
 import { WEBHOOK_SORT, type ListDeliveriesQueryDto, type ListWebhooksQueryDto } from '../dto/webhook.dto.js';
 

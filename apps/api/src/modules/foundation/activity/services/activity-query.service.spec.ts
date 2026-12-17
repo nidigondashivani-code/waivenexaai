@@ -1,4 +1,4 @@
-import type { PrismaService } from '#database/prisma.service.js';
+import type { PrismaService } from '#prisma/prisma.service.js';
 import { ActivityQueryService } from './activity-query.service.js';
 import { ActivityRepository } from '../repositories/activity.repository.js';
 import { MembersRepository } from '#shared/repositories/members.repository.js';

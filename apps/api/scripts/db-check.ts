@@ -84,7 +84,7 @@ async function probe(label: string, url: string): Promise<boolean> {
 
 async function migrationState(url: string): Promise<void> {
   console.log('\nMigrations (read-only)');
-  const local = readdirSync('prisma/migrations', { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name).sort();
+  const local = readdirSync('../../prisma/migrations', { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name).sort();
   const client = new pg.Client(buildPoolConfig({ ...process.env, DATABASE_URL: url }, ROOT));
   try {
     await client.connect();

@@ -2,7 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { CacheService } from '#common/cache/cache.service.js';
 import { AuditService } from '#modules/foundation/audit/services/audit.service.js';
-import type { Prisma } from '#database/generated/prisma/client.js';
+import type { Prisma } from '#prisma/generated/prisma/client.js';
 import type { CloneListQueryDto, CreateCloneDto, RetryCloneDto, UpdateCloneDto, UploadedSample } from '../dto/clone.dto.js';
 import { toVoiceHttpException, voiceError } from '../exceptions/voice-http.exception.js';
 import { asVoiceProviderError } from '../exceptions/voice-provider.error.js';

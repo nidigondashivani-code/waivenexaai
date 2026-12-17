@@ -1,6 +1,6 @@
 import { buildAgentSystemPrompt, toSpokenText } from '../utils/agent-prompt.js';
 import { Injectable } from '@nestjs/common';
-import { UnitOfWork } from '#database/unit-of-work.js';
+import { UnitOfWork } from '#prisma/unit-of-work.js';
 import { AuditService } from '#modules/foundation/audit/services/audit.service.js';
 import { parseDraft } from '../dto/agent-draft.js';
 import { voiceError } from '../exceptions/voice-http.exception.js';

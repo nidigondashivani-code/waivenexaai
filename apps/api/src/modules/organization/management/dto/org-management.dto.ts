@@ -21,7 +21,7 @@ import {
   ValidateIf,
   ValidateNested,
 } from 'class-validator';
-import { OrganizationSize } from '#database/generated/prisma/enums.js';
+import { OrganizationSize } from '#prisma/generated/prisma/enums.js';
 import { Trim } from '#common/http/transforms.js';
 import { SLUG_PATTERN } from '#common/slug.js';
 import {

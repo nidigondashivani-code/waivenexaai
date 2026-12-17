@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import { PrismaService } from '#database/prisma.service.js';
-import type { Invitation, Membership, MembershipRole, Prisma, User } from '#database/generated/prisma/client.js';
+import { PrismaService } from '#prisma/prisma.service.js';
+import type { Invitation, Membership, MembershipRole, Prisma, User } from '#prisma/generated/prisma/client.js';
 
 export type { Membership, User };
 

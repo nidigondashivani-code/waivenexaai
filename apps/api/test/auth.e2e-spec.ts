@@ -4,7 +4,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/app.setup.js';
-import { PrismaService } from '../src/database/prisma.service.js';
+import { PrismaService } from '../src/prisma/prisma.service.js';
 import { MailService } from '../src/shared/mail/mail.service.js';
 import { createFakePrisma, type FakePrisma } from './support/fake-prisma.js';
 import { createMailMock, type MailMock } from './support/mail-mock.js';

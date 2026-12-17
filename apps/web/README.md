@@ -67,6 +67,9 @@ The API's `FRONTEND_URL` must be `http://localhost:3000`. CORS, OAuth callbacks 
 index.html                   Entry HTML: default <head> tags (from src/config/seo.ts)
 src/
   main.tsx                   Fonts, global CSS, the router
+  app/
+    marketing/               Landing + feature pages: components/, pages/, constants/feature-pages.ts
+  hooks/, utils/, types/, constants/   App-wide helpers (reusable code goes in shared/)
   routes/
     index.tsx                The route tree: every URL, lazy layouts and pages, titles (handle.meta), guard
     boundaries.tsx           Error boundaries (per layout) and the 404 page for unknown slugs/sections
@@ -105,7 +108,7 @@ src/
     notifications/, settings/
     voice-platform/          Voice Platform (see "Voice Platform" below); shared/ and providers/ are module-internal
     knowledge-platform/      Knowledge Platform: pages/ per section, api/, types/, constants/, components/
-    marketing/               Landing + feature pages: components/, pages/, constants/feature-pages.ts
+    workflow/, ai-agent-builder/, crm/, whatsapp/, analytics/, ai-core/   Reserved (standard folders, no code yet)
 public/                      favicon.svg, opengraph-image.png
 tests/                       Vitest (unit, mock API, smoke)
 ```
@@ -118,7 +121,7 @@ relative imports are kept only for siblings or one level up inside a feature.
 To add a Foundation-based business module, build its screens from `src/shared` (copy the structure of
 `src/modules/organization/departments`), gate it with permissions from `useCan`, and never re-implement auth, users, roles or settings.
 
-To add a business module, add it to `src/config/modules.ts` and `src/modules/marketing/constants/feature-pages.ts` (its public feature page). Once its
+To add a business module, add it to `src/config/modules.ts` and `src/app/marketing/constants/feature-pages.ts` (its public feature page). Once its
 dashboard exists, set `dashboardPath`: the app launcher, search, breadcrumbs and the signed-in feature-page redirect then
 link to it. Until then the dashboard doesn't link to it at all.
 

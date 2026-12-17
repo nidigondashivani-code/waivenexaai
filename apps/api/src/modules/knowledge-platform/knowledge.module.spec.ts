@@ -1,6 +1,6 @@
 import { Test } from '@nestjs/testing';
-import { PrismaModule } from '#database/prisma.module.js';
-import { PrismaService } from '#database/prisma.service.js';
+import { PrismaModule } from '#prisma/prisma.module.js';
+import { PrismaService } from '#prisma/prisma.service.js';
 import { KnowledgeController } from './controllers/knowledge.controller.js';
 import { KnowledgeModule } from './knowledge.module.js';
 import { KnowledgeIndexer } from './services/knowledge-indexer.service.js';

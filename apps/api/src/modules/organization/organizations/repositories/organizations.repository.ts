@@ -1,8 +1,8 @@
 import { Injectable } from '@nestjs/common';
-import { PrismaService } from '#database/prisma.service.js';
-import type { DbClient } from '#database/unit-of-work.js';
-import type { Prisma } from '#database/generated/prisma/client.js';
-import type { MembershipRole } from '#database/generated/prisma/enums.js';
+import { PrismaService } from '#prisma/prisma.service.js';
+import type { DbClient } from '#prisma/unit-of-work.js';
+import type { Prisma } from '#prisma/generated/prisma/client.js';
+import type { MembershipRole } from '#prisma/generated/prisma/enums.js';
 
 /** Data access for organizations and the caller's memberships in them. */
 @Injectable()

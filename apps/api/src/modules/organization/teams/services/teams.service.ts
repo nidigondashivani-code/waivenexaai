@@ -3,7 +3,7 @@ import { RequestContext } from '#common/context/request-context.js';
 import { DomainEventsService } from '#common/events/domain-events.service.js';
 import { paginated } from '#common/http/pagination.js';
 import { MemberDirectoryService } from '#shared/services/member-directory.service.js';
-import { isUniqueViolation } from '#database/prisma-errors.js';
+import { isUniqueViolation } from '#prisma/prisma-errors.js';
 import { AuditService } from '#modules/foundation/audit/services/audit.service.js';
 import { toUserSummary } from '#shared/entities/user-summary.js';
 import type { CreateTeamDto, ListTeamsQueryDto, UpdateTeamDto } from '../dto/team.dto.js';

@@ -2,7 +2,7 @@
  * Database rows → API shapes (the same shapes the web app's Voice Platform types describe).
  * Enums are stored upper-case and exposed lower-case; secrets never appear in a view.
  */
-import type { Prisma } from '#database/generated/prisma/client.js';
+import type { Prisma } from '#prisma/generated/prisma/client.js';
 import { toUserSummary, type UserSummary } from '#shared/entities/user-summary.js';
 import {
   DEFAULT_VOICE_SETTINGS,

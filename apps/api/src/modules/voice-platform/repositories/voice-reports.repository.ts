@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { PrismaService } from '#database/prisma.service.js';
+import { PrismaService } from '#prisma/prisma.service.js';
 
 /** Calls per local hour, from {@link VoiceReportsRepository.callsByLocalHour}. */
 export type HourBucket = { day: string; hour: number; calls: number; cost: number; seconds: number; answered: number; talk: number };

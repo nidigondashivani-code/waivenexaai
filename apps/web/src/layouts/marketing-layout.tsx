@@ -2,8 +2,8 @@ import * as React from "react";
 import { Outlet } from "react-router";
 import { MotionFeatures } from "@wavenexa/ui";
 import { SectionSkeleton } from "@/shared/components/lazy";
-import { Footer } from "@/modules/marketing/components/footer";
-import { Navbar } from "@/modules/marketing/components/navbar";
+import { Footer } from "@/app/marketing/components/footer";
+import { Navbar } from "@/app/marketing/components/navbar";
 
 /** Marketing layout: public pages with the sticky site navigation and footer. Always light. */
 export default function MarketingLayout() {

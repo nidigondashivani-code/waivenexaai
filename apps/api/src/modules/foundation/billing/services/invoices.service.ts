@@ -2,7 +2,7 @@ import { BadRequestException, ConflictException, Injectable, NotFoundException }
 import { DomainEventsService } from '#common/events/domain-events.service.js';
 import { paginated } from '#common/http/pagination.js';
 import { toCsv } from '#common/http/csv.js';
-import { isUniqueViolation } from '#database/prisma-errors.js';
+import { isUniqueViolation } from '#prisma/prisma-errors.js';
 import { AuditService } from '#modules/foundation/audit/services/audit.service.js';
 import { InvoicesRepository, type Invoice, type Payment } from '../repositories/invoices.repository.js';
 import { PaymentMethodsRepository } from '../repositories/payment-methods.repository.js';

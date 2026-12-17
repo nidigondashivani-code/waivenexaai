@@ -4,7 +4,7 @@ import { EncryptionService } from '#common/security/encryption.service.js';
 import { AccessPolicyService } from '#common/security/access-policy.service.js';
 import { DomainEventsService } from '#common/events/domain-events.service.js';
 import { generateOpaqueToken, sha256, verifyPassword } from '#common/security/crypto.js';
-import type { User } from '#database/generated/prisma/client.js';
+import type { User } from '#prisma/generated/prisma/client.js';
 import { UserAccountRepository } from '../repositories/user-account.repository.js';
 import {
   generateRecoveryCodes,

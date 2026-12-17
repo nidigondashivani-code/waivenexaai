@@ -16,7 +16,7 @@ import {
   MaxLength,
   ValidateIf,
 } from 'class-validator';
-import { MemberStatus, MembershipRole } from '#database/generated/prisma/enums.js';
+import { MemberStatus, MembershipRole } from '#prisma/generated/prisma/enums.js';
 import { NormalizeEmail, Trim } from '#common/http/transforms.js';
 import { PaginationQueryDto } from '#common/http/pagination.js';
 import { MeetsPasswordPolicy } from '#common/password/meets-password-policy.decorator.js';

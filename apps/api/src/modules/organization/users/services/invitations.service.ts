@@ -16,7 +16,7 @@ import { generateOpaqueToken, hashPassword, sha256 } from '#common/security/cryp
 import { checkPasswordPolicy } from '#common/password/password-policy.js';
 import type { RequestMeta } from '#common/http/request-meta.js';
 import { MailService } from '#shared/mail/mail.service.js';
-import { isUniqueViolation } from '#database/prisma-errors.js';
+import { isUniqueViolation } from '#prisma/prisma-errors.js';
 import { AuthService } from '#modules/auth/services/auth.service.js';
 import { PasswordResetService } from '#modules/auth/services/password-reset.service.js';
 import type { IssuedAuth } from '#modules/auth/interfaces/auth.types.js';

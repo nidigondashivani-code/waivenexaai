@@ -21,7 +21,7 @@ import {
 import { Trim } from '#common/http/transforms.js';
 import { SLUG_PATTERN } from '#common/slug.js';
 import { HEX_COLOR, IsLanguageTag, IsTimeZone } from '#common/locale/locale.validators.js';
-import { WorkspaceRole, WorkspaceStatus } from '#database/generated/prisma/enums.js';
+import { WorkspaceRole, WorkspaceStatus } from '#prisma/generated/prisma/enums.js';
 
 /** Omitted is fine; when present it must be valid (null rejected). */
 const Present = () => ValidateIf((_o, v) => v !== undefined);

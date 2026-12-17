@@ -18,7 +18,7 @@ import { createBrowserRouter, data, redirect, type RouteObject } from "react-rou
 import { PageSkeleton } from "@/shared/components/lazy";
 import { featurePath, getModuleBySlug } from "@/config/modules";
 import { routes as paths } from "@/config/routes";
-import { getFeaturePage } from "@/modules/marketing/constants/feature-pages";
+import { getFeaturePage } from "@/app/marketing/constants/feature-pages";
 import type { RouteHandle } from "@/shared/router/document-meta";
 import { routeRedirect, hasSessionHintCookie } from "@/shared/router/guards";
 import type { Metadata } from "@/shared/router/metadata";
@@ -83,7 +83,7 @@ const marketing: RouteObject = {
     {
       errorElement: <MarketingError />,
       children: [
-        { index: true, handle: meta({ canonical: "/", openGraph: { url: "/" } }), lazy: route(() => import("../modules/marketing/pages/home-page")) },
+        { index: true, handle: meta({ canonical: "/", openGraph: { url: "/" } }), lazy: route(() => import("../app/marketing/pages/home-page")) },
         {
           path: "features",
           handle: meta({
@@ -92,7 +92,7 @@ const marketing: RouteObject = {
             canonical: paths.features,
             openGraph: { type: "website", url: paths.features, title: featuresTitle, description: featuresDescription },
           }),
-          lazy: route(() => import("../modules/marketing/pages/features-page")),
+          lazy: route(() => import("../app/marketing/pages/features-page")),
         },
         {
           path: "features/:slug",
@@ -102,7 +102,7 @@ const marketing: RouteObject = {
             return null;
           },
           handle: { meta: (params) => featureMetadata(params.slug) } satisfies RouteHandle,
-          lazy: route(() => import("../modules/marketing/pages/feature-page")),
+          lazy: route(() => import("../app/marketing/pages/feature-page")),
         },
       ],
     },

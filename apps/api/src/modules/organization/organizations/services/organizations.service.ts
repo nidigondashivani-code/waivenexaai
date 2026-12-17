@@ -1,9 +1,9 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
-import { UnitOfWork } from '#database/unit-of-work.js';
-import { isUniqueViolation } from '#database/prisma-errors.js';
+import { UnitOfWork } from '#prisma/unit-of-work.js';
+import { isUniqueViolation } from '#prisma/prisma-errors.js';
 import { permissionsFor, type Role } from '#common/rbac/rbac.js';
-import { MembershipRole } from '#database/generated/prisma/enums.js';
-import type { Organization } from '#database/generated/prisma/client.js';
+import { MembershipRole } from '#prisma/generated/prisma/enums.js';
+import type { Organization } from '#prisma/generated/prisma/client.js';
 import { randomSuffix, slugify } from '#common/slug.js';
 import { canonicalLanguageTag, canonicalTimeZone } from '#common/locale/reference-data.js';
 import type { CreateOrganizationDto } from '../dto/organization.dto.js';

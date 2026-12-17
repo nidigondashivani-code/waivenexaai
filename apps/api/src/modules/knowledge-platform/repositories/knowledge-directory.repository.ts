@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { PrismaService } from '#database/prisma.service.js';
+import { PrismaService } from '#prisma/prisma.service.js';
 
 /** Organization directory lookups the knowledge module needs: memberships, teams and departments. */
 @Injectable()

@@ -1,6 +1,6 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
-import { isUniqueViolation } from '#database/prisma-errors.js';
-import type { Holiday } from '#database/generated/prisma/client.js';
+import { isUniqueViolation } from '#prisma/prisma-errors.js';
+import type { Holiday } from '#prisma/generated/prisma/client.js';
 import type { CreateHolidayDto, UpdateHolidayDto } from '../dto/org-management.dto.js';
 import { HolidaysRepository } from '../repositories/holidays.repository.js';
 import { OrganizationChangeRecorder } from './organization-change-recorder.service.js';

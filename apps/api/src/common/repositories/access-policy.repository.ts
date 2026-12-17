@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { PrismaService } from '#database/prisma.service.js';
+import { PrismaService } from '#prisma/prisma.service.js';
 
 /** Organization security settings, blocked IPs and user 2FA state, read by AccessPolicyService. */
 @Injectable()

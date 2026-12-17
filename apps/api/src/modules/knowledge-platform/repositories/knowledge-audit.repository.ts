@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import { PrismaService } from '#database/prisma.service.js';
-import type { DbClient } from '#database/unit-of-work.js';
+import { PrismaService } from '#prisma/prisma.service.js';
+import type { DbClient } from '#prisma/unit-of-work.js';
 
 export interface AuditEntry {
   organizationId: string;

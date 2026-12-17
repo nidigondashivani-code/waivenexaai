@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { PrismaService } from '#database/prisma.service.js';
+import { PrismaService } from '#prisma/prisma.service.js';
 
 /** The reads speech needs to resolve a synthesis target: agent voice, profile with voice and provider, org pronunciation. */
 @Injectable()

@@ -1,5 +1,5 @@
 import type * as Contract from '@wavenexa/types';
-import type { User } from '#database/generated/prisma/client.js';
+import type { User } from '#prisma/generated/prisma/client.js';
 
 /** Public responses follow the shared contract; dates are serialised on the way out. */
 export type PublicUser = Contract.PublicUser<Date>;

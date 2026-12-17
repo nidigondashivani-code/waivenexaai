@@ -1,9 +1,9 @@
 import { Injectable } from '@nestjs/common';
-import type { Prisma, VoiceChangerPreset } from '#database/generated/prisma/client.js';
+import type { Prisma, VoiceChangerPreset } from '#prisma/generated/prisma/client.js';
 import { ilike, pageArgs } from '#common/http/pagination.js';
 import { USER_SUMMARY_SELECT } from '#shared/entities/user-summary.js';
-import { PrismaService } from '#database/prisma.service.js';
-import type { Transaction } from '#database/unit-of-work.js';
+import { PrismaService } from '#prisma/prisma.service.js';
+import type { Transaction } from '#prisma/unit-of-work.js';
 import type { VoiceListQueryDto } from '../dto/list.dto.js';
 
 export type PresetRow = VoiceChangerPreset;

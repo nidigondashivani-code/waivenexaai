@@ -9,7 +9,7 @@ export default {
   // Source uses NodeNext-style ".js" specifiers for relative imports; map them to the .ts files.
   moduleNameMapper: {
     // package.json "imports" aliases (#common/x.js -> src/common/x.ts).
-    '^#(common|config|database|shared|modules)/(.*)\\.js$': '<rootDir>/src/$1/$2',
+    '^#(common|config|database|prisma|shared|modules)/(.*)\\.js$': '<rootDir>/src/$1/$2',
     '^(\\.{1,2}/.*)\\.js$': '$1',
   },
   transform: {

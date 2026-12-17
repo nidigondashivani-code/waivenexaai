@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
-import type { Prisma } from '#database/generated/prisma/client.js';
+import type { Prisma } from '#prisma/generated/prisma/client.js';
 import { ilike, pageArgs, sortArgs } from '#common/http/pagination.js';
-import { PrismaService } from '#database/prisma.service.js';
+import { PrismaService } from '#prisma/prisma.service.js';
 import { USER_SUMMARY_SELECT, type UserSummary } from '#shared/entities/user-summary.js';
 import { FILE_SORT, type ListFilesQueryDto } from '../dto/storage.dto.js';
 

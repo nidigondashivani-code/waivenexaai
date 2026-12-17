@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import type { OAuthProvider } from '#database/generated/prisma/enums.js';
-import { PrismaService } from '#database/prisma.service.js';
+import type { OAuthProvider } from '#prisma/generated/prisma/enums.js';
+import { PrismaService } from '#prisma/prisma.service.js';
 
 /** Links between users and their OAuth provider accounts. */
 @Injectable()

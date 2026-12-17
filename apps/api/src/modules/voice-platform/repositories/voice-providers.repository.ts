@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import type { Prisma } from '#database/generated/prisma/client.js';
-import { PrismaService } from '#database/prisma.service.js';
+import type { Prisma } from '#prisma/generated/prisma/client.js';
+import { PrismaService } from '#prisma/prisma.service.js';
 import type { ProviderRow } from '../utils/views.js';
 
 /**

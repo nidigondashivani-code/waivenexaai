@@ -1,8 +1,8 @@
 import { Injectable } from '@nestjs/common';
-import { PrismaService } from '#database/prisma.service.js';
-import type { PaymentMethod, Prisma } from '#database/generated/prisma/client.js';
+import { PrismaService } from '#prisma/prisma.service.js';
+import type { PaymentMethod, Prisma } from '#prisma/generated/prisma/client.js';
 
-export type { PaymentMethod } from '#database/generated/prisma/client.js';
+export type { PaymentMethod } from '#prisma/generated/prisma/client.js';
 
 /** Data access for tokenised payment methods, scoped by organization. */
 @Injectable()

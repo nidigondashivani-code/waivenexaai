@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
-import type { Prisma } from '#database/generated/prisma/client.js';
-import { PrismaService } from '#database/prisma.service.js';
-import type { DbClient } from '#database/unit-of-work.js';
+import type { Prisma } from '#prisma/generated/prisma/client.js';
+import { PrismaService } from '#prisma/prisma.service.js';
+import type { DbClient } from '#prisma/unit-of-work.js';
 import type { Scope } from '../interfaces/knowledge.interfaces.js';
 import { baseFilter, collectionFilter } from './knowledge-access.filters.js';
 

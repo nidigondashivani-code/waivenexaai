@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import { PrismaService } from '#database/prisma.service.js';
-import type { MembershipRole, Prisma } from '#database/generated/prisma/client.js';
+import { PrismaService } from '#prisma/prisma.service.js';
+import type { MembershipRole, Prisma } from '#prisma/generated/prisma/client.js';
 import { ilike, pageArgs } from '#common/http/pagination.js';
 import { USER_SUMMARY_SELECT } from '#shared/entities/user-summary.js';
 import type { ListUsersQueryDto } from '../dto/users.dto.js';

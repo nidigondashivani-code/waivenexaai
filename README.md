@@ -23,6 +23,7 @@ apps/
   web/                 React SPA (Vite, React Router, React Query, Tailwind) - see apps/web/README.md
     src/
       main.tsx         entry
+      app/             app-level pages outside the dashboard (marketing site: app/marketing)
       routes/          route table, guards, error boundaries, thin route adapters
       layouts/         root, marketing, auth, dashboard and voice layouts (+ dashboard shell parts)
       providers/       app providers (theme, query client, auth)
@@ -30,33 +31,42 @@ apps/
       services/        api client, auth adapters, mock backend
       config/          routes, module registry, navigation, runtime flags, site copy, SEO
       assets/styles/   global CSS and fonts
-      shared/          reusable components, hooks, router helpers, icons, utils, types, schemas
-      modules/         authentication, dashboard, organization, foundation, developer,
-                       notifications, settings, voice-platform, knowledge-platform, marketing
+      hooks/ utils/ types/ constants/   app-wide helpers (reusable ones live in shared/)
+      shared/          components, ui, icons, hooks, services, utils, types (+ router, schemas)
+      modules/         authentication, foundation, dashboard, organization, ai-core, voice-platform,
+                       knowledge-platform, workflow, ai-agent-builder, crm, whatsapp, analytics,
+                       notifications, settings, developer
   api/                 NestJS API (Prisma, PostgreSQL / Supabase) - see apps/api/README.md
-    prisma/            schema.prisma + migrations
     src/
-      config/ common/ database/ shared/
-      modules/         auth, organization, foundation, developer, notifications, settings,
-                       dashboard, voice-platform, knowledge-platform, ai-core, health
+      config/          validated env
+      common/          guards, RBAC, cache, HTTP helpers, filters, health check
+      database/        database connection config (URLs, TLS)
+      prisma/          PrismaService, unit of work, Prisma errors, generated client
+      shared/          mail, member directory, shared entities and decorators
+      modules/         auth, foundation, organization, ai-core, voice-platform, knowledge-platform,
+                       workflow, ai-agent-builder, crm, whatsapp, analytics, notifications, settings, developer
   design-system/       design-system showcase (Next.js)
 packages/
   ui/                  @wavenexa/ui - component library + Tailwind theme
   types/               @wavenexa/types - shared API types
   config/              @wavenexa/config - shared TypeScript base config
+  utils/ shared/       reserved for shared code
+prisma/                schema.prisma + migrations (used by apps/api via prisma.config.ts)
 services/              devops-service, knowledge-ingestion (Python) and AI agent stubs
 infrastructure/        Docker, Compose, Kubernetes, nginx, monitoring
-docs/  scripts/
+docs/  scripts/  tests/
 ```
 
 Every feature uses the same layers. Frontend: `api/` (React Query hooks), `types/`, `schemas/` (Zod),
 `constants/`, `components/`, `pages/`, `hooks/`, `utils/`. Backend: `controllers/`, `dto/`, `services/`,
 `repositories/`, `entities/`, `interfaces/`, `providers/`, `guards/`, `events/`, `exceptions/`, `utils/`
-and a `<module>.module.ts`. Folders are created only when a feature has code for them.
+and a `<module>.module.ts`. Every module and sub-feature has the full set; empty ones hold a `.gitkeep`
+until code lands. Modules with several features (for example `foundation/`, `organization/`,
+`voice-platform/`) keep one folder per feature, each with the same layers.
 
 Imports: the web app uses `@/` for `apps/web/src` (for example `@/shared/components`,
 `@/modules/organization/users`). The API uses package.json subpath imports for anything more than one
-level away: `#common/*`, `#config/*`, `#database/*`, `#shared/*`, `#modules/*`. See
+level away: `#common/*`, `#config/*`, `#database/*`, `#prisma/*`, `#shared/*`, `#modules/*`. See
 [docs/architecture/mvc.md](docs/architecture/mvc.md) for the request flow and rules for new modules.
 
 ## Quick local start

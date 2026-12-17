@@ -8,7 +8,7 @@ import {
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { STATUS_CODES } from 'node:http';
-import { isNotFound, isUniqueViolation } from '#database/prisma-errors.js';
+import { isNotFound, isUniqueViolation } from '#prisma/prisma-errors.js';
 
 /** Consistent error body for every failure. */
 export interface ErrorBody {

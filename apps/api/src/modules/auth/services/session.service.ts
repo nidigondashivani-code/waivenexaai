@@ -1,9 +1,9 @@
 import { Injectable, NotFoundException, Optional, UnauthorizedException } from '@nestjs/common';
-import { UnitOfWork } from '#database/unit-of-work.js';
+import { UnitOfWork } from '#prisma/unit-of-work.js';
 import { AppConfigService } from '#config/app-config.service.js';
 import { generateOpaqueToken, sha256 } from '#common/security/crypto.js';
 import type { RequestMeta } from '#common/http/request-meta.js';
-import type { Session } from '#database/generated/prisma/client.js';
+import type { Session } from '#prisma/generated/prisma/client.js';
 import { AccountPolicyService } from './account-policy.service.js';
 import { SessionRepository } from '../repositories/session.repository.js';
 

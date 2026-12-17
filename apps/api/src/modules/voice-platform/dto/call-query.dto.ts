@@ -1,7 +1,7 @@
 import { Transform } from 'class-transformer';
 import { IsIn, IsDateString, IsEnum, IsOptional, IsUUID, Matches } from 'class-validator';
 import { PaginationQueryDto } from '#common/http/pagination.js';
-import { VoiceCallDirection, VoiceCallStatus, VoiceSessionStatus, VoiceSentiment } from '#database/generated/prisma/enums.js';
+import { VoiceCallDirection, VoiceCallStatus, VoiceSessionStatus, VoiceSentiment } from '#prisma/generated/prisma/enums.js';
 
 const codes = () => Transform(({ value }) => (Array.isArray(value) ? value : [value])
   .flatMap(item => String(item).split(',')).map(item => item.trim().toUpperCase()));

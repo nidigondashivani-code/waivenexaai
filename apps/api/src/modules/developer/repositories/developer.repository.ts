@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import { PrismaService } from '#database/prisma.service.js';
-import type { OAuthApp, Prisma } from '#database/generated/prisma/client.js';
+import { PrismaService } from '#prisma/prisma.service.js';
+import type { OAuthApp, Prisma } from '#prisma/generated/prisma/client.js';
 import { ilike, pageArgs } from '#common/http/pagination.js';
 import { statusWhere } from '../apikeys/repositories/apikeys.repository.js';
 import type { ListApiLogsQueryDto } from '../dto/developer.dto.js';

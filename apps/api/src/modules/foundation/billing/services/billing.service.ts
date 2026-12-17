@@ -1,7 +1,7 @@
 import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { AppConfigService } from '#config/app-config.service.js';
 import { DomainEventsService } from '#common/events/domain-events.service.js';
-import { isUniqueViolation } from '#database/prisma-errors.js';
+import { isUniqueViolation } from '#prisma/prisma-errors.js';
 import { AuditService } from '#modules/foundation/audit/services/audit.service.js';
 import { BillingProviderFactory } from '../providers/billing-providers.js';
 import { BillingRepository, type BillingAccount, type Subscription } from '../repositories/billing.repository.js';

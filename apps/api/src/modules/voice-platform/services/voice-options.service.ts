@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { z } from 'zod';
-import { UnitOfWork } from '#database/unit-of-work.js';
+import { UnitOfWork } from '#prisma/unit-of-work.js';
 import { AuditService } from '#modules/foundation/audit/services/audit.service.js';
 import { voiceError } from '../exceptions/voice-http.exception.js';
 import { VoiceOptionsRepository } from '../repositories/voice-options.repository.js';

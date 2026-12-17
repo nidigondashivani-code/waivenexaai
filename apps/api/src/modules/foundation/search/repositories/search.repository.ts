@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { ilike } from '#common/http/pagination.js';
-import { PrismaService } from '#database/prisma.service.js';
+import { PrismaService } from '#prisma/prisma.service.js';
 
 /** Tenant-scoped lookups behind global search; each returns at most `take` rows matching `q`. */
 @Injectable()

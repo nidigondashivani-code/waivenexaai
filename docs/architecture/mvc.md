@@ -44,9 +44,9 @@ Examples:
 - `apps/api/src/modules/voice-platform/{controllers,services,repositories}/`
 
 Cross-cutting code lives outside `modules/`: `src/config` (validated env), `src/common` (guards, RBAC,
-cache, HTTP helpers, filters), `src/database` (PrismaService, unit of work, generated client) and
+cache, HTTP helpers, filters), `src/database` (connection config), `src/prisma` (PrismaService, unit of work, generated client) and
 `src/shared` (mail, member directory, shared entities and decorators). Imports that would climb two or
-more folders use the package.json subpath aliases `#common/*`, `#config/*`, `#database/*`, `#shared/*`
+more folders use the package.json subpath aliases `#common/*`, `#config/*`, `#database/*`, `#prisma/*`, `#shared/*`
 and `#modules/*` (mapped to `src/` for TypeScript and Jest, to `dist/` at runtime).
 
 ## Frontend: React MVC layers

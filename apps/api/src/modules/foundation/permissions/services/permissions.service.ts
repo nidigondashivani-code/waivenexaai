@@ -9,7 +9,7 @@ import {
   isSystemPermission,
   type Role,
 } from '#common/rbac/rbac.js';
-import { isUniqueViolation } from '#database/prisma-errors.js';
+import { isUniqueViolation } from '#prisma/prisma-errors.js';
 import { AuditService } from '#modules/foundation/audit/services/audit.service.js';
 import { toUserSummary } from '#shared/entities/user-summary.js';
 import type { Actor } from '../decorators/actor.js';

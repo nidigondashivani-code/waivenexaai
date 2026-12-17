@@ -2,7 +2,7 @@ import { BadRequestException, ConflictException, Injectable, NotFoundException }
 import { DomainEventsService } from '#common/events/domain-events.service.js';
 import { AccessPolicyService } from '#common/security/access-policy.service.js';
 import { isValidCidr, parseCidr } from '#common/security/ip.js';
-import { isUniqueViolation } from '#database/prisma-errors.js';
+import { isUniqueViolation } from '#prisma/prisma-errors.js';
 import { toUserSummary } from '#shared/entities/user-summary.js';
 import { AuditService } from '#modules/foundation/audit/services/audit.service.js';
 import { assertNotSelfBlock } from './security-settings.service.js';

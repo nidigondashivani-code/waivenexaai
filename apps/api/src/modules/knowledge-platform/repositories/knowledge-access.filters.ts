@@ -1,4 +1,4 @@
-import type { Prisma } from '#database/generated/prisma/client.js';
+import type { Prisma } from '#prisma/generated/prisma/client.js';
 import type { Scope } from '../interfaces/knowledge.interfaces.js';
 
 /**

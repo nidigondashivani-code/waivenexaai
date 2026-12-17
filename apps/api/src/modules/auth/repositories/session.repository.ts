@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
-import type { Prisma, Session } from '#database/generated/prisma/client.js';
-import { PrismaService } from '#database/prisma.service.js';
-import type { DbClient } from '#database/unit-of-work.js';
+import type { Prisma, Session } from '#prisma/generated/prisma/client.js';
+import { PrismaService } from '#prisma/prisma.service.js';
+import type { DbClient } from '#prisma/unit-of-work.js';
 
 /** Sessions (refresh-token families) and their refresh tokens. */
 @Injectable()

@@ -3,7 +3,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import { AppModule } from '../../src/app.module.js';
 import { configureApp } from '../../src/app.setup.js';
-import { PrismaService } from '#database/prisma.service.js';
+import { PrismaService } from '#prisma/prisma.service.js';
 import { MailService } from '#shared/mail/mail.service.js';
 import type { Role } from '#common/rbac/rbac.js';
 import { createFakePrisma, type FakePrisma } from './fake-prisma.js';

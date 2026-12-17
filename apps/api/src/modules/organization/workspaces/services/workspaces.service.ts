@@ -1,12 +1,12 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
-import { isUniqueViolation } from '#database/prisma-errors.js';
+import { isUniqueViolation } from '#prisma/prisma-errors.js';
 import { randomSuffix, slugify } from '#common/slug.js';
 import { DomainEventsService } from '#common/events/domain-events.service.js';
 import { canonicalLanguageTag, canonicalTimeZone } from '#common/locale/reference-data.js';
 import { AuditService } from '#modules/foundation/audit/services/audit.service.js';
 import { MemberDirectoryService } from '#shared/services/member-directory.service.js';
 import { toUserSummary } from '#shared/entities/user-summary.js';
-import type { WorkspaceRole } from '#database/generated/prisma/enums.js';
+import type { WorkspaceRole } from '#prisma/generated/prisma/enums.js';
 import type {
   CreateWorkspaceDto,
   ListWorkspacesQueryDto,

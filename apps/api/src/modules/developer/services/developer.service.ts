@@ -5,7 +5,7 @@ import type { ResolvedMembership } from '#common/http/express-augment.js';
 import { paginated } from '#common/http/pagination.js';
 import { generateOpaqueToken, sha256 } from '#common/security/crypto.js';
 import { AppConfigService } from '#config/app-config.service.js';
-import type { OAuthApp } from '#database/generated/prisma/client.js';
+import type { OAuthApp } from '#prisma/generated/prisma/client.js';
 import { AuditService } from '#modules/foundation/audit/services/audit.service.js';
 import { ApiKeyScopesService } from '../apikeys/services/api-key-scopes.service.js';
 import { DeveloperRepository } from '../repositories/developer.repository.js';

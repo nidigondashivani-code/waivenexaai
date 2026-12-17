@@ -1,6 +1,6 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
-import { UnitOfWork } from '#database/unit-of-work.js';
+import { UnitOfWork } from '#prisma/unit-of-work.js';
 import { defaults } from '../constants/knowledge-settings.defaults.js';
 import { EmbeddingClient } from '../providers/embedding.client.js';
 import { KnowledgeConfig } from '../providers/knowledge.config.js';
