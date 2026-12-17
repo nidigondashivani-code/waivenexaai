@@ -1,8 +1,5 @@
-"use client";
-
 import * as React from "react";
-import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useSearchParams, Link } from "@/lib/router";
 import { Avatar, Badge, Button, Card, EmptyState } from "@wavenexa/ui-components";
 import { Building2, UserRound } from "lucide-react";
 import { routes } from "@/config/routes";

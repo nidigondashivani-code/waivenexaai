@@ -17,7 +17,7 @@ import {
 } from 'class-validator';
 import { Trim } from '../../../common/http/transforms.js';
 import { IsLanguageTag } from '../../../common/locale/locale.validators.js';
-import { AI_LIMITS, AI_MODEL_IDS, AI_TONES } from '../ai-defaults.js';
+import { AI_LIMITS, AI_MODEL_IDS, AI_TONES } from '../constants/ai-defaults.js';
 
 const trimEach = () =>
   Transform(({ value }) =>

@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
-import { TeamsController } from './teams.controller.js';
-import { TeamsRepository } from './teams.repository.js';
-import { TeamsService } from './teams.service.js';
+import { TeamsController } from './controllers/teams.controller.js';
+import { TeamsRepository } from './repositories/teams.repository.js';
+import { TeamsService } from './services/teams.service.js';
 
 /** Foundation › Teams: teams with a manager, an optional department and members. */
 @Module({

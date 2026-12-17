@@ -1,7 +1,5 @@
-"use client";
-
 import * as React from "react";
-import dynamic from "next/dynamic";
+import { dynamic } from "@/lib/router";
 import { z } from "zod";
 import { Alert } from "@wavenexa/ui-components";
 import { CreditCard, Download, FileSpreadsheet, FileText } from "lucide-react";

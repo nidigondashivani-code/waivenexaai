@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/lib/router";
 import { ArrowRight, CalendarDays, ChevronRight, ShieldCheck } from "lucide-react";
 import { Button, Reveal } from "@wavenexa/ui-components";
 import { Kicker } from "@/components/marketing/section";

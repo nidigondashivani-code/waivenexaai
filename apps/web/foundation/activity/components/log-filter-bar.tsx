@@ -1,5 +1,3 @@
-"use client";
-
 import * as React from "react";
 import { Button, Input, Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@wavenexa/ui-components";
 import { RotateCcw } from "lucide-react";

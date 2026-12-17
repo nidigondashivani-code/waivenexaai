@@ -1,7 +1,5 @@
-"use client";
-
 import * as React from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/router";
 import { Badge, SimpleTooltip } from "@wavenexa/ui-components";
 import { AlertTriangle, ExternalLink, Globe, Phone } from "lucide-react";
 import { routes } from "@/config/routes";

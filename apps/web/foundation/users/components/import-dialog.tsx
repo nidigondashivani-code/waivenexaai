@@ -1,5 +1,3 @@
-"use client";
-
 import * as React from "react";
 import { Badge, Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@wavenexa/ui-components";
 import { Download, FileSpreadsheet } from "lucide-react";

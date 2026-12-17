@@ -1,5 +1,3 @@
-"use client";
-
 import { FormDrawer, type FieldConfig } from "../../shared";
 import { useDepartmentMutations } from "../api";
 import { departmentSchema, type DepartmentInput } from "../schemas";

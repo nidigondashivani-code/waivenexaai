@@ -1,7 +1,5 @@
-"use client";
-
 import * as React from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "@/lib/router";
 
 /**
  * Active tab kept in `?tab=` so tabs are linkable and survive reloads. `aliases` maps older or

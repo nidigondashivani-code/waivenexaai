@@ -1,8 +1,5 @@
-"use client";
-
 import * as React from "react";
-import dynamic from "next/dynamic";
-import Link from "next/link";
+import { Link, dynamic } from "@/lib/router";
 import { MountOnOpen } from "@/components/lazy";
 import { routes } from "@/config/routes";
 import { Alert, Button, Card, SearchInput, Skeleton, Tabs, TabsList, TabsTrigger } from "@wavenexa/ui-components";

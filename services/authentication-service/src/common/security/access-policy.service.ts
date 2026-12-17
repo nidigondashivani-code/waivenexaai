@@ -1,6 +1,6 @@
 import { ForbiddenException, Injectable } from '@nestjs/common';
 import { CacheService } from '../cache/cache.service.js';
-import { PrismaService } from '../../prisma/prisma.service.js';
+import { AccessPolicyRepository } from '../repositories/access-policy.repository.js';
 import { ipMatches } from './ip.js';
 
 interface CachedPolicy {
@@ -21,7 +21,7 @@ const TTL_SECONDS = 60;
 @Injectable()
 export class AccessPolicyService {
   constructor(
-    private readonly prisma: PrismaService,
+    private readonly repo: AccessPolicyRepository,
     private readonly cache: CacheService,
   ) {}
 
@@ -59,8 +59,8 @@ export class AccessPolicyService {
   private policy(organizationId: string): Promise<CachedPolicy> {
     return this.cache.wrap(`secpol:${organizationId}`, TTL_SECONDS, async () => {
       const [settings, blocked] = await Promise.all([
-        this.prisma.securitySettings.findUnique({ where: { organizationId } }),
-        this.prisma.blockedIp.findMany({ where: { organizationId } }),
+        this.repo.securitySettings(organizationId),
+        this.repo.blockedIps(organizationId),
       ]);
       return {
         require2fa: settings?.require2fa ?? false,
@@ -72,8 +72,7 @@ export class AccessPolicyService {
 
   private async hasMfa(userId: string): Promise<boolean> {
     return this.cache.wrap(`mfa:${userId}`, TTL_SECONDS, async () => {
-      const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { mfaEnabledAt: true } });
-      return !!user?.mfaEnabledAt;
+      return !!(await this.repo.userMfaEnabledAt(userId));
     });
   }
 }

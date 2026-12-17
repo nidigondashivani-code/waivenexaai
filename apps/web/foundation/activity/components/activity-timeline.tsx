@@ -1,5 +1,3 @@
-"use client";
-
 import * as React from "react";
 import { Avatar, Card, Skeleton, cn } from "@wavenexa/ui-components";
 import { Globe } from "lucide-react";

@@ -1,5 +1,3 @@
-"use client";
-
 import * as React from "react";
 import { Button, FormField, Input, Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle, Textarea, cn } from "@wavenexa/ui-components";
 import { Lock } from "lucide-react";

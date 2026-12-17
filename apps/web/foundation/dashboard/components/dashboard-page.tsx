@@ -1,9 +1,5 @@
-"use client";
-
 import * as React from "react";
-import dynamic from "next/dynamic";
-import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams, Link, dynamic } from "@/lib/router";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Avatar, Badge, Button, Card, PageHeader, Skeleton, Stagger, cn } from "@wavenexa/ui-components";
 import {

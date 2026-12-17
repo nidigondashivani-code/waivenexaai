@@ -1,7 +1,5 @@
-"use client";
-
 import * as React from "react";
-import dynamic from "next/dynamic";
+import { dynamic } from "@/lib/router";
 import { Badge, Button, Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, Skeleton } from "@wavenexa/ui-components";
 import { ChartSkeleton } from "@/components/lazy";
 import { Ban, Pencil, RefreshCw } from "lucide-react";

@@ -1,5 +1,3 @@
-"use client";
-
 import { Pagination, PaginationButton, PaginationEllipsis, PaginationNext, PaginationPrevious, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, pageRange } from "@wavenexa/ui-components";
 
 /** Page controls shared by the timeline and table views. */

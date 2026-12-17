@@ -1,7 +1,5 @@
-"use client";
-
 import * as React from "react";
-import dynamic from "next/dynamic";
+import { dynamic } from "@/lib/router";
 import { Alert, Badge, Button, Card, Skeleton } from "@wavenexa/ui-components";
 import { MountOnOpen } from "@/components/lazy";
 import { motion, useReducedMotion } from "framer-motion";

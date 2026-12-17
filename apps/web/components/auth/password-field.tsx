@@ -1,5 +1,3 @@
-"use client";
-
 import * as React from "react";
 import { FormField, PasswordInput, PasswordStrength, type PasswordScore } from "@wavenexa/ui-components";
 import { authApi } from "@/lib/api/auth";

@@ -1,6 +1,4 @@
-"use client";
-
-import Link from "next/link";
+import { Link } from "@/lib/router";
 import { Avatar, Badge, Button, toast } from "@wavenexa/ui-components";
 import { Plus } from "lucide-react";
 import { useActiveOrganization } from "@/components/dashboard/organization-context";

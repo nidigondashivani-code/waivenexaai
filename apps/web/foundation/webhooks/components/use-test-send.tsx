@@ -1,5 +1,3 @@
-"use client";
-
 import * as React from "react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@wavenexa/ui-components";
 import { lazySection } from "../../shared";

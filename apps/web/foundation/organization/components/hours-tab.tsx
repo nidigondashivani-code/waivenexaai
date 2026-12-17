@@ -1,5 +1,3 @@
-"use client";
-
 import * as React from "react";
 import { Badge, Button, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Skeleton, Switch } from "@wavenexa/ui-components";
 import { CalendarDays, Pencil, Plus, Repeat, Trash2 } from "lucide-react";

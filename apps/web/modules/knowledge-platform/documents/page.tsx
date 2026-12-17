@@ -1,5 +1,3 @@
-"use client";
-
 import { useState } from "react";
 import { Button } from "@wavenexa/ui-components";
 import { useConfirm } from "@/foundation/shared/components/confirm-dialog";

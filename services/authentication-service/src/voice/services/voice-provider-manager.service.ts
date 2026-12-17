@@ -1,12 +1,12 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { EncryptionService } from '../../common/security/encryption.service.js';
 import { AppConfigService } from '../../config/app-config.service.js';
-import { PrismaService } from '../../prisma/prisma.service.js';
 import { voiceError } from '../exceptions/voice-http.exception.js';
 import { asVoiceProviderError, VoiceProviderError } from '../exceptions/voice-provider.error.js';
 import type { ProviderConnectionResult, ProviderDefinition, ProviderHealthResult, VoiceProvider, VoiceProviderKey } from '../interfaces/voice-provider.interface.js';
 import { mockElevenLabsForDevelopment, TEST_KEY, type FakeElevenLabs } from '../elevenlabs/elevenlabs.mock.js';
 import { VoiceProviderRegistry } from '../providers/voice-provider.registry.js';
+import { VoiceProvidersRepository } from '../repositories/voice-providers.repository.js';
 import { withRetry } from '../utils/retry.js';
 import { keyFromDb, keyToDb, type KeySource, type ProviderRow } from '../utils/views.js';
 
@@ -43,7 +43,7 @@ export class VoiceProviderManager {
   private readonly logger = new Logger('VoiceProvider');
 
   constructor(
-    private readonly prisma: PrismaService,
+    private readonly providers: VoiceProvidersRepository,
     private readonly registry: VoiceProviderRegistry,
     private readonly encryption: EncryptionService,
     private readonly config: AppConfigService,
@@ -73,13 +73,13 @@ export class VoiceProviderManager {
 
   /** The organization's providers; registers the default provider for organizations that have none. */
   async ensureProviders(organizationId: string): Promise<ProviderRow[]> {
-    const rows = await this.prisma.voiceProvider.findMany({ where: { organizationId }, orderBy: { createdAt: 'asc' } });
+    const rows = await this.providers.listByOrganization(organizationId);
     if (rows.length) return rows;
     try {
       return [await this.createRow(organizationId, DEFAULT_PROVIDER, { isDefault: true })];
     } catch {
       // A concurrent request created it first.
-      return this.prisma.voiceProvider.findMany({ where: { organizationId }, orderBy: { createdAt: 'asc' } });
+      return this.providers.listByOrganization(organizationId);
     }
   }
 
@@ -88,8 +88,8 @@ export class VoiceProviderManager {
     const def = this.definition(key);
     if (!def) throw voiceError(400, 'VOICE_PROVIDER_UNKNOWN', `Unknown voice provider "${key}".`);
     const envKey = this.envKey(def);
-    return this.prisma.voiceProvider.create({
-      data: {
+    return this.providers.create({
+
         organizationId,
         key: keyToDb(key),
         name: def.name,
@@ -108,12 +108,11 @@ export class VoiceProviderManager {
         costPerSttMinute: def.costPerSttMinute,
         healthStatus: 'unknown',
         healthMessage: envKey ? 'Using the platform API key. Run a connection test to verify it.' : null,
-      },
     });
   }
 
   async findRow(organizationId: string, id: string): Promise<ProviderRow> {
-    const row = await this.prisma.voiceProvider.findFirst({ where: { id, organizationId } });
+    const row = await this.providers.findById(organizationId, id);
     if (!row) throw voiceError(404, 'VOICE_PROVIDER_NOT_FOUND', 'Voice provider not found.');
     return row;
   }
@@ -123,8 +122,8 @@ export class VoiceProviderManager {
     await this.ensureProviders(organizationId);
     const isKey = /^[a-z]+$/.test(idOrKey);
     const row = isKey
-      ? await this.prisma.voiceProvider.findFirst({ where: { organizationId, key: keyToDb(idOrKey as VoiceProviderKey) } })
-      : await this.prisma.voiceProvider.findFirst({ where: { organizationId, id: idOrKey } });
+      ? await this.providers.findByKey(organizationId, keyToDb(idOrKey as VoiceProviderKey))
+      : await this.providers.findById(organizationId, idOrKey);
     if (!row) throw voiceError(404, 'VOICE_PROVIDER_NOT_FOUND', 'Voice provider not found.');
     return row;
   }
@@ -226,8 +225,8 @@ export class VoiceProviderManager {
   }
 
   private async markCredentialsRejected(row: ProviderRow, message: string) {
-    await this.prisma.voiceProvider
-      .update({ where: { id: row.id }, data: { status: 'ERROR', healthStatus: 'down', healthMessage: message, lastHealthCheckAt: new Date() } })
+    await this.providers
+      .update(row.id, { status: 'ERROR', healthStatus: 'down', healthMessage: message, lastHealthCheckAt: new Date() })
       .catch(() => undefined);
   }
 
@@ -247,15 +246,12 @@ export class VoiceProviderManager {
       result = { ok: false, message: err.message, latencyMs: null, account: null, errorCode: err.code };
     }
     this.logger.log(`test ${keyFromDb(row.key)} org=${row.organizationId} ${result.ok ? 'ok' : `failed ${result.errorCode ?? ''}`} ${result.latencyMs ?? '-'} ms`);
-    const updated = await this.prisma.voiceProvider.update({
-      where: { id: row.id },
-      data: {
-        status: !row.enabled ? 'DISABLED' : result.ok ? 'CONNECTED' : 'ERROR',
-        healthStatus: result.ok ? 'healthy' : 'down',
-        healthMessage: result.message,
-        latencyMs: result.latencyMs,
-        lastHealthCheckAt: checkedAt,
-      },
+    const updated = await this.providers.update(row.id, {
+      status: !row.enabled ? 'DISABLED' : result.ok ? 'CONNECTED' : 'ERROR',
+      healthStatus: result.ok ? 'healthy' : 'down',
+      healthMessage: result.message,
+      latencyMs: result.latencyMs,
+      lastHealthCheckAt: checkedAt,
     });
     return { result: { ...result, checkedAt: checkedAt.toISOString() }, row: updated };
   }
@@ -274,16 +270,13 @@ export class VoiceProviderManager {
         health = { status: 'down', message: asVoiceProviderError(e).message, latencyMs: null, quota: null };
       }
     }
-    const updated = await this.prisma.voiceProvider.update({
-      where: { id: row.id },
-      data: {
-        healthStatus: health.status,
-        healthMessage: health.message,
-        latencyMs: health.latencyMs,
-        lastHealthCheckAt: checkedAt,
-        // A healthy check with credentials proves the key works.
-        ...(row.enabled && health.status !== 'down' && this.hasCredentials(row) ? { status: 'CONNECTED' as const } : {}),
-      },
+    const updated = await this.providers.update(row.id, {
+      healthStatus: health.status,
+      healthMessage: health.message,
+      latencyMs: health.latencyMs,
+      lastHealthCheckAt: checkedAt,
+      // A healthy check with credentials proves the key works.
+      ...(row.enabled && health.status !== 'down' && this.hasCredentials(row) ? { status: 'CONNECTED' as const } : {}),
     });
     return { health: { ...health, checkedAt: checkedAt.toISOString() }, row: updated };
   }

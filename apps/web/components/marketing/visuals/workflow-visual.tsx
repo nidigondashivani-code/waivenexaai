@@ -1,5 +1,3 @@
-"use client";
-
 import * as m from "framer-motion/m";
 import { CalendarCheck, Check, Database, MessageCircle, UserCheck, Zap } from "lucide-react";
 import type { LucideIcon } from "lucide-react";

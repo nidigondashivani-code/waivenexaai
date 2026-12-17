@@ -2,11 +2,10 @@ import { Body, Controller, Get, HttpCode, Param, Post, Query } from '@nestjs/com
 import { ApiBearerAuth, ApiOperation, ApiSecurity, ApiTags } from '@nestjs/swagger';
 import { CurrentUser, type AuthUser } from '../../common/decorators/current-user.decorator.js';
 import { Permissions } from '../../common/decorators/permissions.decorator.js';
-import { OrgId } from '../../foundation/shared/org-param.js';
+import { OrgId } from '../../foundation/shared/decorators/org-param.js';
 import { FavoriteDto, LibraryQueryDto, VoiceDetailQueryDto } from '../dto/library.dto.js';
 import { toVoiceHttpException } from '../exceptions/voice-http.exception.js';
 import { VoiceLibraryService } from '../services/voice-library.service.js';
-import { VoiceProviderManager } from '../services/voice-provider-manager.service.js';
 import { callerOf } from './http.js';
 
 @ApiTags('voice')
@@ -14,10 +13,7 @@ import { callerOf } from './http.js';
 @ApiSecurity('api-key')
 @Controller('organizations/:organizationId/voice/library')
 export class VoiceLibraryController {
-  constructor(
-    private readonly library: VoiceLibraryService,
-    private readonly manager: VoiceProviderManager,
-  ) {}
+  constructor(private readonly library: VoiceLibraryService) {}
 
   @Get(['', 'search'])
   @Permissions('voice:read')
@@ -41,17 +37,8 @@ export class VoiceLibraryController {
   @HttpCode(200)
   @Permissions('voice:manage')
   @ApiOperation({ summary: 'Re-sync every live provider (bypasses the cache)' })
-  async refresh(@OrgId() organizationId: string) {
-    const results = [];
-    for (const row of await this.manager.ensureProviders(organizationId)) {
-      if (!this.manager.isLive(row) || !row.capabilities.includes('voice_library')) continue;
-      try {
-        results.push({ providerId: row.id, provider: row.name, ok: true, ...(await this.library.sync(row, { fresh: true })) });
-      } catch (e) {
-        results.push({ providerId: row.id, provider: row.name, ok: false, error: toVoiceHttpException(e).message });
-      }
-    }
-    return { items: results };
+  refresh(@OrgId() organizationId: string) {
+    return this.library.refreshAll(organizationId);
   }
 
   @Get(':voiceId')

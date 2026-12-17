@@ -1,8 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { z } from 'zod';
-import { PrismaService } from '../../prisma/prisma.service.js';
-import { AuditService } from '../../foundation/audit/audit.service.js';
+import { UnitOfWork } from '../../prisma/unit-of-work.js';
+import { AuditService } from '../../foundation/audit/services/audit.service.js';
 import { voiceError } from '../exceptions/voice-http.exception.js';
+import { VoiceOptionsRepository } from '../repositories/voice-options.repository.js';
 import { VoiceLibraryService } from './voice-library.service.js';
 
 const id = z.uuid().nullable();
@@ -38,13 +39,12 @@ export const defaultRecording = { enabled: true, announce: true, retentionDays: 
 
 @Injectable()
 export class VoiceOptionsService {
-  constructor(private readonly db: PrismaService, private readonly library: VoiceLibraryService, private readonly audit: AuditService) {}
+  constructor(private readonly repo: VoiceOptionsRepository, private readonly uow: UnitOfWork, private readonly library: VoiceLibraryService, private readonly audit: AuditService) {}
 
   private async current(organizationId: string) {
-    const where = { organizationId };
     const [saved, provider] = await Promise.all([
-      this.db.voiceSettings.findUnique({ where }),
-      this.db.voiceProvider.findFirst({ where: { organizationId, isDefault: true }, select: { id: true } }),
+      this.repo.findSettings(organizationId),
+      this.repo.findDefaultProviderId(organizationId),
     ]);
     const defaults = {
       defaultLanguage: 'en-US', fallbackProviderId: null, fallbackVoiceId: null,
@@ -68,7 +68,7 @@ export class VoiceOptionsService {
     const { engine } = await this.current(organizationId);
     const existing = callEngine.safeParse(engine);
     if (existing.success) return existing.data;
-    const org = await this.db.organization.findUniqueOrThrow({ where: { id: organizationId }, select: { timezone: true } });
+    const org = await this.repo.organizationTimezone(organizationId);
     return {
       routing: [], defaultAgentId: null,
       businessHours: { timezone: org.timezone, days: Array.from({ length: 7 }, (_, day) =>
@@ -88,27 +88,23 @@ export class VoiceOptionsService {
       Object.fromEntries(parsed.error.issues.map(i => [i.path.join('.'), [i.message]])));
     const { defaults } = await this.current(organizationId);
     const data = parsed.data;
-    await this.db.$transaction(async tx => {
-      const where = { organizationId };
+    await this.uow.run(async tx => {
       if ('routing' in data) {
         const ids = [...new Set([data.defaultAgentId, data.fallback.agentId, ...data.routing.map(r => r.agentId)].filter((x): x is string => !!x))];
-        if (ids.length && await tx.voiceAgent.count({ where: { organizationId, id: { in: ids } } }) !== ids.length)
+        if (ids.length && await this.repo.countAgents(organizationId, ids, tx) !== ids.length)
           throw voiceError(400, 'INVALID_AGENT', 'Unknown agent in this organization.');
-        await tx.voiceSettings.upsert({ where, update: { callEngine: data }, create: { ...defaults, organizationId, callEngine: data } });
+        await this.repo.upsertSettings(organizationId, { callEngine: data }, { ...defaults, callEngine: data }, tx);
       } else {
         const { updatedAt: _, ...options } = data;
         const { defaultProviderId, fallbackProviderId, fallbackVoiceId } = options;
         const ids = [...new Set([defaultProviderId, fallbackProviderId].filter((x): x is string => !!x))];
-        if (ids.length && await tx.voiceProvider.count({ where: { organizationId, id: { in: ids }, enabled: true } }) !== ids.length)
+        if (ids.length && await this.repo.countEnabledProviders(organizationId, ids, tx) !== ids.length)
           throw voiceError(400, 'INVALID_PROVIDER', 'Choose enabled providers from this organization.');
-        if (fallbackVoiceId && !await tx.voice.count({ where: { organizationId, id: fallbackVoiceId, ...(fallbackProviderId && { providerId: fallbackProviderId }) } }))
+        if (fallbackVoiceId && !await this.repo.countVoice(organizationId, fallbackVoiceId, fallbackProviderId, tx))
           throw voiceError(400, 'INVALID_VOICE', 'Unknown fallback voice.');
-        if (defaultProviderId) {
-          await tx.voiceProvider.updateMany({ where, data: { isDefault: false } });
-          await tx.voiceProvider.update({ where: { organizationId, id: defaultProviderId }, data: { isDefault: true } });
-        }
+        if (defaultProviderId) await this.repo.setDefaultProvider(organizationId, defaultProviderId, tx);
         const update = { ...options, cache: { ...options.cache, usedMb: 0 } };
-        await tx.voiceSettings.upsert({ where, update, create: { ...update, organizationId, callEngine: {} } });
+        await this.repo.upsertSettings(organizationId, update, { ...update, callEngine: {} }, tx);
       }
     });
     await this.audit.record('UPDATE', { organizationId, module: 'voice', entityType: 'VoiceSettings', entityId: organizationId });
@@ -116,9 +112,9 @@ export class VoiceOptionsService {
   }
 
   async clear(organizationId: string) {
-    const providers = await this.db.voiceProvider.findMany({ where: { organizationId }, select: { id: true } });
+    const providers = await this.repo.providerIds(organizationId);
     await Promise.all(providers.map(p => this.library.invalidate(p.id)));
-    await this.db.voiceProvider.updateMany({ where: { organizationId }, data: { lastSyncedAt: null } });
+    await this.repo.clearProviderSync(organizationId);
     return this.get(organizationId);
   }
 }

@@ -2,11 +2,12 @@ import { Module } from '@nestjs/common';
 import { MulterModule } from '@nestjs/platform-express';
 import { join } from 'node:path';
 import { AppConfigService } from '../../config/app-config.service.js';
-import { LocalStorageDriver } from './local-storage.driver.js';
-import { STORAGE_DRIVER, type StorageDriver } from './storage-driver.js';
-import { StorageController, UploadErrorsInterceptor } from './storage.controller.js';
-import { StorageRepository } from './storage.repository.js';
-import { StorageService } from './storage.service.js';
+import { LocalStorageDriver } from './providers/local-storage.driver.js';
+import { STORAGE_DRIVER, type StorageDriver } from './interfaces/storage-driver.js';
+import { StorageController } from './controllers/storage.controller.js';
+import { UploadErrorsInterceptor } from './interceptors/upload-errors.interceptor.js';
+import { StorageRepository } from './repositories/storage.repository.js';
+import { StorageService } from './services/storage.service.js';
 
 /**
  * Foundation › Storage. Uploads stream to a temporary file (never buffered in memory), are

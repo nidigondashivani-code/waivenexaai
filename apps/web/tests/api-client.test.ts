@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // These tests cover the real HTTP transport (DATA_SOURCE=api), not the mock API.
-vi.mock("@/config/runtime", () => ({ AUTH_PROVIDER: "api", DATA_SOURCE: "api", isMockAuth: false, isMockData: false }));
+vi.mock("@/config/runtime", () => ({ AUTH_PROVIDER: "api", DATA_SOURCE: "api", isMockAuth: false, isMockData: false, API_URL: "http://localhost:4000/api/v1" }));
 
 const authBody = (token: string) => ({
   accessToken: token,

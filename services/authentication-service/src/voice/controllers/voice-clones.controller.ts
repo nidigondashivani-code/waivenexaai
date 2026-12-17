@@ -3,7 +3,7 @@ import { FilesInterceptor } from '@nestjs/platform-express';
 import { ApiBearerAuth, ApiConsumes, ApiOperation, ApiProduces, ApiSecurity, ApiTags } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
 import { Permissions } from '../../common/decorators/permissions.decorator.js';
-import { OrgId, UuidParam } from '../../foundation/shared/org-param.js';
+import { OrgId, UuidParam } from '../../foundation/shared/decorators/org-param.js';
 import { CloneListQueryDto, ClonePreviewDto, CreateCloneDto, RetryCloneDto, UpdateCloneDto, type UploadedSample } from '../dto/clone.dto.js';
 import { CLONE_LIMITS, VoiceClonesService } from '../services/voice-clones.service.js';
 import { VoiceSpeechService } from '../services/voice-speech.service.js';

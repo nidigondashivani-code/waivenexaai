@@ -1,7 +1,5 @@
-"use client";
-
 import * as React from "react";
-import Link from "next/link";
+import { Link } from "@/lib/router";
 import { useQuery } from "@tanstack/react-query";
 import { Button, Popover, PopoverContent, PopoverTrigger, SimpleTooltip, Skeleton, cn } from "@wavenexa/ui-components";
 import { AlertTriangle, Bell, BellOff, CheckCheck, CircleCheck, Info, OctagonAlert } from "lucide-react";

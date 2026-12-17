@@ -1,9 +1,10 @@
 import { Module } from '@nestjs/common';
-import { WebhookDeliveryService } from './webhook-delivery.service.js';
-import { WebhookDispatcher, WebhookWorker } from './webhook-dispatcher.service.js';
-import { WebhooksController } from './webhooks.controller.js';
-import { WebhooksRepository } from './webhooks.repository.js';
-import { WebhooksService } from './webhooks.service.js';
+import { WebhookDeliveriesRepository } from './repositories/webhook-deliveries.repository.js';
+import { WebhookDeliveryService } from './services/webhook-delivery.service.js';
+import { WebhookDispatcher, WebhookWorker } from './services/webhook-dispatcher.service.js';
+import { WebhooksController } from './controllers/webhooks.controller.js';
+import { WebhooksRepository } from './repositories/webhooks.repository.js';
+import { WebhooksService } from './services/webhooks.service.js';
 
 /**
  * Foundation › Webhooks. Endpoints subscribe to domain events; the dispatcher fans each event out as
@@ -11,7 +12,7 @@ import { WebhooksService } from './webhooks.service.js';
  */
 @Module({
   controllers: [WebhooksController],
-  providers: [WebhooksService, WebhooksRepository, WebhookDeliveryService, WebhookDispatcher, WebhookWorker],
+  providers: [WebhooksService, WebhooksRepository, WebhookDeliveriesRepository, WebhookDeliveryService, WebhookDispatcher, WebhookWorker],
   exports: [WebhooksService, WebhookDeliveryService, WebhookWorker],
 })
 export class WebhooksModule {}

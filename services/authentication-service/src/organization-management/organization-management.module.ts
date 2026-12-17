@@ -1,12 +1,17 @@
 import { Module } from '@nestjs/common';
-import { OrganizationManagementController } from './organization-management.controller.js';
-import { ReferenceDataController } from './reference-data.controller.js';
-import { OrganizationProfileService } from './organization-profile.service.js';
-import { BrandingService } from './branding.service.js';
-import { BusinessHoursService } from './business-hours.service.js';
-import { HolidaysService } from './holidays.service.js';
-import { OrganizationSettingsService } from './organization-settings.service.js';
-import { OrganizationChangeRecorder } from './organization-change-recorder.service.js';
+import { OrganizationManagementController } from './controllers/organization-management.controller.js';
+import { ReferenceDataController } from './controllers/reference-data.controller.js';
+import { OrganizationProfileService } from './services/organization-profile.service.js';
+import { BrandingService } from './services/branding.service.js';
+import { BusinessHoursService } from './services/business-hours.service.js';
+import { HolidaysService } from './services/holidays.service.js';
+import { OrganizationSettingsService } from './services/organization-settings.service.js';
+import { OrganizationChangeRecorder } from './services/organization-change-recorder.service.js';
+import { OrganizationProfileRepository } from './repositories/organization-profile.repository.js';
+import { BrandingRepository } from './repositories/branding.repository.js';
+import { BusinessHoursRepository } from './repositories/business-hours.repository.js';
+import { HolidaysRepository } from './repositories/holidays.repository.js';
+import { OrganizationSettingsRepository } from './repositories/organization-settings.repository.js';
 
 @Module({
   controllers: [OrganizationManagementController, ReferenceDataController],
@@ -17,6 +22,11 @@ import { OrganizationChangeRecorder } from './organization-change-recorder.servi
     HolidaysService,
     OrganizationSettingsService,
     OrganizationChangeRecorder,
+    OrganizationProfileRepository,
+    BrandingRepository,
+    BusinessHoursRepository,
+    HolidaysRepository,
+    OrganizationSettingsRepository,
   ],
 })
 export class OrganizationManagementModule {}

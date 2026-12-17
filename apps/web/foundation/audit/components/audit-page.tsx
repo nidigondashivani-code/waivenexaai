@@ -1,5 +1,3 @@
-"use client";
-
 import * as React from "react";
 import { Button, Input } from "@wavenexa/ui-components";
 import { Download, Eye, ScrollText } from "lucide-react";

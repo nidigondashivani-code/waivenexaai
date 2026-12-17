@@ -1,9 +1,9 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
-import { PrismaService } from '../../prisma/prisma.service.js';
 import type { VoiceProviderKey } from '../interfaces/voice-provider.interface.js';
 import { estimateCost, estimateDurationSec, sha256 } from '../utils/audio.js';
 import { generationView, keyFromDb, type GenerationRow, type ProviderRow, type ProviderUsage } from '../utils/views.js';
+import { VoiceUsageRepository, type GenerationCursor } from '../repositories/voice-usage.repository.js';
 import { VoiceAudioStorage } from './voice-audio-storage.service.js';
 
 export type GenerationKind = 'TTS' | 'STREAM' | 'PREVIEW' | 'TEST';
@@ -54,7 +54,7 @@ export class VoiceUsageService {
   private readonly logger = new Logger('VoiceUsage');
 
   constructor(
-    private readonly prisma: PrismaService,
+    private readonly repo: VoiceUsageRepository,
     private readonly storage: VoiceAudioStorage,
   ) {}
 
@@ -73,58 +73,54 @@ export class VoiceUsageService {
         `audio=${durationSec}s latency=${input.latencyMs}ms total=${input.totalMs}ms retries=${input.retries ?? 0} cost=$${cost}`,
     );
     try {
-      const row = await this.prisma.voiceGeneration.create({
-        data: {
-          id,
-          organizationId: input.organizationId,
-          userId: input.userId,
-          agentId: input.agentId ?? null,
-          providerId: input.provider.id,
-          providerKey: input.provider.key,
-          voiceId: input.voice.id,
-          providerVoiceId: input.voice.providerVoiceId,
-          voiceName: input.voice.name,
-          profileId: input.profileId ?? null,
-          kind: input.kind,
-          status: input.status,
-          errorCode: input.errorCode ?? null,
-          model: input.model,
-          outputFormat: input.outputFormat,
-          contentType: input.contentType,
-          characters,
-          durationSec,
-          sizeBytes: input.sizeBytes,
-          latencyMs: Math.round(input.latencyMs),
-          totalMs: Math.round(input.totalMs),
-          streamed: !!input.streamed,
-          retries: input.retries ?? 0,
-          cost,
-          textSha256: input.text ? sha256(input.text) : '',
-          storage: storageKey ? this.storage.mode : 'none',
-          storageKey,
-          providerRequestId: input.providerRequestId ?? null,
-        },
+      const row = await this.repo.createGeneration({
+        id,
+        organizationId: input.organizationId,
+        userId: input.userId,
+        agentId: input.agentId ?? null,
+        providerId: input.provider.id,
+        providerKey: input.provider.key,
+        voiceId: input.voice.id,
+        providerVoiceId: input.voice.providerVoiceId,
+        voiceName: input.voice.name,
+        profileId: input.profileId ?? null,
+        kind: input.kind,
+        status: input.status,
+        errorCode: input.errorCode ?? null,
+        model: input.model,
+        outputFormat: input.outputFormat,
+        contentType: input.contentType,
+        characters,
+        durationSec,
+        sizeBytes: input.sizeBytes,
+        latencyMs: Math.round(input.latencyMs),
+        totalMs: Math.round(input.totalMs),
+        streamed: !!input.streamed,
+        retries: input.retries ?? 0,
+        cost,
+        textSha256: input.text ? sha256(input.text) : '',
+        storage: storageKey ? this.storage.mode : 'none',
+        storageKey,
+        providerRequestId: input.providerRequestId ?? null,
       });
-      await this.prisma.voiceAnalytics.create({
-        data: {
-          organizationId: input.organizationId,
-          providerId: input.provider.id,
-          agentId: input.agentId ?? null,
-          kind: input.kind === 'STREAM' ? 'STREAM' : input.kind,
-          granularity: 'EVENT',
-          periodStart: new Date(),
-          requests: 1,
-          characters,
-          audioSeconds: durationSec,
-          latencyMsAvg: Math.round(input.latencyMs),
-          latencyMsP95: Math.round(input.latencyMs),
-          errors: ok ? 0 : 1,
-          errorCode: input.errorCode ?? null,
-          cost,
-        },
+      await this.repo.createAnalyticsEvent({
+        organizationId: input.organizationId,
+        providerId: input.provider.id,
+        agentId: input.agentId ?? null,
+        kind: input.kind === 'STREAM' ? 'STREAM' : input.kind,
+        granularity: 'EVENT',
+        periodStart: new Date(),
+        requests: 1,
+        characters,
+        audioSeconds: durationSec,
+        latencyMsAvg: Math.round(input.latencyMs),
+        latencyMsP95: Math.round(input.latencyMs),
+        errors: ok ? 0 : 1,
+        errorCode: input.errorCode ?? null,
+        cost,
       });
       if (ok && input.voice.id) {
-        await this.prisma.voice.update({ where: { id: input.voice.id }, data: { usageCount: { increment: 1 } } }).catch(() => undefined);
+        await this.repo.incrementVoiceUsage(input.voice.id).catch(() => undefined);
       }
       return row;
     } catch (e) {
@@ -135,12 +131,7 @@ export class VoiceUsageService {
 
   /** Monthly totals in one grouped query for the entire provider directory. */
   async providerUsage(providerIds: string[]) {
-    const groups = await this.prisma.voiceGeneration.groupBy({
-      by: ['providerId', 'status'],
-      where: { providerId: { in: providerIds }, createdAt: { gte: monthStart() } },
-      _sum: { characters: true, durationSec: true, cost: true },
-      _count: { _all: true },
-    });
+    const groups = await this.repo.providerTotals(providerIds, monthStart());
     const result = new Map<string, ProviderUsage>();
     for (const id of providerIds) {
       let requests = 0, failed = 0, characters = 0, seconds = 0, cost = 0;
@@ -174,20 +165,8 @@ export class VoiceUsageService {
     let streamingMs = 0, generationMs = 0, latency = 0;
     // Read newest first so concurrent inserts do not extend the scan. Break timestamp ties by id.
     const batch = 2000;
-    let cursor: { createdAt: Date; id: string } | undefined;
-    const load = (after?: { createdAt: Date; id: string }) => this.prisma.voiceGeneration.findMany({
-      where: {
-        organizationId, createdAt: { gte: from },
-        ...(filter.agentId && { agentId: filter.agentId }), ...(filter.providerId && { providerId: filter.providerId }),
-        ...(after && { OR: [{ createdAt: { lt: after.createdAt } }, { createdAt: after.createdAt, id: { lt: after.id } }] }),
-      },
-      select: {
-        id: true, providerKey: true, voiceId: true, voiceName: true, providerVoiceId: true, kind: true,
-        status: true, characters: true, durationSec: true, cost: true, latencyMs: true, totalMs: true,
-        streamed: true, createdAt: true,
-      },
-      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: batch,
-    });
+    let cursor: GenerationCursor | undefined;
+    const load = (after?: GenerationCursor) => this.repo.summaryBatch(organizationId, from, filter, batch, after);
     function bucket(groups: Map<string, Stats>, key: string) {
       let value = groups.get(key);
       if (!value) { value = empty(); groups.set(key, value); }
@@ -241,21 +220,17 @@ export class VoiceUsageService {
   }
 
   async list(organizationId: string, q: { page: number; pageSize: number; agentId?: string; voiceId?: string; kind?: string; status?: string }) {
-    const where = {
-      organizationId,
-      ...(q.agentId ? { agentId: q.agentId } : {}),
-      ...(q.voiceId ? { voiceId: q.voiceId } : {}),
-      ...(q.kind ? { kind: q.kind.toUpperCase() as GenerationKind } : {}),
-      ...(q.status ? { status: q.status.toUpperCase() as GenerationStatus } : {}),
+    const filter = {
+      agentId: q.agentId,
+      voiceId: q.voiceId,
+      kind: q.kind ? q.kind.toUpperCase() as GenerationKind : undefined,
+      status: q.status ? q.status.toUpperCase() as GenerationStatus : undefined,
     };
-    const [items, total] = await Promise.all([
-      this.prisma.voiceGeneration.findMany({ where, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], skip: (q.page - 1) * q.pageSize, take: q.pageSize }),
-      this.prisma.voiceGeneration.count({ where }),
-    ]);
+    const [items, total] = await this.repo.page(organizationId, filter, (q.page - 1) * q.pageSize, q.pageSize);
     return { items: items.map(generationView), total, page: q.page, pageSize: q.pageSize, pageCount: Math.max(1, Math.ceil(total / q.pageSize)) };
   }
 
   async find(organizationId: string, id: string) {
-    return this.prisma.voiceGeneration.findFirst({ where: { id, organizationId } });
+    return this.repo.find(organizationId, id);
   }
 }

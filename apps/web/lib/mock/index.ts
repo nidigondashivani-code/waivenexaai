@@ -12,7 +12,7 @@ const router = new Router();
 for (const m of mockModules) m.routes(router);
 
 /** A little latency so loading states and optimistic UI behave like production, without slowing every screen. */
-const latency = () => (process.env.NODE_ENV === "test" ? Promise.resolve() : new Promise((r) => setTimeout(r, 30 + Math.random() * 60)));
+const latency = () => (import.meta.env.MODE === "test" ? Promise.resolve() : new Promise((r) => setTimeout(r, 30 + Math.random() * 60)));
 
 const isFile = (v: unknown): v is MockFile => !!v && typeof v === "object" && (v as MockFile).__file === true;
 

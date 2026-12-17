@@ -1,7 +1,5 @@
-"use client";
-
 import * as React from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "@/lib/router";
 
 /**
  * Quick actions and global search deep-link into pages with `?action=<name>` (e.g. `/dashboard/users?action=invite`).

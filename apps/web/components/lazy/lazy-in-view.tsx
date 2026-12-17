@@ -1,10 +1,8 @@
-"use client";
-
 import * as React from "react";
 
 /**
  * Renders `fallback` until the block scrolls near the viewport, then `children`. Pair it with a
- * `next/dynamic` component so below-the-fold code is fetched only when a visitor gets close to it.
+ * `dynamic()` component (lib/router) so below-the-fold code is fetched only when a visitor gets close to it.
  * Without IntersectionObserver (old browsers, some bots) the content renders straight away.
  */
 export function LazyInView({

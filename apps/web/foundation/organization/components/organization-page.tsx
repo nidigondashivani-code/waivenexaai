@@ -1,8 +1,6 @@
-"use client";
-
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@wavenexa/ui-components";
 import { Building2, Clock, Globe2, MapPin, Palette } from "lucide-react";
-import { useSearchParams, useRouter, usePathname } from "next/navigation";
+import { useSearchParams, useRouter, usePathname } from "@/lib/router";
 import { PageShell, lazySection } from "../../shared";
 import { DangerZone } from "./danger-zone";
 import { NewOrganizationButton, OrganizationsCard, useManagesOrganizations } from "./organizations-card";

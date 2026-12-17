@@ -1,5 +1,3 @@
-"use client";
-
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useApiMutation, useOrg, qk, type Paginated } from "../shared";
 import type { AnnouncementBody, NotificationFilters, NotificationItem, NotificationPreferences, UpdatePreferencesBody } from "./types";

@@ -1,8 +1,8 @@
 import { HttpException, Injectable, Logger } from '@nestjs/common';
 import { AppConfigService } from '../../config/app-config.service.js';
-import { PrismaService } from '../../prisma/prisma.service.js';
 import type { PreviewDto, SpeechDto } from '../dto/speech.dto.js';
 import { toVoiceHttpException, voiceError } from '../exceptions/voice-http.exception.js';
+import { VoiceSpeechRepository } from '../repositories/voice-speech.repository.js';
 import { asVoiceProviderError, VoiceProviderError } from '../exceptions/voice-provider.error.js';
 import { DEFAULT_VOICE_SETTINGS, type VoiceSettings } from '../interfaces/voice-provider.interface.js';
 import { contentTypeOf, estimateDurationSec } from '../utils/audio.js';
@@ -58,7 +58,7 @@ export class VoiceSpeechService {
   private readonly logger = new Logger('VoiceSpeech');
 
   constructor(
-    private readonly prisma: PrismaService,
+    private readonly repo: VoiceSpeechRepository,
     private readonly manager: VoiceProviderManager,
     private readonly library: VoiceLibraryService,
     private readonly usage: VoiceUsageService,
@@ -72,7 +72,7 @@ export class VoiceSpeechService {
     let profileId = sel.profileId ?? null;
     const agentId = sel.agentId ?? null;
     if (agentId) {
-      const agent = await this.prisma.voiceAgent.findFirst({ where: { id: agentId, organizationId }, select: { voiceProfileId: true, name: true } });
+      const agent = await this.repo.agentVoice(organizationId, agentId);
       if (!agent) throw voiceError(404, 'VOICE_AGENT_NOT_FOUND', 'Voice agent not found.');
       if (!profileId && !sel.voiceId) {
         if (!agent.voiceProfileId) throw voiceError(409, 'VOICE_AGENT_NO_VOICE', `${agent.name} has no voice yet. Choose one in the agent's voice settings.`);
@@ -82,7 +82,7 @@ export class VoiceSpeechService {
 
     const orgRules = await this.orgRules(organizationId);
     if (profileId) {
-      const profile = await this.prisma.voiceProfile.findFirst({ where: { id: profileId, organizationId }, include: { voice: { include: { provider: true } } } });
+      const profile = await this.repo.profileWithVoice(organizationId, profileId);
       if (!profile) throw voiceError(404, 'VOICE_PROFILE_NOT_FOUND', 'Voice profile not found.');
       const { provider, ...voice } = profile.voice;
       return {
@@ -125,7 +125,7 @@ export class VoiceSpeechService {
   }
 
   private async orgRules(organizationId: string): Promise<PronunciationRule[]> {
-    const s = await this.prisma.voiceSettings.findUnique({ where: { organizationId }, select: { pronunciation: true } });
+    const s = await this.repo.organizationPronunciation(organizationId);
     return readRules(s?.pronunciation);
   }
 
@@ -325,6 +325,12 @@ export class VoiceSpeechService {
       await this.record(caller, target, 'PREVIEW', { status: err.code === 'CANCELLED' ? 'CANCELLED' : 'FAILED', errorCode: err.code, model: row.streamingModel, outputFormat: row.outputFormat, contentType: 'audio/mpeg', characters: 0, sizeBytes: 0, latencyMs: 0, totalMs: Date.now() - started, retries: 0, text: '' });
       throw toVoiceHttpException(err);
     }
+  }
+
+  /** Streaming preview: the given text, else the target voice's sample text, streamed as PREVIEW. */
+  async previewStream(caller: Caller, dto: PreviewDto, sink: AudioSink): Promise<void> {
+    const target = await this.resolve(caller.organizationId, dto);
+    await this.stream(caller, { ...dto, text: dto.text || this.sampleText(target) }, sink, { kind: 'PREVIEW' });
   }
 
   sampleText(target: SpeechTarget) {

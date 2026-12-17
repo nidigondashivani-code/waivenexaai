@@ -2,7 +2,7 @@ import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import { IsBoolean, IsIn, IsOptional, IsUUID } from 'class-validator';
 import { PaginationQueryDto } from '../../../common/http/pagination.js';
-import { STORAGE_CATEGORIES, type StorageCategoryName } from '../storage-rules.js';
+import { STORAGE_CATEGORIES, type StorageCategoryName } from '../utils/storage-rules.js';
 
 export const FILE_SORT = ['name', 'size', 'createdAt'] as const;
 

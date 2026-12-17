@@ -1,5 +1,3 @@
-"use client";
-
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@wavenexa/ui-components";
 import { CodeBlock } from "./json-viewer";
 

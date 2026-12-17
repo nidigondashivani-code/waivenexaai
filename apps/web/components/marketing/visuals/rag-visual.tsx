@@ -1,5 +1,3 @@
-"use client";
-
 import { AnimatePresence } from "framer-motion";
 import * as m from "framer-motion/m";
 import { FileText, Search, ShieldCheck, Sparkles } from "lucide-react";

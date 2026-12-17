@@ -10,7 +10,7 @@ import { routes } from "@/config/routes";
 
 export const siteConfig = {
   name: "WaveNexa AI",
-  url: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
+  url: import.meta.env.VITE_SITE_URL ?? "http://localhost:3000",
   /** Sales inbox used by "Talk to sales" (confirm before launch). */
   salesEmail: "sales@wavenexa.ai",
   title: "WaveNexa AI · The AI customer engagement platform for enterprise teams",

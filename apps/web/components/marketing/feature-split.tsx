@@ -1,5 +1,5 @@
 import * as React from "react";
-import Link from "next/link";
+import { Link } from "@/lib/router";
 import { ArrowRight } from "lucide-react";
 import { cn, Reveal, Stagger, StaggerItem } from "@wavenexa/ui-components";
 import { Kicker, Section } from "@/components/marketing/section";

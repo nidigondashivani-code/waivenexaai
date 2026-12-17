@@ -1,5 +1,3 @@
-"use client";
-
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useApiMutation } from "@/foundation/shared/hooks/use-api-mutation";
 import type { Paginated } from "@/foundation/shared/types";

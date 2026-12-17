@@ -1,5 +1,3 @@
-"use client";
-
 import { useQuery } from "@tanstack/react-query";
 import { useOrg, qk } from "../shared";
 import type { DashboardOverview } from "./types";

@@ -1,5 +1,3 @@
-"use client";
-
 import * as m from "framer-motion/m";
 import { BookOpen, Bot, CreditCard, PhoneIncoming, Sparkles, UserRound } from "lucide-react";
 import type { LucideIcon } from "lucide-react";

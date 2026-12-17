@@ -6,6 +6,7 @@ import { Permissions } from '../decorators/permissions.decorator.js';
 import { RolesGuard } from './roles.guard.js';
 import { PermissionsGuard } from './permissions.guard.js';
 import { MembershipResolver } from './membership-resolver.service.js';
+import { MembershipRepository } from '../repositories/membership.repository.js';
 import type { PrismaService } from '../../prisma/prisma.service.js';
 import { computeEffectivePermissions, hasPermission, permissionsFor, roleSatisfies, type Role } from '../rbac/rbac.js';
 import type { PermissionResolver } from '../rbac/permission-resolver.service.js';
@@ -50,7 +51,7 @@ describe('RBAC guards', () => {
       forMember: async (_org: string, _user: string, role: Role) => computeEffectivePermissions(role),
     } as unknown as PermissionResolver;
     const policy = { assert: assertPolicy } as unknown as AccessPolicyService;
-    const resolver = new MembershipResolver(prisma, permissionResolver, policy);
+    const resolver = new MembershipResolver(new MembershipRepository(prisma), permissionResolver, policy);
     const reflector = new Reflector();
     roles = new RolesGuard(reflector, resolver);
     perms = new PermissionsGuard(reflector, resolver);

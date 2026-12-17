@@ -1,12 +1,13 @@
 import { Module } from '@nestjs/common';
 import { AuthModule } from '../../auth/auth.module.js';
-import { BlockedIpsService } from './blocked-ips.service.js';
-import { MemberSessionsService } from './member-sessions.service.js';
-import { SecurityController } from './security.controller.js';
-import { SecurityScoreService } from './security-score.service.js';
-import { SecuritySettingsService } from './security-settings.service.js';
-import { SsoLoginController } from './sso-login.controller.js';
-import { SsoLoginService } from './sso-login.service.js';
+import { BlockedIpsService } from './services/blocked-ips.service.js';
+import { MemberSessionsService } from './services/member-sessions.service.js';
+import { SecurityController } from './controllers/security.controller.js';
+import { SecurityScoreService } from './services/security-score.service.js';
+import { SecurityRepository } from './repositories/security.repository.js';
+import { SecuritySettingsService } from './services/security-settings.service.js';
+import { SsoLoginController } from './controllers/sso-login.controller.js';
+import { SsoLoginService } from './services/sso-login.service.js';
 
 /**
  * Foundation › Security: organization policies (2FA requirement, passwords, sessions, sign-in methods,
@@ -16,7 +17,7 @@ import { SsoLoginService } from './sso-login.service.js';
 @Module({
   imports: [AuthModule],
   controllers: [SecurityController, SsoLoginController],
-  providers: [SecuritySettingsService, BlockedIpsService, MemberSessionsService, SecurityScoreService, SsoLoginService],
+  providers: [SecurityRepository, SecuritySettingsService, BlockedIpsService, MemberSessionsService, SecurityScoreService, SsoLoginService],
   exports: [SecuritySettingsService, SecurityScoreService],
 })
 export class SecurityModule {}

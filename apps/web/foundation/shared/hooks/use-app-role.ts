@@ -1,6 +1,4 @@
-"use client";
-
-import { usePathname } from "next/navigation";
+import { usePathname } from "@/lib/router";
 import { isOrganizationSection } from "@/config/navigation";
 import { useAuth } from "@/lib/auth/auth-provider";
 import { resolveAppRole, type AppRole } from "@/lib/auth/roles";

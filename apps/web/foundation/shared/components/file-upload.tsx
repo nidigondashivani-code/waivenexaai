@@ -1,5 +1,3 @@
-"use client";
-
 import * as React from "react";
 import { Button, Progress, cn } from "@wavenexa/ui-components";
 import { CloudUpload, FileIcon, X } from "lucide-react";

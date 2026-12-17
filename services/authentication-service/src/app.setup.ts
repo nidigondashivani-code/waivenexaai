@@ -6,7 +6,7 @@ import helmet from 'helmet';
 import { AppConfigService } from './config/app-config.service.js';
 import { requestIdMiddleware } from './common/middleware/request-id.middleware.js';
 import { createHttpLogger } from './common/middleware/http-logger.middleware.js';
-import { API_PREFIX } from './auth/refresh-cookie.service.js';
+import { API_PREFIX } from './auth/services/refresh-cookie.service.js';
 
 /** Shared by main.ts and e2e tests so both run the exact same pipeline. */
 export function configureApp(app: NestExpressApplication, opts: { swagger?: boolean; shutdownHooks?: boolean } = {}): INestApplication {
@@ -31,7 +31,7 @@ export function configureApp(app: NestExpressApplication, opts: { swagger?: bool
     origin: [config.frontendUrl],
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization', 'x-request-id', 'x-organization-id', 'x-workspace-id', 'x-api-key'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'x-request-id', 'x-organization-id', 'x-workspace-id', 'x-api-key', 'x-voice-provider-key', 'x-voice-provider-config'],
     exposedHeaders: [
       'x-request-id', 'retry-after', 'content-disposition',
       // Voice Platform audio responses

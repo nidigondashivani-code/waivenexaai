@@ -1,5 +1,3 @@
-"use client";
-
 import { cn } from "@wavenexa/ui-components";
 import { BarChart, type ChartConfig } from "@wavenexa/ui-components/charts";
 import { Activity } from "lucide-react";

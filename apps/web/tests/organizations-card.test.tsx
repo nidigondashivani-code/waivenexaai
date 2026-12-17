@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { Membership, Role } from "@/lib/api/types";
 
 const session = vi.hoisted(() => ({ user: { appRole: null as string | null } }));
-vi.mock("next/navigation", () => ({ usePathname: () => "/dashboard/organization", useRouter: () => ({}) }));
+vi.mock("@/lib/router/navigation", () => ({ usePathname: () => "/dashboard/organization", useRouter: () => ({}) }));
 vi.mock("@/lib/auth/auth-provider", () => ({ useAuth: () => session }));
 import { OrganizationProvider } from "@/components/dashboard/organization-context";
 import { OrganizationsCard, useManagesOrganizations } from "@/foundation/organization/components/organizations-card";

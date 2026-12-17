@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
-import { ActivityController } from './activity.controller.js';
-import { ActivityExportService } from './activity-export.service.js';
-import { ActivityQueryService } from './activity-query.service.js';
+import { ActivityController } from './controllers/activity.controller.js';
+import { ActivityExportService } from './services/activity-export.service.js';
+import { ActivityQueryService } from './services/activity-query.service.js';
 
 /**
  * Foundation › Activity logs (read side). The writer, ActivityRecorder, is provided globally by

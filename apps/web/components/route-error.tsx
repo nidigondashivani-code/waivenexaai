@@ -1,11 +1,9 @@
-"use client";
-
 import * as React from "react";
 import { AlertTriangle, RefreshCw } from "lucide-react";
 import { Button } from "@wavenexa/ui-components";
 import { isChunkLoadError } from "@/lib/chunk-error";
 
-/** Body of every `error.tsx`: what happened and a way out, without technical detail. */
+/** Body of the top-level route error boundary (routes/boundaries.tsx): what happened and a way out, without technical detail. */
 export function RouteError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   const download = isChunkLoadError(error);
   React.useEffect(() => {

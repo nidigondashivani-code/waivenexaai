@@ -1,7 +1,5 @@
-"use client";
-
 import * as React from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/router";
 import { useQuery } from "@tanstack/react-query";
 import { Dialog, DialogContent, DialogTitle, Kbd, Spinner, cn } from "@wavenexa/ui-components";
 import { ArrowRight, Building2, CornerDownLeft, FileText, KeyRound, Layers, Network, Search, ShieldCheck, User, UsersRound, Webhook, Plug } from "lucide-react";

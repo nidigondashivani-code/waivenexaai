@@ -1,11 +1,9 @@
-"use client";
-
 import { AreaChart, BarChart, DonutChart, LineChart, Sparkline, type ChartConfig } from "@wavenexa/ui-components/charts";
 import { formatCurrency, formatLatency, type VoiceAnalytics } from "../../shared";
 
 /**
  * Recharts-backed charts for the analytics page. Kept in their own module so the page loads them
- * with `next/dynamic` (client-only) and the charting library stays out of the initial bundle.
+ * with `dynamic()` (lib/router) and the charting library stays out of the initial bundle.
  */
 
 export type AnalyticsChartRow = VoiceAnalytics["series"][number] & { day: string };

@@ -1,5 +1,3 @@
-"use client";
-
 import * as React from "react";
 import { Badge, Button, Checkbox, SearchInput, Skeleton, SimpleTooltip, cn } from "@wavenexa/ui-components";
 import { Check, Lock, Minus, Save, Undo2 } from "lucide-react";

@@ -1,7 +1,5 @@
-"use client";
-
 import * as React from "react";
-import Link from "next/link";
+import { Link } from "@/lib/router";
 import { motion, useReducedMotion } from "framer-motion";
 import { Alert, Badge, Button, Card, Skeleton, cn, toast } from "@wavenexa/ui-components";
 import { AlertTriangle, ArrowRight, Bot, CheckCircle2, Pause, PhoneCall, Rocket, XCircle } from "lucide-react";

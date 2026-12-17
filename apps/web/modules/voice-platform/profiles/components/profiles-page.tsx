@@ -1,8 +1,5 @@
-"use client";
-
 import * as React from "react";
-import dynamic from "next/dynamic";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams, dynamic } from "@/lib/router";
 import {
   Badge,
   Button,

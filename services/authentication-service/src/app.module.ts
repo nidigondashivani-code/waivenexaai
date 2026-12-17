@@ -14,7 +14,7 @@ import { AuthModule } from './auth/auth.module.js';
 import { OrganizationsModule } from './organizations/organizations.module.js';
 import { WorkspacesModule } from './workspaces/workspaces.module.js';
 import { OrganizationManagementModule } from './organization-management/organization-management.module.js';
-import { HealthController } from './health/health.controller.js';
+import { HealthModule } from './health/health.module.js';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard.js';
 import { RolesGuard } from './common/guards/roles.guard.js';
 import { PermissionsGuard } from './common/guards/permissions.guard.js';
@@ -33,6 +33,7 @@ import { AllExceptionsFilter } from './common/filters/all-exceptions.filter.js';
       }),
     }),
     PrismaModule,
+    HealthModule,
     MailModule,
     AuthModule,
     OrganizationsModule,
@@ -42,7 +43,6 @@ import { AllExceptionsFilter } from './common/filters/all-exceptions.filter.js';
     KnowledgeModule,
     VoiceModule,
   ],
-  controllers: [HealthController],
   providers: [
     // Guard order matters: rate limit → authenticate → role → permission.
     { provide: APP_GUARD, useClass: ThrottlerGuard },

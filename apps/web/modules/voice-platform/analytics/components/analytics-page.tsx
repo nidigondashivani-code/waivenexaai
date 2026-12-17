@@ -1,8 +1,5 @@
-"use client";
-
 import * as React from "react";
-import dynamic from "next/dynamic";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams, dynamic } from "@/lib/router";
 import { Badge, Button, Card, CardDescription, CardHeader, CardTitle, Skeleton, Stagger, StaggerItem, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, cn } from "@wavenexa/ui-components";
 import { ArrowDownRight, ArrowUpRight, Download, Minus } from "lucide-react";
 import { ChartSkeleton } from "@/components/lazy";

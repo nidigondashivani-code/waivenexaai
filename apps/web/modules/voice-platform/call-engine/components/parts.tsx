@@ -1,5 +1,3 @@
-"use client";
-
 import * as React from "react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, cn } from "@wavenexa/ui-components";
 import { Info, PhoneIncoming, PhoneOutgoing } from "lucide-react";

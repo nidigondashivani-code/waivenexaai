@@ -1,7 +1,5 @@
-"use client";
-
 import * as React from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/router";
 import { Badge, Button, Skeleton } from "@wavenexa/ui-components";
 import { Globe, LogOut, Monitor, Smartphone, Trash2 } from "lucide-react";
 import { routes } from "@/config/routes";

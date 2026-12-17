@@ -1,5 +1,3 @@
-"use client";
-
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useOrg, qk, type ListQuery, type Paginated } from "../shared";
 import type { AuditDetail, AuditEntry, AuditFacets } from "./types";

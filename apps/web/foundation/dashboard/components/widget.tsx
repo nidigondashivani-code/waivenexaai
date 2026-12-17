@@ -1,7 +1,5 @@
-"use client";
-
 import * as React from "react";
-import Link from "next/link";
+import { Link } from "@/lib/router";
 import { Button, Card, CardAction, CardDescription, CardHeader, CardTitle, IconTile, Skeleton, StaggerItem, cn } from "@wavenexa/ui-components";
 import { AlertTriangle, ArrowUpRight, RefreshCw } from "lucide-react";
 

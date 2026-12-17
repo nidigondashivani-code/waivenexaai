@@ -1,5 +1,3 @@
-"use client";
-
 import * as React from "react";
 import { AnimatePresence } from "framer-motion";
 import * as m from "framer-motion/m";

@@ -1,6 +1,4 @@
-"use client";
-
-import dynamic from "next/dynamic";
+import { dynamic } from "@/lib/router";
 import { BlockSkeleton, LazyInView } from "@/components/lazy";
 
 /*

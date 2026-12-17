@@ -1,5 +1,3 @@
-"use client";
-
 import { Badge, Button, Skeleton } from "@wavenexa/ui-components";
 import { Activity, AppWindow, BookOpen, ExternalLink, KeyRound, ShieldCheck, UserRound, Webhook } from "lucide-react";
 import { API_DOCS_URL } from "@/components/dashboard/header/menus";

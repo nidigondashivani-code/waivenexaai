@@ -1,5 +1,3 @@
-"use client";
-
 import { DataTable, QueryState, panel, showDate, useKnowledgeData } from "../shared/ui";
 import type { Version } from "../shared/types";
 

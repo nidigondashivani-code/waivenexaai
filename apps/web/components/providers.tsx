@@ -1,5 +1,3 @@
-"use client";
-
 import * as React from "react";
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ThemeProvider, Toaster, toast } from "@wavenexa/ui-components";

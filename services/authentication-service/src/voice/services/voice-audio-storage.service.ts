@@ -1,8 +1,8 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Readable } from 'node:stream';
 import { AppConfigService } from '../../config/app-config.service.js';
-import { LocalStorageDriver } from '../../foundation/storage/local-storage.driver.js';
-import type { StorageDriver } from '../../foundation/storage/storage-driver.js';
+import { LocalStorageDriver } from '../../foundation/storage/providers/local-storage.driver.js';
+import type { StorageDriver } from '../../foundation/storage/interfaces/storage-driver.js';
 
 /**
  * Where generated audio goes (VOICE_AUDIO_STORAGE): `none` keeps metadata only (the default: audio is

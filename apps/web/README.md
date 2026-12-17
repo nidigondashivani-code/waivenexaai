@@ -1,6 +1,6 @@
 # @wavenexa/web
 
-The WaveNexa AI platform as one Next.js App Router application: the public marketing site, sign-up and
+The WaveNexa AI platform as one React single-page application (React 19, Vite, React Router 7): the public marketing site, sign-up and
 sign-in, the organization setup wizard and the SaaS dashboard. It replaces the separate
 `authentication-portal` and `marketing-website` apps. Everything uses the shared design system,
 `@wavenexa/ui-components`: the same components, Manrope / DM Mono typography, blue accent, lucide icons and
@@ -18,7 +18,7 @@ By default the platform runs on **dummy authentication and mock data**. It needs
 
 ### Demo accounts
 
-They share the password you set as `NEXT_PUBLIC_MOCK_PASSWORD` in `.env.local`. While it is unset they cannot sign in.
+They share the password you set as `VITE_MOCK_PASSWORD` in `.env.local`. While it is unset they cannot sign in.
 Changing it reseeds the mock data.
 
 | Email | Role | Can |
@@ -44,8 +44,8 @@ Two variables in `.env.local` (see `.env.example`) choose the backends. Pages, h
 
 | Variable | `mock` (default) | `api` |
 | --- | --- | --- |
-| `NEXT_PUBLIC_AUTH_PROVIDER` | Dummy accounts, session in localStorage | services/authentication-service (JWT access token + refresh cookie) |
-| `NEXT_PUBLIC_DATA_SOURCE` | In-browser mock API (`lib/mock`) | `NEXT_PUBLIC_API_URL` |
+| `VITE_AUTH_PROVIDER` | Dummy accounts, session in localStorage | services/authentication-service (JWT access token + refresh cookie) |
+| `VITE_DATA_SOURCE` | In-browser mock API (`lib/mock`) | `VITE_API_URL` |
 
 - **Auth seam:** `lib/auth/adapters`. Every sign-in goes through the `AuthAdapter` interface (`restore`, `signIn`, `establish`, `loadProfile`, `signOut`, `onSessionEnded`). For Supabase Auth, add `adapters/supabase.ts` and select it in `adapters/index.ts`.
 - **Data seam:** `lib/api/client.ts`. Every module calls `request()` / `orgApi(orgId)`. With mock data these are answered by `lib/mock`, a router with the same routes, response shapes, permission checks and error codes as the API. To move a module to Supabase, swap the `queryFn`s in `foundation/<module>/api.ts`. Components only use the hooks.
@@ -56,7 +56,7 @@ With the real API:
 # Start PostgreSQL with pgvector and configure the local database as described in the root README.
 npm run prisma:deploy -w @wavenexa/authentication-service
 npm run dev:auth-api                       # http://localhost:4000/api/v1, Swagger at /docs
-# apps/web/.env.local: NEXT_PUBLIC_AUTH_PROVIDER=api, NEXT_PUBLIC_DATA_SOURCE=api
+# apps/web/.env.local: VITE_AUTH_PROVIDER=api, VITE_DATA_SOURCE=api
 ```
 
 The API's `FRONTEND_URL` must be `http://localhost:3000`. CORS, OAuth callbacks and password-reset links depend on it.
@@ -64,25 +64,18 @@ The API's `FRONTEND_URL` must be `http://localhost:3000`. CORS, OAuth callbacks 
 ## Structure
 
 ```
-app/
-  layout.tsx                 Root: fonts, metadata, <Providers> (theme, session, toasts)
-  (marketing)/               Public · Marketing layout (navbar + footer, always light)
-    page.tsx                 Landing page
-    features/page.tsx        All products
-    features/[slug]/page.tsx Feature detail pages (static, one per module)
-  (auth)/                    Public · Authentication layout (AuthShell, mounted once)
-    login, register, verify-email, forgot-password, reset-password, auth/callback
-    onboarding/              Protected · organization setup wizard
-  (dashboard)/               Protected · Dashboard layout (sidebar, top bar, client guard)
-    dashboard/page.tsx       Foundation Dashboard (widgets, charts, recent activity, system health)
-    dashboard/<foundation>/  organization, workspaces, users, departments, teams, roles, permissions, api-keys,
-                             webhooks, integrations, notifications, activity, audit, storage, billing, security,
-                             developer, settings
-    dashboard/account/       My account: profile, password, 2FA, sessions
-    dashboard/voice/         Voice Platform (own sidebar): providers, library, profiles, agents, cloning, changer,
-                             calls, conversations, recordings, analytics, knowledge, workflow, settings
-  api/voice/providers/       Voice gateway: runs VoiceProvider adapters server side
-  (auth)/invite/             Public · accept an invitation
+index.html, main.tsx           Entry: default <head> tags (from lib/seo.ts), fonts, global CSS, the router
+routes/
+  index.tsx                  The route tree: every URL, lazy layouts and pages, titles (handle.meta), guard
+  root-layout.tsx            <Providers> (theme, session, toasts), document metadata, scroll restoration
+  boundaries.tsx             Error boundaries (per layout) and the 404 page for unknown slugs/sections
+  marketing/                 Public · Marketing layout (navbar + footer, always light): home, features, features/:slug
+  auth/                      Public · Authentication layout (AuthShell, mounted once): login, register, verify-email,
+                             forgot-password, reset-password, auth/callback, invite; onboarding (protected)
+  dashboard/                 Protected · Dashboard layout (sidebar, top bar, client guard), voice layout,
+                             pages with URL params; the other dashboard pages are declared in routes/index.tsx
+lib/seo.ts                   Default metadata, robots.txt and sitemap.xml (written to dist/ by vite.config.ts)
+public/                      favicon.svg, opengraph-image.png
 config/
   routes.ts                  Route map + access rules (public / guest-only / protected), safeNext, loginUrl
   modules.ts                 Module registry: feature slug ↔ dashboard path, icons, groups
@@ -97,7 +90,13 @@ components/
 foundation/
   shared/                    Reused by every module: DataTable, FormBuilder/FormDrawer, confirm modal, pickers,
                              file upload, display + state components, useOrg/useCan, org-scoped API client, query keys
-  <module>/                  types.ts, schemas.ts (Zod), api.ts (React Query hooks), components/ (see departments/)
+  <module>/
+    models/                  MVC model facade over types.ts and schemas.ts (Zod)
+    controllers/             MVC controller facade over api.ts (React Query hooks and mutations)
+    views/                   MVC view facade over components/ (React screens)
+    types.ts, schemas.ts     Existing model contracts and validation
+    api.ts                   Existing data/controller hooks
+    components/              Existing view components (see departments/)
 modules/
   voice-platform/            Voice Platform (see "Voice Platform" below)
 lib/
@@ -105,9 +104,9 @@ lib/
   auth/                      AuthProvider, useAuth, useRequireAuth, session-hint cookie, roles, demo accounts
   auth/adapters/             AuthAdapter interface + mock (dummy) and api (JWT) implementations
   mock/                      Mock API: router, core tables + seed, one module per Foundation module, data/*.json
-config/runtime.ts            NEXT_PUBLIC_AUTH_PROVIDER / NEXT_PUBLIC_DATA_SOURCE
+config/runtime.ts            VITE_AUTH_PROVIDER / VITE_DATA_SOURCE
   site.ts, feature-pages.ts  Marketing copy (sample figures, customers and testimonials: replace before launch)
-middleware.ts                Route guards (see below)
+lib/router/                  Routing API (Link, useRouter, dynamic…), route guards, page metadata
 ```
 
 To add a Foundation-based business module, build its screens from `foundation/shared` (copy the structure of
@@ -130,7 +129,7 @@ modules/voice-platform/
     catalog.ts               Every known provider; future ones are listed with available: false
     registry.ts              provider key → adapter factory
     elevenlabs/              ElevenLabs adapter (REST, no SDK) + mapper
-    gateway/                 Server handler behind /api/voice/providers/* and its client
+    gateway/                 Client for the backend voice gateway (${VITE_API_URL}/voice/gateway/*)
     manager/                 Voice Providers screen
   dashboard, library, profiles, agents, cloning, voice-changer, call-engine, conversation, recordings,
   analytics, knowledge, workflow, settings
@@ -140,9 +139,9 @@ lib/mock/modules/voice/      Mock voice backend (holds provider keys, calls the 
 - **Demo mode (default).** ElevenLabs is registered without a key: the library is a seeded catalog and previews
   use the browser's speech engine with the same settings (labelled "simulated").
 - **Live mode.** Add an ElevenLabs API key under Voice Providers. The key is tested, then speech, voice sync and
-  instant cloning go to ElevenLabs through the gateway. In development `ELEVENLABS_API_KEY` in `.env.local` works too.
+  instant cloning go to ElevenLabs through the gateway. In development the backend's `ELEVENLABS_API_KEY` works too.
 - **Adding a provider.** Implement `VoiceProvider` in `providers/<key>/adapter.ts`, register it in `registry.ts`,
-  set `available: true` in `catalog.ts` and allow its API host in `gateway/server.ts`. Nothing else changes.
+  set `available: true` in `catalog.ts` and allow its API host in the backend voice gateway. Nothing else changes.
 - **Database.** Prisma models `Voice*` (`voice_providers`, `voices`, `voice_profiles`, `voice_clones`, `voice_agents`,
   `voice_calls`, `voice_sessions`, `voice_transcripts`, `voice_recordings`, `voice_workflows`, `voice_settings`,
   `voice_analytics`, plus knowledge, favorites and changer presets) in services/authentication-service, migration
@@ -165,12 +164,12 @@ After a sign-in, `lib/auth/landing.ts` picks the page from the role in `/auth/me
 page wins if the role may open it. The API has no platform-level super admin: an organization `OWNER` is treated as an
 organization admin, and `SUPER_ADMIN` only exists in the mock data.
 
-`middleware.ts` decides before rendering, using the `wn_authed` session-hint cookie. The hint grants nothing: the API
+The route guard (`lib/router/guards.ts`, run by the router before every navigation) decides before rendering, using the `wn_authed` session-hint cookie. The hint grants nothing: the API
 authorises every request with the in-memory access token and the httpOnly refresh cookie. `DashboardShell` and
 `useRequireAuth` confirm the session with the API on the client. If the hint was stale they clear it and send the user to
 `/login?next=…`. `safeNext` only accepts same-origin relative paths, which prevents open redirects.
 
-Legacy URLs redirect permanently: `/account` goes to `/dashboard/account`, and `/onboarding/organization` and `/onboarding/workspace` go to `/onboarding`.
+Legacy URLs redirect (in the same guard): `/account` goes to `/dashboard/account`, and `/onboarding/organization` and `/onboarding/workspace` go to `/onboarding`.
 
 ## Sign-up flow
 

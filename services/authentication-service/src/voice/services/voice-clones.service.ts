@@ -1,15 +1,13 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { CacheService } from '../../common/cache/cache.service.js';
-import { ilike } from '../../common/http/pagination.js';
-import { AuditService } from '../../foundation/audit/audit.service.js';
-import { USER_SUMMARY_SELECT } from '../../foundation/shared/user-summary.js';
+import { AuditService } from '../../foundation/audit/services/audit.service.js';
 import type { Prisma } from '../../generated/prisma/client.js';
-import { PrismaService } from '../../prisma/prisma.service.js';
 import type { CloneListQueryDto, CreateCloneDto, RetryCloneDto, UpdateCloneDto, UploadedSample } from '../dto/clone.dto.js';
 import { toVoiceHttpException, voiceError } from '../exceptions/voice-http.exception.js';
 import { asVoiceProviderError } from '../exceptions/voice-provider.error.js';
 import type { ProviderAccount } from '../interfaces/voice-provider.interface.js';
+import { VoiceClonesRepository } from '../repositories/voice-clones.repository.js';
 import { cloneView, keyFromDb, toUsers, upper, type CloneRow, type CloneSample, type ProviderRow } from '../utils/views.js';
 import { VoiceLibraryService } from './voice-library.service.js';
 import { VoiceProviderManager } from './voice-provider-manager.service.js';
@@ -45,7 +43,7 @@ export class VoiceClonesService {
   private readonly logger = new Logger('VoiceClones');
 
   constructor(
-    private readonly prisma: PrismaService,
+    private readonly clones: VoiceClonesRepository,
     private readonly manager: VoiceProviderManager,
     private readonly library: VoiceLibraryService,
     private readonly cache: CacheService,
@@ -96,37 +94,21 @@ export class VoiceClonesService {
 
   /* ------------------------------------------------------------------ reads */
 
-  private visibleWhere(organizationId: string, userId: string | null): Prisma.VoiceCloneWhereInput {
-    // Private clones: their creator and the users they are shared with (API keys see everything).
-    return userId
-      ? { organizationId, OR: [{ visibility: { not: 'PRIVATE' } }, { createdById: userId }, { sharedUserIds: { has: userId } }] }
-      : { organizationId };
-  }
-
   private async views(rows: CloneRow[]) {
     const ids = [...new Set(rows.flatMap((c) => [c.createdById, c.consentConfirmedById]).filter((x): x is string => !!x))];
-    const users = toUsers(ids.length ? await this.prisma.user.findMany({ where: { id: { in: ids } }, select: USER_SUMMARY_SELECT }) : []);
-    const providers = new Map((await this.prisma.voiceProvider.findMany({ where: { id: { in: [...new Set(rows.map((r) => r.providerId))] } }, select: { id: true, key: true } })).map((p) => [p.id, keyFromDb(p.key)]));
+    const users = toUsers(ids.length ? await this.clones.userSummaries(ids) : []);
+    const providers = new Map((await this.clones.providerKeys([...new Set(rows.map((r) => r.providerId))])).map((p) => [p.id, keyFromDb(p.key)]));
     return rows.map((c) => cloneView(c, providers.get(c.providerId) ?? 'elevenlabs', users));
   }
 
   async list(caller: Caller, q: CloneListQueryDto) {
-    const where: Prisma.VoiceCloneWhereInput = {
-      AND: [
-        this.visibleWhere(caller.organizationId, caller.userId),
-        ...(q.status ? [{ status: upper<CloneRow['status']>(q.status) }] : []),
-        ...(q.search ? [{ OR: [{ name: ilike(q.search) }, { description: ilike(q.search) }, { consentSpeakerName: ilike(q.search) }] }] : []),
-      ],
-    };
-    const [rows, total] = await Promise.all([
-      this.prisma.voiceClone.findMany({ where, orderBy: { createdAt: 'desc' }, skip: (q.page - 1) * q.pageSize, take: q.pageSize }),
-      this.prisma.voiceClone.count({ where }),
-    ]);
+    // Private clones: their creator and the users they are shared with (API keys see everything).
+    const [rows, total] = await this.clones.findPage(caller.organizationId, caller.userId, q);
     return { items: await this.views(rows), total, page: q.page, pageSize: q.pageSize, pageCount: Math.max(1, Math.ceil(total / q.pageSize)) };
   }
 
   private async findRow(caller: Caller, id: string): Promise<CloneRow> {
-    const row = await this.prisma.voiceClone.findFirst({ where: { AND: [{ id }, this.visibleWhere(caller.organizationId, caller.userId)] } });
+    const row = await this.clones.findVisible(caller.organizationId, caller.userId, id);
     if (!row) throw voiceError(404, 'VOICE_CLONE_NOT_FOUND', 'Cloned voice not found.');
     return row;
   }
@@ -179,8 +161,7 @@ export class VoiceClonesService {
     if (!this.manager.hasCredentials(row)) throw voiceError(424, 'VOICE_PROVIDER_NOT_CONFIGURED', `Add a ${row.name} API key to clone voices.`);
     const samples = this.checkSamples(files, dto);
     const quality = this.qualityOf(samples);
-    const clone = await this.prisma.voiceClone.create({
-      data: {
+    const clone = await this.clones.create({
         organizationId: caller.organizationId,
         providerId: row.id,
         name: dto.name.trim(),
@@ -199,7 +180,6 @@ export class VoiceClonesService {
         visibility: upper<CloneRow['visibility']>(dto.visibility ?? 'private'),
         sharedUserIds: dto.userIds ?? [],
         createdById: caller.userId,
-      },
     });
     await this.audit.record('CREATE', { module: MODULE, entityType: 'VoiceClone', entityId: clone.id, after: { ...snapshot(clone), consentSpeakerName: clone.consentSpeakerName }, organizationId: caller.organizationId });
     const done = await this.runClone(row, clone, files!, { language: dto.language, gender: dto.gender, accent: dto.accent, removeBackgroundNoise: dto.removeBackgroundNoise });
@@ -213,7 +193,7 @@ export class VoiceClonesService {
     if (extra.gender) labels.gender = extra.gender;
     if (extra.accent) labels.accent = extra.accent;
     try {
-      await this.prisma.voiceClone.update({ where: { id: clone.id }, data: { progress: 40, stage: STAGES[1]! } });
+      await this.clones.update(clone.id, { progress: 40, stage: STAGES[1]! });
       const { value: created } = await this.manager.execute(row, 'clone.create', (p) =>
         p.createVoiceClone({
           name: clone.name,
@@ -224,16 +204,16 @@ export class VoiceClonesService {
         }),
       // Creating a voice is not idempotent: never retry it automatically.
       { retry: false });
-      await this.prisma.voiceClone.update({ where: { id: clone.id }, data: { progress: 80, stage: STAGES[2]!, providerVoiceId: created.providerVoiceId } });
+      await this.clones.update(clone.id, { progress: 80, stage: STAGES[2]!, providerVoiceId: created.providerVoiceId });
       const { value: rv } = await this.manager.execute(row, 'voices.get', (p) => p.getVoice(created.providerVoiceId));
       const voice = await this.library.upsertProviderVoice(row, { ...rv, category: 'cloned' }, { createdById: clone.createdById });
       await this.library.invalidate(row.id);
-      const done = await this.prisma.voiceClone.update({
-        where: { id: clone.id },
-        data: created.requiresVerification
+      const done = await this.clones.update(
+        clone.id,
+        created.requiresVerification
           ? { status: 'PROCESSING', progress: 90, stage: `Awaiting verification at ${row.name}`, voiceId: voice.id, error: null }
           : { status: 'READY', progress: 100, stage: STAGES[3]!, voiceId: voice.id, readyAt: new Date(), error: null },
-      });
+      );
       this.logger.log(`clone ${clone.id} ${done.status.toLowerCase()} at ${keyFromDb(row.key)} as ${created.providerVoiceId}`);
       return done;
     } catch (e) {
@@ -244,7 +224,7 @@ export class VoiceClonesService {
           : err.code === 'PERMISSION_DENIED'
             ? `${row.name} API key lacks the voices write permission: ${err.message}`
             : err.message;
-      await this.prisma.voiceClone.update({ where: { id: clone.id }, data: { status: 'FAILED', progress: 100, stage: 'Failed', error: message } });
+      await this.clones.update(clone.id, { status: 'FAILED', progress: 100, stage: 'Failed', error: message });
       this.logger.warn(`clone ${clone.id} failed: ${err.code}`);
       throw toVoiceHttpException(Object.assign(err, { message }));
     }
@@ -257,9 +237,8 @@ export class VoiceClonesService {
     const row = await this.manager.findRow(caller.organizationId, clone.providerId);
     const samples = this.checkSamples(files, dto);
     const quality = this.qualityOf(samples);
-    const reset = await this.prisma.voiceClone.update({
-      where: { id: clone.id },
-      data: { status: 'PROCESSING', progress: 10, stage: STAGES[0]!, error: null, samples: samples as unknown as Prisma.InputJsonValue, qualityScore: quality.score, qualityNotes: quality.notes },
+    const reset = await this.clones.update(clone.id, {
+      status: 'PROCESSING', progress: 10, stage: STAGES[0]!, error: null, samples: samples as unknown as Prisma.InputJsonValue, qualityScore: quality.score, qualityNotes: quality.notes,
     });
     const done = await this.runClone(row, reset, files, { language: clone.detectedLanguage ?? undefined });
     return (await this.views([done]))[0]!;
@@ -284,16 +263,13 @@ export class VoiceClonesService {
         }
       }
     }
-    const after = await this.prisma.voiceClone.update({
-      where: { id: before.id },
-      data: {
-        ...(name !== undefined ? { name } : {}),
-        ...(description !== undefined ? { description } : {}),
-        ...(dto.permissions ? { visibility: upper<CloneRow['visibility']>(dto.permissions.visibility), sharedUserIds: dto.permissions.userIds } : {}),
-      },
+    const after = await this.clones.update(before.id, {
+      ...(name !== undefined ? { name } : {}),
+      ...(description !== undefined ? { description } : {}),
+      ...(dto.permissions ? { visibility: upper<CloneRow['visibility']>(dto.permissions.visibility), sharedUserIds: dto.permissions.userIds } : {}),
     });
     if (after.voiceId && (name !== undefined || description !== undefined)) {
-      await this.prisma.voice.update({ where: { id: after.voiceId }, data: { ...(name !== undefined ? { name } : {}), ...(description !== undefined ? { description } : {}) } }).catch(() => undefined);
+      await this.clones.updateVoice(after.voiceId, { ...(name !== undefined ? { name } : {}), ...(description !== undefined ? { description } : {}) }).catch(() => undefined);
     }
     await this.audit.record('UPDATE', { module: MODULE, entityType: 'VoiceClone', entityId: after.id, before: snapshot(before), after: snapshot(after), organizationId: caller.organizationId });
     return (await this.views([after]))[0]!;
@@ -304,7 +280,7 @@ export class VoiceClonesService {
   async remove(caller: Caller, id: string) {
     const clone = await this.findRow(caller, id);
     if (clone.voiceId) {
-      const profiles = await this.prisma.voiceProfile.count({ where: { voiceId: clone.voiceId } });
+      const profiles = await this.clones.countProfilesUsingVoice(clone.voiceId);
       if (profiles) throw voiceError(409, 'VOICE_CLONE_IN_USE', `${profiles} voice profile${profiles === 1 ? ' uses' : 's use'} this voice. Change ${profiles === 1 ? 'it' : 'them'} first.`);
     }
     if (clone.providerVoiceId) {
@@ -318,8 +294,8 @@ export class VoiceClonesService {
         await this.library.invalidate(row.id);
       }
     }
-    await this.prisma.voiceClone.delete({ where: { id: clone.id } });
-    if (clone.voiceId) await this.prisma.voice.delete({ where: { id: clone.voiceId } }).catch(() => undefined);
+    await this.clones.delete(clone.id);
+    if (clone.voiceId) await this.clones.deleteVoice(clone.voiceId).catch(() => undefined);
     await this.audit.record('DELETE', { module: MODULE, entityType: 'VoiceClone', entityId: clone.id, before: snapshot(clone), organizationId: caller.organizationId });
     return { success: true };
   }

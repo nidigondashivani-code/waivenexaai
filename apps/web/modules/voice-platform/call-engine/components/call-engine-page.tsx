@@ -1,8 +1,5 @@
-"use client";
-
 import * as React from "react";
-import dynamic from "next/dynamic";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams, dynamic } from "@/lib/router";
 import { Button, Tabs, TabsContent, TabsList, TabsTrigger } from "@wavenexa/ui-components";
 import { PhoneIncoming, PhoneOutgoing } from "lucide-react";
 import { MountOnOpen, PanelSkeleton } from "@/components/lazy";

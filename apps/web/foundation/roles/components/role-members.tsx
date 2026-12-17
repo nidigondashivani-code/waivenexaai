@@ -1,5 +1,3 @@
-"use client";
-
 import * as React from "react";
 import { Badge, Button, SearchInput, Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, Skeleton } from "@wavenexa/ui-components";
 import { ChevronLeft, ChevronRight, UserMinus, UserPlus, Users } from "lucide-react";

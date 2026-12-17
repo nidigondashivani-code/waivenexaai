@@ -1,5 +1,3 @@
-"use client";
-
 import * as React from "react";
 import { Alert, Button, cn } from "@wavenexa/ui-components";
 import { Mic, Square } from "lucide-react";

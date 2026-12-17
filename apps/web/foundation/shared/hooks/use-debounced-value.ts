@@ -1,5 +1,3 @@
-"use client";
-
 import * as React from "react";
 
 export function useDebouncedValue<T>(value: T, delayMs = 300): T {

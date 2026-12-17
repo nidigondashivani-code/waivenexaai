@@ -1,5 +1,3 @@
-"use client";
-
 import * as React from "react";
 import { FormDrawer, type FieldConfig } from "../../shared";
 import { useDepartmentOptions, useTeamMutations } from "../api";

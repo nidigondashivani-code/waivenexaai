@@ -1,5 +1,3 @@
-"use client";
-
 import * as React from "react";
 import { z } from "zod";
 import { Alert, Button, Skeleton, Textarea, cn } from "@wavenexa/ui-components";

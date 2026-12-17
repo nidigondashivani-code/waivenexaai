@@ -1,5 +1,3 @@
-"use client";
-
 import { useState } from "react";
 import { Button } from "@wavenexa/ui-components";
 import { useOrg } from "@/foundation/shared/hooks/use-organization";

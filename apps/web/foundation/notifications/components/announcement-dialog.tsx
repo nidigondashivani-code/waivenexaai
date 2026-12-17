@@ -1,5 +1,3 @@
-"use client";
-
 import { FormDialog, ROLE_LABELS, type FieldConfig, type SystemRole } from "../../shared";
 import { useNotificationMutations } from "../api";
 import { announcementSchema, type AnnouncementInput } from "../schemas";

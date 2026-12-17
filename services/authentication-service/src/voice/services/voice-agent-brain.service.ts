@@ -1,10 +1,10 @@
 import { HttpException, Injectable } from '@nestjs/common';
 import { LlmError, type ChatReply, type ChatRequest } from '../../ai/llm/llm-provider.interface.js';
 import { LlmService } from '../../ai/llm/llm.service.js';
-import { SettingsService } from '../../foundation/settings/settings.service.js';
-import { PrismaService } from '../../prisma/prisma.service.js';
+import { SettingsService } from '../../foundation/settings/services/settings.service.js';
 import type { AgentRespondDto } from '../dto/agent-voice.dto.js';
 import { voiceError } from '../exceptions/voice-http.exception.js';
+import { VoiceAgentsRepository } from '../repositories/voice-agents.repository.js';
 import { buildAgentSystemPrompt, isHandoff, toSpokenText } from '../utils/agent-prompt.js';
 import { SentenceChunker } from '../utils/sentence-chunker.js';
 import { VoiceSpeechService, type Caller } from './voice-speech.service.js';
@@ -25,7 +25,7 @@ const MAX_REPLY_TOKENS = 400;
 @Injectable()
 export class VoiceAgentBrainService {
   constructor(
-    private readonly prisma: PrismaService,
+    private readonly agents: VoiceAgentsRepository,
     private readonly llm: LlmService,
     private readonly settings: SettingsService,
     private readonly speech: VoiceSpeechService,
@@ -34,10 +34,10 @@ export class VoiceAgentBrainService {
   /** The model request for one turn: the agent persona, the org's AI defaults, history and the message. */
   private async prepare(caller: Caller, agentId: string, dto: AgentRespondDto, signal?: AbortSignal) {
     const { organizationId } = caller;
-    const agent = await this.prisma.voiceAgent.findFirst({ where: { id: agentId, organizationId } });
+    const agent = await this.agents.findById(organizationId, agentId);
     if (!agent) throw voiceError(404, 'VOICE_AGENT_NOT_FOUND', 'Voice agent not found.');
     const [org, ai] = await Promise.all([
-      this.prisma.organization.findUnique({ where: { id: organizationId }, select: { name: true } }),
+      this.agents.organizationName(organizationId),
       this.settings.getAi(organizationId),
     ]);
     const languages = (agent.languages ?? {}) as { primary?: string };

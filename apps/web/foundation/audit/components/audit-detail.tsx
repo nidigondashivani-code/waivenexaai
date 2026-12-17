@@ -1,5 +1,3 @@
-"use client";
-
 import { Button, Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, Skeleton } from "@wavenexa/ui-components";
 import { History } from "lucide-react";
 import { CodeValue, ErrorState, KeyValue, TimeAgo, formatDateTime } from "../../shared";

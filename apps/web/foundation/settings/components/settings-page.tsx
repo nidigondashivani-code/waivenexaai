@@ -1,7 +1,5 @@
-"use client";
-
 import * as React from "react";
-import Link from "next/link";
+import { Link } from "@/lib/router";
 import { Button, Tabs, TabsContent, TabsList, TabsTrigger } from "@wavenexa/ui-components";
 import { ArrowRight, Bell, Building2, Layers, Settings, ShieldCheck } from "lucide-react";
 import { routes } from "@/config/routes";

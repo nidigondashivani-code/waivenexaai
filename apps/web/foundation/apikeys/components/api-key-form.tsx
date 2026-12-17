@@ -1,5 +1,3 @@
-"use client";
-
 import * as React from "react";
 import { Alert } from "@wavenexa/ui-components";
 import { FormDialog, formatDate, type FieldConfig } from "../../shared";

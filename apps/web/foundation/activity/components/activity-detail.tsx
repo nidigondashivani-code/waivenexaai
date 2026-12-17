@@ -1,5 +1,3 @@
-"use client";
-
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, Skeleton } from "@wavenexa/ui-components";
 import { CodeValue, ErrorState, KeyValue, TimeAgo, formatDateTime } from "../../shared";
 import { useActivityEntry } from "../api";

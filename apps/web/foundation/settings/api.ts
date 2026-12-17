@@ -1,5 +1,3 @@
-"use client";
-
 import { useQuery } from "@tanstack/react-query";
 import { useApiMutation, useOrg, qk } from "../shared";
 import type { AiSettings, AiSettingsInput, AiSettingsOptions } from "./types";

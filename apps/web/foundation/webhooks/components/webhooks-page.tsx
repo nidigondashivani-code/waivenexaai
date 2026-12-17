@@ -1,5 +1,3 @@
-"use client";
-
 import * as React from "react";
 import { Badge, Button, Tabs, TabsContent, TabsList, TabsTrigger } from "@wavenexa/ui-components";
 import { Eye, KeyRound, Pause, Pencil, Play, Plus, Send, Trash2, Webhook as WebhookIcon } from "lucide-react";

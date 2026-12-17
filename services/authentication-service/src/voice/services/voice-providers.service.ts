@@ -1,11 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { EncryptionService } from '../../common/security/encryption.service.js';
-import { AuditService } from '../../foundation/audit/audit.service.js';
-import { PrismaService } from '../../prisma/prisma.service.js';
+import { AuditService } from '../../foundation/audit/services/audit.service.js';
 import type { ProviderApiKeyDto, RegisterProviderDto, TestProviderDto, UpdateProviderDto } from '../dto/provider.dto.js';
 import { voiceError } from '../exceptions/voice-http.exception.js';
 import { toVoiceHttpException } from '../exceptions/voice-http.exception.js';
 import type { ProviderDefinition } from '../interfaces/voice-provider.interface.js';
+import { VoiceProvidersRepository } from '../repositories/voice-providers.repository.js';
 import { keyFromDb, keyToDb, providerView, type ProviderRow, type ProviderView } from '../utils/views.js';
 import { VoiceLibraryService } from './voice-library.service.js';
 import { VoiceProviderManager } from './voice-provider-manager.service.js';
@@ -40,7 +40,7 @@ const snapshot = (p: ProviderRow) => ({
 @Injectable()
 export class VoiceProvidersService {
   constructor(
-    private readonly prisma: PrismaService,
+    private readonly providers: VoiceProvidersRepository,
     private readonly manager: VoiceProviderManager,
     private readonly library: VoiceLibraryService,
     private readonly usage: VoiceUsageService,
@@ -52,7 +52,7 @@ export class VoiceProvidersService {
     const ids = rows.map(row => row.id);
     const [usage, counts] = await Promise.all([
       this.usage.providerUsage(ids),
-      this.prisma.voice.groupBy({ by: ['providerId'], where: { providerId: { in: ids } }, _count: { _all: true } }),
+      this.providers.voiceCounts(ids),
     ]);
     const totals = new Map(counts.map(row => [row.providerId, row._count._all]));
     return rows.map(row => providerView(row, this.manager.definition(row.key), {
@@ -106,9 +106,9 @@ export class VoiceProvidersService {
     const def = this.manager.definition(dto.key);
     if (!def) throw voiceError(400, 'VOICE_PROVIDER_UNKNOWN', `Unknown voice provider "${dto.key}".`);
     if (!this.manager.isAvailable(dto.key)) throw voiceError(501, 'VOICE_PROVIDER_UNAVAILABLE', `${def.name} is not available yet.`);
-    const exists = await this.prisma.voiceProvider.findFirst({ where: { organizationId, key: keyToDb(dto.key) } });
+    const exists = await this.providers.findByKey(organizationId, keyToDb(dto.key));
     if (exists) throw voiceError(409, 'VOICE_PROVIDER_EXISTS', `${def.name} is already registered.`);
-    const isFirst = (await this.prisma.voiceProvider.count({ where: { organizationId } })) === 0;
+    const isFirst = (await this.providers.count(organizationId)) === 0;
     let row = await this.manager.createRow(organizationId, dto.key, {
       isDefault: isFirst,
       baseUrl: dto.baseUrl ? this.checkBaseUrl(def, dto.baseUrl) : undefined,
@@ -143,7 +143,7 @@ export class VoiceProvidersService {
     if (dto.timeoutMs !== undefined) data.timeoutMs = dto.timeoutMs;
     if (dto.costPer1kChars !== undefined) data.costPer1kChars = Math.round(dto.costPer1kChars * 10_000) / 10_000;
     if (dto.costPerSttMinute !== undefined) data.costPerSttMinute = Math.round(dto.costPerSttMinute * 10_000) / 10_000;
-    const after = await this.prisma.voiceProvider.update({ where: { id: before.id }, data });
+    const after = await this.providers.update(before.id, data);
     if (data.baseUrl !== undefined) await this.library.invalidate(after.id);
     await this.audit.record('UPDATE', { module: MODULE, entityType: 'VoiceProvider', entityId: after.id, before: snapshot(before), after: snapshot(after), organizationId });
     return this.view(after);
@@ -155,9 +155,8 @@ export class VoiceProvidersService {
     const def = this.requireDefinition(before);
     const apiKey = dto.apiKey.trim();
     const warning = def.apiKeyHint && !apiKey.startsWith(def.apiKeyHint) ? `${def.name} keys usually start with "${def.apiKeyHint}". We saved it anyway; check the connection result.` : null;
-    const stored = await this.prisma.voiceProvider.update({
-      where: { id: before.id },
-      data: { apiKeyEncrypted: this.encryption.encrypt(apiKey), apiKeyLast4: apiKey.slice(-4), apiKeyUpdatedAt: new Date(), status: before.enabled ? 'DEMO' : 'DISABLED' },
+    const stored = await this.providers.update(before.id, {
+      apiKeyEncrypted: this.encryption.encrypt(apiKey), apiKeyLast4: apiKey.slice(-4), apiKeyUpdatedAt: new Date(), status: before.enabled ? 'DEMO' : 'DISABLED',
     });
     await this.library.invalidate(stored.id);
     const { result, row } = await this.manager.testConnection(stored);
@@ -169,9 +168,8 @@ export class VoiceProvidersService {
 
   async deleteKey(organizationId: string, id: string) {
     const before = await this.manager.findRow(organizationId, id);
-    const after = await this.prisma.voiceProvider.update({
-      where: { id: before.id },
-      data: { apiKeyEncrypted: null, apiKeyLast4: null, apiKeyUpdatedAt: new Date(), status: before.enabled ? 'DEMO' : 'DISABLED', healthStatus: 'unknown', healthMessage: null, latencyMs: null },
+    const after = await this.providers.update(before.id, {
+      apiKeyEncrypted: null, apiKeyLast4: null, apiKeyUpdatedAt: new Date(), status: before.enabled ? 'DEMO' : 'DISABLED', healthStatus: 'unknown', healthMessage: null, latencyMs: null,
     });
     await this.library.invalidate(after.id);
     await this.audit.record('UPDATE', { module: MODULE, entityType: 'VoiceProvider', entityId: after.id, before: snapshot(before), after: snapshot(after), organizationId });
@@ -202,15 +200,15 @@ export class VoiceProvidersService {
   async setEnabled(organizationId: string, id: string, enabled: boolean) {
     const before = await this.manager.findRow(organizationId, id);
     if (!enabled && before.isDefault) {
-      const others = await this.prisma.voiceProvider.count({ where: { organizationId, enabled: true, id: { not: before.id } } });
+      const others = await this.providers.countOtherEnabled(organizationId, before.id);
       if (!others) throw voiceError(409, 'VOICE_PROVIDER_LAST_ENABLED', 'Enable another provider before disabling the default one.');
     }
     const status = !enabled ? 'DISABLED' : this.manager.hasCredentials(before) ? (before.healthStatus === 'down' ? 'ERROR' : 'CONNECTED') : 'DEMO';
-    let after = await this.prisma.voiceProvider.update({ where: { id: before.id }, data: { enabled, status } });
+    let after = await this.providers.update(before.id, { enabled, status });
     if (!enabled && before.isDefault) {
-      const next = await this.prisma.voiceProvider.findFirst({ where: { organizationId, enabled: true }, orderBy: { createdAt: 'asc' } });
-      if (next) await this.prisma.voiceProvider.update({ where: { id: next.id }, data: { isDefault: true } });
-      after = await this.prisma.voiceProvider.update({ where: { id: after.id }, data: { isDefault: false } });
+      const next = await this.providers.firstEnabled(organizationId);
+      if (next) await this.providers.update(next.id, { isDefault: true });
+      after = await this.providers.update(after.id, { isDefault: false });
     }
     await this.audit.record('UPDATE', { module: MODULE, entityType: 'VoiceProvider', entityId: after.id, before: snapshot(before), after: snapshot(after), organizationId });
     return this.view(after);
@@ -219,8 +217,8 @@ export class VoiceProvidersService {
   async makeDefault(organizationId: string, id: string) {
     const before = await this.manager.findRow(organizationId, id);
     if (!before.enabled) throw voiceError(409, 'VOICE_PROVIDER_DISABLED', 'Enable the provider before making it the default.');
-    await this.prisma.voiceProvider.updateMany({ where: { organizationId, isDefault: true, id: { not: before.id } }, data: { isDefault: false } });
-    const after = await this.prisma.voiceProvider.update({ where: { id: before.id }, data: { isDefault: true } });
+    await this.providers.clearOtherDefaults(organizationId, before.id);
+    const after = await this.providers.update(before.id, { isDefault: true });
     await this.audit.record('UPDATE', { module: MODULE, entityType: 'VoiceProvider', entityId: after.id, before: snapshot(before), after: snapshot(after), organizationId });
     return this.view(after);
   }
@@ -239,13 +237,13 @@ export class VoiceProvidersService {
 
   async remove(organizationId: string, id: string) {
     const row = await this.manager.findRow(organizationId, id);
-    const profiles = await this.prisma.voiceProfile.count({ where: { organizationId, voice: { providerId: row.id } } });
+    const profiles = await this.providers.countProfilesUsingProvider(organizationId, row.id);
     if (profiles) throw voiceError(409, 'VOICE_PROVIDER_IN_USE', `${profiles} voice profile${profiles === 1 ? ' uses' : 's use'} ${row.name} voices. Move them to another voice first.`);
-    await this.prisma.voiceProvider.delete({ where: { id: row.id } });
+    await this.providers.delete(row.id);
     await this.library.invalidate(row.id);
     if (row.isDefault) {
-      const next = await this.prisma.voiceProvider.findFirst({ where: { organizationId, enabled: true }, orderBy: { createdAt: 'asc' } });
-      if (next) await this.prisma.voiceProvider.update({ where: { id: next.id }, data: { isDefault: true } });
+      const next = await this.providers.firstEnabled(organizationId);
+      if (next) await this.providers.update(next.id, { isDefault: true });
     }
     await this.audit.record('DELETE', { module: MODULE, entityType: 'VoiceProvider', entityId: row.id, before: snapshot(row), organizationId });
     return { success: true };

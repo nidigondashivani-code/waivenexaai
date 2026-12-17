@@ -1,5 +1,3 @@
-"use client";
-
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { toast } from "@wavenexa/ui-components";
 import { useApiMutation, useOrg, qk } from "../shared";

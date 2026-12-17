@@ -2,7 +2,7 @@ import { Body, Controller, Delete, Get, HttpCode, Patch, Post, Put, Query, Req, 
 import { ApiBearerAuth, ApiOperation, ApiProduces, ApiSecurity, ApiTags } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
 import { Permissions } from '../../common/decorators/permissions.decorator.js';
-import { OrgId, UuidParam } from '../../foundation/shared/org-param.js';
+import { OrgId, UuidParam } from '../../foundation/shared/decorators/org-param.js';
 import { CreateProfileDto, ProfileListQueryDto, TestProfileDto, TestUnsavedProfileDto, UpdateProfileDto } from '../dto/profile.dto.js';
 import { VoiceProfilesService } from '../services/voice-profiles.service.js';
 import { VoiceSpeechService } from '../services/voice-speech.service.js';

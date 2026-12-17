@@ -1,13 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { z } from 'zod';
 import { RequestContext } from '../../common/context/request-context.js';
-import { pageArgs, paginated, ilike } from '../../common/http/pagination.js';
-import { USER_SUMMARY_SELECT } from '../../foundation/shared/user-summary.js';
-import { AuditService } from '../../foundation/audit/audit.service.js';
-import { PrismaService } from '../../prisma/prisma.service.js';
-import type { VoiceChangerPreset } from '../../generated/prisma/client.js';
+import { paginated } from '../../common/http/pagination.js';
+import { AuditService } from '../../foundation/audit/services/audit.service.js';
+import { UnitOfWork } from '../../prisma/unit-of-work.js';
 import type { VoiceListQueryDto } from '../dto/list.dto.js';
 import { voiceError } from '../exceptions/voice-http.exception.js';
+import { VoicePresetsRepository, type PresetRow } from '../repositories/voice-presets.repository.js';
 import { toUsers } from '../utils/views.js';
 
 const preset = z.strictObject({
@@ -26,22 +25,18 @@ const missing = () => voiceError(404, 'PRESET_NOT_FOUND', 'Preset not found.');
 
 @Injectable()
 export class VoicePresetsService {
-  constructor(private readonly db: PrismaService, private readonly audit: AuditService) {}
+  constructor(private readonly repo: VoicePresetsRepository, private readonly uow: UnitOfWork, private readonly audit: AuditService) {}
 
-  private async views(rows: VoiceChangerPreset[]) {
+  private async views(rows: PresetRow[]) {
     const ids = [...new Set(rows.flatMap(row => row.createdById ? [row.createdById] : []))];
-    const users = toUsers(ids.length ? await this.db.user.findMany({ where: { id: { in: ids } }, select: USER_SUMMARY_SELECT }) : []);
+    const users = toUsers(ids.length ? await this.repo.users(ids) : []);
     return rows.map(({ organizationId: _, createdById, ...data }) => ({
       ...data, createdBy: createdById ? users.get(createdById) ?? null : null,
     }));
   }
 
   async list(organizationId: string, q: VoiceListQueryDto) {
-    const where = { organizationId, ...(q.search && { name: ilike(q.search) }) };
-    const [rows, count] = await Promise.all([
-      this.db.voiceChangerPreset.findMany({ where, ...pageArgs(q), orderBy: [{ isDefault: 'desc' }, { name: 'asc' }] }),
-      this.db.voiceChangerPreset.count({ where }),
-    ]);
+    const [rows, count] = await this.repo.page(organizationId, q);
     return paginated(await this.views(rows), count, q);
   }
 
@@ -51,18 +46,17 @@ export class VoicePresetsService {
       throw voiceError(400, 'VALIDATION_FAILED', 'Invalid preset name or settings.');
     }
     const { isDefault, ...data } = parsed.data;
-    const row = await this.db.$transaction(async tx => {
-      await tx.$queryRaw`SELECT id FROM organizations WHERE id = ${organizationId}::uuid FOR UPDATE`;
-      const table = tx.voiceChangerPreset;
-      if (data.targetVoiceId && !await tx.voice.count({ where: { id: data.targetVoiceId, organizationId } })) {
+    const row = await this.uow.run(async tx => {
+      await this.repo.lockOrganization(organizationId, tx);
+      if (data.targetVoiceId && !await this.repo.countVoice(organizationId, data.targetVoiceId, tx)) {
         throw voiceError(400, 'INVALID_VOICE', 'Unknown target voice.');
       }
-      const makeDefault = isDefault || !await table.count({ where: { organizationId, isDefault: true } });
-      if (makeDefault) await table.updateMany({ where: { organizationId, isDefault: true }, data: { isDefault: false } });
+      const makeDefault = isDefault || !await this.repo.countDefaults(organizationId, tx);
+      if (makeDefault) await this.repo.clearDefault(organizationId, tx);
       return id
-        ? table.update({ where: { organizationId, id }, data: { ...data, ...(makeDefault && { isDefault: true }) } })
-        : table.create({ data: { ...data, organizationId, name: data.name!, settings: data.settings!, isDefault: makeDefault,
-            createdById: RequestContext.get()?.userId ?? null } });
+        ? this.repo.update(organizationId, id, { ...data, ...(makeDefault && { isDefault: true }) }, tx)
+        : this.repo.create({ ...data, organizationId, name: data.name!, settings: data.settings!, isDefault: makeDefault,
+            createdById: RequestContext.get()?.userId ?? null }, tx);
     }).catch((error: unknown) => {
       if (error && typeof error === 'object' && 'code' in error) {
         if (error.code === 'P2002') throw voiceError(409, 'PRESET_EXISTS', 'Preset name already in use.');
@@ -75,22 +69,21 @@ export class VoicePresetsService {
   }
 
   async duplicate(organizationId: string, id: string) {
-    const source = await this.db.voiceChangerPreset.findFirst({ where: { organizationId, id } });
+    const source = await this.repo.find(organizationId, id);
     if (!source) throw missing();
     return this.save(organizationId, { name: source.name.slice(0, 143) + ' (copy)', settings: source.settings,
       description: source.description, targetVoiceId: source.targetVoiceId });
   }
 
   async remove(organizationId: string, id: string) {
-    await this.db.$transaction(async tx => {
-      await tx.$queryRaw`SELECT id FROM organizations WHERE id = ${organizationId}::uuid FOR UPDATE`;
-      const table = tx.voiceChangerPreset;
-      const row = await table.findFirst({ where: { organizationId, id } });
+    await this.uow.run(async tx => {
+      await this.repo.lockOrganization(organizationId, tx);
+      const row = await this.repo.find(organizationId, id, tx);
       if (!row) throw missing();
-      await table.delete({ where: { organizationId, id } });
+      await this.repo.delete(organizationId, id, tx);
       if (row.isDefault) {
-        const next = await table.findFirst({ where: { organizationId }, orderBy: { name: 'asc' } });
-        if (next) await table.update({ where: { organizationId, id: next.id }, data: { isDefault: true } });
+        const next = await this.repo.firstByName(organizationId, tx);
+        if (next) await this.repo.update(organizationId, next.id, { isDefault: true }, tx);
       }
     });
     await this.audit.record('DELETE', { organizationId, module: 'voice', entityType: 'VoiceChangerPreset', entityId: id });

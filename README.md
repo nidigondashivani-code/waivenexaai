@@ -7,9 +7,47 @@ CRM, agents, workflows, analytics…) must build on it and never re-implement au
 
 | Package | What |
 | --- | --- |
-| `apps/web` (`@wavenexa/web`) | Next.js app: marketing site, sign-in, and the Foundation dashboard ([README](apps/web/README.md)) |
+| `apps/web` (`@wavenexa/web`) | React + Vite SPA: marketing site, sign-in, and the Foundation dashboard ([README](apps/web/README.md)) |
 | `services/authentication-service` | NestJS + Prisma + PostgreSQL + Redis REST API for the Foundation ([README](services/authentication-service/README.md)) |
 | `packages/ui-components` | Design system (Tailwind, Radix, Framer Motion, charts) |
+
+The project uses a modular MVC-style architecture. Backend modules separate
+controllers, services, repositories, DTOs and persistence models. The React
+frontend separates route controllers, feature models/API hooks and view
+components. See the [MVC architecture guide](docs/architecture/mvc.md).
+
+## MVC folder structure
+
+Existing feature code remains in place; the MVC folders are connector facades
+that expose the same code through explicit module boundaries:
+
+```text
+services/authentication-service/src/
+  <module>/
+    controllers/       NestJS HTTP controllers
+    services/          application and domain use cases
+    repositories/      database and persistence access
+    dto/               request/response models
+    entities/          domain model projections
+
+apps/web/
+  routes/              route controllers, guards and page composition
+  foundation/<module>/
+    models/             types and schemas
+    controllers/        API hooks and mutations
+    views/               React page/view facades
+    components/          existing React view components
+    api.ts               existing data access hooks
+  modules/voice-platform/<module>/
+    models/             shared voice contracts
+    controllers/        voice API hooks
+    views/               voice page/view facades
+```
+
+The connector folders preserve the current implementation while making the
+Model–View–Controller boundaries visible and importable. See
+[docs/architecture/mvc.md](docs/architecture/mvc.md) for the full request flow
+and rules for new modules.
 
 ## Quick local start
 

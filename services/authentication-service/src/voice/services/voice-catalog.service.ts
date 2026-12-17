@@ -1,12 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { z } from 'zod';
-import { ilike, pageArgs, paginated, sortArgs } from '../../common/http/pagination.js';
-import { PrismaService } from '../../prisma/prisma.service.js';
-import { AuditService } from '../../foundation/audit/audit.service.js';
+import { paginated } from '../../common/http/pagination.js';
+import { UnitOfWork, type Transaction } from '../../prisma/unit-of-work.js';
+import { AuditService } from '../../foundation/audit/services/audit.service.js';
 import { VoiceKnowledgeType, VoiceWorkflowStatus } from '../../generated/prisma/enums.js';
-import type { Prisma } from '../../generated/prisma/client.js';
 import { voiceError } from '../exceptions/voice-http.exception.js';
 import type { VoiceListQueryDto } from '../dto/list.dto.js';
+import { VoiceCatalogRepository, type KnowledgeSourceRow as Source, type WorkflowRow as Workflow } from '../repositories/voice-catalog.repository.js';
 
 const nouns = {
   KNOWLEDGE_BASE: ['article', 'articles'], DOCUMENT: ['document', 'documents'], FAQ: ['FAQ', 'FAQs'],
@@ -36,8 +36,6 @@ function parse<T>(schema: z.ZodType<T>, raw: unknown) {
   return result.data;
 }
 
-type Source = Prisma.VoiceKnowledgeSourceGetPayload<{ include: { agents: { select: { agentId: true } } } }>;
-type Workflow = Prisma.VoiceWorkflowGetPayload<{ include: { agents: { select: { id: true } } } }>;
 function sourceView({ agents, type, organizationId: _, ...row }: Source) {
   const unit = nouns[type][row.itemCount === 1 ? 0 : 1];
   return { ...row, type: type.toLowerCase(), itemLabel: row.itemCount.toLocaleString('en-US') + ' ' + unit,
@@ -49,10 +47,10 @@ function workflowView({ agents, organizationId: _, ...row }: Workflow) {
 
 @Injectable()
 export class VoiceCatalogService {
-  constructor(private readonly db: PrismaService, private readonly audit: AuditService) {}
+  constructor(private readonly repo: VoiceCatalogRepository, private readonly uow: UnitOfWork, private readonly audit: AuditService) {}
 
-  private async checkAgents(tx: Prisma.TransactionClient, organizationId: string, ids: string[]) {
-    if (ids.length && await tx.voiceAgent.count({ where: { organizationId, id: { in: ids } } }) !== ids.length) {
+  private async checkAgents(tx: Transaction, organizationId: string, ids: string[]) {
+    if (ids.length && await this.repo.countAgents(organizationId, ids, tx) !== ids.length) {
       throw voiceError(400, 'VALIDATION_FAILED', 'Unknown agent in this organization.');
     }
   }
@@ -62,44 +60,35 @@ export class VoiceCatalogService {
   }
 
   async list(organizationId: string, q: VoiceListQueryDto, kind: 'knowledge' | 'workflows') {
-    const where = { organizationId, ...(q.search && { name: ilike(q.search) }) };
-    const options = { where, ...pageArgs(q), orderBy: [sortArgs(q, ['name','createdAt','updatedAt'] as const, 'name'), { id: 'asc' as const }] };
     if (kind === 'knowledge') {
-      const [rows, total] = await Promise.all([
-        this.db.voiceKnowledgeSource.findMany({ ...options, include: { agents: { select: { agentId: true } } } }),
-        this.db.voiceKnowledgeSource.count({ where }),
-      ]);
+      const [rows, total] = await this.repo.sourcePage(organizationId, q);
       return paginated(rows.map(sourceView), total, q);
     }
-    const [rows, total] = await Promise.all([
-      this.db.voiceWorkflow.findMany({ ...options, include: { agents: { select: { id: true } } } }),
-      this.db.voiceWorkflow.count({ where }),
-    ]);
+    const [rows, total] = await this.repo.workflowPage(organizationId, q);
     return paginated(rows.map(workflowView), total, q);
   }
 
   async saveSource(organizationId: string, raw: unknown, id?: string) {
     const input = id ? undefined : parse(sourceInput, raw);
     const agentIds = input?.agentIds ?? parse(z.strictObject({ agentIds: agents }), raw).agentIds;
-    const source = await this.db.$transaction(async tx => {
+    const source = await this.uow.run(async tx => {
       await this.checkAgents(tx, organizationId, agentIds);
       if (input) {
         const { name, description, config, type } = input;
-        id = (await tx.voiceKnowledgeSource.create({ data: { organizationId, name, description, config, type } })).id;
-      } else if (!id || !await tx.voiceKnowledgeSource.count({ where: { organizationId, id } })) {
+        id = (await this.repo.createSource(organizationId, { name, description, config, type }, tx)).id;
+      } else if (!id || !await this.repo.countSource(organizationId, id, tx)) {
         throw voiceError(404, 'SOURCE_NOT_FOUND', 'Knowledge source not found.');
       }
       const sourceId = id;
-      await tx.voiceAgentKnowledge.deleteMany({ where: { sourceId } });
-      if (agentIds.length) await tx.voiceAgentKnowledge.createMany({ data: agentIds.map(agentId => ({ sourceId, agentId })) });
-      return tx.voiceKnowledgeSource.findUniqueOrThrow({ where: { id: sourceId, organizationId }, include: { agents: { select: { agentId: true } } } });
+      await this.repo.linkSourceAgents(sourceId, agentIds, tx);
+      return this.repo.getSource(organizationId, sourceId, tx);
     });
     await this.record(organizationId, 'VoiceKnowledgeSource', source.id, input ? 'CREATE' : 'UPDATE');
     return sourceView(source);
   }
 
   async duplicate(organizationId: string, id: string) {
-    const row = await this.db.voiceWorkflow.findFirst({ where: { id, organizationId } });
+    const row = await this.repo.findWorkflow(organizationId, id);
     if (!row) throw voiceError(404, 'WORKFLOW_NOT_FOUND', 'Workflow not found.');
     return this.saveWorkflow(organizationId, { name: row.name.slice(0, 143) + ' (copy)', description: row.description, steps: row.steps });
   }
@@ -107,16 +96,13 @@ export class VoiceCatalogService {
   async saveWorkflow(organizationId: string, raw: unknown, id?: string) {
     const { agentIds, ...data } = parse(workflowInput, raw);
     if (!id && !data.name) throw voiceError(400, 'VALIDATION_FAILED', 'Name is required.');
-    const row = await this.db.$transaction(async tx => {
+    const row = await this.uow.run(async tx => {
       if (agentIds) await this.checkAgents(tx, organizationId, agentIds);
       const current = id
-        ? await tx.voiceWorkflow.update({ where: { id, organizationId }, data })
-        : await tx.voiceWorkflow.create({ data: { organizationId, steps: [], ...data, name: data.name! } });
-      if (agentIds) {
-        await tx.voiceAgent.updateMany({ where: { organizationId, workflowId: current.id }, data: { workflowId: null } });
-        if (agentIds.length) await tx.voiceAgent.updateMany({ where: { organizationId, id: { in: agentIds } }, data: { workflowId: current.id } });
-      }
-      return tx.voiceWorkflow.findUniqueOrThrow({ where: { id: current.id, organizationId }, include: { agents: { select: { id: true } } } });
+        ? await this.repo.updateWorkflow(organizationId, id, data, tx)
+        : await this.repo.createWorkflow(organizationId, { ...data, name: data.name! }, tx);
+      if (agentIds) await this.repo.assignWorkflowAgents(organizationId, current.id, agentIds, tx);
+      return this.repo.getWorkflow(organizationId, current.id, tx);
     }).catch((error: unknown) => {
       if (error && typeof error === 'object' && 'code' in error) {
         if (error.code === 'P2002') throw voiceError(409, 'WORKFLOW_EXISTS', 'Workflow name already in use.');
@@ -130,18 +116,16 @@ export class VoiceCatalogService {
 
   // Voice search uses the same tag in the Knowledge Platform. Never fetch arbitrary connector URLs here.
   async sync(organizationId: string, id: string) {
-    const where = { id, organizationId };
-    if (!await this.db.voiceKnowledgeSource.count({ where })) throw voiceError(404, 'SOURCE_NOT_FOUND', 'Knowledge source not found.');
-    const itemCount = await this.db.knowledgeDocument.count({ where: { organizationId, tags: { has: 'voice-source:' + id } } });
-    const row = await this.db.voiceKnowledgeSource.update({ where, data: { itemCount, lastSyncedAt: new Date(), status: 'SYNCED' },
-      include: { agents: { select: { agentId: true } } } });
+    if (!await this.repo.countSource(organizationId, id)) throw voiceError(404, 'SOURCE_NOT_FOUND', 'Knowledge source not found.');
+    const itemCount = await this.repo.countTaggedDocuments(organizationId, id);
+    const row = await this.repo.markSourceSynced(organizationId, id, itemCount);
     await this.record(organizationId, 'VoiceKnowledgeSource', id, 'UPDATE');
     return sourceView(row);
   }
 
   async test(organizationId: string, id: string, raw: unknown) {
     const { input } = parse(z.strictObject({ input: z.string().trim().min(1).max(4000) }), raw);
-    const row = await this.db.voiceWorkflow.findFirst({ where: { organizationId, id } });
+    const row = await this.repo.findWorkflow(organizationId, id);
     if (!row) throw voiceError(404, 'WORKFLOW_NOT_FOUND', 'Workflow not found.');
     const start = performance.now();
     const { steps = [] } = parse(workflowInput, { steps: row.steps });
@@ -160,8 +144,7 @@ export class VoiceCatalogService {
   }
 
   async remove(organizationId: string, id: string, kind: 'knowledge' | 'workflows') {
-    const where = { organizationId, id };
-    const result = kind === 'knowledge' ? await this.db.voiceKnowledgeSource.deleteMany({ where }) : await this.db.voiceWorkflow.deleteMany({ where });
+    const result = kind === 'knowledge' ? await this.repo.deleteSource(organizationId, id) : await this.repo.deleteWorkflow(organizationId, id);
     if (!result.count) throw voiceError(404, 'RESOURCE_NOT_FOUND', 'Resource not found.');
     await this.record(organizationId, kind === 'knowledge' ? 'VoiceKnowledgeSource' : 'VoiceWorkflow', id, 'DELETE');
     return { success: true };

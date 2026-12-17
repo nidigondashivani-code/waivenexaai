@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/lib/router";
 import { ArrowUpRight } from "lucide-react";
 import { cn, Stagger, StaggerItem } from "@wavenexa/ui-components";
 import { Section, SectionHeading } from "@/components/marketing/section";

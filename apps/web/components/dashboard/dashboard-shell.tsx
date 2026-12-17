@@ -1,7 +1,5 @@
-"use client";
-
 import * as React from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/router";
 import { Logo, MotionFeatures, SidebarInset, SidebarProvider, Skeleton, Spinner, TooltipProvider } from "@wavenexa/ui-components";
 import { routes } from "@/config/routes";
 import { useRequireAuth } from "@/lib/auth/auth-provider";
@@ -53,7 +51,7 @@ function Shell({ children }: { children: React.ReactNode }) {
 }
 
 /**
- * Dashboard layout and its client-side guard. The middleware already keeps signed-out visitors
+ * Dashboard layout and its client-side guard. The route guard (lib/router/guards.ts) already keeps signed-out visitors
  * away using the session hint; this confirms the session with the API, signs out if it's gone
  * (sending the user to /login with this page as `next`), and sends accounts without an
  * organization to the setup wizard.

@@ -1,5 +1,3 @@
-"use client";
-
 import * as React from "react";
 import { Controller, useForm, type DefaultValues, type FieldValues, type Path, type UseFormReturn } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";

@@ -1,5 +1,3 @@
-"use client";
-
 import { AnimatePresence } from "framer-motion";
 import * as m from "framer-motion/m";
 import { AudioLines, Mic, PhoneOff, Smile, Zap } from "lucide-react";

@@ -1,8 +1,6 @@
-"use client";
-
 import { LineChart, type ChartConfig } from "@wavenexa/ui-components/charts";
 
-/** Recharts line of customer sentiment per turn. Loaded with `next/dynamic` by the conversation page. */
+/** Recharts line of customer sentiment per turn. Loaded with `dynamic()` by the conversation page. */
 
 const SENTIMENT_CONFIG: ChartConfig = { score: { label: "Sentiment", color: "var(--chart-1)" } };
 

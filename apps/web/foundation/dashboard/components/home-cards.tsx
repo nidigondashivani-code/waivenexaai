@@ -1,6 +1,4 @@
-"use client";
-
-import Link from "next/link";
+import { Link } from "@/lib/router";
 import { Badge, Skeleton, StaggerItem, cn } from "@wavenexa/ui-components";
 import { AlertTriangle, BellOff, CheckCircle2, Info, OctagonAlert } from "lucide-react";
 import { routes } from "@/config/routes";

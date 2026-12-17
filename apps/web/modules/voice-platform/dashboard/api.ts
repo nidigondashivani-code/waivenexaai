@@ -1,5 +1,3 @@
-"use client";
-
 import { useQuery } from "@tanstack/react-query";
 import { useVoiceApi } from "../shared/services/api";
 import type { VoiceDashboard } from "../shared/types";

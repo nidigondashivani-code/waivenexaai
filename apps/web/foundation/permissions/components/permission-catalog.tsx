@@ -1,5 +1,3 @@
-"use client";
-
 import * as React from "react";
 import { Badge, Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger, SearchInput, Skeleton } from "@wavenexa/ui-components";
 import { BookKey, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";

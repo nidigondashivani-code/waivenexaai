@@ -1,11 +1,12 @@
 import { Module } from '@nestjs/common';
-import { SearchController } from './search.controller.js';
-import { SearchService } from './search.service.js';
+import { SearchController } from './controllers/search.controller.js';
+import { SearchRepository } from './repositories/search.repository.js';
+import { SearchService } from './services/search.service.js';
 
 /** Foundation › Global search (backs the dashboard command palette). */
 @Module({
   controllers: [SearchController],
-  providers: [SearchService],
+  providers: [SearchService, SearchRepository],
   exports: [SearchService],
 })
 export class SearchModule {}

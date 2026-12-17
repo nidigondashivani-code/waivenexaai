@@ -1,7 +1,5 @@
-"use client";
-
 import * as React from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "@/lib/router";
 import { Button, Card, SearchInput, Skeleton, cn, toast } from "@wavenexa/ui-components";
 import { AlertTriangle, Plug, PlugZap, Settings2 } from "lucide-react";
 import { MountOnOpen } from "@/components/lazy";

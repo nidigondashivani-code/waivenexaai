@@ -1,5 +1,3 @@
-"use client";
-
 import { useActiveOrganization } from "@/components/dashboard/organization-context";
 
 /** The active organization id, its API client and the caller's effective permissions. */

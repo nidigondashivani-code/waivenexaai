@@ -14,7 +14,7 @@ const adapter = vi.hoisted(() => ({
   onSessionEnded: vi.fn((_listener: () => void) => () => {}),
 }));
 vi.mock("@/lib/auth/adapters", () => ({ authAdapter: adapter }));
-vi.mock("next/navigation", () => ({
+vi.mock("@/lib/router/navigation", () => ({
   usePathname: () => "/dashboard",
   useRouter: () => ({ replace: vi.fn(), push: vi.fn(), prefetch: vi.fn() }),
 }));

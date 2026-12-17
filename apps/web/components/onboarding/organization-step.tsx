@@ -1,5 +1,3 @@
-"use client";
-
 import * as React from "react";
 import { Alert, Button, FormField, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@wavenexa/ui-components";
 import { ArrowRight, Building2 } from "lucide-react";

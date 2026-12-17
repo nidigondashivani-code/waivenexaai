@@ -1,5 +1,3 @@
-"use client";
-
 import { useMutation, useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { toast } from "@wavenexa/ui-components";
 import { ApiError } from "@/lib/api/client";

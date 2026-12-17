@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { CacheService } from '../cache/cache.service.js';
-import { PrismaService } from '../../prisma/prisma.service.js';
+import { PermissionGrantsRepository } from '../repositories/permission-grants.repository.js';
 import { computeEffectivePermissions, type Role } from './rbac.js';
 
 const TTL_SECONDS = 120;
@@ -13,7 +13,7 @@ const TTL_SECONDS = 120;
 @Injectable()
 export class PermissionResolver {
   constructor(
-    private readonly prisma: PrismaService,
+    private readonly grants: PermissionGrantsRepository,
     private readonly cache: CacheService,
   ) {}
 
@@ -21,11 +21,8 @@ export class PermissionResolver {
     const gen = await this.cache.generation(`perm:${organizationId}`);
     const list = await this.cache.wrap(`perm:${organizationId}:${gen}:${userId}:${role}`, TTL_SECONDS, async () => {
       const [assignments, overrides] = await Promise.all([
-        this.prisma.userRole.findMany({
-          where: { organizationId, userId },
-          include: { role: { select: { permissions: true } } },
-        }),
-        this.prisma.userPermission.findMany({ where: { organizationId, userId } }),
+        this.grants.roleAssignments(organizationId, userId),
+        this.grants.overrides(organizationId, userId),
       ]);
       return [
         ...computeEffectivePermissions(role, {

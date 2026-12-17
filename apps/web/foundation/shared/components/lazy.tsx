@@ -1,5 +1,3 @@
-"use client";
-
 import * as React from "react";
 import { Button, Skeleton, toast } from "@wavenexa/ui-components";
 import type { AreaChart as AreaChartType, BarChart as BarChartType } from "@wavenexa/ui-components/charts";

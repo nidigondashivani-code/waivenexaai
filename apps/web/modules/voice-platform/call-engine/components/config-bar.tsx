@@ -1,5 +1,3 @@
-"use client";
-
 import { Alert, Button, Card } from "@wavenexa/ui-components";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Lock, RotateCcw, Save } from "lucide-react";

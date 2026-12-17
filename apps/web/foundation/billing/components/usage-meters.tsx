@@ -1,5 +1,3 @@
-"use client";
-
 import * as React from "react";
 import { Badge, Progress, Skeleton, cn } from "@wavenexa/ui-components";
 import { ErrorState, SectionCard, formatBytes, formatDate, formatNumber } from "../../shared";

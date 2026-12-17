@@ -3,7 +3,7 @@
  * built also have a dashboard (`dashboardPath`), linked from the app launcher and search. Modules
  * without one are not linked from the dashboard at all, so nobody lands on an empty page.
  *
- * Edge-safe: middleware.ts reads this to send signed-in visitors from a feature page straight to
+ * No React or DOM: the route guard (lib/router/guards.ts) reads this to send signed-in visitors from a feature page straight to
  * the matching dashboard module.
  */
 import type { IconName } from "@/lib/icons";

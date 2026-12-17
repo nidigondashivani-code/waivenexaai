@@ -3,7 +3,7 @@
  * Enums are stored upper-case and exposed lower-case; secrets never appear in a view.
  */
 import type { Prisma } from '../../generated/prisma/client.js';
-import { toUserSummary, type UserSummary } from '../../foundation/shared/user-summary.js';
+import { toUserSummary, type UserSummary } from '../../foundation/shared/entities/user-summary.js';
 import {
   DEFAULT_VOICE_SETTINGS,
   type ProviderDefinition,

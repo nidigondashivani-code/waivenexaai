@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it, jest } from '@jest/globals';
 import { createFoundationApp, API, type FoundationApp } from './support/foundation-app.js';
 import { STRONG_PASSWORD } from './support/auth-harness.js';
-import { totp } from '../src/auth/mfa/totp.js';
+import { totp } from '../src/auth/utils/totp.js';
 
 // Many sign-ins from one test client: lift the per-IP auth rate limit for this file.
 process.env.THROTTLE_AUTH_LIMIT = '1000';

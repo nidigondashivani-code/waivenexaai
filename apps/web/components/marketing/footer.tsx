@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/lib/router";
 import { Logo } from "@wavenexa/ui-components";
 import { footerColumns, siteConfig } from "@/lib/site";
 

@@ -1,5 +1,3 @@
-"use client";
-
 import * as React from "react";
 import { Alert, Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, FormField, Input, Skeleton, cn } from "@wavenexa/ui-components";
 import { ApiError } from "@/lib/api/client";

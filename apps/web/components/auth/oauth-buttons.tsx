@@ -1,5 +1,3 @@
-"use client";
-
 import * as React from "react";
 import { Button, Separator } from "@wavenexa/ui-components";
 import { authApi } from "@/lib/api/auth";

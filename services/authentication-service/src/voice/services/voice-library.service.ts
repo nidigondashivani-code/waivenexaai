@@ -1,19 +1,18 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { CacheService } from '../../common/cache/cache.service.js';
-import { ilike } from '../../common/http/pagination.js';
 import { AppConfigService } from '../../config/app-config.service.js';
-import { PrismaService } from '../../prisma/prisma.service.js';
 import type { Prisma } from '../../generated/prisma/client.js';
 import type { LibraryQueryDto } from '../dto/library.dto.js';
 import { voiceError } from '../exceptions/voice-http.exception.js';
 import type { ProviderVoice } from '../interfaces/voice-provider.interface.js';
 import { keyFromDb, upper, voiceView, type ProviderRow, type VoiceRow } from '../utils/views.js';
+import { VoiceLibraryRepository } from '../repositories/voice-library.repository.js';
+import { toVoiceHttpException } from '../exceptions/voice-http.exception.js';
 import { VoiceProviderManager } from './voice-provider-manager.service.js';
 
 /** Most voices one sync reads from a provider (10 pages of 100). */
 const MAX_SYNC_VOICES = 1000;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const SORTS = { name: 'name', usage: 'usageCount', usageCount: 'usageCount', createdAt: 'createdAt', language: 'language' } as const;
 
 export interface SyncResult {
   added: number;
@@ -33,7 +32,7 @@ export class VoiceLibraryService {
   private readonly logger = new Logger('VoiceLibrary');
 
   constructor(
-    private readonly prisma: PrismaService,
+    private readonly voices: VoiceLibraryRepository,
     private readonly manager: VoiceProviderManager,
     private readonly cache: CacheService,
     private readonly config: AppConfigService,
@@ -65,7 +64,7 @@ export class VoiceLibraryService {
   /** Upserts the provider's voices into the library and removes synced voices the provider no longer has. */
   async sync(row: ProviderRow, opts: { fresh?: boolean } = {}): Promise<SyncResult> {
     const remote = await this.remoteVoices(row, opts.fresh ?? true);
-    const existing = await this.prisma.voice.findMany({ where: { providerId: row.id } });
+    const existing = await this.voices.listByProvider(row.id);
     const byId = new Map(existing.map((v) => [v.providerVoiceId, v]));
     const seen = new Set<string>();
     let added = 0;
@@ -92,12 +91,10 @@ export class VoiceLibraryService {
       };
       const current = byId.get(rv.providerVoiceId);
       if (current) {
-        await this.prisma.voice.update({ where: { id: current.id }, data: attrs });
+        await this.voices.update(current.id, attrs);
         updated++;
       } else {
-        await this.prisma.voice.create({
-          data: { organizationId: row.organizationId, providerId: row.id, providerVoiceId: rv.providerVoiceId, previewText: `Hi, I'm ${rv.name}. This is how I sound.`, ...attrs },
-        });
+        await this.voices.create({ organizationId: row.organizationId, providerId: row.id, providerVoiceId: rv.providerVoiceId, previewText: `Hi, I'm ${rv.name}. This is how I sound.`, ...attrs });
         added++;
       }
     }
@@ -105,15 +102,15 @@ export class VoiceLibraryService {
     const stale = existing.filter((v) => v.synced && !seen.has(v.providerVoiceId));
     let removed = 0;
     for (const v of stale) {
-      const inUse = await this.prisma.voiceProfile.count({ where: { voiceId: v.id } });
-      if (inUse) await this.prisma.voice.update({ where: { id: v.id }, data: { synced: false } });
+      const inUse = await this.voices.countProfilesUsingVoice(v.id);
+      if (inUse) await this.voices.update(v.id, { synced: false });
       else {
-        await this.prisma.voice.delete({ where: { id: v.id } });
+        await this.voices.delete(v.id);
         removed++;
       }
     }
-    await this.prisma.voiceProvider.update({ where: { id: row.id }, data: { lastSyncedAt: new Date() } });
-    const total = await this.prisma.voice.count({ where: { providerId: row.id, synced: true } });
+    await this.voices.markProviderSynced(row.id, new Date());
+    const total = await this.voices.countSynced(row.id);
     this.logger.log(`sync ${keyFromDb(row.key)} org=${row.organizationId}: +${added} ~${updated} -${removed} = ${total}`);
     return { added, updated, removed, total };
   }
@@ -133,6 +130,20 @@ export class VoiceLibraryService {
     }
   }
 
+  /** Re-syncs every live provider with a voice library, bypassing the cache; one result per provider. */
+  async refreshAll(organizationId: string) {
+    const results = [];
+    for (const row of await this.manager.ensureProviders(organizationId)) {
+      if (!this.manager.isLive(row) || !row.capabilities.includes('voice_library')) continue;
+      try {
+        results.push({ providerId: row.id, provider: row.name, ok: true, ...(await this.sync(row, { fresh: true })) });
+      } catch (e) {
+        results.push({ providerId: row.id, provider: row.name, ok: false, error: toVoiceHttpException(e).message });
+      }
+    }
+    return { items: results };
+  }
+
   /* ------------------------------------------------------------------- reads */
 
   async list(organizationId: string, userId: string | null, q: LibraryQueryDto) {
@@ -143,35 +154,10 @@ export class VoiceLibraryService {
     } else {
       await this.refreshStale(organizationId);
     }
-    const providers = await this.prisma.voiceProvider.findMany({ where: { organizationId } });
+    const providers = await this.voices.providers(organizationId);
     const keyOf = new Map(providers.map((p) => [p.id, keyFromDb(p.key)]));
-    const where: Prisma.VoiceWhereInput = { organizationId };
-    const and: Prisma.VoiceWhereInput[] = [];
-    if (q.search) and.push({ OR: [{ name: ilike(q.search) }, { description: ilike(q.search) }, { accent: ilike(q.search) }, { providerVoiceId: q.search }] });
-    if (q.providerKey?.length) where.providerId = { in: providers.filter((p) => q.providerKey!.includes(keyFromDb(p.key))).map((p) => p.id) };
-    if (q.language?.length) and.push({ OR: q.language.map((l) => (l.includes('-') ? { language: l } : { language: { startsWith: l } })) });
-    if (q.gender?.length) where.gender = { in: q.gender.map((g) => upper<VoiceRow['gender']>(g)) };
-    if (q.age?.length) where.age = { in: q.age.map((a) => upper<VoiceRow['age']>(a)) };
-    if (q.category?.length) where.category = { in: q.category.map((c) => upper<VoiceRow['category']>(c)) };
-    if (q.quality?.length) where.quality = { in: q.quality.map((c) => upper<VoiceRow['quality']>(c)) };
-    if (q.accent?.length) where.accent = { in: q.accent };
-    if (q.tag?.length) where.tags = { hasSome: q.tag };
-    if (q.synced !== undefined) where.synced = q.synced;
-    if (q.favorite && userId) where.favorites = { some: { userId } };
-    if (and.length) where.AND = and;
-
-    const field = SORTS[(q.sort ?? 'name') as keyof typeof SORTS] ?? 'name';
-    const order = q.sort ? q.order : 'asc';
-    const [rows, total] = await Promise.all([
-      this.prisma.voice.findMany({
-        where,
-        include: { favorites: { where: { userId: userId ?? '00000000-0000-0000-0000-000000000000' }, select: { userId: true } } },
-        orderBy: [{ [field]: order }, { id: 'asc' }],
-        skip: (q.page - 1) * q.pageSize,
-        take: q.pageSize,
-      }),
-      this.prisma.voice.count({ where }),
-    ]);
+    const providerIds = q.providerKey?.length ? providers.filter((p) => q.providerKey!.includes(keyFromDb(p.key))).map((p) => p.id) : undefined;
+    const [rows, total] = await this.voices.findPage(organizationId, userId, q, providerIds);
     return {
       items: rows.map((v) => voiceView(v, keyOf.get(v.providerId) ?? 'elevenlabs', userId)),
       total,
@@ -182,10 +168,7 @@ export class VoiceLibraryService {
   }
 
   async facets(organizationId: string) {
-    const [rows, providers] = await Promise.all([
-      this.prisma.voice.findMany({ where: { organizationId }, select: { language: true, languages: true, accent: true, emotions: true, speakingStyle: true, tags: true } }),
-      this.prisma.voiceProvider.findMany({ where: { organizationId }, select: { key: true, name: true } }),
-    ]);
+    const [rows, providers] = await this.voices.facetSources(organizationId);
     const uniq = (xs: string[]) => [...new Set(xs.filter(Boolean))].sort((a, b) => a.localeCompare(b));
     return {
       languages: uniq(rows.flatMap((r) => [r.language, ...r.languages])),
@@ -199,10 +182,7 @@ export class VoiceLibraryService {
 
   /** A library voice by id, or by the provider's voice id. */
   async findRow(organizationId: string, idOrProviderVoiceId: string): Promise<VoiceRow & { provider: ProviderRow }> {
-    const row = await this.prisma.voice.findFirst({
-      where: UUID.test(idOrProviderVoiceId) ? { organizationId, id: idOrProviderVoiceId } : { organizationId, providerVoiceId: idOrProviderVoiceId },
-      include: { provider: true },
-    });
+    const row = await this.voices.findWithProvider(organizationId, UUID.test(idOrProviderVoiceId) ? { id: idOrProviderVoiceId } : { providerVoiceId: idOrProviderVoiceId });
     if (!row) throw voiceError(404, 'VOICE_NOT_FOUND', 'Voice not found in the library.');
     return row;
   }
@@ -212,22 +192,19 @@ export class VoiceLibraryService {
     let row = await this.findRow(organizationId, idOrProviderVoiceId);
     if (live && this.manager.isLive(row.provider)) {
       const { value: rv } = await this.manager.execute(row.provider, 'voices.get', (p) => p.getVoice(row.providerVoiceId));
-      await this.prisma.voice.update({
-        where: { id: row.id },
-        data: { name: rv.name, description: rv.description, accent: rv.accent, labels: rv.labels as Prisma.InputJsonValue, previewUrl: rv.previewUrl, tags: rv.tags, synced: true },
-      });
+      await this.voices.update(row.id, { name: rv.name, description: rv.description, accent: rv.accent, labels: rv.labels as Prisma.InputJsonValue, previewUrl: rv.previewUrl, tags: rv.tags, synced: true });
       row = await this.findRow(organizationId, row.id);
     }
-    const favorite = userId ? await this.prisma.voiceFavorite.findUnique({ where: { voiceId_userId: { voiceId: row.id, userId } } }) : null;
+    const favorite = userId ? await this.voices.findFavorite(row.id, userId) : null;
     return voiceView({ ...row, favorites: favorite ? [{ userId: favorite.userId }] : [] }, keyFromDb(row.provider.key), userId);
   }
 
   async favorite(organizationId: string, userId: string, id: string, favorite: boolean) {
     const row = await this.findRow(organizationId, id);
     if (favorite) {
-      await this.prisma.voiceFavorite.upsert({ where: { voiceId_userId: { voiceId: row.id, userId } }, create: { voiceId: row.id, userId }, update: {} });
+      await this.voices.addFavorite(row.id, userId);
     } else {
-      await this.prisma.voiceFavorite.deleteMany({ where: { voiceId: row.id, userId } });
+      await this.voices.removeFavorite(row.id, userId);
     }
     return this.get(organizationId, userId, row.id);
   }
@@ -252,11 +229,12 @@ export class VoiceLibraryService {
       previewUrl: rv.previewUrl,
       synced: true,
     };
-    return this.prisma.voice.upsert({
-      where: { providerId_providerVoiceId: { providerId: row.id, providerVoiceId: rv.providerVoiceId } },
-      create: { organizationId: row.organizationId, providerId: row.id, providerVoiceId: rv.providerVoiceId, previewText: `Hi, I'm ${rv.name}. This is how I sound.`, createdById: opts.createdById ?? null, ...data },
-      update: data,
-    });
+    return this.voices.upsertByProviderVoiceId(
+      row.id,
+      rv.providerVoiceId,
+      { organizationId: row.organizationId, providerId: row.id, providerVoiceId: rv.providerVoiceId, previewText: `Hi, I'm ${rv.name}. This is how I sound.`, createdById: opts.createdById ?? null, ...data },
+      data,
+    );
   }
 
   async invalidate(providerId: string) {

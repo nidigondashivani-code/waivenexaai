@@ -1,8 +1,5 @@
-"use client";
-
 import * as React from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, Link } from "@/lib/router";
 import { Badge, Button, Card, Skeleton, Spinner, Stagger, StaggerItem, cn } from "@wavenexa/ui-components";
 import { Clock, Disc3, Download, ExternalLink, HardDrive, Play, ShieldCheck, Trash2 } from "lucide-react";
 import { routes } from "@/config/routes";

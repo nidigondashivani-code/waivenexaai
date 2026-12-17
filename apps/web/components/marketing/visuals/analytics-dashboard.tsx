@@ -1,5 +1,3 @@
-"use client";
-
 import { AreaChart, type ChartConfig } from "@wavenexa/ui-components/charts";
 import { TrendingUp } from "lucide-react";
 import { VisualFrame } from "@/components/marketing/feature-split";

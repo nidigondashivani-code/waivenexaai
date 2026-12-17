@@ -1,5 +1,3 @@
-"use client";
-
 import * as React from "react";
 import { Badge, Button, Input, Label } from "@wavenexa/ui-components";
 import { ArrowRightLeft, Eye, PhoneOff, RotateCcw, X } from "lucide-react";

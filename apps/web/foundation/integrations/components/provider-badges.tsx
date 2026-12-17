@@ -1,5 +1,3 @@
-"use client";
-
 import { Badge, cn } from "@wavenexa/ui-components";
 import { StatusBadge } from "../../shared";
 import type { IntegrationProvider } from "../types";

@@ -1,5 +1,3 @@
-"use client";
-
 import * as React from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Badge, Button, Card, Spinner, cn } from "@wavenexa/ui-components";

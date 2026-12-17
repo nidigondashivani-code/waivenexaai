@@ -1,8 +1,5 @@
-"use client";
-
 import * as React from "react";
-import dynamic from "next/dynamic";
-import Link from "next/link";
+import { Link, dynamic } from "@/lib/router";
 import { Badge, Button, Card, CardDescription, CardHeader, CardTitle, Skeleton, Spinner, Stagger, StaggerItem, cn, toast } from "@wavenexa/ui-components";
 import { motion, useReducedMotion } from "framer-motion";
 import {

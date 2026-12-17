@@ -1,5 +1,5 @@
 /**
- * The active auth provider, chosen by NEXT_PUBLIC_AUTH_PROVIDER (config/runtime.ts).
+ * The active auth provider, chosen by VITE_AUTH_PROVIDER (config/runtime.ts).
  *
  * To add Supabase Auth later: write `supabase.ts` implementing AuthAdapter (signInWithPassword,
  * getSession, onAuthStateChange → onSessionEnded, signOut), add "supabase" to AuthProviderKind and

@@ -4,7 +4,7 @@ import { ExtractJwt, Strategy } from 'passport-jwt';
 import { AppConfigService } from '../../config/app-config.service.js';
 import type { AuthUser } from '../../common/decorators/current-user.decorator.js';
 import { RequestContext } from '../../common/context/request-context.js';
-import { SessionService } from '../session.service.js';
+import { SessionService } from '../services/session.service.js';
 
 interface AccessTokenClaims {
   sub: string;

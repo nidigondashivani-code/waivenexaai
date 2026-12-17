@@ -1,10 +1,11 @@
 /**
- * Client for the voice gateway (`/api/voice/providers/*`). Used by whatever holds tenant
+ * Client for the voice gateway (`${API_URL}/voice/gateway/*`, served by the backend). Used by whatever holds tenant
  * credentials: the in-browser mock API today, a server-side caller later. UI components never use
  * this directly; they call the org-scoped `voice/*` API.
  */
 import type { VoiceProviderKey, VoiceSettings } from "../../shared/types";
 import type { CloneResult, ProviderConnectionResult, ProviderHealthResult, ProviderVoice, Transcription } from "../core/types";
+import { API_URL } from "@/config/runtime";
 import { PROVIDER_CONFIG_HEADER, PROVIDER_KEY_HEADER } from "./constants";
 
 export interface GatewayCredentials {
@@ -37,13 +38,13 @@ export interface GatewayAudio {
 
 export interface GatewayOptions {
   fetch?: typeof fetch;
-  /** Defaults to the same origin. */
+  /** Base URL of the API (including /api/v1). Defaults to API_URL. */
   origin?: string;
 }
 
 export function voiceGateway(provider: VoiceProviderKey, creds: GatewayCredentials, opts: GatewayOptions = {}) {
   const doFetch = opts.fetch ?? ((...a: Parameters<typeof fetch>) => fetch(...a));
-  const base = `${opts.origin ?? ""}/api/voice/providers/${provider}`;
+  const base = `${(opts.origin ?? API_URL).replace(/\/$/, "")}/voice/gateway/${provider}`;
   const { apiKey, ...config } = creds;
   const headers: Record<string, string> = {};
   if (apiKey) headers[PROVIDER_KEY_HEADER] = apiKey;

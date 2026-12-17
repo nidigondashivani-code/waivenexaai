@@ -1,5 +1,3 @@
-"use client";
-
 import * as React from "react";
 import { Button, Card, EmptyState, Skeleton, cn } from "@wavenexa/ui-components";
 import { AlertTriangle, Lock, RefreshCw } from "lucide-react";

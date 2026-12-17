@@ -64,7 +64,7 @@ describe("api adapter", () => {
   });
 
   it("reports a failed profile request instead of treating the person as signed out", async () => {
-    vi.stubEnv("NEXT_PUBLIC_DATA_SOURCE", "api");
+    vi.stubEnv("VITE_DATA_SOURCE", "api");
     vi.resetModules();
     const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status });
     vi.stubGlobal("fetch", vi.fn(async (url: string) => (url.endsWith("/auth/login") ? json(200, { accessToken: "t" }) : json(500, { message: "x" }))));

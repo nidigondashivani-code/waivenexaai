@@ -3,7 +3,7 @@ import { Reflector } from '@nestjs/core';
 import { AuthGuard } from '@nestjs/passport';
 import type { Request, Response } from 'express';
 import { IS_PUBLIC_KEY } from '../decorators/public.decorator.js';
-import { ApiKeyAuthService, extractApiKey } from '../../foundation/apikeys/api-key-auth.service.js';
+import { ApiKeyAuthenticator, extractApiKey } from '../interfaces/api-key-authenticator.interface.js';
 
 /**
  * Global guard: every route needs a credential unless marked @Public():
@@ -14,7 +14,7 @@ import { ApiKeyAuthService, extractApiKey } from '../../foundation/apikeys/api-k
 export class JwtAuthGuard extends AuthGuard('jwt') {
   constructor(
     private readonly reflector: Reflector,
-    private readonly apiKeys: ApiKeyAuthService,
+    private readonly apiKeys: ApiKeyAuthenticator,
   ) {
     super();
   }

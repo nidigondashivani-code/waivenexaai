@@ -1,7 +1,7 @@
 import type { ApiErrorBody, AuthResponse } from "./types";
-import { isMockData } from "@/config/runtime";
+import { API_URL, isMockData } from "@/config/runtime";
 
-export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000/api/v1").replace(/\/$/, "");
+export { API_URL };
 
 /** Normalised API error. `messages` is always an array; `message` is the first one. */
 export class ApiError extends Error {

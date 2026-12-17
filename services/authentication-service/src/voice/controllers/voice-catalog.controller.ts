@@ -1,7 +1,7 @@
 import { Delete, Get, Patch, Post, Put, Body, Controller, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiSecurity, ApiTags } from '@nestjs/swagger';
 import { Permissions } from '../../common/decorators/permissions.decorator.js';
-import { OrgId, UuidParam } from '../../foundation/shared/org-param.js';
+import { OrgId, UuidParam } from '../../foundation/shared/decorators/org-param.js';
 import { VoiceListQueryDto } from '../dto/list.dto.js';
 import { VoiceCatalogService } from '../services/voice-catalog.service.js';
 

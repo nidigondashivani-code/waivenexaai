@@ -1,9 +1,5 @@
-"use client";
-
 import * as React from "react";
-import dynamic from "next/dynamic";
-import Link from "next/link";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams, Link, dynamic } from "@/lib/router";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Badge, Button, Card, Progress, toast } from "@wavenexa/ui-components";
 import { ArrowLeft, ArrowRight, Check, Save } from "lucide-react";

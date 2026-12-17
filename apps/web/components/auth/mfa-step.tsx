@@ -1,5 +1,3 @@
-"use client";
-
 import * as React from "react";
 import { Alert, Button, FormField, Input, OtpInput } from "@wavenexa/ui-components";
 import { ArrowLeft, KeyRound } from "lucide-react";

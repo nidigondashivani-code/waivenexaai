@@ -1,5 +1,3 @@
-"use client";
-
 import * as React from "react";
 import { Badge, cn } from "@wavenexa/ui-components";
 import { Check, CircleAlert, Database, Gauge, HardDrive, Server, Timer, X } from "lucide-react";

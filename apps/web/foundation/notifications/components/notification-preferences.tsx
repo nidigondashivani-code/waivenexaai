@@ -1,5 +1,3 @@
-"use client";
-
 import * as React from "react";
 import { Button, Card, SimpleTooltip, Skeleton, Switch, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@wavenexa/ui-components";
 import { Info, RotateCcw, Save } from "lucide-react";

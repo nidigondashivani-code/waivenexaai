@@ -26,7 +26,7 @@ export function getDb(): MockDb {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       const saved = raw ? (JSON.parse(raw) as MockDb) : null;
-      // Reseed when NEXT_PUBLIC_MOCK_PASSWORD changed: the saved accounts still have the old password.
+      // Reseed when VITE_MOCK_PASSWORD changed: the saved accounts still have the old password.
       if (saved?.version === DB_VERSION && saved.demoPassword === DEMO_PASSWORD) {
         db = saved;
         if (seedKnowledgeDemo(db)) persist();
@@ -61,7 +61,7 @@ function write() {
  */
 export function persist() {
   if (!db || typeof window === "undefined") return;
-  if (process.env.NODE_ENV === "test") return write();
+  if (import.meta.env.MODE === "test") return write();
   pending ??= setTimeout(write, 300);
 }
 

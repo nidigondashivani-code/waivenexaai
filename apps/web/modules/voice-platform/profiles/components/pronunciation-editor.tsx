@@ -1,5 +1,3 @@
-"use client";
-
 import * as React from "react";
 import { Button, Checkbox, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, cn } from "@wavenexa/ui-components";
 import { BookA, Plus, Trash2 } from "lucide-react";

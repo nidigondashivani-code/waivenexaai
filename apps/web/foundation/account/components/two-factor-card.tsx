@@ -1,7 +1,5 @@
-"use client";
-
 import * as React from "react";
-import dynamic from "next/dynamic";
+import { dynamic } from "@/lib/router";
 import { Alert, Badge, Button } from "@wavenexa/ui-components";
 import { RefreshCw, ShieldCheck, ShieldOff, Smartphone } from "lucide-react";
 import { MountOnOpen } from "@/components/lazy";

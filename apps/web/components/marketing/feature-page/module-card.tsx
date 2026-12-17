@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/lib/router";
 import { ArrowUpRight } from "lucide-react";
 import { cn } from "@wavenexa/ui-components";
 import { featurePath, type PlatformModule } from "@/config/modules";

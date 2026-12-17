@@ -1,5 +1,3 @@
-"use client";
-
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useApiMutation } from "@/foundation/shared/hooks/use-api-mutation";
 import { useVoiceApi, type Paginated, type Voice, type VoiceAge, type VoiceCategory, type VoiceGender, type VoiceLibraryFacets, type VoiceQuality, type CloneStatus } from "../shared";

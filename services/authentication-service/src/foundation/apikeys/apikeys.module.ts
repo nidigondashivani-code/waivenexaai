@@ -1,7 +1,8 @@
 import { Module } from '@nestjs/common';
-import { ApiKeysController } from './apikeys.controller.js';
-import { ApiKeysRepository } from './apikeys.repository.js';
-import { ApiKeysService } from './apikeys.service.js';
+import { ApiKeyScopesService } from './services/api-key-scopes.service.js';
+import { ApiKeysController } from './controllers/apikeys.controller.js';
+import { ApiKeysRepository } from './repositories/apikeys.repository.js';
+import { ApiKeysService } from './services/apikeys.service.js';
 
 /**
  * Foundation › API keys. Organization service keys (this controller) and the key lifecycle shared
@@ -10,7 +11,7 @@ import { ApiKeysService } from './apikeys.service.js';
  */
 @Module({
   controllers: [ApiKeysController],
-  providers: [ApiKeysService, ApiKeysRepository],
-  exports: [ApiKeysService],
+  providers: [ApiKeysService, ApiKeysRepository, ApiKeyScopesService],
+  exports: [ApiKeysService, ApiKeyScopesService],
 })
 export class ApiKeysModule {}

@@ -1,8 +1,8 @@
 import { Module } from '@nestjs/common';
 import { PermissionsCatalogModule } from '../permissions/permissions.module.js';
-import { RolesController } from './roles.controller.js';
-import { RolesRepository } from './roles.repository.js';
-import { RolesService } from './roles.service.js';
+import { RolesController } from './controllers/roles.controller.js';
+import { RolesRepository } from './repositories/roles.repository.js';
+import { RolesService } from './services/roles.service.js';
 
 /** Foundation › Roles: read-only system roles and the organization's custom roles + assignments. */
 @Module({

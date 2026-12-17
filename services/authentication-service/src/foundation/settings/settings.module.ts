@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
-import { SettingsController } from './settings.controller.js';
-import { SettingsService } from './settings.service.js';
+import { SettingsController } from './controllers/settings.controller.js';
+import { SettingsRepository } from './repositories/settings.repository.js';
+import { SettingsService } from './services/settings.service.js';
 
 /**
  * Foundation › Settings: organization AI defaults (stored values only; no AI runs here). General,
@@ -8,7 +9,7 @@ import { SettingsService } from './settings.service.js';
  */
 @Module({
   controllers: [SettingsController],
-  providers: [SettingsService],
+  providers: [SettingsService, SettingsRepository],
   exports: [SettingsService],
 })
 export class SettingsModule {}

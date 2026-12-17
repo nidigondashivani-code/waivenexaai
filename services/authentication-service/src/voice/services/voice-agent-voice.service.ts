@@ -1,11 +1,10 @@
 import { Injectable } from '@nestjs/common';
-import { ilike, paginated, sortArgs } from '../../common/http/pagination.js';
-import { AuditService } from '../../foundation/audit/audit.service.js';
-import { USER_SUMMARY_SELECT } from '../../foundation/shared/user-summary.js';
+import { paginated } from '../../common/http/pagination.js';
+import { AuditService } from '../../foundation/audit/services/audit.service.js';
 import type { Prisma } from '../../generated/prisma/client.js';
-import { PrismaService } from '../../prisma/prisma.service.js';
 import type { AgentListQueryDto, AgentVoiceConfigDto, AgentVoiceSettingsDto, AgentVoiceTestDto } from '../dto/agent-voice.dto.js';
 import { voiceError } from '../exceptions/voice-http.exception.js';
+import { VoiceAgentsRepository } from '../repositories/voice-agents.repository.js';
 import { DEFAULT_VOICE_SETTINGS } from '../interfaces/voice-provider.interface.js';
 import { agentStats, agentView, keyFromDb, readSettings, toUsers, type AgentCallGroup, type AgentRow, type AgentView } from '../utils/views.js';
 import { VoiceLibraryService } from './voice-library.service.js';
@@ -33,7 +32,7 @@ interface AgentTestResult {
 @Injectable()
 export class VoiceAgentVoiceService {
   constructor(
-    private readonly prisma: PrismaService,
+    private readonly agents: VoiceAgentsRepository,
     private readonly manager: VoiceProviderManager,
     private readonly library: VoiceLibraryService,
     private readonly profiles: VoiceProfilesService,
@@ -42,28 +41,14 @@ export class VoiceAgentVoiceService {
   ) {}
 
   private async agent(organizationId: string, id: string) {
-    const agent = await this.prisma.voiceAgent.findFirst({ where: { id, organizationId } });
+    const agent = await this.agents.findById(organizationId, id);
     if (!agent) throw voiceError(404, 'VOICE_AGENT_NOT_FOUND', 'Voice agent not found.');
     return agent;
   }
 
   /** Agents with their voice profile and call statistics (`GET /voice/agents`). */
   async list(organizationId: string, q: AgentListQueryDto) {
-    const where: Prisma.VoiceAgentWhereInput = { organizationId };
-    if (q.status?.length) where.status = { in: q.status };
-    if (q.template) where.template = q.template;
-    if (q.departmentId) where.departmentId = q.departmentId;
-    if (q.voiceProfileId) where.voiceProfileId = q.voiceProfileId;
-    if (q.search) where.OR = [{ name: ilike(q.search) }, { role: ilike(q.search) }, { description: ilike(q.search) }, { businessCategory: ilike(q.search) }];
-    const [rows, total] = await Promise.all([
-      this.prisma.voiceAgent.findMany({
-        where,
-        orderBy: sortArgs(q, ['name', 'createdAt', 'updatedAt', 'status'] as const, 'updatedAt'),
-        skip: (q.page - 1) * q.pageSize,
-        take: q.pageSize,
-      }),
-      this.prisma.voiceAgent.count({ where }),
-    ]);
+    const [rows, total] = await this.agents.findPage(organizationId, q);
     return paginated(await this.views(organizationId, rows), total, q);
   }
 
@@ -83,21 +68,12 @@ export class VoiceAgentVoiceService {
     const startOfDay = new Date();
     startOfDay.setHours(0, 0, 0, 0);
     const [departments, profiles, users, knowledge, callGroups, todayGroups] = await Promise.all([
-      departmentIds.length ? this.prisma.department.findMany({ where: { id: { in: departmentIds }, organizationId }, select: { id: true, name: true } }) : [],
-      profileIds.length ? this.prisma.voiceProfile.findMany({ where: { id: { in: profileIds }, organizationId }, select: { id: true, name: true, voice: { select: { name: true } } } }) : [],
-      userIds.length ? this.prisma.user.findMany({ where: { id: { in: userIds } }, select: USER_SUMMARY_SELECT }) : [],
-      this.prisma.voiceAgentKnowledge.findMany({ where: { agentId: { in: ids } }, select: { agentId: true, sourceId: true } }),
-      this.prisma.voiceCall.groupBy({ by: ['agentId', 'status', 'sentiment'], where: { organizationId, agentId: { in: ids } }, _count: { _all: true }, _sum: { durationSec: true } }),
-      this.prisma.voiceCall.groupBy({
-        by: ['agentId'],
-        where: {
-          organizationId,
-          agentId: { in: ids },
-          // When the call started; else when it was queued; else when it was created (as the web app counts).
-          OR: [{ startedAt: { gte: startOfDay } }, { startedAt: null, queuedAt: { gte: startOfDay } }, { startedAt: null, queuedAt: null, createdAt: { gte: startOfDay } }],
-        },
-        _count: { _all: true },
-      }),
+      departmentIds.length ? this.agents.departments(organizationId, departmentIds) : [],
+      profileIds.length ? this.agents.profileNames(organizationId, profileIds) : [],
+      userIds.length ? this.agents.userSummaries(userIds) : [],
+      this.agents.knowledgeLinks(ids),
+      this.agents.callGroups(organizationId, ids),
+      this.agents.callsSince(organizationId, ids, startOfDay),
     ]);
     const departmentById = new Map(departments.map((d) => [d.id, d]));
     const profileById = new Map(profiles.map((p) => [p.id, { id: p.id, name: p.name, voiceName: p.voice?.name ?? null }]));
@@ -163,14 +139,14 @@ export class VoiceAgentVoiceService {
     } else if (dto.voiceId) {
       // The agent's own profile: updated in place when it already has one it owns.
       const voice = await this.resolveVoice(caller.organizationId, dto.voiceId, dto.providerKey);
-      const own = agent.voiceProfileId ? await this.prisma.voiceProfile.findFirst({ where: { id: agent.voiceProfileId, organizationId: caller.organizationId } }) : null;
+      const own = agent.voiceProfileId ? await this.agents.findProfile(caller.organizationId, agent.voiceProfileId) : null;
       const ownName = `${agent.name} voice`.slice(0, 80);
       const language = dto.language ?? (agent.languages as { primary?: string } | null)?.primary ?? voice.language;
       if (own && own.name === ownName) {
         profileId = (await this.profiles.update(caller.organizationId, own.id, { voiceId: voice.id, settings: dto.settings, language })).id;
       } else {
         let name = ownName;
-        for (let n = 2; await this.prisma.voiceProfile.findFirst({ where: { organizationId: caller.organizationId, name } }); n++) name = `${ownName} ${n}`.slice(0, 80);
+        for (let n = 2; await this.agents.profileNameTaken(caller.organizationId, name); n++) name = `${ownName} ${n}`.slice(0, 80);
         profileId = (
           await this.profiles.create(caller.organizationId, caller.userId, {
             name,
@@ -188,7 +164,7 @@ export class VoiceAgentVoiceService {
       throw voiceError(400, 'VALIDATION_FAILED', 'Give a profileId, a voiceId, or settings to change.');
     }
     if (profileId !== agent.voiceProfileId) {
-      await this.prisma.voiceAgent.update({ where: { id: agentId }, data: { voiceProfileId: profileId } });
+      await this.agents.update(agentId, { voiceProfileId: profileId });
       await this.audit.record('UPDATE', {
         module: MODULE,
         entityType: 'VoiceAgent',
@@ -283,7 +259,7 @@ export class VoiceAgentVoiceService {
       result = { kind: 'voice', status: 'failed', score: 0, ranAt, metrics: [], notes: [body?.message ?? (e as Error).message] };
     }
     const tests = (Array.isArray(agent.tests) ? (agent.tests as unknown as AgentTestResult[]) : []).filter((t) => t.kind !== 'voice');
-    await this.prisma.voiceAgent.update({ where: { id: agentId }, data: { tests: [...tests, result] as unknown as Prisma.InputJsonValue } });
+    await this.agents.update(agentId, { tests: [...tests, result] as unknown as Prisma.InputJsonValue });
     return { ...result, text, ...audio };
   }
 }

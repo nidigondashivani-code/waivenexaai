@@ -1,7 +1,5 @@
-"use client";
-
 import * as React from "react";
-import Link from "next/link";
+import { Link } from "@/lib/router";
 import { motion, useReducedMotion } from "framer-motion";
 import { Alert, Badge, Button, EmptyState, FormField, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Skeleton, Spinner, Switch, cn } from "@wavenexa/ui-components";
 import {

@@ -1,5 +1,3 @@
-"use client";
-
 import * as React from "react";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "@wavenexa/ui-components";

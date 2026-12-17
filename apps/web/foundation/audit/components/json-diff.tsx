@@ -1,5 +1,3 @@
-"use client";
-
 import * as React from "react";
 import { Switch, cn } from "@wavenexa/ui-components";
 import { Minus, Plus } from "lucide-react";

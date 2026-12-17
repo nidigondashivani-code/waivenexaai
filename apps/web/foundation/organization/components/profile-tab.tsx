@@ -1,5 +1,3 @@
-"use client";
-
 import { FormBuilder, KeyValue, PageSkeleton, ErrorState, SectionCard, formatDate, useCan, type FieldConfig } from "../../shared";
 import { useAuth } from "@/lib/auth/auth-provider";
 import { useOrganizationMutations, useOrganizationProfile } from "../api";

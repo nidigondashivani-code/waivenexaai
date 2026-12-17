@@ -1,5 +1,3 @@
-"use client";
-
 import * as React from "react";
 import { Button } from "@wavenexa/ui-components";
 import { AlertTriangle, RotateCw } from "lucide-react";
@@ -10,7 +8,7 @@ function isChunkError(error: Error) {
 }
 
 /**
- * Shared body for the route `error.tsx` boundaries. A failed code-split download is retried with a
+ * Shared body for the route error boundaries (routes/boundaries.tsx). A failed code-split download is retried with a
  * full reload (the old chunk names may be gone after a deploy); any other error offers "Try again".
  */
 export function RouteError({ error, reset, className }: { error: Error & { digest?: string }; reset: () => void; className?: string }) {

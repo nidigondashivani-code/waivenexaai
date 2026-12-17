@@ -1,5 +1,3 @@
-"use client";
-
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useApiMutation, useOrg, qk, type ListQuery, type Paginated } from "../shared";
 import type { Branding, BrandingAsset, BusinessDay, BusinessHours, Holiday, Localization, Location, OrganizationProfile } from "./types";

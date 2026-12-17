@@ -1,9 +1,7 @@
-"use client";
-
 import * as React from "react";
 import { Alert, Button, FormField, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Skeleton, Textarea } from "@wavenexa/ui-components";
 import { Send, Webhook as WebhookIcon } from "lucide-react";
-import Link from "next/link";
+import { Link } from "@/lib/router";
 import { EmptyCard, ErrorState, SectionCard, StatusBadge, useCan } from "../../shared";
 import { useWebhookMutations, useWebhooks } from "../../webhooks/api";
 import { DeliveryInspector } from "../../webhooks/components/delivery-log";

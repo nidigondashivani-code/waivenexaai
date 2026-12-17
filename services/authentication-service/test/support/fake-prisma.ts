@@ -285,6 +285,7 @@ const RELATIONS: Partial<Record<ModelName, Record<string, Relation>>> = {
     usage: { model: 'apiKeyUsage', local: 'id', foreign: 'apiKeyId', many: true },
     requestLogs: { model: 'apiRequestLog', local: 'id', foreign: 'apiKeyId', many: true },
   },
+  apiKeyUsage: { apiKey: { model: 'apiKey', local: 'apiKeyId', foreign: 'id' } },
   apiRequestLog: { apiKey: { model: 'apiKey', local: 'apiKeyId', foreign: 'id' } },
   webhook: { deliveries: { model: 'webhookDelivery', local: 'id', foreign: 'webhookId', many: true } },
   webhookDelivery: { webhook: { model: 'webhook', local: 'webhookId', foreign: 'id' } },

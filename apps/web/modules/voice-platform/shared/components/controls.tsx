@@ -1,5 +1,3 @@
-"use client";
-
 import * as React from "react";
 import { Label, cn } from "@wavenexa/ui-components";
 import { Check } from "lucide-react";

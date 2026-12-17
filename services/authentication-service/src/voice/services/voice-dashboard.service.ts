@@ -1,16 +1,15 @@
 import { Injectable } from '@nestjs/common';
 import { CacheService } from '../../common/cache/cache.service.js';
-import { planLimits } from '../../foundation/billing/plans.js';
-import { PrismaService } from '../../prisma/prisma.service.js';
+import { planLimits } from '../../foundation/billing/constants/plans.js';
 import { keyFromDb } from '../utils/views.js';
+import { VoiceReportsRepository } from '../repositories/voice-reports.repository.js';
 import { VoiceCallsService } from './voice-calls.service.js';
 
-type Hour = { day: string; hour: number; calls: number; cost: number; seconds: number; answered: number; talk: number };
 const money = (n: number) => Math.round(n * 100) / 100;
 
 @Injectable()
 export class VoiceDashboardService {
-  constructor(private readonly db: PrismaService, private readonly calls: VoiceCallsService, private readonly cache: CacheService) {}
+  constructor(private readonly repo: VoiceReportsRepository, private readonly calls: VoiceCallsService, private readonly cache: CacheService) {}
 
   private readonly loading = new Map<string, Promise<Awaited<ReturnType<VoiceDashboardService['compute']>>>>();
 
@@ -24,38 +23,22 @@ export class VoiceDashboardService {
   }
 
   private async compute(organizationId: string) {
-    const where = { organizationId };
-    const org = await this.db.organization.findUniqueOrThrow({ where: { id: organizationId }, select: { timezone: true } });
+    const org = await this.repo.organizationTimezone(organizationId);
     const zone = org.timezone || 'UTC';
     const today = new Intl.DateTimeFormat('sv-SE', { timeZone: zone }).format(new Date());
     const day = (offset: number) => new Date(Date.parse(today) - offset * 86400000).toISOString().slice(0, 10);
     const [agents, providers, availableVoices, profiles, clones, files, sub, recentCalls, hours, pendingCalls, activeConversations] = await Promise.all([
-      this.db.voiceAgent.findMany({ where: { ...where, status: { not: 'ARCHIVED' } }, select: { status: true, languages: true } }),
-      this.db.voiceProvider.findMany({ where, select: { name: true, key: true, enabled: true, status: true, healthStatus: true, latencyMs: true } }),
-      this.db.voice.count({ where }),
-      this.db.voiceProfile.count({ where }),
-      this.db.voiceClone.findMany({ where, select: { status: true, samples: true } }),
-      this.db.voiceRecording.aggregate({ where, _sum: { sizeBytes: true } }),
-      this.db.subscription.findUnique({ where, select: { planKey: true } }),
+      this.repo.activeAgents(organizationId),
+      this.repo.providers(organizationId),
+      this.repo.countVoices(organizationId),
+      this.repo.countProfiles(organizationId),
+      this.repo.clones(organizationId),
+      this.repo.recordingBytes(organizationId),
+      this.repo.subscriptionPlan(organizationId),
       this.calls.recent(organizationId),
-      // Prisma stores UTC wall time. Group in the organization's timezone, including DST changes.
-      this.db.$queryRaw<Hour[]>`
-        SELECT localtime_at::date::text AS day, extract(hour from localtime_at)::int AS hour,
-          count(*)::int AS calls, sum(cost)::float8 AS cost, sum(duration)::float8 AS seconds,
-          count(*) FILTER (WHERE duration > 0 AND status <> 'VOICEMAIL')::int AS answered,
-          sum(CASE WHEN duration > 0 AND status <> 'VOICEMAIL' THEN duration ELSE 0 END)::float8 AS talk
-        FROM (
-          SELECT coalesce("startedAt", "queuedAt", "createdAt") AT TIME ZONE 'UTC' AT TIME ZONE ${zone} AS localtime_at,
-            cost, "durationSec" AS duration, status
-          FROM voice_calls WHERE "organizationId" = ${organizationId}::uuid
-            AND status NOT IN ('SCHEDULED','QUEUED','RINGING')
-        ) c WHERE localtime_at::date BETWEEN ${day(30)}::date AND ${today}::date
-        GROUP BY 1,2`,
-      this.db.voiceCall.count({ where: { organizationId, OR: [
-        { status: { in: ['QUEUED', 'RINGING'] } },
-        { status: 'SCHEDULED', scheduledAt: { gte: new Date(), lt: new Date(Date.now() + 86400000) } },
-      ] } }),
-      this.db.voiceCall.count({ where: { organizationId, status: 'IN_PROGRESS' } }),
+      this.repo.callsByLocalHour(organizationId, zone, day(30), today),
+      this.repo.countPendingCalls(organizationId),
+      this.repo.countActiveCalls(organizationId),
     ]);
     const languages = new Set<string>();
     for (const { languages: value } of agents) {

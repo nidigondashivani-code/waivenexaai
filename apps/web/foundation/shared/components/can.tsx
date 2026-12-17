@@ -1,5 +1,3 @@
-"use client";
-
 import type * as React from "react";
 import { useCan } from "../hooks/use-organization";
 

@@ -9,11 +9,17 @@ import { EncryptionService } from './security/encryption.service.js';
 import { AccessPolicyService } from './security/access-policy.service.js';
 import { DomainEventsService } from './events/domain-events.service.js';
 import { PermissionResolver } from './rbac/permission-resolver.service.js';
+import { MembershipRepository } from './repositories/membership.repository.js';
+import { PermissionGrantsRepository } from './repositories/permission-grants.repository.js';
+import { AccessPolicyRepository } from './repositories/access-policy.repository.js';
 
 /** Cross-cutting infrastructure available to every module without importing it. */
 @Global()
 @Module({
   providers: [
+    MembershipRepository,
+    PermissionGrantsRepository,
+    AccessPolicyRepository,
     RedisService,
     CacheService,
     RedisThrottlerStorage,

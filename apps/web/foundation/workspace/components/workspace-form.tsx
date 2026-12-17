@@ -1,5 +1,3 @@
-"use client";
-
 import { FormDrawer, type FieldConfig } from "../../shared";
 import { useWorkspaceMutations } from "../api";
 import { workspaceSchema, type WorkspaceInput } from "../schemas";

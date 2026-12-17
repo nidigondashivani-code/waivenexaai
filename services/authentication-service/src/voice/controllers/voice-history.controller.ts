@@ -1,7 +1,7 @@
 import { Delete, Get, Header, Controller, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiSecurity, ApiTags } from '@nestjs/swagger';
 import { Permissions } from '../../common/decorators/permissions.decorator.js';
-import { OrgId, UuidParam } from '../../foundation/shared/org-param.js';
+import { OrgId, UuidParam } from '../../foundation/shared/decorators/org-param.js';
 import { ConversationQueryDto, HistoryQueryDto } from '../dto/call-query.dto.js';
 import { VoiceHistoryService } from '../services/voice-history.service.js';
 

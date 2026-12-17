@@ -1,5 +1,3 @@
-"use client";
-
 import * as React from "react";
 import { Alert, Tabs, TabsContent, TabsList, TabsTrigger } from "@wavenexa/ui-components";
 import { SectionCard, useOrg } from "../../shared";

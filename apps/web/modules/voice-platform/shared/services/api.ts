@@ -1,5 +1,3 @@
-"use client";
-
 import * as React from "react";
 import { useOrg } from "@/foundation/shared/hooks/use-organization";
 import { qk } from "@/foundation/shared/services/api";

@@ -1,5 +1,3 @@
-"use client";
-
 import * as React from "react";
 import { Card } from "@wavenexa/ui-components";
 import { motion, useReducedMotion } from "framer-motion";

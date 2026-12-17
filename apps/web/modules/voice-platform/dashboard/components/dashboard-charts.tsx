@@ -1,9 +1,7 @@
-"use client";
-
 import { AreaChart, BarChart, type ChartConfig } from "@wavenexa/ui-components/charts";
 import { formatCurrency } from "../../shared";
 
-/** Recharts-backed charts for the voice dashboard, loaded with `next/dynamic` (client-only). */
+/** Recharts-backed charts for the voice dashboard, loaded with `dynamic()` (lib/router). */
 
 const COST_CONFIG: ChartConfig = { cost: { label: "Cost", color: "var(--chart-1)" } };
 const HOUR_CONFIG: ChartConfig = { calls: { label: "Calls", color: "var(--chart-2)" } };

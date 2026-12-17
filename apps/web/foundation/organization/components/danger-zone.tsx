@@ -1,6 +1,4 @@
-"use client";
-
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/router";
 import { Button } from "@wavenexa/ui-components";
 import { AlertTriangle, Trash2 } from "lucide-react";
 import { useAuth } from "@/lib/auth/auth-provider";

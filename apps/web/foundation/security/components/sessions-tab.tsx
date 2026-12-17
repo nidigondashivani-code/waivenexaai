@@ -1,5 +1,3 @@
-"use client";
-
 import * as React from "react";
 import { Alert, Badge } from "@wavenexa/ui-components";
 import { LogOut, Monitor, Smartphone, Tablet, UserX } from "lucide-react";

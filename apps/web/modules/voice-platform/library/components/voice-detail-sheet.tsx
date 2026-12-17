@@ -1,7 +1,5 @@
-"use client";
-
 import * as React from "react";
-import Link from "next/link";
+import { Link } from "@/lib/router";
 import { Badge, Button, Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@wavenexa/ui-components";
 import { SlidersHorizontal } from "lucide-react";
 import { routes } from "@/config/routes";

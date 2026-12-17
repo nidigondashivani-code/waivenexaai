@@ -1,17 +1,19 @@
 import { buildAgentSystemPrompt, toSpokenText } from '../utils/agent-prompt.js';
-import { z } from 'zod';
 import { Injectable } from '@nestjs/common';
-import { PrismaService } from '../../prisma/prisma.service.js';
-import { AuditService } from '../../foundation/audit/audit.service.js';
+import { UnitOfWork } from '../../prisma/unit-of-work.js';
+import { AuditService } from '../../foundation/audit/services/audit.service.js';
 import { parseDraft } from '../dto/agent-draft.js';
 import { voiceError } from '../exceptions/voice-http.exception.js';
+import { VoiceAgentsRepository } from '../repositories/voice-agents.repository.js';
+import { parseSimulation } from '../validators/agent-simulation.validator.js';
 import type { Caller } from './voice-speech.service.js';
 import { VoiceAgentVoiceService } from './voice-agent-voice.service.js';
 
 @Injectable()
 export class AgentDraftsService {
   constructor(
-    private readonly db: PrismaService,
+    private readonly uow: UnitOfWork,
+    private readonly repo: VoiceAgentsRepository,
     private readonly agents: VoiceAgentVoiceService,
     private readonly audit: AuditService,
   ) {}
@@ -21,32 +23,29 @@ export class AgentDraftsService {
     const { sourceIds, ...options } = knowledge ?? {};
     const { workflowId, ...workflowConfig } = workflow ?? {};
     const sources = [...new Set(sourceIds)];
-    const agent = await this.db.$transaction(async tx => {
+    const agent = await this.uow.run(async tx => {
       const missing = (field: string) => voiceError(400, 'VALIDATION_FAILED', 'Unknown organization resource: ' + field);
-      if (id && !await tx.voiceAgent.findFirst({ where: { id, organizationId }, select: { id: true } })) {
+      if (id && !await this.repo.exists(organizationId, id, tx)) {
         throw voiceError(404, 'VOICE_AGENT_NOT_FOUND', 'Agent not found.');
       }
       const { departmentId, voiceProfileId } = fields;
-      if (departmentId && !await tx.department.count({ where: { id: departmentId, organizationId } })) throw missing('department');
-      if (voiceProfileId && !await tx.voiceProfile.count({ where: { id: voiceProfileId, organizationId } })) throw missing('profile');
-      if (workflowId && !await tx.voiceWorkflow.count({ where: { id: workflowId, organizationId } })) throw missing('workflow');
-      if (sources.length && await tx.voiceKnowledgeSource.count({ where: { organizationId, id: { in: sources } } }) !== sources.length) throw missing('knowledge');
+      if (departmentId && !await this.repo.countDepartment(organizationId, departmentId, tx)) throw missing('department');
+      if (voiceProfileId && !await this.repo.countProfile(organizationId, voiceProfileId, tx)) throw missing('profile');
+      if (workflowId && !await this.repo.countWorkflow(organizationId, workflowId, tx)) throw missing('workflow');
+      if (sources.length && await this.repo.countKnowledgeSources(organizationId, sources, tx) !== sources.length) throw missing('knowledge');
       const data = {
         ...fields,
         ...(workflow && { workflowId, workflowConfig }),
         ...(knowledge && { knowledge: options }),
       };
       const row = id
-        ? await tx.voiceAgent.update({ where: { id, organizationId }, data })
-        : await tx.voiceAgent.create({ data: {
+        ? await this.repo.updateInOrganization(organizationId, id, data, tx)
+        : await this.repo.create({
             organizationId, createdById: userId, avatar: { kind: 'initials', value: '', color: '#2563eb' },
             personality: {}, languages: {}, knowledge: {}, memory: {}, workflowConfig: {}, deployment: {},
             ...data, name: fields.name!,
-          } });
-      if (knowledge) {
-        await tx.voiceAgentKnowledge.deleteMany({ where: { agentId: row.id } });
-        if (sources.length) await tx.voiceAgentKnowledge.createMany({ data: sources.map(sourceId => ({ agentId: row.id, sourceId })) });
-      }
+          }, tx);
+      if (knowledge) await this.repo.replaceKnowledge(row.id, sources, tx);
       return row;
     });
     await this.audit.record(id ? 'UPDATE' : 'CREATE', {
@@ -56,10 +55,7 @@ export class AgentDraftsService {
   }
 
   async simulate(organizationId: string, id: string, raw: unknown) {
-    const parsed = z.strictObject({ kind: z.enum(['voice','conversation','stress']),
-      concurrency: z.union([z.literal(10),z.literal(50),z.literal(100)]).optional() }).safeParse(raw);
-    if (!parsed.success) throw voiceError(400, 'VALIDATION_FAILED', 'Invalid simulation options.');
-    const { kind, concurrency = 10 } = parsed.data;
+    const { kind, concurrency = 10 } = parseSimulation(raw);
     const agent = await this.agents.get(organizationId, id);
     const count = kind === 'stress' ? concurrency : 1;
     const start = performance.now();
@@ -81,7 +77,7 @@ export class AgentDraftsService {
       ] }),
     };
     const tests = agent.tests.filter(t => !t || typeof t !== 'object' || Array.isArray(t) || t.kind !== kind);
-    await this.db.voiceAgent.update({ where: { organizationId, id }, data: { tests: [...tests, result] } });
+    await this.repo.updateInOrganization(organizationId, id, { tests: [...tests, result] });
     return result;
   }
 
@@ -109,7 +105,7 @@ export class AgentDraftsService {
   }
 
   async changeStatus(organizationId: string, id: string, publish: boolean) {
-    const row = await this.db.voiceAgent.findFirst({ where: { organizationId, id }, select: { status: true, updatedAt: true } });
+    const row = await this.repo.findStatus(organizationId, id);
     if (!row) throw voiceError(404, 'VOICE_AGENT_NOT_FOUND', 'Agent not found.');
     if (publish) {
       const { ready, missing } = await this.readiness(organizationId, id);
@@ -117,10 +113,9 @@ export class AgentDraftsService {
     } else if (row.status !== 'PUBLISHED') {
       throw voiceError(400, 'AGENT_NOT_PUBLISHED', 'Only published agents can be paused.');
     }
-    const result = await this.db.voiceAgent.updateMany({
-      where: { organizationId, id, updatedAt: row.updatedAt },
-      data: publish ? { status: 'PUBLISHED', version: { increment: 1 }, publishedAt: new Date(), wizardStep: 10 } : { status: 'PAUSED' },
-    });
+    const result = await this.repo.updateIfUnchanged(organizationId, id, row.updatedAt,
+      publish ? { status: 'PUBLISHED', version: { increment: 1 }, publishedAt: new Date(), wizardStep: 10 } : { status: 'PAUSED' },
+    );
     if (!result.count) throw voiceError(409, 'AGENT_CHANGED', 'Reload the agent and try again.');
     await this.audit.record('UPDATE', { module: 'voice', entityType: 'VoiceAgent', entityId: id, organizationId,
       before: { status: row.status }, after: { status: publish ? 'PUBLISHED' : 'PAUSED' } });
@@ -138,7 +133,7 @@ export class AgentDraftsService {
   }
 
   async remove(organizationId: string, id: string) {
-    const result = await this.db.voiceAgent.deleteMany({ where: { organizationId, id } });
+    const result = await this.repo.deleteInOrganization(organizationId, id);
     if (!result.count) throw voiceError(404, 'VOICE_AGENT_NOT_FOUND', 'Agent not found.');
     await this.audit.record('DELETE', { module: 'voice', entityType: 'VoiceAgent', entityId: id, organizationId });
     return { success: true };

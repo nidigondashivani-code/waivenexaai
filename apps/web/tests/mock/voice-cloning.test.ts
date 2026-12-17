@@ -158,7 +158,7 @@ describe("mock voice cloning", () => {
     const c = await call<VoiceClone>("POST", CLONES, cloneForm({ name: "Live clone" }));
     expect(c).toMatchObject({ status: "READY", providerVoiceId: "el_voice_123", progress: 100 });
     expect(calls[0]).toMatchObject({ method: "POST" });
-    expect(calls[0]!.url).toContain("/api/voice/providers/elevenlabs/clones");
+    expect(calls[0]!.url).toContain("/voice/gateway/elevenlabs/clones");
     const voice = voiceTables.voices(getDb()).find((v) => v.id === c.voiceId)!;
     expect(voice).toMatchObject({ synced: true, providerVoiceId: "el_voice_123" });
     expect(voiceTables.usage(getDb()).some((u) => u.kind === "clone" && u.success && u.mode === "provider")).toBe(true);

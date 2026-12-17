@@ -1,5 +1,3 @@
-"use client";
-
 import { isMockData } from "@/config/runtime";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { API_URL, ApiError, refreshSession, tokenStore } from "@/lib/api/client";

@@ -1,7 +1,5 @@
-"use client";
-
 import * as React from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/router";
 import type { AuthResponse, MeResponse, Membership, PublicUser } from "../api/types";
 import { loginUrl, routes, safeNext } from "@/config/routes";
 import { clearSessionHint, hasSessionHint, setSessionHint } from "./session-hint";
@@ -35,7 +33,7 @@ const AuthContext = React.createContext<AuthContextValue | null>(null);
 /**
  * Session state for the whole app. Who actually signs people in is the auth adapter
  * (lib/auth/adapters: dummy accounts, the JWT API, later Supabase); this provider only keeps React
- * state and the middleware's session-hint cookie in step with it.
+ * state and the route guard's session-hint cookie in step with it.
  */
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [status, setStatus] = React.useState<Status>("loading");

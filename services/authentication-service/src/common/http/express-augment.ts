@@ -1,5 +1,5 @@
 import type { Role } from '../rbac/rbac.js';
-import type { AuthenticatedApiKey } from '../../foundation/apikeys/api-key-auth.service.js';
+import type { AuthenticatedApiKey } from '../interfaces/api-key-authenticator.interface.js';
 
 export interface ResolvedMembership {
   /** Membership id; null for organization API keys (no human seat). */

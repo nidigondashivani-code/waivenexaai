@@ -1,5 +1,3 @@
-"use client";
-
 import * as React from "react";
 import { Skeleton, Tabs, TabsContent, TabsList, TabsTrigger } from "@wavenexa/ui-components";
 import { ShieldCheck } from "lucide-react";

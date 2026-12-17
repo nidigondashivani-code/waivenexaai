@@ -1,7 +1,5 @@
-"use client";
-
 import * as React from "react";
-import dynamic from "next/dynamic";
+import { dynamic } from "@/lib/router";
 
 /** Recharts is heavy; only start loading the dashboard once the section is near the viewport. */
 const AnalyticsDashboard = dynamic(() => import("./analytics-dashboard").then((m) => m.AnalyticsDashboard), {

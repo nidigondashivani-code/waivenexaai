@@ -1,5 +1,3 @@
-"use client";
-
 import { Badge } from "@wavenexa/ui-components";
 import type { AuditAction } from "../types";
 

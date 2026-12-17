@@ -1,7 +1,7 @@
 /**
  * Shared services of the mock voice backend: provider lookup and credentials, the gateway client,
  * usage metering and speech synthesis. Plays the role of the voice service: it alone holds provider
- * API keys and forwards them to the voice gateway (`/api/voice/providers/*`).
+ * API keys and forwards them to the voice gateway (`${API_URL}/voice/gateway/*`).
  */
 import { getProviderDefinition } from "@/modules/voice-platform/providers/catalog";
 import { applyPronunciation } from "@/modules/voice-platform/providers/core/text";
@@ -23,7 +23,7 @@ import { ofOrg, voiceSingletons, voiceTables, type VoiceProviderRow, type VoiceR
 /* ------------------------------------------------------------------ gateway */
 
 let gatewayOptions: GatewayOptions = {};
-/** Tests inject a fetch for the gateway (the default is same-origin `fetch`). */
+/** Tests inject a fetch for the gateway (the default is `fetch` against API_URL). */
 export function setGatewayOptions(opts: GatewayOptions) {
   gatewayOptions = opts;
 }

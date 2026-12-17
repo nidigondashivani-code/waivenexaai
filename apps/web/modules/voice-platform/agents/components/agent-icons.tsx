@@ -1,5 +1,3 @@
-"use client";
-
 import * as React from "react";
 import { SimpleTooltip, cn } from "@wavenexa/ui-components";
 import {

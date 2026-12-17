@@ -1,7 +1,7 @@
 /**
  * Smoke test for every dashboard screen on the mock backend (the dummy data the app runs on with no
- * server). For each demo account it renders each dashboard page (and each tab of tabbed pages) inside
- * the real dashboard shell and providers, waits until every request has settled, then checks that:
+ * server). For each demo account it renders each dashboard page (and each tab of tabbed pages) through
+ * the real route tree (guard, providers, dashboard shell, lazy page modules) in a memory router, waits until every request has settled, then checks that:
  *
  *   - the page rendered (no crash, no "Something went wrong");
  *   - every request it made was answered by the mock. A 403 is allowed only for roles without the
@@ -37,32 +37,6 @@ beforeAll(() => {
   HTMLMediaElement.prototype.pause = () => {};
   HTMLCanvasElement.prototype.getContext = (() => null) as typeof HTMLCanvasElement.prototype.getContext;
 });
-
-/* ── Router: a fake App Router whose location the test sets per page ─────── */
-
-const location = { pathname: "/dashboard", search: "" };
-const router = { push: vi.fn(), replace: vi.fn(), back: vi.fn(), forward: vi.fn(), refresh: vi.fn(), prefetch: vi.fn() };
-
-vi.mock("next/navigation", () => ({
-  useRouter: () => router,
-  usePathname: () => location.pathname,
-  useSearchParams: () => new URLSearchParams(location.search),
-  useParams: () => ({}),
-  notFound: () => {
-    throw new Error("notFound() called");
-  },
-  redirect: (to: string) => {
-    throw new Error(`redirect(${to}) called`);
-  },
-}));
-
-vi.mock("next/link", () => ({
-  default: React.forwardRef<HTMLAnchorElement, Omit<React.AnchorHTMLAttributes<HTMLAnchorElement>, "href"> & { href: string | { pathname?: string }; prefetch?: boolean; replace?: boolean; scroll?: boolean }>(
-    function Link({ href, prefetch: _p, replace: _r, scroll: _s, ...rest }, ref) {
-      return <a ref={ref} href={typeof href === "string" ? href : href.pathname} {...rest} />;
-    },
-  ),
-}));
 
 /* ── Record every request the mock backend answers ───────────────────────── */
 
@@ -105,10 +79,8 @@ async function settle(timeoutMs = 8000) {
 
 /* ── The pages ───────────────────────────────────────────────────────────── */
 
-type PageModule = { default: (props: { params: Promise<Record<string, string>> }) => React.ReactNode | Promise<React.ReactNode> };
 interface PageCase {
   path: string;
-  load: () => Promise<PageModule>;
   tabs?: string[];
   /** Route params, resolved once the mock data is seeded (e.g. the id of a real agent). */
   params?: () => Promise<Record<string, string>>;
@@ -122,50 +94,49 @@ const firstId = async (path: string) => {
   return page.items[0].id;
 };
 
-const P = "@/app/(dashboard)/dashboard";
 const PAGES: PageCase[] = [
-  { path: "/dashboard", load: () => import(`${P}/page`) },
-  { path: "/dashboard/account", load: () => import(`${P}/account/page`) },
-  { path: "/dashboard/activity", load: () => import(`${P}/activity/page`) },
-  { path: "/dashboard/api-keys", load: () => import(`${P}/api-keys/page`) },
-  { path: "/dashboard/audit", load: () => import(`${P}/audit/page`) },
-  { path: "/dashboard/billing", load: () => import(`${P}/billing/page`), tabs: ["overview", "plans", "invoices", "payment-methods", "details"] },
-  { path: "/dashboard/departments", load: () => import(`${P}/departments/page`) },
-  { path: "/dashboard/developer", load: () => import(`${P}/developer/page`), tabs: ["overview", "reference", "snippets", "oauth", "tokens", "webhooks", "logs"] },
-  { path: "/dashboard/integrations", load: () => import(`${P}/integrations/page`) },
-  { path: "/dashboard/notifications", load: () => import(`${P}/notifications/page`), tabs: ["inbox", "preferences"] },
-  { path: "/dashboard/organization", load: () => import(`${P}/organization/page`), tabs: ["profile", "branding", "hours", "localization", "locations"] },
-  { path: "/dashboard/permissions", load: () => import(`${P}/permissions/page`), tabs: ["matrix", "catalog", "users"] },
-  { path: "/dashboard/roles", load: () => import(`${P}/roles/page`) },
-  { path: "/dashboard/security", load: () => import(`${P}/security/page`), tabs: ["overview", "authentication", "sessions", "login-history", "ip-rules", "domains", "sso"] },
-  { path: "/dashboard/settings", load: () => import(`${P}/settings/page`), tabs: ["organization", "workspace", "localization", "appearance", "notifications", "security", "ai"] },
-  { path: "/dashboard/storage", load: () => import(`${P}/storage/page`) },
-  { path: "/dashboard/teams", load: () => import(`${P}/teams/page`) },
-  { path: "/dashboard/users", load: () => import(`${P}/users/page`) },
-  { path: "/dashboard/webhooks", load: () => import(`${P}/webhooks/page`) },
-  { path: "/dashboard/workspaces", load: () => import(`${P}/workspaces/page`) },
+  { path: "/dashboard" },
+  { path: "/dashboard/account" },
+  { path: "/dashboard/activity" },
+  { path: "/dashboard/api-keys" },
+  { path: "/dashboard/audit" },
+  { path: "/dashboard/billing", tabs: ["overview", "plans", "invoices", "payment-methods", "details"] },
+  { path: "/dashboard/departments" },
+  { path: "/dashboard/developer", tabs: ["overview", "reference", "snippets", "oauth", "tokens", "webhooks", "logs"] },
+  { path: "/dashboard/integrations" },
+  { path: "/dashboard/notifications", tabs: ["inbox", "preferences"] },
+  { path: "/dashboard/organization", tabs: ["profile", "branding", "hours", "localization", "locations"] },
+  { path: "/dashboard/permissions", tabs: ["matrix", "catalog", "users"] },
+  { path: "/dashboard/roles" },
+  { path: "/dashboard/security", tabs: ["overview", "authentication", "sessions", "login-history", "ip-rules", "domains", "sso"] },
+  { path: "/dashboard/settings", tabs: ["organization", "workspace", "localization", "appearance", "notifications", "security", "ai"] },
+  { path: "/dashboard/storage" },
+  { path: "/dashboard/teams" },
+  { path: "/dashboard/users" },
+  { path: "/dashboard/webhooks" },
+  { path: "/dashboard/workspaces" },
   // Voice Platform
-  { path: "/dashboard/voice", load: () => import(`${P}/voice/page`) },
-  { path: "/dashboard/voice/agents", load: () => import(`${P}/voice/agents/page`) },
-  { path: "/dashboard/voice/agents/new", load: () => import(`${P}/voice/agents/new/page`) },
-  { path: "/dashboard/voice/agents/[agentId]", load: () => import(`${P}/voice/agents/[agentId]/page`), params: async () => ({ agentId: await firstId("/voice/agents") }) },
-  { path: "/dashboard/voice/analytics", load: () => import(`${P}/voice/analytics/page`) },
-  { path: "/dashboard/voice/calls", load: () => import(`${P}/voice/calls/page`), tabs: ["live", "history", "routing", "hours", "settings"] },
-  { path: "/dashboard/voice/changer", load: () => import(`${P}/voice/changer/page`) },
-  { path: "/dashboard/voice/cloning", load: () => import(`${P}/voice/cloning/page`) },
-  { path: "/dashboard/voice/conversations", load: () => import(`${P}/voice/conversations/page`) },
-  { path: "/dashboard/voice/conversations/[conversationId]", load: () => import(`${P}/voice/conversations/[conversationId]/page`), params: async () => ({ conversationId: await firstId("/voice/conversations") }) },
-  { path: "/dashboard/voice/knowledge", load: () => import(`${P}/voice/knowledge/page`) },
-  { path: "/dashboard/voice/library", load: () => import(`${P}/voice/library/page`) },
-  { path: "/dashboard/voice/profiles", load: () => import(`${P}/voice/profiles/page`) },
-  { path: "/dashboard/voice/providers", load: () => import(`${P}/voice/providers/page`) },
-  { path: "/dashboard/voice/recordings", load: () => import(`${P}/voice/recordings/page`) },
-  { path: "/dashboard/voice/settings", load: () => import(`${P}/voice/settings/page`) },
-  { path: "/dashboard/voice/workflow", load: () => import(`${P}/voice/workflow/page`) },
+  { path: "/dashboard/voice" },
+  { path: "/dashboard/voice/agents" },
+  { path: "/dashboard/voice/agents/new" },
+  { path: "/dashboard/voice/agents/[agentId]", params: async () => ({ agentId: await firstId("/voice/agents") }) },
+  { path: "/dashboard/voice/analytics" },
+  { path: "/dashboard/voice/calls", tabs: ["live", "history", "routing", "hours", "settings"] },
+  { path: "/dashboard/voice/changer" },
+  { path: "/dashboard/voice/cloning" },
+  { path: "/dashboard/voice/conversations" },
+  { path: "/dashboard/voice/conversations/[conversationId]", params: async () => ({ conversationId: await firstId("/voice/conversations") }) },
+  { path: "/dashboard/voice/knowledge" },
+  { path: "/dashboard/voice/library" },
+  { path: "/dashboard/voice/profiles" },
+  { path: "/dashboard/voice/providers" },
+  { path: "/dashboard/voice/recordings" },
+  { path: "/dashboard/voice/settings" },
+  { path: "/dashboard/voice/workflow" },
   // Knowledge Platform
-  { path: "/dashboard/knowledge", load: () => import(`${P}/knowledge/page`) },
+  { path: "/dashboard/knowledge" },
   ...["bases", "collections", "documents", "crawler", "faq", "embeddings", "chunking", "search", "retrieval", "versioning", "analytics", "settings"].map(
-    (section): PageCase => ({ path: `/dashboard/knowledge/${section}`, load: () => import(`${P}/knowledge/[section]/page`), params: async () => ({ section }) }),
+    (section): PageCase => ({ path: `/dashboard/knowledge/${section}`, params: async () => ({ section }) }),
   ),
 ];
 
@@ -197,29 +168,21 @@ async function signInAs(who: Account) {
 }
 
 async function renderPage(page: PageCase, tab: string | undefined) {
-  const [{ Providers }, { DashboardShell }, mod] = await Promise.all([
-    import("@/components/providers"),
-    import("@/components/dashboard/dashboard-shell"),
-    page.load(),
-  ]);
+  const [{ appRoutes }, { createMemoryRouter, RouterProvider }] = await Promise.all([import("@/routes"), import("react-router")]);
   const params = (await page.params?.()) ?? {};
-  location.pathname = page.path.replace(/\[(\w+)\]/g, (_, k: string) => params[k] ?? k);
-  location.search = tab ? `?tab=${tab}` : "";
-  let element = await mod.default({ params: Promise.resolve(params) });
-  // Nested layouts, as the App Router would wrap the page.
-  if (page.path.startsWith("/dashboard/voice")) {
-    const { default: VoiceLayout } = await import(`${P}/voice/layout`);
-    element = <VoiceLayout>{element}</VoiceLayout>;
-  }
+  const pathname = page.path.replace(/\[(\w+)\]/g, (_, k: string) => params[k] ?? k);
+  // The route guard reads the session hint cookie, as it would after a real sign-in.
+  document.cookie = "wn_authed=1; Path=/";
+  const router = createMemoryRouter(appRoutes, { initialEntries: [`${pathname}${tab ? `?tab=${tab}` : ""}`] });
   const errors: Error[] = [];
   const view = render(
-    <Providers>
-      <DashboardShell>
-        <Boundary onError={(e) => errors.push(e)}>{element}</Boundary>
-      </DashboardShell>
-    </Providers>,
+    <Boundary onError={(e) => errors.push(e)}>
+      <RouterProvider router={router} />
+    </Boundary>,
   );
   await settle();
+  // The guard must not have sent a signed-in member elsewhere.
+  expect(router.state.location.pathname).toBe(pathname);
   return { view, errors };
 }
 
@@ -234,7 +197,7 @@ afterEach(() => cleanup());
 // Load the app shell and the mock backend once, up front: the first import of the whole app is slow
 // and would otherwise count against the first page's time limit.
 beforeAll(async () => {
-  await Promise.all([import("@/components/providers"), import("@/components/dashboard/dashboard-shell"), import("@/lib/mock"), import("@/lib/mock/auth")]);
+  await Promise.all([import("@/routes"), import("@/components/dashboard/dashboard-shell"), import("@/lib/mock"), import("@/lib/mock/auth")]);
 }, 300_000);
 
 for (const account of ACCOUNTS) {

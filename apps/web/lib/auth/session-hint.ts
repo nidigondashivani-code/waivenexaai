@@ -1,5 +1,5 @@
 /**
- * A non-sensitive "probably signed in" flag on the frontend origin, read by middleware.ts to route
+ * A non-sensitive "probably signed in" flag on the frontend origin, read by the route guard (lib/router/guards.ts) to route
  * users before any JS runs. It grants nothing: the API authorises with the access token and the
  * httpOnly refresh cookie. If the hint is stale, the client refresh fails and clears it.
  */

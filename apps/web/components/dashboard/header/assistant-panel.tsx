@@ -1,8 +1,5 @@
-"use client";
-
 import * as React from "react";
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, Link } from "@/lib/router";
 import { Badge, Button, IconTile, SearchInput, Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@wavenexa/ui-components";
 import { ArrowRight, BookOpen, Lightbulb, Sparkles } from "lucide-react";
 import { allNavItems, isNavItemActive } from "@/config/navigation";

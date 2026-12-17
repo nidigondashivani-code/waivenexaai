@@ -1,8 +1,8 @@
 /**
  * The VoiceProvider interface: the only way the platform talks to a speech vendor.
  *
- * Framework-free on purpose (no React, no Next.js): the same adapters run in the Next.js voice
- * gateway today and can move unchanged into the voice service / packages/voice-sdk later.
+ * Framework-free on purpose (no React): the backend voice gateway runs the same adapters, and they
+ * can move unchanged into the voice service / packages/voice-sdk later.
  */
 import type { ProviderCapability, VoiceAge, VoiceCategory, VoiceGender, VoiceProviderKey, VoiceQuality, VoiceSettings } from "../../shared/types";
 

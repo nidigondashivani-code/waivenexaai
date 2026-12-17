@@ -1,7 +1,5 @@
-"use client";
-
 import * as React from "react";
-import Link from "next/link";
+import { Link } from "@/lib/router";
 import { motion, useReducedMotion } from "framer-motion";
 import { Badge, Button, EmptyState, FormField, Label, Skeleton, Textarea, cn } from "@wavenexa/ui-components";
 import { Check, Languages, Mic, Plus, Wand2 } from "lucide-react";
@@ -20,7 +18,7 @@ import {
 } from "../../../shared";
 import { FieldError, FieldGroup, SwitchRow, type StepProps } from "./fields";
 
-/* Steps 2–4 of the agent builder (step 1 is in ./step-basics). Code-split: loaded with next/dynamic. */
+/* Steps 2–4 of the agent builder (step 1 is in ./step-basics). Code-split: loaded with dynamic() (lib/router). */
 
 /* ------------------------------------------------------------ 2 Voice profile */
 

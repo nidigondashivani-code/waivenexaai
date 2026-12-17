@@ -1,5 +1,3 @@
-"use client";
-
 import { motion } from "framer-motion";
 import { FormField, Input, Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Textarea, cn } from "@wavenexa/ui-components";
 import { Check, Smile, Type } from "lucide-react";

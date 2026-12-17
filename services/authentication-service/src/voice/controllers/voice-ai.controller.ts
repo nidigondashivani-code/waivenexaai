@@ -2,7 +2,7 @@ import { Body, Controller, Get, HttpCode, Post, Req, Res } from '@nestjs/common'
 import { ApiBearerAuth, ApiOperation, ApiSecurity, ApiTags } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
 import { Permissions } from '../../common/decorators/permissions.decorator.js';
-import { OrgId } from '../../foundation/shared/org-param.js';
+import { OrgId } from '../../foundation/shared/decorators/org-param.js';
 import { AgentVoiceSettingsDto } from '../dto/agent-voice.dto.js';
 import { LibraryQueryDto } from '../dto/library.dto.js';
 import { SpeechDto } from '../dto/speech.dto.js';

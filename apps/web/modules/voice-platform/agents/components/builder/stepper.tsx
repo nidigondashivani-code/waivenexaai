@@ -1,5 +1,3 @@
-"use client";
-
 import * as React from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { Progress, cn } from "@wavenexa/ui-components";

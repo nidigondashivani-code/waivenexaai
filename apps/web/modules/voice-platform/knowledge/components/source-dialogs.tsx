@@ -1,5 +1,3 @@
-"use client";
-
 import * as React from "react";
 import { Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, SearchInput, Skeleton } from "@wavenexa/ui-components";
 import { motion, useReducedMotion } from "framer-motion";

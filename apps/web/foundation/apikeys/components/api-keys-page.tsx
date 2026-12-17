@@ -1,5 +1,3 @@
-"use client";
-
 import * as React from "react";
 import { Button } from "@wavenexa/ui-components";
 import { MountOnOpen } from "@/components/lazy";

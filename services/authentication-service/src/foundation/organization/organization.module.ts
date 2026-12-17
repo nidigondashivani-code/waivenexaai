@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
-import { LocationsController } from './locations.controller.js';
-import { LocationsService } from './locations.service.js';
+import { LocationsController } from './controllers/locations.controller.js';
+import { LocationsRepository } from './repositories/locations.repository.js';
+import { LocationsService } from './services/locations.service.js';
 
 /**
  * Foundation > Organization: office locations. The profile, localization, branding (incl. logo
@@ -8,7 +9,7 @@ import { LocationsService } from './locations.service.js';
  */
 @Module({
   controllers: [LocationsController],
-  providers: [LocationsService],
+  providers: [LocationsService, LocationsRepository],
   exports: [LocationsService],
 })
 export class OrganizationFoundationModule {}

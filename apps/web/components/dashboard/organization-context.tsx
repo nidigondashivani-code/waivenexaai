@@ -1,7 +1,5 @@
-"use client";
-
 import * as React from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter } from "@/lib/router";
 import { allNavItems } from "@/config/navigation";
 import { matchesPrefix, routes } from "@/config/routes";
 import type { Membership } from "@/lib/api/types";

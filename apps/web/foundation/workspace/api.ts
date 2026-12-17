@@ -1,5 +1,3 @@
-"use client";
-
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useApiMutation, useOrg, qk } from "../shared";
 import type { PreferenceValue, Workspace, WorkspaceDetail, WorkspaceMember, WorkspaceRole, WorkspaceSettings, WorkspaceStatus } from "./types";

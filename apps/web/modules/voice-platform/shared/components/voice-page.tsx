@@ -1,5 +1,3 @@
-"use client";
-
 import * as React from "react";
 import { PageShell, type PageShellProps } from "@/foundation/shared/components/page-shell";
 import { SiteIcon, type IconName } from "@/lib/icons";

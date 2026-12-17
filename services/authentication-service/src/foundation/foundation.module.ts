@@ -1,7 +1,6 @@
 import { Module } from '@nestjs/common';
 import { FoundationCoreModule } from './core/foundation-core.module.js';
 import { OrganizationFoundationModule } from './organization/organization.module.js';
-import { WorkspaceFoundationModule } from './workspace/workspace.module.js';
 import { UsersModule } from './users/users.module.js';
 import { DepartmentsModule } from './departments/departments.module.js';
 import { TeamsModule } from './teams/teams.module.js';
@@ -30,7 +29,6 @@ import { SearchModule } from './search/search.module.js';
   imports: [
     FoundationCoreModule,
     OrganizationFoundationModule,
-    WorkspaceFoundationModule,
     UsersModule,
     DepartmentsModule,
     TeamsModule,

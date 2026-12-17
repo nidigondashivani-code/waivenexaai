@@ -17,7 +17,7 @@ import {
 import { Trim } from '../../../common/http/transforms.js';
 import { PaginationQueryDto } from '../../../common/http/pagination.js';
 import { SYSTEM_ROLES, type Role } from '../../../common/rbac/rbac.js';
-import { NOTIFICATION_CATEGORY_KEYS, NOTIFICATION_CHANNELS, NOTIFICATION_SEVERITIES, type Severity } from '../notification-catalog.js';
+import { NOTIFICATION_CATEGORY_KEYS, NOTIFICATION_CHANNELS, NOTIFICATION_SEVERITIES, type Severity } from '../constants/notification-catalog.js';
 
 export class ListNotificationsQueryDto extends PaginationQueryDto {
   @ApiPropertyOptional({ description: 'Only unread notifications' })

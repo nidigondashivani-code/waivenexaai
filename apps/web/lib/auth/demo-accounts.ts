@@ -12,7 +12,7 @@ export interface DemoAccount {
 }
 
 /** Shared by every seeded account. Null (not configured) means they cannot sign in. */
-export const DEMO_PASSWORD: string | null = process.env.NEXT_PUBLIC_MOCK_PASSWORD || null;
+export const DEMO_PASSWORD: string | null = import.meta.env.VITE_MOCK_PASSWORD || null;
 
 export const DEMO_ACCOUNTS: DemoAccount[] = [
   {

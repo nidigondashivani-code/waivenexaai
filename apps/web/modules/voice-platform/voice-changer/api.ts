@@ -1,5 +1,3 @@
-"use client";
-
 import { useQuery } from "@tanstack/react-query";
 import { useApiMutation } from "@/foundation/shared/hooks/use-api-mutation";
 import { useVoiceApi } from "../shared/services/api";

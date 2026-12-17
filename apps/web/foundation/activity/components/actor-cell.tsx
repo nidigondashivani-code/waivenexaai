@@ -1,5 +1,3 @@
-"use client";
-
 import { cn } from "@wavenexa/ui-components";
 import { Bot, KeyRound } from "lucide-react";
 import { UserCell } from "../../shared";

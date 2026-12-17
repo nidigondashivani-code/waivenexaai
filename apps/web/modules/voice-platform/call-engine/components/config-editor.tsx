@@ -1,5 +1,3 @@
-"use client";
-
 import * as React from "react";
 import { Badge, Button, Checkbox, FormField, Input, Label, Switch, Textarea, cn } from "@wavenexa/ui-components";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";

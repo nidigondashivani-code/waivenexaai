@@ -34,6 +34,3 @@ export function estimateDurationSec(sizeBytes: number, format: string): number {
 export const estimateCost = (characters: number, costPer1kChars: number) => Math.round(((characters / 1000) * costPer1kChars) * 1e6) / 1e6;
 
 export const sha256 = (text: string) => createHash('sha256').update(text, 'utf8').digest('hex');
-
-/** "sk_live_abcd…" → "sk_l••••abcd"; never reveals more than 8 characters. */
-export const maskKey = (last4: string | null | undefined, prefix = '') => (last4 ? `${prefix.slice(0, 4)}••••${last4}` : null);

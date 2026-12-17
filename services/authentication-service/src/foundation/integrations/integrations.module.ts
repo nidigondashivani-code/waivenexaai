@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
-import { IntegrationsController, IntegrationsOAuthCallbackController } from './integrations.controller.js';
-import { IntegrationsRepository } from './integrations.repository.js';
-import { IntegrationsService } from './integrations.service.js';
+import { IntegrationsController, IntegrationsOAuthCallbackController } from './controllers/integrations.controller.js';
+import { IntegrationsRepository } from './repositories/integrations.repository.js';
+import { IntegrationsService } from './services/integrations.service.js';
 
 /**
  * Foundation › Integrations. Provider catalog in code (integration-catalog.ts), one encrypted

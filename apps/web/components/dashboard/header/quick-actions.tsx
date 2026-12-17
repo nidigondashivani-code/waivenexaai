@@ -1,6 +1,4 @@
-"use client";
-
-import Link from "next/link";
+import { Link } from "@/lib/router";
 import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, SimpleTooltip } from "@wavenexa/ui-components";
 import { KeyRound, Mail, Network, Plug, Plus, UserPlus, UsersRound } from "lucide-react";
 import { routes } from "@/config/routes";

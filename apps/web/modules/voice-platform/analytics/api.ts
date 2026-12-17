@@ -1,5 +1,3 @@
-"use client";
-
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useVoiceApi } from "../shared/services/api";
 import type { AnalyticsRange, VoiceAnalytics } from "../shared/types";

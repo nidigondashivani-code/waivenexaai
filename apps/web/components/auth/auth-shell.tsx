@@ -1,14 +1,11 @@
-"use client";
-
 import * as React from "react";
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, Link } from "@/lib/router";
 import { Eyebrow, IconTile, Logo, cn } from "@wavenexa/ui-components";
 import { matchesPrefix, routes } from "@/config/routes";
 
 /**
  * Authentication layout: the logo above a single column on plain white.
- * Rendered once by app/(auth)/layout.tsx, so it stays mounted while users move between
+ * Rendered once by routes/auth/layout.tsx, so it stays mounted while users move between
  * sign-in, sign-up, verification and onboarding. The onboarding wizard gets a wider column.
  */
 export function AuthShell({ children }: { children: React.ReactNode }) {

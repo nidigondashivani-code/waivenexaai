@@ -1,10 +1,8 @@
-"use client";
-
 import type * as React from "react";
 
 import { useOrg } from "@/foundation/shared/hooks/use-organization";
 import { isMockData } from "@/config/runtime";
-import dynamic from "next/dynamic";
+import { dynamic } from "@/lib/router";
 import { PageSkeleton } from "@/components/lazy";
 import { knowledgePages, type KnowledgePage } from "./shared/navigation";
 

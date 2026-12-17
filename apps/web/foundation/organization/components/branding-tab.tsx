@@ -1,5 +1,3 @@
-"use client";
-
 import * as React from "react";
 import { Button, FormField, Input, Textarea, cn } from "@wavenexa/ui-components";
 import { ImageUp, Trash2 } from "lucide-react";

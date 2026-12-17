@@ -1,7 +1,5 @@
-"use client";
-
 import * as React from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "@/lib/router";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@wavenexa/ui-components";
 import { AppWindow, BookOpen, Code2, LayoutDashboard, ScrollText, Terminal, UserRound, Webhook } from "lucide-react";
 import { PageShell, lazyOverlay, lazySection } from "../../shared";

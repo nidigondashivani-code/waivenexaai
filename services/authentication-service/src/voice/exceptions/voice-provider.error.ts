@@ -38,8 +38,6 @@ export class VoiceProviderError extends Error {
   }
 }
 
-export const isVoiceProviderError = (e: unknown): e is VoiceProviderError => e instanceof VoiceProviderError;
-
 /** Any thrown value as a VoiceProviderError (unknown failures become PROVIDER_ERROR). */
 export function asVoiceProviderError(e: unknown): VoiceProviderError {
   if (e instanceof VoiceProviderError) return e;

@@ -1,9 +1,9 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it, jest } from '@jest/globals';
 import type { FoundationApp } from './support/foundation-app.js';
-import { WebhookWorker } from '../src/foundation/webhooks/webhook-dispatcher.service.js';
-import { WebhookDeliveryService, backoffSeconds } from '../src/foundation/webhooks/webhook-delivery.service.js';
-import { verifySignature } from '../src/foundation/webhooks/webhook-signature.js';
-import { assertSafeWebhookUrl, isBlockedAddress } from '../src/foundation/webhooks/webhook-url.js';
+import { WebhookWorker } from '../src/foundation/webhooks/services/webhook-dispatcher.service.js';
+import { WebhookDeliveryService, backoffSeconds } from '../src/foundation/webhooks/services/webhook-delivery.service.js';
+import { verifySignature } from '../src/foundation/webhooks/utils/webhook-signature.js';
+import { assertSafeWebhookUrl, isBlockedAddress } from '../src/foundation/webhooks/utils/webhook-url.js';
 
 interface Captured {
   url: string;

@@ -33,13 +33,45 @@ import { VoiceProviderManager } from './services/voice-provider-manager.service.
 import { VoiceProvidersService } from './services/voice-providers.service.js';
 import { VoiceSpeechService } from './services/voice-speech.service.js';
 import { VoiceUsageService } from './services/voice-usage.service.js';
+import { VoiceGenerationsService } from './services/voice-generations.service.js';
+import { VoiceGatewayModule } from './gateway/voice-gateway.module.js';
+import { VoiceAgentsRepository } from './repositories/voice-agents.repository.js';
+import { VoiceCallsRepository } from './repositories/voice-calls.repository.js';
+import { VoiceCatalogRepository } from './repositories/voice-catalog.repository.js';
+import { VoiceHistoryRepository } from './repositories/voice-history.repository.js';
+import { VoiceOptionsRepository } from './repositories/voice-options.repository.js';
+import { VoicePresetsRepository } from './repositories/voice-presets.repository.js';
+import { VoiceReportsRepository } from './repositories/voice-reports.repository.js';
+import { VoiceUsageRepository } from './repositories/voice-usage.repository.js';
+import { VoiceClonesRepository } from './repositories/voice-clones.repository.js';
+import { VoiceLibraryRepository } from './repositories/voice-library.repository.js';
+import { VoiceProfilesRepository } from './repositories/voice-profiles.repository.js';
+import { VoiceProvidersRepository } from './repositories/voice-providers.repository.js';
+import { VoiceSpeechRepository } from './repositories/voice-speech.repository.js';
+
+/** Data access: the only voice classes that talk to Prisma. */
+const REPOSITORIES = [
+  VoiceAgentsRepository,
+  VoiceCallsRepository,
+  VoiceCatalogRepository,
+  VoiceClonesRepository,
+  VoiceHistoryRepository,
+  VoiceLibraryRepository,
+  VoiceOptionsRepository,
+  VoicePresetsRepository,
+  VoiceProfilesRepository,
+  VoiceProvidersRepository,
+  VoiceReportsRepository,
+  VoiceSpeechRepository,
+  VoiceUsageRepository,
+];
 
 const CONTROLLERS = [VoiceHistoryController, VoiceOptionsController, VoiceCatalogController, VoicePresetsController, VoiceMetricsController, VoiceReportsController, VoiceAiController, VoiceProvidersController, VoiceLibraryController, VoiceSpeechController, VoiceClonesController, VoiceProfilesController, VoiceAgentsController];
 
 /**
  * Voice Platform integration layer.
  *
- *   controllers → services (library, speech, clones, profiles, agents, usage)
+ *   controllers → services (library, speech, clones, profiles, agents, usage) → repositories → Prisma
  *              → VoiceProviderManager → VoiceProvider (registry) → ElevenLabsProvider → ElevenLabs REST API
  *
  *   agent replies: VoiceAgentBrainService → LlmService (AiModule, Ollama) → reply → VoiceSpeechService
@@ -49,7 +81,7 @@ const CONTROLLERS = [VoiceHistoryController, VoiceOptionsController, VoiceCatalo
  * VOICE_PROVIDER_FACTORIES.
  */
 @Module({
-  imports: [AiModule, SettingsModule],
+  imports: [AiModule, SettingsModule, VoiceGatewayModule],
   controllers: CONTROLLERS,
   providers: [
     { provide: VOICE_PROVIDER_FACTORIES, useValue: BUILT_IN_PROVIDERS },
@@ -72,6 +104,8 @@ const CONTROLLERS = [VoiceHistoryController, VoiceOptionsController, VoiceCatalo
     VoiceCatalogService,
     VoiceDashboardService,
     VoiceAgentBrainService,
+    VoiceGenerationsService,
+    ...REPOSITORIES,
   ],
   exports: [VoiceProviderManager, VoiceSpeechService, VoiceLibraryService, VoiceUsageService],
 })

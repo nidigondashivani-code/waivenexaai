@@ -1,5 +1,3 @@
-"use client";
-
 import * as React from "react";
 import { Label, Switch } from "@wavenexa/ui-components";
 import { ComboBox } from "@/foundation/shared/components/pickers";

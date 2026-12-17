@@ -1,5 +1,3 @@
-"use client";
-
 import * as React from "react";
 import { Badge, IconTile, PageHeader, cn } from "@wavenexa/ui-components";
 import { ErrorState } from "./states";

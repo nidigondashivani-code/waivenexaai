@@ -1,5 +1,3 @@
-"use client";
-
 import { Button } from "@wavenexa/ui-components";
 import { useOrg } from "@/foundation/shared/hooks/use-organization";
 import { Destination, SelectField, TextField, panel, textValue, useKnowledgeWrite } from "../shared/ui";

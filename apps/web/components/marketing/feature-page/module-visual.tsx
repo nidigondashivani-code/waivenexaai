@@ -1,11 +1,10 @@
-import dynamic from "next/dynamic";
+import { dynamic } from "@/lib/router";
 import type { ModuleId } from "@/config/modules";
 import { AnalyticsDashboardLazy } from "@/components/marketing/visuals/analytics-dashboard-lazy";
 
 /*
  * Each feature page shows one module's visual, so each visual is its own chunk: /features/voice no
- * longer downloads the WhatsApp, CRM, RAG… visuals. They stay server-rendered (they sit in the hero,
- * above the fold), so the page paints at full size with no layout shift.
+ * longer downloads the WhatsApp, CRM, RAG… visuals. The visual renders once its chunk has loaded.
  */
 const visuals: Record<ModuleId, React.ComponentType> = {
   agents: dynamic(() => import("@/components/marketing/visuals/agent-builder-visual").then((m) => m.AgentBuilderVisual)),

@@ -1,5 +1,3 @@
-"use client";
-
 import * as React from "react";
 import { Badge } from "@wavenexa/ui-components";
 import { DataTable, MemberPicker, TimeAgo, UserCell, formatDateTime, humanize, useListState, type DataTableColumn } from "../../shared";

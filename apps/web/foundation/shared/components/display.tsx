@@ -1,5 +1,3 @@
-"use client";
-
 import * as React from "react";
 import { Avatar, Badge, Button, Card, CardAction, CardDescription, CardHeader, CardTitle, IconTile, SimpleTooltip, cn, toast } from "@wavenexa/ui-components";
 import { Check, Copy } from "lucide-react";

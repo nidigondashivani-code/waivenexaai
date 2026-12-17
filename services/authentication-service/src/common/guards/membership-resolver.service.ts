@@ -1,12 +1,12 @@
 import { BadRequestException, ForbiddenException, Injectable, UnauthorizedException } from '@nestjs/common';
 import type { Request } from 'express';
-import { PrismaService } from '../../prisma/prisma.service.js';
 import { RequestContext } from '../context/request-context.js';
 import type { AuthUser } from '../decorators/current-user.decorator.js';
 import type { ResolvedMembership } from '../http/express-augment.js';
 import { getRequestMeta } from '../http/request-meta.js';
 import { PermissionResolver } from '../rbac/permission-resolver.service.js';
 import { AccessPolicyService } from '../security/access-policy.service.js';
+import { MembershipRepository } from '../repositories/membership.repository.js';
 
 export const ORG_HEADER = 'x-organization-id';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -19,7 +19,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 @Injectable()
 export class MembershipResolver {
   constructor(
-    private readonly prisma: PrismaService,
+    private readonly memberships: MembershipRepository,
     private readonly permissions: PermissionResolver,
     private readonly policy: AccessPolicyService,
   ) {}
@@ -66,9 +66,7 @@ export class MembershipResolver {
       };
     } else {
       const userId = user!.id;
-      const membership = await this.prisma.membership.findUnique({
-        where: { userId_organizationId: { userId, organizationId } },
-      });
+      const membership = await this.memberships.findByUserAndOrganization(userId, organizationId);
       if (!membership) {
         throw new ForbiddenException({ message: 'You are not a member of this organization', code: 'NOT_A_MEMBER' });
       }

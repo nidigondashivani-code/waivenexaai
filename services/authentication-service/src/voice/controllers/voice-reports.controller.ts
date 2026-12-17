@@ -1,7 +1,7 @@
 import { Body, Controller, Get, Post, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiSecurity, ApiTags } from '@nestjs/swagger';
 import { Permissions } from '../../common/decorators/permissions.decorator.js';
-import { OrgId, UuidParam } from '../../foundation/shared/org-param.js';
+import { OrgId, UuidParam } from '../../foundation/shared/decorators/org-param.js';
 import { VoiceCallsService } from '../services/voice-calls.service.js';
 import { VoiceDashboardService } from '../services/voice-dashboard.service.js';
 import { CallQueryDto } from '../dto/call-query.dto.js';

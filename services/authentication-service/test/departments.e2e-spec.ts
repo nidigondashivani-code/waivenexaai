@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from '@jest/globals';
 import { createFoundationApp, type FoundationApp } from './support/foundation-app.js';
-import { generateApiKey } from '../src/foundation/apikeys/api-key-format.js';
+import { generateApiKey } from '../src/foundation/apikeys/utils/api-key-format.js';
 
 /**
  * Departments end to end, and through them the Foundation core every module relies on:

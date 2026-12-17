@@ -1,5 +1,3 @@
-"use client";
-
 import * as React from "react";
 import { Badge, Button } from "@wavenexa/ui-components";
 import { Eye, Pencil, Plus, Trash2, UsersRound } from "lucide-react";

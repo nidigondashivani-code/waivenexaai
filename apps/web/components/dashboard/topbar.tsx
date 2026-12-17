@@ -1,8 +1,5 @@
-"use client";
-
 import * as React from "react";
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, Link } from "@/lib/router";
 import { AppHeader, BreadcrumbTrail, Button, Kbd, SidebarTrigger, Tooltip, TooltipContent, TooltipTrigger } from "@wavenexa/ui-components";
 import { Search, Sparkles } from "lucide-react";
 import { breadcrumbFor } from "@/config/navigation";

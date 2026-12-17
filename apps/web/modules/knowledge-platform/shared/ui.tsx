@@ -1,5 +1,3 @@
-"use client";
-
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button, Input, toast } from "@wavenexa/ui-components";
 import { useState, type ReactNode } from "react";

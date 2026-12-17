@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/lib/router";
 import { ArrowRight, PlayCircle, ShieldCheck } from "lucide-react";
 import { Button, Reveal } from "@wavenexa/ui-components";
 import { AiEcosystem } from "@/components/marketing/visuals/ai-ecosystem";

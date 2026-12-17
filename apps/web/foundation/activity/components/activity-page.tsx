@@ -1,5 +1,3 @@
-"use client";
-
 import * as React from "react";
 import { Button, Tabs, TabsList, TabsTrigger } from "@wavenexa/ui-components";
 import { Activity, Download, Eye, LayoutList, ListTree } from "lucide-react";

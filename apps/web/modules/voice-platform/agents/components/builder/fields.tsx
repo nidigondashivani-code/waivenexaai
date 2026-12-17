@@ -1,5 +1,3 @@
-"use client";
-
 import * as React from "react";
 import { Switch, cn } from "@wavenexa/ui-components";
 import type { AgentForm, FormErrors } from "./form";

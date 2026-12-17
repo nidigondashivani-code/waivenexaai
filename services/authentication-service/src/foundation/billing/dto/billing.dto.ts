@@ -4,7 +4,7 @@ import { IsBoolean, IsEmail, IsIn, IsInt, IsUUID, IsOptional, IsString, Length, 
 import { NormalizeEmail, Trim } from '../../../common/http/transforms.js';
 import { PaginationQueryDto } from '../../../common/http/pagination.js';
 import { IsCountryCode } from '../../../common/locale/locale.validators.js';
-import { BILLING_CURRENCIES, PLAN_IDS } from '../plans.js';
+import { BILLING_CURRENCIES, PLAN_IDS } from '../constants/plans.js';
 
 const upper = () => Transform(({ value }) => (typeof value === 'string' ? value.trim().toUpperCase() : value));
 const nullable = () => ValidateIf((_o, v) => v !== null && v !== undefined);

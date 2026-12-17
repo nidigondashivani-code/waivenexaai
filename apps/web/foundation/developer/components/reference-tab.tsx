@@ -1,5 +1,3 @@
-"use client";
-
 import { Button } from "@wavenexa/ui-components";
 import { BookOpen, FileJson } from "lucide-react";
 import { API_DOCS_URL } from "@/components/dashboard/header/menus";

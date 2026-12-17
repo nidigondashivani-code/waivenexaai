@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/lib/router";
 import { ArrowRight, Check, LogIn } from "lucide-react";
 import { Button, Reveal } from "@wavenexa/ui-components";
 import type { PlatformModule } from "@/config/modules";

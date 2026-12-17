@@ -1,5 +1,3 @@
-"use client";
-
 import * as React from "react";
 import { toast } from "@wavenexa/ui-components";
 import { ApiError } from "@/lib/api/client";

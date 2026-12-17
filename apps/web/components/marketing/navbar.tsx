@@ -1,7 +1,5 @@
-"use client";
-
 import * as React from "react";
-import Link from "next/link";
+import { Link } from "@/lib/router";
 import * as m from "framer-motion/m";
 import { ArrowRight, Menu } from "lucide-react";
 import {

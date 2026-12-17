@@ -1,10 +1,10 @@
 import { Module } from '@nestjs/common';
-import { NotificationRules } from './notification-rules.js';
-import { NotificationService } from './notification.service.js';
-import { NotificationsController } from './notifications.controller.js';
-import { NotificationsRepository } from './notifications.repository.js';
-import { NotificationsService } from './notifications.service.js';
-import { TwilioMessenger } from './twilio-messenger.js';
+import { NotificationRules } from './events/notification-rules.js';
+import { NotificationService } from './services/notification.service.js';
+import { NotificationsController } from './controllers/notifications.controller.js';
+import { NotificationsRepository } from './repositories/notifications.repository.js';
+import { NotificationsService } from './services/notifications.service.js';
+import { TwilioMessenger } from './providers/twilio-messenger.js';
 
 /**
  * Foundation › Notifications. `NotificationService.notify()` is the API every module uses to reach

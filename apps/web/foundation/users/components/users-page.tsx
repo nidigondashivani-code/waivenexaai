@@ -1,8 +1,5 @@
-"use client";
-
 import * as React from "react";
-import dynamic from "next/dynamic";
-import { useSearchParams } from "next/navigation";
+import { useSearchParams, dynamic } from "@/lib/router";
 import { Badge, Button, toast } from "@wavenexa/ui-components";
 import { Download, Eye, FileUp, MailPlus, Pencil, Trash2, UserCheck, UserPlus, Users, UserX } from "lucide-react";
 import {

@@ -1,5 +1,3 @@
-"use client";
-
 import { Metrics, type Analytics } from "../dashboard/page";
 import { DataTable, QueryState, useKnowledgeData } from "../shared/ui";
 
