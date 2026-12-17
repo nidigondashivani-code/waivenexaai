@@ -1,5 +1,5 @@
 /**
- * Mock Billing (services/authentication-service/src/foundation/billing) with the "manual" provider:
+ * Mock Billing (apps/api/src/modules/foundation/billing) with the "manual" provider:
  * plan changes apply immediately and issue an open invoice that can be settled with "Record payment".
  * Coupon WELCOME20 (20% off any paid plan) always works.
  *

@@ -1,4 +1,4 @@
-# Shared definition of the backend image (services/authentication-service). Four roles reuse it and
+# Shared definition of the backend image (apps/api). Four roles reuse it and
 # differ only by environment (see ../api, ../api-voice, ../worker and ../ai/ai-worker):
 #   api / api-voice  WEBHOOK_WORKER_INTERVAL_MS=0     KNOWLEDGE_INDEXER_ENABLED=false
 #   worker           WEBHOOK_WORKER_INTERVAL_MS=5000  KNOWLEDGE_INDEXER_ENABLED=false

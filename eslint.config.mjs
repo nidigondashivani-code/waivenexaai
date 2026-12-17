@@ -38,7 +38,7 @@ export default tseslint.config(
   },
   {
     // Nest resolves constructor parameters from emitted metadata, so those imports must stay value imports.
-    files: ["services/authentication-service/**/*.ts"],
+    files: ["apps/api/**/*.ts"],
     rules: { "@typescript-eslint/consistent-type-imports": "off" },
   },
   {

@@ -1,6 +1,6 @@
 /**
  * Client-side validation. Mirrors the server policy in
- * services/authentication-service/src/common/password/password-policy.ts so users get instant feedback.
+ * apps/api/src/common/password/password-policy.ts so users get instant feedback.
  * The server stays authoritative (it also checks a common-password list).
  */
 import type { PasswordCheck } from "@/services/api/types";

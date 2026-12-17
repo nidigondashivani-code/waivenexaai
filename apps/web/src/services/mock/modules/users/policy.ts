@@ -1,7 +1,7 @@
 /**
  * Rules shared by the people & access modules (users, departments, teams, roles, permissions):
  * the role hierarchy, "never leave the organization without an owner", membership checks and the
- * activity-log helper. Mirrors services/authentication-service/src/foundation/users/member-policy.ts.
+ * activity-log helper. Mirrors apps/api/src/modules/organization/users/member-policy.ts.
  */
 import type { SystemRole, UserSummary } from "@/shared/types";
 import { badRequest, conflict, forbidden, MockHttpError, uid } from "@/services/mock/http";

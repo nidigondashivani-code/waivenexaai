@@ -156,7 +156,7 @@ describe("text preparation", () => {
 
 /*
  * The gateway handler itself (credential headers, host allow-list, environment key) now runs in the
- * backend (services/authentication-service, `/voice/gateway/*`) and is tested there. This checks the
+ * backend (apps/api, `/voice/gateway/*`) and is tested there. This checks the
  * browser-side client: where it sends requests, with which headers, and how it reads the answers.
  */
 describe("voice gateway client", () => {

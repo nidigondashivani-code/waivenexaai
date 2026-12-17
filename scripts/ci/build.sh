@@ -4,7 +4,7 @@
 # by build-images.sh, because Next.js inlines NEXT_PUBLIC_* values at build time.
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 
-step "Build API (authentication-service)"
+step "Build API (apps/api)"
 npm run build:auth-api
 
 step "Build web (Next.js)"

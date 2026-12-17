@@ -1,4 +1,4 @@
-/** Billing shapes (mirror services/authentication-service/src/foundation/billing). Money is in minor units. */
+/** Billing shapes (mirror apps/api/src/modules/foundation/billing). Money is in minor units. */
 
 export type PlanId = "free" | "starter" | "growth" | "enterprise";
 export type BillingCycle = "MONTHLY" | "YEARLY";

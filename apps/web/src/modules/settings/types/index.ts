@@ -1,4 +1,4 @@
-/** AI defaults (mirror services/authentication-service/src/foundation/settings). Stored only; no model is called. */
+/** AI defaults (mirror apps/api/src/modules/settings). Stored only; no model is called. */
 
 export interface AiModelOption {
   id: string;

@@ -2,7 +2,7 @@
  * Mock notification center (`/organizations/:orgId/notifications`): the signed-in member's own
  * notifications (list, unread count, read / unread / read-all / delete), per-category channel
  * preferences and organization announcements. Mirrors
- * services/authentication-service/src/foundation/notifications.
+ * apps/api/src/modules/notifications.
  *
  * Other modules can notify people with `notify(db, { organizationId, userIds | roles | permission, … })`.
  */

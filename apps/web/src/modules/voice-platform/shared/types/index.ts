@@ -1,6 +1,6 @@
 /**
  * Voice Platform contract: the shapes the UI, the mock API and (later) the voice service share.
- * Mirrors the Prisma models in services/authentication-service/prisma/schema.prisma (Voice*).
+ * Mirrors the Prisma models in apps/api/prisma/schema.prisma (Voice*).
  *
  * Business modules (AI Receptionist, AI Sales Agent …) only ever see these types and the
  * `/organizations/:orgId/voice/*` API. Nothing here mentions a specific vendor SDK.

@@ -1,6 +1,6 @@
 /**
  * Helpers shared by every mock handler: errors in the API's shape, ids, dates, list queries.
- * Mirrors the behaviour of services/authentication-service so screens can't tell the difference.
+ * Mirrors the behaviour of apps/api so screens can't tell the difference.
  */
 import type { Paginated } from "@/shared/types";
 

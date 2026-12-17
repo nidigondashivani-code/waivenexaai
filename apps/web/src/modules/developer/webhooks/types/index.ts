@@ -2,7 +2,7 @@ export type WebhookStatus = "ACTIVE" | "PAUSED" | "DISABLED";
 export type WebhookBackoff = "FIXED" | "LINEAR" | "EXPONENTIAL";
 export type DeliveryStatus = "PENDING" | "RETRYING" | "SUCCEEDED" | "FAILED";
 
-/** Mirrors `toWebhookView` (services/authentication-service/src/foundation/webhooks). Never contains the secret. */
+/** Mirrors `toWebhookView` (apps/api/src/modules/developer/webhooks). Never contains the secret. */
 export interface Webhook {
   id: string;
   url: string;

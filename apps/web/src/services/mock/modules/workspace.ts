@@ -1,5 +1,5 @@
 /**
- * Mock Workspaces (services/authentication-service/src/workspaces): list / detail / create / rename,
+ * Mock Workspaces (apps/api/src/modules/organization/workspaces): list / detail / create / rename,
  * archive / restore / delete, members with a workspace role, and per-workspace settings.
  *
  * Tables (read by other modules):

@@ -1,7 +1,7 @@
 /**
  * Mock Users module: the member directory (`/organizations/:orgId/users…`), the people lookup used
  * by every member picker, CSV import / export and the public invitation endpoints of /invite.
- * Mirrors services/authentication-service/src/foundation/users (role hierarchy, last-owner rule,
+ * Mirrors apps/api/src/modules/organization/users (role hierarchy, last-owner rule,
  * error codes, response shapes).
  */
 import type { SystemRole } from "@/shared/types";

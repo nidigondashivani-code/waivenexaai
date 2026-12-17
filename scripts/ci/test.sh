@@ -5,7 +5,7 @@ failures=0
 run() { local name="$1"; shift; step "Test: $name"; "$@" || { warn "tests failed: $name"; failures=$((failures + 1)); }; }
 
 run "web" npm run test:web
-run "api (unit)" npm run test:unit -w @wavenexa/authentication-service
+run "api (unit)" npm run test:unit -w @wavenexa/api
 if [[ -d services/devops-service ]]; then
   if [[ -f services/devops-service/package.json ]] && grep -q '"test"' services/devops-service/package.json; then
     run "devops-service" npm --prefix services/devops-service test

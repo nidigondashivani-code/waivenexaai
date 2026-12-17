@@ -1,4 +1,4 @@
-/** Shapes shared by every Foundation module (mirrors services/authentication-service). */
+/** Shapes shared by every Foundation module (mirrors apps/api). */
 
 export interface Paginated<T> {
   items: T[];

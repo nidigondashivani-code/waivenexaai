@@ -44,7 +44,7 @@ Two variables in `.env.local` (see `.env.example`) choose the backends. Pages, h
 
 | Variable | `mock` (default) | `api` |
 | --- | --- | --- |
-| `VITE_AUTH_PROVIDER` | Dummy accounts, session in localStorage | services/authentication-service (JWT access token + refresh cookie) |
+| `VITE_AUTH_PROVIDER` | Dummy accounts, session in localStorage | apps/api (JWT access token + refresh cookie) |
 | `VITE_DATA_SOURCE` | In-browser mock API (`src/services/mock`) | `VITE_API_URL` |
 
 - **Auth seam:** `src/services/auth/adapters`. Every sign-in goes through the `AuthAdapter` interface (`restore`, `signIn`, `establish`, `loadProfile`, `signOut`, `onSessionEnded`). For Supabase Auth, add `adapters/supabase.ts` and select it in `adapters/index.ts`.
@@ -54,7 +54,7 @@ With the real API:
 
 ```bash
 # Start PostgreSQL with pgvector and configure the local database as described in the root README.
-npm run prisma:deploy -w @wavenexa/authentication-service
+npm run prisma:deploy -w @wavenexa/api
 npm run dev:auth-api                       # http://localhost:4000/api/v1, Swagger at /docs
 # apps/web/.env.local: VITE_AUTH_PROVIDER=api, VITE_DATA_SOURCE=api
 ```
@@ -144,7 +144,7 @@ src/services/mock/modules/voice/      Mock voice backend (holds provider keys, c
   set `available: true` in `catalog.ts` and allow its API host in the backend voice gateway. Nothing else changes.
 - **Database.** Prisma models `Voice*` (`voice_providers`, `voices`, `voice_profiles`, `voice_clones`, `voice_agents`,
   `voice_calls`, `voice_sessions`, `voice_transcripts`, `voice_recordings`, `voice_workflows`, `voice_settings`,
-  `voice_analytics`, plus knowledge, favorites and changer presets) in services/authentication-service, migration
+  `voice_analytics`, plus knowledge, favorites and changer presets) in apps/api, migration
   `20261214120000_voice_platform`. Provider keys are stored encrypted there (`apiKeyEncrypted`).
 - **Not built yet:** telephony carriers (calls are simulated), CRM and WhatsApp connectors (configuration only).
 - **Permissions:** `voice:read`, `voice:create`, `voice:delete`, `voice:publish`, `voice:clone`, `voice:manage`.

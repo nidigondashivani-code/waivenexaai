@@ -1,6 +1,6 @@
 /**
  * Mock dashboard overview (`GET /organizations/:orgId/dashboard/overview`), mirroring
- * services/authentication-service/src/foundation/dashboard: one payload for every widget, with the
+ * apps/api/src/modules/dashboard: one payload for every widget, with the
  * sections the caller can't read removed.
  *
  * Every number is computed from the live mock tables (memberships, departments, teams, roles,

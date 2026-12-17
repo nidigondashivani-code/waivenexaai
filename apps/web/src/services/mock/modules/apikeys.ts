@@ -3,7 +3,7 @@
  * access tokens (developer module): one `apiKeys` table with kind ORGANIZATION | PERSONAL, daily
  * usage (`apiKeyUsage`) and request logs (`apiRequests`). Keys are shown once on create /
  * regenerate; only the 12-character prefix is stored afterwards. Mirrors
- * services/authentication-service/src/foundation/apikeys.
+ * apps/api/src/modules/developer/apikeys.
  */
 import type { ApiKey, ApiKeyKind, ApiKeyStatus, ApiKeyUsage, ApiKeyWithSecret, ScopeGroup, ScopeOption } from "@/modules/developer/apikeys/types";
 import { badRequest, conflict, daysAgo, daysFromNow, MockHttpError, minutesAgo, notFound, nowIso, paginate, prng, qs, uid } from "../http";

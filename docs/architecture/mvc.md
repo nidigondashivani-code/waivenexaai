@@ -40,12 +40,12 @@ model; response DTOs and `to*View` mappers are the API view model.
 
 Examples:
 
-- `services/authentication-service/src/workspaces/controllers/`
-- `services/authentication-service/src/workspaces/services/`
-- `services/authentication-service/src/workspaces/repositories/`
-- `services/authentication-service/src/voice/controllers/`
-- `services/authentication-service/src/voice/services/`
-- `services/authentication-service/src/voice/repositories/`
+- `apps/api/src/modules/organization/workspaces/controllers/`
+- `apps/api/src/modules/organization/workspaces/services/`
+- `apps/api/src/modules/organization/workspaces/repositories/`
+- `apps/api/src/modules/voice-platform/controllers/`
+- `apps/api/src/modules/voice-platform/services/`
+- `apps/api/src/modules/voice-platform/repositories/`
 
 ## Frontend: React MVC layers
 

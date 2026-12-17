@@ -7,7 +7,7 @@ interface ImportMetaEnv {
   readonly VITE_AUTH_PROVIDER?: string;
   /** "mock" | "api": who answers data requests (src/config/runtime.ts). */
   readonly VITE_DATA_SOURCE?: string;
-  /** Base URL of services/authentication-service, including /api/v1. */
+  /** Base URL of apps/api, including /api/v1. */
   readonly VITE_API_URL?: string;
   /** Password of the mock demo accounts (mock auth only; inlined into the bundle). */
   readonly VITE_MOCK_PASSWORD?: string;

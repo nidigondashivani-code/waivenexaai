@@ -1,0 +1,719 @@
+# @wavenexa/api
+
+Authentication & identity backend for WaveNexa AI: email/password with OTP verification, JWT access
+tokens + rotating refresh cookies, session management, password reset, OAuth (Google / Microsoft /
+GitHub), organizations, workspaces and RBAC.
+
+**Stack:** NestJS 12 (ESM) · Prisma 7 + PostgreSQL (`@prisma/adapter-pg`) · Passport (JWT + OAuth) ·
+class-validator · Swagger · @nestjs/throttler · helmet · Jest 30 (ts-jest, ESM) · TypeScript 6 strict.
+
+- Base URL: `http://localhost:4000/api/v1`
+- Swagger UI: `http://localhost:4000/docs` (OpenAPI JSON at `/docs/json`)
+- Health: `GET /api/v1/health`
+
+---
+
+## Setup
+
+Requirements: Node >= 22.12 (developed on Node 24), npm workspaces (run installs from the repo root),
+and PostgreSQL with pgvector installed. Create the database and grant the application role access before deploying migrations.
+
+```bash
+# from the repo root
+npm install
+
+cd apps/api
+cp .env.example .env          # then set JWT_ACCESS_SECRET and TOKEN_HASH_SECRET
+npm run prisma:generate       # generates src/database/generated/prisma (gitignored)
+npm run prisma:deploy         # applies prisma/migrations (or `npm run prisma:migrate` while developing)
+npm run dev                   # nest start --watch on :4000
+```
+
+### Supabase PostgreSQL
+
+Put the connection settings in `.env.local` (gitignored; loaded before `.env` by the API and the Prisma CLI):
+
+| Variable | Used by | Supabase value |
+| --- | --- | --- |
+| `DATABASE_URL` | the running API (Prisma Client over `pg`) | transaction pooler, `…pooler.supabase.com:6543/postgres?pgbouncer=true&sslmode=require` |
+| `DIRECT_URL` | Prisma CLI: migrate, `db pull`, studio | session pooler `…:5432` (IPv4) or `db.<ref>.supabase.co:5432` (IPv6 only) |
+| `DATABASE_SSL_CA` | both | `certs/supabase-ca-2021.crt`: strict TLS verification against Supabase's root CA |
+| `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_JWKS_URL` | server only | Project Settings → API. Never sent to the web app |
+
+Prisma 7 no longer reads `url`/`directUrl` from `schema.prisma`: `prisma.config.ts` gives the CLI `DIRECT_URL`
+(falling back to `DATABASE_URL`, and refusing a transaction-pooler URL for migrations), and `src/database/prisma.service.ts`
+gives the API `DATABASE_URL`. URL-encode special characters in the password (`@` → `%40`, `#` → `%23`).
+
+```bash
+npm run db:check            # env vars, both connections (with TLS), migration state; changes nothing
+npm run db:migrate:status   # Prisma's view of pending migrations
+npm run db:migrate:deploy   # apply prisma/migrations (production / CI)
+npm run db:migrate:create   # new migration from schema changes, without applying it
+npm run db:pull             # print the live database schema (introspection, read-only)
+```
+
+`GET /api/v1/health/db` is the readiness probe (503 with an error code when the database is unreachable). In production the API
+refuses to start without a database. In development it starts and logs the reason: `DATABASE_UNAVAILABLE`,
+`DATABASE_INVALID_CREDENTIALS`, `DATABASE_TIMEOUT`, `DATABASE_TLS_ERROR`, `DATABASE_ENV_MISSING`, and others.
+
+> npm 12 blocks dependency install scripts by default. Prisma does not need them: the CLI and the
+> generated client work without them because the driver adapter replaces the query engine.
+
+### Scripts (`apps/api`)
+
+| Script | What it does |
+| --- | --- |
+| `npm run dev` | Watch mode (`nest start --watch`) |
+| `npm run build` | `prisma generate`, then `nest build` into `dist/` |
+| `npm start` / `npm run start:prod` | `node dist/main.js` (`start:prod` runs `prisma migrate deploy` first) |
+| `npm run typecheck` | `tsc --noEmit` |
+| `npm test` | All Jest suites (unit + e2e) |
+| `npm run test:unit` / `test:e2e` / `test:cov` | Subsets and coverage |
+| `npm run prisma:migrate` | `prisma migrate dev` (create or apply migrations against a running DB) |
+| `npm run prisma:deploy` | `prisma migrate deploy` |
+| `npm run prisma:validate` / `prisma:studio` | Validate schema / open Studio |
+
+Tests do **not** need a database. They use an in-memory Prisma fake (`test/support/fake-prisma.ts`) and a
+mocked `MailService`.
+
+---
+
+## Environment variables
+
+They are validated at boot (`src/config/env.validation.ts`). The app refuses to start when a value is invalid.
+
+| Variable | Default | Notes |
+| --- | --- | --- |
+| `NODE_ENV` | `development` | `development` \| `test` \| `production` |
+| `PORT` | `4000` | |
+| `API_PUBLIC_URL` | `http://localhost:4000/api/v1` | Used to build OAuth callback URLs |
+| `FRONTEND_URL` | `http://localhost:3000` | CORS origin (credentials enabled), OAuth redirect target, reset links |
+| `TRUST_PROXY` | `false` | Set `true` behind a proxy so IPs and rate limits use `X-Forwarded-For` |
+| `DATABASE_URL` | **required** | `postgresql://wavenexa:wavenexa@localhost:5432/wavenexa_auth?schema=public` |
+| `JWT_ACCESS_SECRET` | **required** (>= 32 chars) | HS256 signing key |
+| `JWT_ACCESS_TTL_SECONDS` | `900` | Access-token lifetime (15 min) |
+| `JWT_ISSUER` / `JWT_AUDIENCE` | `wavenexa-auth` / `wavenexa-api` | |
+| `TOKEN_HASH_SECRET` | **required** (>= 32 chars) | Pepper for HMAC-hashing OTP codes |
+| `REFRESH_TTL_REMEMBER_DAYS` | `30` | Session/refresh lifetime with `rememberMe: true` |
+| `REFRESH_TTL_SESSION_HOURS` | `24` | Lifetime without `rememberMe` |
+| `REFRESH_COOKIE_NAME` | `wn_refresh` | |
+| `COOKIE_SECURE` | `true` | Browsers allow Secure cookies on `http://localhost` |
+| `COOKIE_SAMESITE` | `lax` | `lax` \| `strict` \| `none` (`none` forces Secure) |
+| `COOKIE_DOMAIN` | *(unset)* | Set it only to share the cookie across subdomains |
+| `OTP_TTL_MINUTES` / `OTP_MAX_ATTEMPTS` / `OTP_RESEND_COOLDOWN_SECONDS` | `10` / `5` / `60` | |
+| `PASSWORD_RESET_TTL_MINUTES` | `30` | |
+| `THROTTLE_TTL_MS` / `THROTTLE_LIMIT` | `60000` / `100` | Global rate limit per IP |
+| `THROTTLE_AUTH_LIMIT` | `10` | Per `THROTTLE_TTL_MS` on register, login, verify-email, resend-otp, forgot/reset-password, OAuth start |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | | Google is enabled only when both are set |
+| `MICROSOFT_CLIENT_ID` / `MICROSOFT_CLIENT_SECRET` / `MICROSOFT_TENANT` | `MICROSOFT_TENANT=common` | |
+| `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` | | |
+
+OAuth redirect URI to register with each provider: `${API_PUBLIC_URL}/auth/oauth/<provider>/callback`.
+
+---
+
+## Auth model (read this before building the frontend)
+
+- **Access token:** a JWT returned in the response body (`accessToken`, 15 min). Send it as
+  `Authorization: Bearer <token>`. Keep it **in memory only**, not in localStorage.
+  Every request also checks that the token's session is still active, so logout, session revoke,
+  password reset and reuse detection take effect immediately.
+- **Refresh token:** an opaque random value set as an `httpOnly`, `Secure`, `SameSite=Lax` cookie
+  (`wn_refresh`) with `Path=/api/v1/auth/refresh`. The browser sends it **only** to the refresh endpoint.
+  Call `/auth/refresh` with `credentials: 'include'`. Only a SHA-256 hash is stored in the database.
+  - `rememberMe: true` sets a persistent cookie (30 days). Otherwise the browser gets a session cookie (1 day server-side).
+  - Each refresh **rotates** the cookie. Presenting an already-rotated token is treated as theft: the
+    whole session (token family) is revoked (`REFRESH_TOKEN_REUSED`).
+- **App boot / page reload:** call `POST /auth/refresh`. A `200` restores the session. A `401` means the user
+  is signed out.
+- **Concurrency:** refresh tokens are single-use. Run only one refresh at a time and share the
+  in-flight promise across tabs and requests, or the second call will look like reuse.
+- **All `fetch` calls** to this API should use `credentials: 'include'`. CORS allows only `FRONTEND_URL`.
+
+### Error shape (every error)
+
+```json
+{
+  "statusCode": 401,
+  "error": "Unauthorized",
+  "message": "Invalid email or password",
+  "requestId": "4b1f…",
+  "code": "INVALID_CREDENTIALS",
+  "details": { }
+}
+```
+
+- `message` is a `string[]` for DTO validation failures (`code: "VALIDATION_FAILED"`).
+- `code` is the machine-readable value to branch on. `details` appears only when there is extra data.
+- `requestId` echoes the `x-request-id` response header (you may send your own `x-request-id`).
+- Unknown body properties are rejected with 400 (`forbidNonWhitelisted`).
+
+Common codes: `VALIDATION_FAILED`, `RATE_LIMITED`, `UNAUTHENTICATED`, `SESSION_REVOKED`, `EMAIL_TAKEN`,
+`INVALID_CREDENTIALS`, `EMAIL_NOT_VERIFIED`, `EMAIL_ALREADY_VERIFIED`, `OTP_INVALID`, `OTP_EXPIRED`,
+`OTP_NOT_FOUND`, `OTP_ATTEMPTS_EXCEEDED`, `OTP_RESEND_COOLDOWN`, `REFRESH_TOKEN_MISSING`,
+`REFRESH_TOKEN_INVALID`, `REFRESH_TOKEN_REUSED`, `SESSION_EXPIRED`, `SESSION_NOT_FOUND`,
+`RESET_TOKEN_INVALID`, `RESET_TOKEN_EXPIRED`, `WEAK_PASSWORD`, `OAUTH_PROVIDER_DISABLED`,
+`ORGANIZATION_REQUIRED`, `ORGANIZATION_INVALID`, `NOT_A_MEMBER`, `INSUFFICIENT_ROLE`,
+`INSUFFICIENT_PERMISSIONS`, `SLUG_TAKEN`.
+
+### Shared response objects
+
+```ts
+type PublicUser = {
+  id: string;               // uuid
+  email: string;            // lower-cased
+  name: string;
+  avatarUrl: string | null;
+  emailVerified: boolean;
+  hasPassword: boolean;     // false for OAuth-only accounts
+  createdAt: string;        // ISO date
+};
+
+type AuthResponse = {
+  accessToken: string;
+  tokenType: 'Bearer';
+  expiresIn: number;        // seconds (900)
+  user: PublicUser;
+  session: { id: string; expiresAt: string; rememberMe: boolean };
+};
+// AuthResponse endpoints also send:  Set-Cookie: wn_refresh=…; Path=/api/v1/auth/refresh; HttpOnly; Secure; SameSite=Lax[; Expires=…]
+```
+
+---
+
+## Endpoints
+
+All paths are relative to `/api/v1`. **Auth:** `public` = no token needed; `bearer` = access token
+required; `cookie` = refresh cookie required.
+
+| Method | Path | Auth | Body | Success response |
+| --- | --- | --- | --- | --- |
+| POST | `/auth/register` | public (strict rate limit) | `{ name, email, password }` | `201` `RegisterResponse` |
+| POST | `/auth/verify-email` | public (strict) | `{ email, code }` | `200` `AuthResponse` + cookie |
+| POST | `/auth/resend-otp` | public (strict) | `{ email }` | `200` `{ message, resendAvailableInSeconds, expiresInSeconds }` |
+| POST | `/auth/login` | public (strict) | `{ email, password, rememberMe? }` | `200` `AuthResponse` + cookie |
+| POST | `/auth/refresh` | cookie | *(none)* | `200` `AuthResponse` + rotated cookie |
+| POST | `/auth/logout` | bearer | *(none)* | `200` `{ success: true }` + cleared cookie |
+| GET | `/auth/me` | bearer | | `200` `MeResponse` |
+| GET | `/auth/sessions` | bearer | | `200` `{ sessions: Session[] }` |
+| POST | `/auth/sessions/revoke-others` | bearer | *(none)* | `200` `{ revokedCount: number }` |
+| DELETE | `/auth/sessions/:id` | bearer | | `200` `{ success: true, current: boolean }` |
+| POST | `/auth/forgot-password` | public (strict) | `{ email }` | `200` `{ message }` (always the same) |
+| POST | `/auth/reset-password` | public (strict) | `{ token, password }` | `200` `{ message }` |
+| POST | `/auth/password-strength` | public | `{ password, email?, name? }` | `200` `PasswordStrength` |
+| GET | `/auth/oauth/providers` | public | | `200` `{ providers: ('google'\|'microsoft'\|'github')[] }` |
+| GET | `/auth/oauth/:provider` | public (browser navigation) | | `302` to the provider; `404 OAUTH_PROVIDER_DISABLED` |
+| GET | `/auth/oauth/:provider/callback` | public (called by the provider) | | `302` to `${FRONTEND_URL}/auth/callback?…` |
+| POST | `/organizations` | bearer | `{ name, slug?, size?, industry? }` | `201` `Organization` |
+| GET | `/organizations` | bearer | | `200` `{ organizations: Organization[] }` |
+| GET | `/organizations/:organizationId` | bearer + member (`org:read`) | | `200` `Organization` |
+| POST | `/organizations/:organizationId/workspaces` | bearer + ADMIN+ (`workspace:create`) | `{ name, slug? }` | `201` `Workspace` |
+| GET | `/organizations/:organizationId/workspaces` | bearer + member (`workspace:read`) | | `200` `{ workspaces: Workspace[] }` |
+| GET | `/health` | public | | `200` `{ status: 'ok', service, time }` |
+
+### Details
+
+#### `POST /auth/register`
+```jsonc
+// request
+{ "name": "Ada Lovelace", "email": "ada@example.com", "password": "Velvet-Orbit-73!" }
+// 201
+{
+  "user": { "id": "…", "email": "ada@example.com", "name": "Ada Lovelace", "avatarUrl": null,
+            "emailVerified": false, "hasPassword": true, "createdAt": "…" },
+  "verificationRequired": true,
+  "otp": { "expiresInSeconds": 600, "resendAvailableInSeconds": 60 }
+}
+```
+- `name` is 1–100 chars (trimmed). `email` is lower-cased and trimmed before validation.
+- `password` must pass the [password policy](#password-policy).
+- Errors: `400 VALIDATION_FAILED`, `409 EMAIL_TAKEN`. A 6-digit OTP is emailed; in development it is printed to the server console.
+
+#### `POST /auth/verify-email`
+```jsonc
+{ "email": "ada@example.com", "code": "123456" }   // -> 200 AuthResponse + Set-Cookie (signed in, rememberMe=false)
+```
+| Status / code | Meaning | `details` |
+| --- | --- | --- |
+| `400 OTP_INVALID` | Wrong code | `{ remainingAttempts }` |
+| `400 OTP_EXPIRED` | Code expired (10 min) | |
+| `400 OTP_NOT_FOUND` | No active code | |
+| `400 EMAIL_ALREADY_VERIFIED` | Email already verified | |
+| `429 OTP_ATTEMPTS_EXCEEDED` | 5 wrong tries; request a new code | |
+
+#### `POST /auth/resend-otp`
+```jsonc
+{ "email": "ada@example.com" }
+// 200 (same body whether or not the account exists)
+{ "message": "If the account exists and is not yet verified, a new verification code has been sent.",
+  "resendAvailableInSeconds": 60, "expiresInSeconds": 600 }
+// 429 { "code": "OTP_RESEND_COOLDOWN", "details": { "retryAfterSeconds": 42 }, … }
+```
+A new code replaces the previous one.
+
+#### `POST /auth/login`
+```jsonc
+{ "email": "ada@example.com", "password": "Velvet-Orbit-73!", "rememberMe": true }  // rememberMe optional, default false
+// 200 AuthResponse + Set-Cookie
+```
+- `401 INVALID_CREDENTIALS`: unknown email, wrong password, or an OAuth-only account.
+- `403 EMAIL_NOT_VERIFIED` with `details: { email }`. This is returned **only after the password is correct**. The frontend should send the user to the OTP screen and call `/auth/resend-otp`.
+
+#### `POST /auth/refresh`
+No body; the browser sends the cookie (`credentials: 'include'`). Returns `200 AuthResponse` and a **new** cookie.
+- `401` with one of `REFRESH_TOKEN_MISSING`, `REFRESH_TOKEN_INVALID`, `REFRESH_TOKEN_REUSED`, `SESSION_REVOKED`, `SESSION_EXPIRED`.
+- Every 401 also clears the cookie.
+
+#### `POST /auth/logout`
+Bearer token required. Revokes the current session, clears the cookie, and returns `{ "success": true }`.
+
+#### `GET /auth/me`
+```jsonc
+{
+  "user": PublicUser,
+  "memberships": [
+    { "id": "…", "role": "OWNER",
+      "permissions": ["org:read","org:update", "…"],
+      "organization": { "id": "…", "name": "Acme Corp", "slug": "acme-corp" },
+      "createdAt": "…" }
+  ]
+}
+```
+
+#### Sessions
+```jsonc
+// GET /auth/sessions -> 200
+{ "sessions": [ { "id": "…", "userAgent": "Mozilla/5.0 …", "ip": "203.0.113.7", "rememberMe": true,
+                  "createdAt": "…", "lastUsedAt": "…", "expiresAt": "…", "current": true } ] }
+// POST /auth/sessions/revoke-others -> 200 { "revokedCount": 2 }
+// DELETE /auth/sessions/:id -> 200 { "success": true, "current": false }   (404 SESSION_NOT_FOUND)
+```
+- `GET /auth/sessions` lists active sessions only, most recently used first.
+- `DELETE /auth/sessions/:id` with `current: true` means you revoked your own session. The cookie is cleared; treat it as a logout.
+
+#### `POST /auth/forgot-password`
+```jsonc
+{ "email": "ada@example.com" }
+// 200 { "message": "If an account exists for that email, a password reset link has been sent." }
+```
+The email links to `${FRONTEND_URL}/reset-password?token=<token>`. The link is single-use and expires in 30 min. Requesting a new link invalidates older ones.
+
+#### `POST /auth/reset-password`
+```jsonc
+{ "token": "<from ?token=>", "password": "Brand-New-Secret-77!" }
+// 200 { "message": "Your password has been reset. Please sign in again." }
+```
+- Errors:
+  - `400 RESET_TOKEN_INVALID`: unknown or already used.
+  - `400 RESET_TOKEN_EXPIRED`.
+  - `400 VALIDATION_FAILED`: generic password-policy failure.
+  - `400 WEAK_PASSWORD`: the password contains the account email (`message` is a `string[]`). The token is not consumed in this case.
+- On success, **all sessions are revoked** and the email is marked verified.
+
+#### `POST /auth/password-strength`
+```jsonc
+// request
+{ "password": "Velvet-Orbit-73!", "email": "ada@example.com", "name": "Ada Lovelace" }  // email/name optional
+// 200
+{
+  "score": 3,                                // 0..4
+  "label": "strong",                         // very-weak | weak | fair | strong | very-strong
+  "valid": true,                             // exactly what register/reset will accept
+  "checks": { "minLength": true, "maxLength": true, "lowercase": true, "uppercase": true,
+              "digit": true, "symbol": true, "notCommon": true, "notContainsEmail": true },
+  "feedback": { "warning": null, "suggestions": ["Add another word or a few more characters…"] },
+  "entropyBits": 74.2
+}
+```
+`score` is capped at 2 while `valid` is false, so the meter never shows "strong" for a password the server will reject.
+Debounce calls (~250 ms). This endpoint uses the global rate limit (100/min).
+
+#### OAuth
+1. Call `GET /auth/oauth/providers` and render buttons only for the providers it returns.
+2. Navigate the browser (full page, not fetch) to `/api/v1/auth/oauth/google` (or `microsoft` / `github`).
+3. After consent the API sets the refresh cookie and redirects to:
+   - Success: `${FRONTEND_URL}/auth/callback?provider=google&status=success`
+   - Failure: `${FRONTEND_URL}/auth/callback?provider=google&status=error&error=<CODE>`
+     (`OAUTH_FAILED`, `OAUTH_EMAIL_REQUIRED`, `OAUTH_EMAIL_UNVERIFIED`)
+4. On `status=success`, call `POST /auth/refresh` to get the access token. **No token is ever placed in the URL.**
+
+Other OAuth behaviour:
+- CSRF protection uses a `state` value in a short-lived httpOnly cookie.
+- An account is linked by verified email: an existing user with the same email gets an `OAuthAccount` link.
+- If that existing user is unverified, their unproven password is discarded. This prevents takeover through pre-registration.
+- OAuth sessions are persistent (`rememberMe: true`).
+
+#### `POST /organizations`
+```jsonc
+// request
+{ "name": "Acme Corp", "slug": "acme-corp", "size": "SIZE_11_50", "industry": "Software" }
+// 201
+{ "id": "…", "name": "Acme Corp", "slug": "acme-corp", "size": "SIZE_11_50", "industry": "Software",
+  "role": "OWNER", "permissions": ["org:read", "…"], "createdAt": "…" }
+```
+- `name` is 2–100 chars.
+- `slug` is optional: `^[a-z0-9][a-z0-9-]{1,46}[a-z0-9]$` and globally unique (`409 SLUG_TAKEN`). When omitted it is derived from `name`, with a random suffix if that slug is taken.
+- `size` is one of `SIZE_1_10 | SIZE_11_50 | SIZE_51_200 | SIZE_201_1000 | SIZE_1001_PLUS`.
+- `industry` is optional, up to 100 chars.
+- The caller becomes `OWNER`.
+
+#### `POST /organizations/:organizationId/workspaces`
+```jsonc
+// request
+{ "name": "Marketing", "slug": "marketing" }   // slug optional, unique per organization
+// 201
+{ "id": "…", "organizationId": "…", "name": "Marketing", "slug": "marketing", "createdById": "…", "createdAt": "…" }
+```
+Errors: `403 NOT_A_MEMBER`, `403 INSUFFICIENT_ROLE` (needs ADMIN or OWNER), `409 SLUG_TAKEN`.
+
+---
+
+## Organization management
+
+Everything lives under `/api/v1/organizations/:organizationId`. The caller must be a member of that organization.
+
+**Permissions:**
+
+| Action | Required | Who has it |
+| --- | --- | --- |
+| Reads | `org:read` | Any member |
+| Writes | `org:update` | ADMIN or OWNER |
+| Deleting the organization | `org:delete` | OWNER only |
+
+Non-members get `403 NOT_A_MEMBER`. Insufficient rights give `403 INSUFFICIENT_PERMISSIONS` or `INSUFFICIENT_ROLE`.
+
+**Updates:**
+- `PATCH` endpoints are partial updates: omitted fields are left unchanged.
+- To clear a nullable field (logo URL, website, …), send `null` for it.
+- Unknown fields are rejected.
+- Branding and settings return defaults (with `updatedAt: null`) until they are first changed.
+
+| Module | Method & path | Body | Response |
+| --- | --- | --- | --- |
+| Organization | `GET /organizations/:id` | | `Organization` |
+| | `PATCH /organizations/:id` | `{ name?, slug?, size?, industry?, legalName?, website?, description? }` | `Organization` (409 `SLUG_TAKEN`) |
+| | `DELETE /organizations/:id?confirm=<slug>` | | `{ success: true }` (OWNER; 400 `CONFIRMATION_MISMATCH`) |
+| Country / Timezone / Currency / Languages | `GET /organizations/:id/localization` | | `Localization` |
+| | `PATCH /organizations/:id/localization` | `{ country?, timezone?, currency?, defaultLanguage?, languages? }` | `Localization` (400 `DEFAULT_LANGUAGE_NOT_ENABLED`) |
+| Branding | `GET` / `PATCH /organizations/:id/branding` | `{ logoUrl?, logoDarkUrl?, faviconUrl?, primaryColor?, secondaryColor?, accentColor?, fontFamily?, emailFooter? }` | `Branding` |
+| Business hours | `GET` / `PUT /organizations/:id/business-hours` | `{ days: BusinessDayInput[7] }` | `{ timezone, days: BusinessDay[7] }` |
+| Working days | `GET` / `PUT /organizations/:id/working-days` | `{ workingDays: number[] }` | `{ workingDays: number[] }` |
+| Holiday calendar | `GET /organizations/:id/holidays?year=2026` | | `{ holidays: Holiday[] }` |
+| | `POST /organizations/:id/holidays` | `{ name, date, recurring?, description? }` | `201 Holiday` (409 `HOLIDAY_EXISTS`) |
+| | `PATCH /organizations/:id/holidays/:holidayId` | `{ name?, date?, recurring?, description? }` | `Holiday` (404 `HOLIDAY_NOT_FOUND`) |
+| | `DELETE /organizations/:id/holidays/:holidayId` | | `{ success: true }` |
+| Organization settings | `GET` / `PATCH /organizations/:id/settings` | `{ dateFormat?, timeFormat?, weekStartsOn?, fiscalYearStartMonth?, allowMemberInvites?, allowedEmailDomains? }` | `Settings` |
+| Reference data (public, cached 24 h) | `GET /reference/countries` | | `[{ code: 'IN', name: 'India' }]` |
+| | `GET /reference/timezones` | | `[{ code: 'Asia/Kolkata', offset: '+05:30', label: '(UTC+05:30) Asia/Kolkata' }]`, sorted by offset |
+| | `GET /reference/currencies` | | `[{ code: 'INR', name: 'Indian Rupee', symbol: '₹' }]` |
+| | `GET /reference/languages` | | `[{ code: 'hi', name: 'Hindi', nativeName: 'हिन्दी', rtl: false }]` |
+
+`POST /organizations` (registration) also accepts optional `country`, `timezone`, `currency` and `defaultLanguage`.
+If omitted, they default to `null`, `UTC`, `USD` and `en`.
+
+### Shapes
+
+```ts
+type Organization = {
+  id: string; name: string; slug: string;
+  size: 'SIZE_1_10' | 'SIZE_11_50' | 'SIZE_51_200' | 'SIZE_201_1000' | 'SIZE_1001_PLUS' | null;
+  industry: string | null; legalName: string | null; website: string | null; description: string | null;
+  country: string | null;          // ISO 3166-1 alpha-2, e.g. "IN"
+  timezone: string;                // IANA, e.g. "Asia/Kolkata"
+  currency: string;                // ISO 4217, e.g. "INR"
+  defaultLanguage: string;         // BCP 47; always one of `languages`
+  languages: string[];             // enabled languages, 1-20
+  role: 'OWNER' | 'ADMIN' | 'MEMBER' | 'VIEWER';   // caller's role
+  permissions: string[];           // caller's permissions
+  createdAt: string; updatedAt: string;
+};
+
+type Localization = {
+  country: string | null; countryName: string | null;
+  timezone: string; currency: string; defaultLanguage: string; languages: string[];
+};
+
+type Branding = {
+  organizationId: string;
+  logoUrl: string | null; logoDarkUrl: string | null; faviconUrl: string | null;
+  primaryColor: string;            // "#RRGGBB", default "#4F46E5"
+  secondaryColor: string;          // default "#0EA5E9"
+  accentColor: string;             // default "#F59E0B"
+  fontFamily: string | null; emailFooter: string | null;
+  updatedAt: string | null;        // null = never customised (defaults)
+};
+
+type BusinessDayInput = {
+  dayOfWeek: 0|1|2|3|4|5|6;        // 0 = Sunday
+  isWorkingDay: boolean;
+  opensAt?: string | null;         // "HH:mm" 24h; required when isWorkingDay
+  closesAt?: string | null;        // must be later than opensAt (no overnight shifts)
+};
+type BusinessDay = Required<BusinessDayInput> & { dayName: 'Sunday' | 'Monday' | /* … */ 'Saturday' };
+// Default schedule: Mon–Fri 09:00–17:00. Times are in the organization's timezone.
+
+type Holiday = {
+  id: string; name: string;
+  date: string;                    // "YYYY-MM-DD" (impossible dates -> 400 INVALID_DATE)
+  recurring: boolean;              // repeats yearly on the same month/day
+  description: string | null;
+  occursOn: string;                // date within ?year (recurring ones projected; Feb 29 -> Feb 28 in non-leap years)
+  createdAt: string; updatedAt: string;
+};
+
+type Settings = {
+  organizationId: string;
+  dateFormat: 'YYYY-MM-DD' | 'DD/MM/YYYY' | 'MM/DD/YYYY' | 'DD.MM.YYYY' | 'DD-MM-YYYY' | 'D MMM YYYY';
+  timeFormat: '12h' | '24h';
+  weekStartsOn: number;            // 0-6, default 1 (Monday)
+  fiscalYearStartMonth: number;    // 1-12
+  allowMemberInvites: boolean;
+  allowedEmailDomains: string[];   // lower-cased FQDNs; [] = any
+  updatedAt: string | null;
+};
+```
+
+Behaviour notes:
+- **Business hours and working days share one table** (one row per weekday), so the two endpoints always agree.
+  - `PUT /working-days` keeps each day's existing hours.
+  - Days newly marked as working get 09:00–17:00.
+- **Holiday listing with `?year=Y`** returns:
+  - non-recurring holidays dated in year Y;
+  - recurring holidays whose first year is Y or earlier, projected onto Y.
+  - Without `year`, every holiday is returned with `occursOn = date`.
+- **Validation of codes:**
+  - Country, time zone, currency and language codes are checked against the runtime's ICU data, so the API and `/reference/*` always agree.
+  - Legacy zone names are accepted and stored under their current name (`Asia/Calcutta` → `Asia/Kolkata`).
+  - Language tags are canonicalised (`pt-br` → `pt-BR`).
+
+## Password policy
+
+The policy lives in `src/common/password/` and is enforced by the `@MeetsPasswordPolicy({ emailField })`
+class-validator decorator. The `scorePassword()` util gives the meter.
+
+- 10–128 characters
+- At least one lowercase letter, one uppercase letter, one digit, and one symbol (any non-letter/digit, including a space)
+- Must not contain the email local part (or its `.`/`_`/`-`/`+`-separated pieces of 4+ chars)
+- Must not be a common password. Matching ignores case, leetspeak (`P@ssw0rd`), surrounding digits and symbols (`password2024!`) and doubling (`passwordpassword`).
+
+## RBAC
+
+System roles: `OWNER (50) > ADMIN "Organization Admin" (40) > MANAGER (30) > MEMBER "Employee" (20) > VIEWER (10)`.
+The permission catalog and role maps live in `src/common/rbac/rbac.ts` (`PERMISSION_CATALOG`; keys are `module:action`).
+
+**Effective permissions** = base role ∪ custom roles (`Role`/`UserRole`) ∪ per-user `ALLOW` − per-user `DENY`.
+OWNER can never lose a permission. Results are cached per organization "generation" (`PermissionResolver`);
+call `invalidate(orgId)` after changing roles, overrides or memberships. Future modules register their own keys
+as custom permissions (`POST /organizations/:id/permissions/custom`, pattern `/^[a-z][a-z0-9-]{1,39}:[a-z][a-z0-9-]{1,39}$/`).
+
+**API keys** (`wnk_…`, sent as `x-api-key` or `Authorization: Bearer wnk_…`): organization keys act with their scopes only;
+personal access tokens act with the owner's permissions ∩ scopes. Keys are stored as SHA-256 hashes.
+
+Building blocks for new routes:
+- `@Public()`: skip the global `JwtAuthGuard`.
+- `@CurrentUser()`: returns `{ id, email, sessionId }` (403 `USER_CONTEXT_REQUIRED` for organization API keys).
+- `@Roles('ADMIN')`: minimum role.
+- `@Permissions('workspace:create')`: all listed permissions are required.
+- `@OrgId()` / `UuidParam('id')` from `src/shared/org-param.ts`.
+
+The organization is resolved from the `:organizationId` (or `:orgId`) route param, or else from the `x-organization-id` header.
+The resolved membership (`role`, `permissions`, `principal: 'user' | 'api_key'`) is available as `req.membership`.
+Deactivated members, pending invitations, blocked IPs, the IP allowlist and "require 2FA" are enforced by `MembershipResolver`
++ `AccessPolicyService` (codes `MEMBERSHIP_DEACTIVATED`, `INVITATION_PENDING`, `IP_BLOCKED`, `IP_NOT_ALLOWED`, `MFA_REQUIRED`).
+
+## Foundation Platform modules
+
+Every module lives in `src/modules/foundation/<module>/` as controller → service → repository, with class-validator DTOs and Swagger
+docs (`/docs`). All routes are under `/api/v1/organizations/:organizationId/…`. Every write is audited (`AuditService`: field-level
+old/new values with secrets redacted, user, IP, browser, request id) and publishes a domain event (`DomainEventsService`,
+catalog in `src/common/events/event-catalog.ts`). Activity logs, webhooks and notifications are fed from those events.
+
+| Module | Path | Highlights |
+| --- | --- | --- |
+| Users | `users`, `invitations` | create/invite (7-day tokens), accept (`/invite?token=`), roles, custom roles, teams, deactivate, password reset, CSV export/import |
+| Workspaces | `workspaces` | CRUD, archive/restore, members, settings |
+| Organization | `/`, `locations`, `branding/logo` | profile, branding, hours, holidays, localization, locations |
+| Departments / Teams | `departments`, `teams` | head/manager, members |
+| Roles / Permissions | `roles`, `permissions` | custom roles, matrix, custom permissions, per-user ALLOW/DENY, escalation guard |
+| API keys | `api-keys` | scopes, expiry, regenerate, revoke, daily usage + request log |
+| Webhooks | `webhooks` | HMAC-SHA256 signatures, retries with backoff, auto-disable, SSRF guard, delivery log, redeliver |
+| Developer | `developer` | OAuth apps, personal access tokens, request logs |
+| Integrations | `integrations` | 16-provider catalog, encrypted credentials, generic OAuth2 (PKCE), test/reconnect/disconnect |
+| Notifications | `notifications` | in-app center, per-category channel preferences, email/SMS/WhatsApp (Twilio), event rules |
+| Storage | `storage` | local driver (S3-ready interface), plan quota, categories, checksums |
+| Billing | `billing` | plans in code (`billing/plans.ts`), subscription, invoices, payments, payment methods, coupons, usage; manual / Stripe / Razorpay |
+| Security | `security`, `/auth/mfa`, `/sso` | TOTP 2FA + recovery codes, password policy, sessions, login history, IP rules, domains, OIDC SSO, security score |
+| Settings | `settings/ai` | AI defaults stored for future modules (model, temperature, prompt, guardrails…) |
+| Activity / Audit | `activity`, `audit` | filters, detail, CSV export |
+| Dashboard / Search | `dashboard/overview`, `search` | permission-trimmed widgets; global search across 9 entity types |
+
+Infrastructure: Redis (`REDIS_URL`) backs the cache and the rate limiter, with an in-memory fallback in development.
+Secrets at rest (webhook secrets, integration credentials, TOTP seeds, SSO secrets) use AES-256-GCM (`DATA_ENCRYPTION_KEY`, required in production).
+
+## Voice providers (ElevenLabs)
+
+`src/modules/voice-platform/` connects the Voice Platform to speech providers. Calls go only one way:
+controllers → services → `VoiceProviderManager` → `VoiceProvider` interface → `ElevenLabsProvider` → ElevenLabs REST API.
+Only `src/modules/voice-platform/elevenlabs/` talks to ElevenLabs, and only from the server: the browser never sees a key.
+
+**Development without credits.** `ELEVENLABS_MOCK=true` answers every ElevenLabs request in-process
+(`src/modules/voice-platform/elevenlabs/elevenlabs.mock.ts`, the same fake the tests use): any key works, voices, cloning and streaming
+behave as usual, audio is playable silence about as long as the text, and `ELEVENLABS_MOCK_LATENCY_MS` (default 300)
+simulates the time to first byte. Nothing is sent to ElevenLabs. The API refuses to start with it when `NODE_ENV=production`.
+
+**Credentials.** For each organization, the key it saves on its provider (`PUT …/voice/providers/:id/api-key`) is encrypted with
+AES-256-GCM, and the API only ever returns `sk_••••last4`. Without one, the platform key `ELEVENLABS_API_KEY` is used. With
+neither, the provider is in **demo** mode: speech requests return a simulated result instead of calling the provider.
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `ELEVENLABS_API_KEY` | empty | Platform key used when an organization has not saved its own |
+| `ELEVENLABS_BASE_URL` | `https://api.elevenlabs.io` | Must be an `*.elevenlabs.io` https host (for example the EU residency endpoint) |
+| `VOICE_PROVIDER_TIMEOUT_MS` | `30000` | Timeout for each provider request (until headers) |
+| `VOICE_PROVIDER_MAX_RETRIES` | `2` | Retries on 429, 5xx, timeouts and network errors, with backoff that honours `Retry-After` |
+| `VOICE_STREAM_IDLE_TIMEOUT_MS` | `20000` | A stream that sends no audio for this long is aborted |
+| `VOICE_TTS_MAX_CHARS` | `20000` | Longest text accepted (413 above it); longer text is split into chunks of up to 4500 characters, at sentence boundaries |
+| `VOICE_LIBRARY_CACHE_TTL_SECONDS` | `600` | How long the provider's voice list stays cached (Redis or memory) |
+| `VOICE_SYNTHESIS_RATE_LIMIT` | `30` | Synthesis requests per minute per client |
+| `VOICE_AUDIO_STORAGE` | `none` | `local` keeps generated audio (`voice/<org>/generations/<id>.mp3`); `none` keeps metadata only |
+
+Routes are under `/api/v1/organizations/:organizationId/voice/`:
+
+| Area | Routes |
+| --- | --- |
+| Providers | `GET/POST providers`, `GET providers/status[?live=true]`, `GET providers/health` (live check of every provider), `POST providers/test`, `GET/PATCH/DELETE providers/:id`, `PUT/DELETE providers/:id/api-key`, `POST providers/:id/{test,health,enable,disable,default,sync}` |
+| Library | `GET library` or `GET library/search` (search, filters, pagination, `refresh=true`), `GET library/facets`, `POST library/refresh`, `GET library/:voiceId[?live=true]`, `POST library/:voiceId/favorite` |
+| Speech | `POST preview`, `POST preview/stream`, `POST text-to-speech` or `POST tts` (MP3), `POST stream` (chunked MP3), `POST speech` (JSON with a data URL) |
+| Generations | `GET generations`, `GET generations/:id`, `GET generations/:id/audio`, `GET usage` |
+| Clones | `GET clones/capabilities`, `GET/POST clones` (multipart `files`), `GET/PATCH/DELETE clones/:id`, `POST clones/:id/{retry,preview}` (also served under `cloning`) |
+| Profiles | `GET/POST profiles`, `POST profiles/test` (hear an unsaved voice and settings), `GET/PUT/PATCH/DELETE profiles/:id`, `POST profiles/:id/{duplicate,default,test}` |
+| Agents | `GET agents` (search, status, template, department, profile), `GET agents/:agentId`, `GET/PUT agents/:agentId/voice`, `POST agents/:agentId/voice/{preview,test}`, `POST agents/:agentId/speech[/stream]`, `POST agents/:agentId/respond[/stream]` (see below) |
+| Voice AI API | `POST generate` (`{ text, voiceId, language }` → `{ audioUrl, duration, voiceId, … }`), `POST list` (library filters in the body), `POST clone` (same as `POST clones`), `POST settings` (an agent's voice, stability, similarityBoost, style, speed), `GET brain` (language model status) |
+
+Library, profile and agent lists accept `pageSize` up to 500 (other lists stop at 100), so the web app's pickers load
+every option in one request.
+
+Every generation is stored in `voice_generations`, with:
+
+- organization, user, agent, provider, voice and profile
+- characters, duration, size, latency and retries
+- an estimated cost and a SHA-256 of the text (never the text itself)
+
+`GET usage` reports these totals overall and by provider, by voice, by kind and by day. Audio responses carry `X-Voice-*`
+headers (provider, voice, characters, latency, generation id). Streams end with an `X-Voice-Status` trailer: `complete`, or
+`error:<CODE>`. Provider errors come back as `VOICE_<CODE>` (for example `VOICE_INVALID_CREDENTIALS`, `VOICE_QUOTA_EXCEEDED`,
+`VOICE_RATE_LIMITED` or `VOICE_FEATURE_UNAVAILABLE`), with `retryable` and `retryAfterSec` in `details`.
+
+Cloning notes:
+
+- Instant cloning requires a consent confirmation and is checked against the account's plan first.
+- Uploaded samples are sent to the provider and not kept.
+- Professional cloning returns 501: create it in the ElevenLabs console, then sync the library.
+
+### Voice agents: the agent brain
+
+`POST …/voice/agents/:agentId/respond` runs one conversation turn:
+
+```
+user message → VoiceAgentBrainService → LlmService (src/modules/ai-core, Ollama qwen2.5:7b) → reply text → agent voice (ElevenLabs) → audio
+```
+
+- **Request:** `{ message, history?, language?, speak? }`. The server keeps no conversation state: send earlier turns,
+  oldest first, as `history` (at most 20, `user` / `assistant` only).
+- **Response:** `{ reply, language, handoff, llm: { model, latencyMs, promptTokens, completionTokens }, audio }`, where
+  `audio` has the same shape as `POST generate`.
+
+The system prompt is built from:
+
+- the agent: name, role, description, business, personality preset and traits, greeting, instructions;
+- the organization's AI defaults (settings): tone, system prompt, guardrails, temperature, max tokens, handoff message;
+- spoken-reply rules: one to three plain sentences in the reply language (`language`, else the agent's primary language).
+
+**Streaming** (`POST …/respond/stream`, lowest latency) answers with NDJSON events instead of one JSON body:
+
+```
+{"type":"text","delta":"Of course, "}                       as the model writes
+{"type":"audio","index":0,"text":"Of course, Dr. Rao can see you on Monday.","audioUrl":"data:audio/mpeg;base64,…","duration":2.8,…}
+{"type":"audio","index":1,"text":"…"}                       one per sentence, in order
+{"type":"done","reply":"…","handoff":false,"llm":{…},"timings":{"firstTextMs":…,"firstAudioMs":…,"totalMs":…}}
+```
+
+Each sentence goes to text-to-speech as soon as it is complete, while the model writes the next one (at most three
+speech requests in flight), so the first audio arrives after one sentence instead of after the whole reply. Sentences
+are cut by `SentenceChunker` (abbreviations, decimals and CJK punctuation are handled; fragments under 20 characters
+are joined with the next sentence). If speech fails (for example, no voice yet), one `audio_error` event is sent and the
+text keeps streaming. Model failures before the first event are ordinary HTTP errors; later ones end the stream with an
+`error` event. Closing the connection cancels the model and the speech requests.
+
+`handoff` is true when the reply ends with the handoff message. If speech fails (for example, the agent has no voice
+yet), the reply still comes back, with `audio: null` and `audioError`. Model failures are 503 `LLM_UNREACHABLE`,
+503 `LLM_MODEL_NOT_FOUND`, 504 `LLM_TIMEOUT` or 502 `LLM_UPSTREAM`. Logs record the model, latency and token counts, never
+message text.
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `LLM_PROVIDER` | `ollama` | `ollama`, or `none` to turn agent replies off (503) |
+| `OLLAMA_BASE_URL` | `http://localhost:11434` | Ollama server. Keep it private: Ollama has no authentication |
+| `OLLAMA_MODEL` | `qwen2.5:7b` | Installed with `ollama pull qwen2.5:7b` |
+| `LLM_TIMEOUT_MS` | `300000` | One reply, including loading the model (measured: about 130 s cold, 7 to 15 s warm for qwen2.5:7b on a CPU) |
+| `OLLAMA_KEEP_ALIVE` | `30m` | How long Ollama keeps the model loaded after a reply; `-1` keeps it loaded |
+| `LLM_RATE_LIMIT` | `20` | Agent replies per minute per client |
+
+`src/modules/ai-core/llm/llm.benchmark.spec.ts` compares models on this path (speed and scripted quality checks). It is skipped unless
+`LLM_BENCHMARK=1`; results go to `docs/benchmarks/`.
+
+Install Ollama locally and run `ollama pull qwen2.5:7b`. Another model backend
+(Claude, OpenAI, vLLM) means implementing `LlmProvider` (`src/modules/ai-core/llm/llm-provider.interface.ts`) and adding it to
+`LLM_PROVIDER_FACTORIES` in `llm.service.ts`.
+
+### Voice tables
+
+| Data | Where it lives |
+| --- | --- |
+| Voices (organization, name, provider voice id such as the ElevenLabs `voice_id`, language, creator, created at) | `voices`: `organizationId`, `name`, `providerVoiceId`, `language`, `createdById` (set for cloned voices), `createdAt` |
+| An agent's voice settings (voice, stability, similarity boost, style, speaking speed) | `voice_profiles.settings`, linked from `voice_agents.voiceProfileId` (single source of truth) |
+| Read-only, one row per agent with a voice | view `agent_voice_settings`: `id`, `organization_id`, `agent_id`, `profile_id`, `voice_id`, `voice_name`, `provider`, `provider_voice_id`, `language`, `stability`, `similarity_boost`, `style`, `speaking_speed`, `speaker_boost`, `updated_at` |
+
+**Adding a provider** (Azure, Google, Polly, OpenAI, Cartesia, Deepgram, a WaiveNexa engine):
+
+1. Implement `VoiceProvider` (`src/modules/voice-platform/interfaces/voice-provider.interface.ts`) and export a `VoiceProviderFactory`.
+2. Add it to `BUILT_IN_PROVIDERS` in `src/modules/voice-platform/providers/voice-provider.registry.ts`.
+
+Nothing else changes. `voice-provider.registry.spec.ts` shows a complete example.
+
+## Project layout
+
+```
+prisma/schema.prisma            data model (User, OAuthAccount, Session, RefreshToken, EmailVerificationToken,
+                                OrganizationBranding, OrganizationBusinessHour, Holiday, OrganizationSettings,
+                                PasswordResetToken, Organization, Workspace, Membership)
+prisma/migrations/              initial SQL migration
+prisma.config.ts                Prisma 7 config (loads .env)
+src/main.ts, app.module.ts, app.setup.ts   bootstrap; app.setup is shared with the e2e test
+src/config/                     validated env + typed AppConfigService
+src/database/                     PrismaService (pg driver adapter)
+src/shared/mail/                       MailService (abstract) + ConsoleMailService (dev)
+src/common/                     decorators, guards (JWT/Roles/Permissions), exception filter,
+                                request-id middleware, crypto, password policy/strength, RBAC map
+src/modules/auth/                       auth/session/OTP/reset services, controllers, JWT strategy, DTOs
+src/modules/auth/oauth/                 OAuth strategies (conditional), cookie state store, guard, service, controller
+src/modules/organization/organizations/, src/modules/organization/workspaces/
+src/modules/foundation/                 Foundation Platform modules (see the table above) + core (audit, activity, usage, API-key auth)
+src/modules/organization/management/    profile, localization, branding, business hours/working days, holidays, settings, reference data
+src/common/locale/              ICU-backed country/timezone/currency/language lists + validators
+test/                           e2e test + in-memory Prisma fake, mail mock, harness
+```
+
+## Security notes and next steps
+
+Implemented:
+- Passwords are hashed with scrypt (N=2^15).
+- Refresh and reset tokens are stored as SHA-256 hashes. OTPs are stored as HMAC-SHA256 with a server pepper.
+- Login timing does not depend on whether the email exists.
+- OTP attempts are counted atomically before comparison.
+- Refresh-token claims are atomic (`updateMany … rotatedAt: null`).
+
+Not implemented yet:
+- A real mail provider: implement `MailService` and bind it in `MailModule`.
+- Account lockout beyond rate limiting.
+- A refresh "grace window" for multi-tab races: the frontend should serialise refreshes instead.

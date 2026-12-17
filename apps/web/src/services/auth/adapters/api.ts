@@ -21,7 +21,7 @@ async function loadProfile() {
 }
 
 /**
- * services/authentication-service: short-lived JWT access token kept in memory, rotated with an
+ * apps/api: short-lived JWT access token kept in memory, rotated with an
  * httpOnly refresh cookie. Anonymous visitors (no session hint) never call the API.
  */
 export const apiAuthAdapter: AuthAdapter = {

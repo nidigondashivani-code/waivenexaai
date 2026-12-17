@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1.7
-# WaiveNexa AI — backend API image (services/authentication-service, NestJS).
+# WaiveNexa AI — backend API image (apps/api, NestJS).
 #
 # One image, several roles chosen at runtime by environment only (no code differences):
 #   api / api-voice  HTTP API        WEBHOOK_WORKER_INTERVAL_MS=0     KNOWLEDGE_INDEXER_ENABLED=false
@@ -17,9 +17,9 @@ FROM ${NODE_IMAGE} AS build
 WORKDIR /repo
 COPY . .
 RUN --mount=type=cache,target=/root/.npm \
-    npm ci --workspace @wavenexa/authentication-service --include-workspace-root --no-audit --no-fund \
- && npm run prisma:generate -w @wavenexa/authentication-service \
- && npm run build -w @wavenexa/authentication-service
+    npm ci --workspace @wavenexa/api --include-workspace-root --no-audit --no-fund \
+ && npm run prisma:generate -w @wavenexa/api \
+ && npm run build -w @wavenexa/api
 
 # ── shared base: tini (PID 1, signal forwarding) + secrets-env shim ──────────────────────────────
 FROM ${NODE_IMAGE} AS base
@@ -31,9 +31,9 @@ RUN sed -i 's/\r$//' /usr/local/bin/secrets-env
 FROM build AS migrate
 RUN apk add --no-cache tini
 COPY --chmod=0755 infrastructure/docker/rootfs/usr/local/bin/secrets-env /usr/local/bin/secrets-env
-RUN sed -i 's/\r$//' /usr/local/bin/secrets-env && chown -R node:node /repo/services/authentication-service
+RUN sed -i 's/\r$//' /usr/local/bin/secrets-env && chown -R node:node /repo/apps/api
 USER node
-WORKDIR /repo/services/authentication-service
+WORKDIR /repo/apps/api
 ENTRYPOINT ["/sbin/tini", "--", "/usr/local/bin/secrets-env"]
 CMD ["npx", "--no-install", "prisma", "migrate", "deploy"]
 
@@ -42,9 +42,9 @@ FROM ${NODE_IMAGE} AS prod-deps
 WORKDIR /repo
 COPY . .
 RUN --mount=type=cache,target=/root/.npm \
-    npm ci --omit=dev --workspace @wavenexa/authentication-service --include-workspace-root=false \
+    npm ci --omit=dev --workspace @wavenexa/api --include-workspace-root=false \
            --ignore-scripts --no-audit --no-fund \
- && mkdir -p services/authentication-service/node_modules
+ && mkdir -p apps/api/node_modules
 
 # ── runtime ──────────────────────────────────────────────────────────────────────────────────────
 FROM base AS runtime
@@ -66,14 +66,14 @@ ENV NODE_ENV=production \
 WORKDIR /repo
 COPY --from=prod-deps /repo/package.json ./
 COPY --from=prod-deps /repo/node_modules ./node_modules
-COPY --from=prod-deps /repo/services/authentication-service/package.json services/authentication-service/
-COPY --from=prod-deps /repo/services/authentication-service/node_modules services/authentication-service/node_modules
-COPY --from=build /repo/services/authentication-service/dist services/authentication-service/dist
+COPY --from=prod-deps /repo/apps/api/package.json apps/api/
+COPY --from=prod-deps /repo/apps/api/node_modules apps/api/node_modules
+COPY --from=build /repo/apps/api/dist apps/api/dist
 # Public CA certificates referenced by DATABASE_SSL_CA (not secrets).
-COPY services/authentication-service/certs services/authentication-service/certs
+COPY apps/api/certs apps/api/certs
 RUN mkdir -p /data/storage && chown -R node:node /data
 USER node
-WORKDIR /repo/services/authentication-service
+WORKDIR /repo/apps/api
 EXPOSE 4000
 HEALTHCHECK --interval=15s --timeout=5s --start-period=30s --retries=5 \
   CMD wget -qO- "http://127.0.0.1:${PORT}/api/v1/health" >/dev/null || exit 1

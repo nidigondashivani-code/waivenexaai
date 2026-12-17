@@ -3,7 +3,7 @@
  * log with detail / redeliver, test sends and secret rotation. Nothing leaves the browser: delivery
  * outcomes are simulated per endpoint (URLs containing "fail", "down" or "unreachable" fail).
  * `dispatchWebhookEvent()` fans an event out to subscribed endpoints, so other modules' actions show
- * up in the delivery log. Mirrors services/authentication-service/src/foundation/webhooks.
+ * up in the delivery log. Mirrors apps/api/src/modules/developer/webhooks.
  */
 import type { DeliveryStatus, Webhook, WebhookBackoff, WebhookDelivery, WebhookDeliveryDetail, WebhookDetail, WebhookEventCatalog, WebhookStatus, WebhookWithSecret } from "@/modules/developer/webhooks/types";
 import { badRequest, daysAgo, minutesAgo, notFound, nowIso, paginate, prng, qs, uid } from "../http";

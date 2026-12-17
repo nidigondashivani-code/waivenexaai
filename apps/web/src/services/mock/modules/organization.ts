@@ -1,5 +1,5 @@
 /**
- * Mock Organization management (services/authentication-service/src/organization-management and
+ * Mock Organization management (apps/api/src/modules/organization/management and
  * foundation/organization): profile, localization, branding (+ logo uploads), business hours,
  * holidays, organization settings, office locations and deleting the organization.
  *

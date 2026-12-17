@@ -1,6 +1,6 @@
 /**
  * Mock Activity logs (`/organizations/:orgId/activity`): list with filters, facets, detail and CSV
- * export, mirroring services/authentication-service/src/foundation/activity.
+ * export, mirroring apps/api/src/modules/foundation/activity.
  *
  * An organization's timeline is its own entries plus the account-level entries (sign-ins, sign-outs,
  * password / 2FA changes) of its members, exactly like the real ActivityQueryService. The seed adds

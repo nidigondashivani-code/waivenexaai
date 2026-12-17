@@ -4,7 +4,7 @@
  * credential hints and marks the connection CONNECTED; the OAuth flow skips the consent screen and
  * comes straight back to the integrations page with `?provider=&result=connected`. A secret value
  * containing "invalid" or "fail" simulates a provider rejecting the credentials. Mirrors
- * services/authentication-service/src/foundation/integrations.
+ * apps/api/src/modules/foundation/integrations.
  */
 import type { IntegrationField, IntegrationProvider, IntegrationStatus, ReconnectResult } from "@/modules/foundation/integrations/types";
 import { routes as appRoutes } from "@/config/routes";

@@ -1,5 +1,5 @@
 /**
- * Mock Settings › AI defaults (services/authentication-service/src/foundation/settings): the stored
+ * Mock Settings › AI defaults (apps/api/src/modules/settings): the stored
  * defaults every AI module inherits. Stored per organization in singleton "aiSettings"
  * (read it with `aiSettings(db, orgId)`). No model is ever called.
  */

@@ -2,7 +2,7 @@
  * Mock personal account security (`/auth/security`, `/auth/password`, `/auth/mfa/*`,
  * `/auth/sessions*`): password change, TOTP two-factor enrolment with recovery codes, and the
  * signed-in person's sessions / devices. In development any authenticator code is accepted as
- * long as it is "123456". Mirrors services/authentication-service/src/auth.
+ * long as it is "123456". Mirrors apps/api/src/modules/auth.
  */
 import type { AccountSecurity, MfaSetup, MfaStatus } from "@/modules/authentication/account/types";
 import type { Session } from "@/services/api/types";

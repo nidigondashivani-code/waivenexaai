@@ -1,5 +1,5 @@
 /**
- * System roles and permissions: a copy of services/authentication-service/src/common/rbac/rbac.ts,
+ * System roles and permissions: a copy of apps/api/src/common/rbac/rbac.ts,
  * so the mock API grants exactly what the real one does.
  */
 import type { SystemRole } from "@/shared/types";

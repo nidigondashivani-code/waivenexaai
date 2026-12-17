@@ -2,7 +2,7 @@
  * Mock Security module (`/organizations/:orgId/security/*`): organization policies (2FA, password,
  * sessions, login methods, domains, IP allowlist, SSO), the posture score, members' active sessions
  * and devices, login history (from AUTH activity) and blocked IPs. Mirrors
- * services/authentication-service/src/foundation/security.
+ * apps/api/src/modules/foundation/security.
  */
 import type { BlockedIp, LoginEvent, LoginMethod, MemberSession, OidcDiscovery, SecurityScore, SecurityScoreFactor, SecuritySettings } from "@/modules/foundation/security/types";
 import { LOGIN_METHODS } from "@/modules/foundation/security/types";

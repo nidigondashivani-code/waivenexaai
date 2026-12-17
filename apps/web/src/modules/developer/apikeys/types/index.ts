@@ -3,7 +3,7 @@ import type { UserSummary } from "@/shared/types";
 export type ApiKeyStatus = "ACTIVE" | "REVOKED" | "EXPIRED";
 export type ApiKeyKind = "ORGANIZATION" | "PERSONAL";
 
-/** Mirrors `toApiKeyView` (services/authentication-service/src/foundation/apikeys). Never contains the secret. */
+/** Mirrors `toApiKeyView` (apps/api/src/modules/developer/apikeys). Never contains the secret. */
 export interface ApiKey {
   id: string;
   kind: ApiKeyKind;

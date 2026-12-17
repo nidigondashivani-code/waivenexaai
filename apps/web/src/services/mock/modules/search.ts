@@ -1,6 +1,6 @@
 /**
  * Mock global search (`GET /organizations/:orgId/search?q=&types=&limit=`) for the command palette,
- * mirroring services/authentication-service/src/foundation/search: each type is searched only when
+ * mirroring apps/api/src/modules/foundation/search: each type is searched only when
  * the caller holds that module's read permission, and returns at most `limit` results.
  *
  * People, departments, teams and roles come from the core tables; workspaces, API keys, webhooks,

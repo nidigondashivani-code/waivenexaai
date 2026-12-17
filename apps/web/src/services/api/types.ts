@@ -1,4 +1,4 @@
-/** Shapes returned by services/authentication-service (see its README / Swagger at /docs). */
+/** Shapes returned by apps/api (see its README / Swagger at /docs). */
 
 import type { Role } from "@wavenexa/shared-types";
 

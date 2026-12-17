@@ -1,5 +1,5 @@
 /**
- * Mock Storage (services/authentication-service/src/foundation/storage): file library, usage against
+ * Mock Storage (apps/api/src/modules/foundation/storage): file library, usage against
  * the plan quota, uploads, downloads and deletes. Only metadata is kept (the mock database lives in
  * localStorage); small text uploads and small images keep their content so downloads/previews work,
  * everything else downloads as a short placeholder.

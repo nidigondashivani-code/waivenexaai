@@ -1,6 +1,6 @@
 /**
  * A tiny in-browser HTTP router for the mock API. Modules register routes with the same paths as
- * services/authentication-service; src/services/api/client.ts sends requests here when DATA_SOURCE=mock.
+ * apps/api; src/services/api/client.ts sends requests here when DATA_SOURCE=mock.
  *
  *   r.get("/auth/me", (ctx) => …)                                   account-level route
  *   r.org.get("/users", (ctx) => …, { permission: "member:read" })  /organizations/:orgId/users

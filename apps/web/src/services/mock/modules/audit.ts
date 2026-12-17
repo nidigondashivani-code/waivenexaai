@@ -1,6 +1,6 @@
 /**
  * Mock Audit logs (`/organizations/:orgId/audit`): list with filters, facets, detail (old / new
- * values) and CSV export, mirroring services/authentication-service/src/foundation/audit.
+ * values) and CSV export, mirroring apps/api/src/modules/foundation/audit.
  *
  * Other modules write entries with `logAudit()` (core/logs.ts); this module owns the read side and
  * ~150 historical entries across every module, built from the live core tables (people,

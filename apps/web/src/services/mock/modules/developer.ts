@@ -2,7 +2,7 @@
  * Mock developer portal (`/organizations/:orgId/developer/*`): overview, API request logs, OAuth
  * app registrations (client secret shown once, rotatable) and the caller's personal access tokens
  * (stored in `apiKeys` with kind PERSONAL). Mirrors
- * services/authentication-service/src/foundation/developer.
+ * apps/api/src/modules/developer.
  */
 import type { ApiLogRow, DeveloperOverview, OAuthApp, OAuthAppWithSecret } from "@/modules/developer/types";
 import { API_URL } from "@/services/api/client";
