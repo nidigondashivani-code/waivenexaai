@@ -1,5 +1,5 @@
 import { describe, expect, it, beforeEach } from "vitest";
-import type { MeResponse } from "@/lib/api/types";
+import type { MeResponse } from "@/services/api/types";
 import { call, failure, signInAs } from "./helpers";
 
 describe("mock auth", () => {

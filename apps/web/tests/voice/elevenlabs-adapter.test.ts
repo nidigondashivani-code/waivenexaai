@@ -1,6 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
 import { ElevenLabsProvider, VoiceProviderError, applyPronunciation, applySentencePauses, createVoiceProvider, hasVoiceProvider } from "@/modules/voice-platform/providers";
-import { handleVoiceGateway } from "@/modules/voice-platform/providers/gateway/server";
 import { voiceGateway } from "@/modules/voice-platform/providers/gateway/client";
 
 type Call = { url: string; init: RequestInit };
@@ -155,60 +154,47 @@ describe("text preparation", () => {
   });
 });
 
-describe("voice gateway", () => {
-  const env = (vars: Record<string, string> = {}, production = false) => ({ get: (n: string) => vars[n], production });
-  const req = (path: string, init: RequestInit = {}) => new Request(`http://localhost/api/voice/providers/${path}`, init);
-  const segs = (path: string) => path.split("/");
+/*
+ * The gateway handler itself (credential headers, host allow-list, environment key) now runs in the
+ * backend (apps/api, `/voice/gateway/*`) and is tested there. This checks the
+ * browser-side client: where it sends requests, with which headers, and how it reads the answers.
+ */
+describe("voice gateway client", () => {
+  it("calls the backend gateway with the provider credentials in headers", async () => {
+    const calls: { url: string; init?: RequestInit }[] = [];
+    const fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      calls.push({ url: String(input), init });
+      if (String(input).endsWith("/tts")) {
+        return new Response(new Uint8Array([1, 2, 3]), { headers: { "content-type": "audio/mpeg", "x-voice-characters": "5", "x-voice-latency-ms": "12" } });
+      }
+      return Response.json({ voices: [{ providerVoiceId: "v1" }, { providerVoiceId: "v2" }] });
+    }) as typeof globalThis.fetch;
+    const gw = voiceGateway("elevenlabs", { apiKey: "sk_test_key", model: "eleven_flash" }, { fetch, origin: "http://api.test/api/v1/" });
 
-  it("answers a connection test without credentials", async () => {
-    const res = await handleVoiceGateway(req("elevenlabs/test", { method: "POST" }), segs("elevenlabs/test"), env());
-    expect(await res.json()).toMatchObject({ ok: false, message: "No API key configured." });
+    const audio = await gw.tts({ providerVoiceId: "v1", text: "Hello" });
+    expect(audio).toMatchObject({ contentType: "audio/mpeg", characters: 5, latencyMs: 12 });
+    expect((await gw.voices("calm")).map((v) => v.providerVoiceId)).toEqual(["v1", "v2"]);
+
+    expect(calls.map((c) => c.url)).toEqual(["http://api.test/api/v1/voice/gateway/elevenlabs/tts", "http://api.test/api/v1/voice/gateway/elevenlabs/voices?search=calm"]);
+    const headers = calls[0]!.init!.headers as Record<string, string>;
+    expect(headers["x-voice-provider-key"]).toBe("sk_test_key");
+    expect(JSON.parse(headers["x-voice-provider-config"]!)).toEqual({ model: "eleven_flash" });
   });
 
-  it("rejects unknown providers and routes", async () => {
-    expect((await handleVoiceGateway(req("azure/test", { method: "POST" }), segs("azure/test"), env())).status).toBe(501);
-    expect((await handleVoiceGateway(req("elevenlabs/nope", { method: "POST" }), segs("elevenlabs/nope"), env())).status).toBe(404);
+  it("defaults to the API origin", async () => {
+    const { API_URL } = await import("@/config/runtime");
+    const urls: string[] = [];
+    const fetch = (async (input: RequestInfo | URL) => (urls.push(String(input)), Response.json({ ok: true }))) as typeof globalThis.fetch;
+    await voiceGateway("elevenlabs", { apiKey: null }, { fetch }).test();
+    expect(urls).toEqual([`${API_URL}/voice/gateway/elevenlabs/test`]);
   });
 
-  it("only sends credentials to the provider's own hosts", async () => {
-    const headers = { "x-voice-provider-key": "sk_test_key", "x-voice-provider-config": JSON.stringify({ baseUrl: "https://evil.example.com" }) };
-    const res = await handleVoiceGateway(req("elevenlabs/voices", { headers }), segs("elevenlabs/voices"), env());
-    expect(res.status).toBe(400);
-    expect((await res.json()).code).toBe("INVALID_REQUEST");
-  });
-
-  it("uses the environment key only outside production", async () => {
-    const original = globalThis.fetch;
-    const { fetch } = fakeElevenLabs();
-    globalThis.fetch = fetch;
-    try {
-      const dev = await handleVoiceGateway(req("elevenlabs/test", { method: "POST" }), segs("elevenlabs/test"), env({ ELEVENLABS_API_KEY: "sk_test_key" }));
-      expect((await dev.json()).ok).toBe(true);
-      const prod = await handleVoiceGateway(req("elevenlabs/test", { method: "POST" }), segs("elevenlabs/test"), env({ ELEVENLABS_API_KEY: "sk_test_key" }, true));
-      expect((await prod.json()).ok).toBe(false);
-    } finally {
-      globalThis.fetch = original;
-    }
-  });
-
-  it("round-trips speech through the client and server", async () => {
-    const original = globalThis.fetch;
-    const { fetch } = fakeElevenLabs();
-    globalThis.fetch = fetch;
-    try {
-      // The client's fetch hands requests straight to the gateway handler.
-      const viaGateway = (async (input: RequestInfo | URL, init?: RequestInit) => {
-        const url = new URL(String(input), "http://localhost");
-        return handleVoiceGateway(new Request(url, init), url.pathname.replace("/api/voice/providers/", "").split("/"), env());
-      }) as typeof globalThis.fetch;
-      const gw = voiceGateway("elevenlabs", { apiKey: "sk_test_key" }, { fetch: viaGateway });
-      const audio = await gw.tts({ providerVoiceId: "v1", text: "Hello" });
-      expect(audio.contentType).toBe("audio/mpeg");
-      expect(audio.characters).toBe(5);
-      expect((await gw.voices()).map((v) => v.providerVoiceId)).toEqual(["v1", "v2"]);
-      await expect(voiceGateway("elevenlabs", { apiKey: "sk_wrong" }, { fetch: viaGateway }).voices()).rejects.toMatchObject({ status: 401, code: "INVALID_CREDENTIALS" });
-    } finally {
-      globalThis.fetch = original;
-    }
+  it("turns gateway errors and network failures into GatewayErrors", async () => {
+    const failing = (async () => Response.json({ code: "INVALID_CREDENTIALS", message: "bad key" }, { status: 401 })) as typeof globalThis.fetch;
+    await expect(voiceGateway("elevenlabs", { apiKey: "sk_wrong" }, { fetch: failing }).voices()).rejects.toMatchObject({ status: 401, code: "INVALID_CREDENTIALS" });
+    const offline = (async () => {
+      throw new TypeError("Failed to fetch");
+    }) as typeof globalThis.fetch;
+    await expect(voiceGateway("elevenlabs", { apiKey: "k" }, { fetch: offline }).test()).rejects.toMatchObject({ status: 503, code: "GATEWAY_UNREACHABLE" });
   });
 });

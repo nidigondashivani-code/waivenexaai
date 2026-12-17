@@ -1,9 +1,9 @@
 # @wavenexa/web
 
-The WaveNexa AI platform as one Next.js App Router application: the public marketing site, sign-up and
+The WaveNexa AI platform as one React single-page application (React 19, Vite, React Router 7): the public marketing site, sign-up and
 sign-in, the organization setup wizard and the SaaS dashboard. It replaces the separate
 `authentication-portal` and `marketing-website` apps. Everything uses the shared design system,
-`@wavenexa/ui-components`: the same components, Manrope / DM Mono typography, blue accent, lucide icons and
+`@wavenexa/ui`: the same components, Manrope / DM Mono typography, blue accent, lucide icons and
 Framer Motion presets.
 
 ## Run locally
@@ -18,7 +18,7 @@ By default the platform runs on **dummy authentication and mock data**. It needs
 
 ### Demo accounts
 
-They share the password you set as `NEXT_PUBLIC_MOCK_PASSWORD` in `.env.local`. While it is unset they cannot sign in.
+They share the password you set as `VITE_MOCK_PASSWORD` in `.env.local`. While it is unset they cannot sign in.
 Changing it reseeds the mock data.
 
 | Email | Role | Can |
@@ -33,7 +33,7 @@ The login page never shows these accounts. In development:
 - the forgot-password screen links straight to the reset page.
 
 Data lives in the browser:
-- **Mock data:** seeded from `lib/mock/data/*.json` and generated seeds, saved in `localStorage` (`wn_mock_db`).
+- **Mock data:** seeded from `src/services/mock/data/*.json` and generated seeds, saved in `localStorage` (`wn_mock_db`).
 - **Session:** saved in `localStorage` as `wn_session`.
 
 Changes persist across reloads. Use **Profile menu → Reset demo data** to start over.
@@ -44,19 +44,19 @@ Two variables in `.env.local` (see `.env.example`) choose the backends. Pages, h
 
 | Variable | `mock` (default) | `api` |
 | --- | --- | --- |
-| `NEXT_PUBLIC_AUTH_PROVIDER` | Dummy accounts, session in localStorage | services/authentication-service (JWT access token + refresh cookie) |
-| `NEXT_PUBLIC_DATA_SOURCE` | In-browser mock API (`lib/mock`) | `NEXT_PUBLIC_API_URL` |
+| `VITE_AUTH_PROVIDER` | Dummy accounts, session in localStorage | apps/api (JWT access token + refresh cookie) |
+| `VITE_DATA_SOURCE` | In-browser mock API (`src/services/mock`) | `VITE_API_URL` |
 
-- **Auth seam:** `lib/auth/adapters`. Every sign-in goes through the `AuthAdapter` interface (`restore`, `signIn`, `establish`, `loadProfile`, `signOut`, `onSessionEnded`). For Supabase Auth, add `adapters/supabase.ts` and select it in `adapters/index.ts`.
-- **Data seam:** `lib/api/client.ts`. Every module calls `request()` / `orgApi(orgId)`. With mock data these are answered by `lib/mock`, a router with the same routes, response shapes, permission checks and error codes as the API. To move a module to Supabase, swap the `queryFn`s in `foundation/<module>/api.ts`. Components only use the hooks.
+- **Auth seam:** `src/services/auth/adapters`. Every sign-in goes through the `AuthAdapter` interface (`restore`, `signIn`, `establish`, `loadProfile`, `signOut`, `onSessionEnded`). For Supabase Auth, add `adapters/supabase.ts` and select it in `adapters/index.ts`.
+- **Data seam:** `src/services/api/client.ts`. Every module calls `request()` / `orgApi(orgId)`. With mock data these are answered by `src/services/mock`, a router with the same routes, response shapes, permission checks and error codes as the API. To move a module to Supabase, swap the `queryFn`s in `foundation/<module>/api.ts`. Components only use the hooks.
 
 With the real API:
 
 ```bash
 # Start PostgreSQL with pgvector and configure the local database as described in the root README.
-npm run prisma:deploy -w @wavenexa/authentication-service
+npm run prisma:deploy -w @wavenexa/api
 npm run dev:auth-api                       # http://localhost:4000/api/v1, Swagger at /docs
-# apps/web/.env.local: NEXT_PUBLIC_AUTH_PROVIDER=api, NEXT_PUBLIC_DATA_SOURCE=api
+# apps/web/.env.local: VITE_AUTH_PROVIDER=api, VITE_DATA_SOURCE=api
 ```
 
 The API's `FRONTEND_URL` must be `http://localhost:3000`. CORS, OAuth callbacks and password-reset links depend on it.
@@ -64,56 +64,61 @@ The API's `FRONTEND_URL` must be `http://localhost:3000`. CORS, OAuth callbacks 
 ## Structure
 
 ```
-app/
-  layout.tsx                 Root: fonts, metadata, <Providers> (theme, session, toasts)
-  (marketing)/               Public · Marketing layout (navbar + footer, always light)
-    page.tsx                 Landing page
-    features/page.tsx        All products
-    features/[slug]/page.tsx Feature detail pages (static, one per module)
-  (auth)/                    Public · Authentication layout (AuthShell, mounted once)
-    login, register, verify-email, forgot-password, reset-password, auth/callback
-    onboarding/              Protected · organization setup wizard
-  (dashboard)/               Protected · Dashboard layout (sidebar, top bar, client guard)
-    dashboard/page.tsx       Foundation Dashboard (widgets, charts, recent activity, system health)
-    dashboard/<foundation>/  organization, workspaces, users, departments, teams, roles, permissions, api-keys,
-                             webhooks, integrations, notifications, activity, audit, storage, billing, security,
-                             developer, settings
-    dashboard/account/       My account: profile, password, 2FA, sessions
-    dashboard/voice/         Voice Platform (own sidebar): providers, library, profiles, agents, cloning, changer,
-                             calls, conversations, recordings, analytics, knowledge, workflow, settings
-  api/voice/providers/       Voice gateway: runs VoiceProvider adapters server side
-  (auth)/invite/             Public · accept an invitation
-config/
-  routes.ts                  Route map + access rules (public / guest-only / protected), safeNext, loginUrl
-  modules.ts                 Module registry: feature slug ↔ dashboard path, icons, groups
-  navigation.ts              Sidebar sections + breadcrumbs, derived from modules.ts
-components/
-  providers.tsx              ThemeProvider (blue accent; marketing forced light) + AuthProvider + Toaster
-  marketing/                 Navbar, footer, landing sections, feature-page sections, animated visuals
-  auth/                      AuthShell, OAuth buttons, password field, onboarding steps
-  onboarding/                Wizard steps + draft persistence
-  dashboard/                 Shell + guard, sidebar, top bar (org/workspace switchers, Ctrl K search, quick actions,
-                             notifications, Ctrl J assistant panel, help, apps, profile), org + workspace context
-foundation/
-  shared/                    Reused by every module: DataTable, FormBuilder/FormDrawer, confirm modal, pickers,
-                             file upload, display + state components, useOrg/useCan, org-scoped API client, query keys
-  <module>/                  types.ts, schemas.ts (Zod), api.ts (React Query hooks), components/ (see departments/)
-modules/
-  voice-platform/            Voice Platform (see "Voice Platform" below)
-lib/
-  api/                       Typed client (real API, or the mock API when DATA_SOURCE=mock)
-  auth/                      AuthProvider, useAuth, useRequireAuth, session-hint cookie, roles, demo accounts
-  auth/adapters/             AuthAdapter interface + mock (dummy) and api (JWT) implementations
-  mock/                      Mock API: router, core tables + seed, one module per Foundation module, data/*.json
-config/runtime.ts            NEXT_PUBLIC_AUTH_PROVIDER / NEXT_PUBLIC_DATA_SOURCE
-  site.ts, feature-pages.ts  Marketing copy (sample figures, customers and testimonials: replace before launch)
-middleware.ts                Route guards (see below)
+index.html                   Entry HTML: default <head> tags (from src/config/seo.ts)
+src/
+  main.tsx                   Fonts, global CSS, the router
+  routes/
+    index.tsx                The route tree: every URL, lazy layouts and pages, titles (handle.meta), guard
+    boundaries.tsx           Error boundaries (per layout) and the 404 page for unknown slugs/sections
+    not-found.tsx
+    dashboard/               Thin route adapters for pages with URL params (knowledge, voice agent/conversation)
+  layouts/
+    root-layout.tsx          <AppProviders>, document metadata, scroll restoration
+    marketing-layout.tsx     Public · navbar + footer, always light
+    auth-layout.tsx          Public · AuthShell, mounted once
+    dashboard-layout.tsx     Protected · dashboard shell + client guard; voice-layout.tsx adds the voice player
+    dashboard/               Shell parts: sidebar, top bar, header (switchers, Ctrl K search, quick actions,
+                             notifications, Ctrl J assistant panel, menus)
+  providers/                 app-providers.tsx (theme, query client, toasts), auth-provider.tsx (useAuth)
+  contexts/                  Organization + workspace context
+  services/
+    api/                     Typed client (real API, or the mock API when DATA_SOURCE=mock)
+    auth/                    Session hint cookie, roles, landing, demo accounts; adapters/ (mock + JWT api)
+    mock/                    Mock API: router, core tables + seed, one module per feature, data/*.json
+  config/
+    routes.ts                Route map + access rules (public / guest-only / protected), safeNext, loginUrl
+    modules.ts               Module registry: feature slug <-> dashboard path, icons, groups
+    navigation.ts            Sidebar sections + breadcrumbs, derived from modules.ts
+    runtime.ts               VITE_AUTH_PROVIDER / VITE_DATA_SOURCE
+    site.ts, seo.ts          Marketing copy; default metadata, robots.txt and sitemap.xml (see vite.config.ts)
+  assets/styles/             globals.css, fonts.css
+  shared/                    Reused everywhere: DataTable, FormBuilder/FormDrawer, confirm modal, pickers, file
+                             upload, display + state components, lazy loading + skeletons, route errors,
+                             hooks (useOrg, useCan, useApiMutation...), router/ (Link, useRouter, dynamic, guards,
+                             metadata), icons/, utils/ (validation, chunk errors), types/, schemas/
+  modules/
+    authentication/          Sign-in flows: components/, pages/ (login, register, ...); account/ (profile, 2FA)
+    dashboard/               Home dashboard
+    organization/            Organization profile; departments/, teams/, users/, workspaces/
+    foundation/              activity/, audit/, billing/, integrations/, permissions/, roles/, security/, storage/
+    developer/               Developer portal; apikeys/, webhooks/
+    notifications/, settings/
+    voice-platform/          Voice Platform (see "Voice Platform" below); shared/ and providers/ are module-internal
+    knowledge-platform/      Knowledge Platform: pages/ per section, api/, types/, constants/, components/
+    marketing/               Landing + feature pages: components/, pages/, constants/feature-pages.ts
+public/                      favicon.svg, opengraph-image.png
+tests/                       Vitest (unit, mock API, smoke)
 ```
 
-To add a Foundation-based business module, build its screens from `foundation/shared` (copy the structure of
-`foundation/departments`), gate it with permissions from `useCan`, and never re-implement auth, users, roles or settings.
+Every feature folder uses the same layout: `api/` (React Query hooks and mutations), `types/`, `schemas/` (Zod),
+`constants/`, `components/`, `pages/` (route-level screens), `hooks/`, `utils/`, and an `index.ts` that is the
+feature's public API. Import with the `@/` alias (`@/shared/components`, `@/modules/organization/users`);
+relative imports are kept only for siblings or one level up inside a feature.
 
-To add a business module, add it to `config/modules.ts` and `lib/feature-pages.ts` (its public feature page). Once its
+To add a Foundation-based business module, build its screens from `src/shared` (copy the structure of
+`src/modules/organization/departments`), gate it with permissions from `useCan`, and never re-implement auth, users, roles or settings.
+
+To add a business module, add it to `src/config/modules.ts` and `src/modules/marketing/constants/feature-pages.ts` (its public feature page). Once its
 dashboard exists, set `dashboardPath`: the app launcher, search, breadcrumbs and the signed-in feature-page redirect then
 link to it. Until then the dashboard doesn't link to it at all.
 
@@ -123,29 +128,29 @@ link to it. Until then the dashboard doesn't link to it at all.
 AI Recruiter …) builds on. None of them talks to a vendor: they use the `voice/*` API and the shared types.
 
 ```
-modules/voice-platform/
+src/modules/voice-platform/
   shared/                    types (the API contract), voice API client, audio player, UI kit, pickers, constants
   providers/                 Provider layer (no React):
     core/                    VoiceProvider interface, errors, text preparation (pronunciation, pauses)
     catalog.ts               Every known provider; future ones are listed with available: false
     registry.ts              provider key → adapter factory
     elevenlabs/              ElevenLabs adapter (REST, no SDK) + mapper
-    gateway/                 Server handler behind /api/voice/providers/* and its client
+    gateway/                 Client for the backend voice gateway (${VITE_API_URL}/voice/gateway/*)
     manager/                 Voice Providers screen
   dashboard, library, profiles, agents, cloning, voice-changer, call-engine, conversation, recordings,
   analytics, knowledge, workflow, settings
-lib/mock/modules/voice/      Mock voice backend (holds provider keys, calls the gateway); data in lib/mock/data/voice
+src/services/mock/modules/voice/      Mock voice backend (holds provider keys, calls the gateway); data in src/services/mock/data/voice
 ```
 
 - **Demo mode (default).** ElevenLabs is registered without a key: the library is a seeded catalog and previews
   use the browser's speech engine with the same settings (labelled "simulated").
 - **Live mode.** Add an ElevenLabs API key under Voice Providers. The key is tested, then speech, voice sync and
-  instant cloning go to ElevenLabs through the gateway. In development `ELEVENLABS_API_KEY` in `.env.local` works too.
+  instant cloning go to ElevenLabs through the gateway. In development the backend's `ELEVENLABS_API_KEY` works too.
 - **Adding a provider.** Implement `VoiceProvider` in `providers/<key>/adapter.ts`, register it in `registry.ts`,
-  set `available: true` in `catalog.ts` and allow its API host in `gateway/server.ts`. Nothing else changes.
+  set `available: true` in `catalog.ts` and allow its API host in the backend voice gateway. Nothing else changes.
 - **Database.** Prisma models `Voice*` (`voice_providers`, `voices`, `voice_profiles`, `voice_clones`, `voice_agents`,
   `voice_calls`, `voice_sessions`, `voice_transcripts`, `voice_recordings`, `voice_workflows`, `voice_settings`,
-  `voice_analytics`, plus knowledge, favorites and changer presets) in services/authentication-service, migration
+  `voice_analytics`, plus knowledge, favorites and changer presets) in apps/api, migration
   `20261214120000_voice_platform`. Provider keys are stored encrypted there (`apiKeyEncrypted`).
 - **Not built yet:** telephony carriers (calls are simulated), CRM and WhatsApp connectors (configuration only).
 - **Permissions:** `voice:read`, `voice:create`, `voice:delete`, `voice:publish`, `voice:clone`, `voice:manage`.
@@ -160,17 +165,17 @@ lib/mock/modules/voice/      Mock voice backend (holds provider keys, calls the 
 | Signed out | `/features/<slug>` | Feature page with **Start free trial** (`/register`) and **Log in** (`/login?next=/dashboard/<module>`) |
 | Signed in, no organization | `/dashboard/**`, any sign-in | → `/onboarding` |
 
-After a sign-in, `lib/auth/landing.ts` picks the page from the role in `/auth/me`: managers start on
+After a sign-in, `src/services/auth/landing.ts` picks the page from the role in `/auth/me`: managers start on
 `/dashboard/workspaces`, everyone else on `/dashboard`, whose widgets and sidebar are filtered by permission. A `next`
 page wins if the role may open it. The API has no platform-level super admin: an organization `OWNER` is treated as an
 organization admin, and `SUPER_ADMIN` only exists in the mock data.
 
-`middleware.ts` decides before rendering, using the `wn_authed` session-hint cookie. The hint grants nothing: the API
+The route guard (`src/shared/router/guards.ts`, run by the router before every navigation) decides before rendering, using the `wn_authed` session-hint cookie. The hint grants nothing: the API
 authorises every request with the in-memory access token and the httpOnly refresh cookie. `DashboardShell` and
 `useRequireAuth` confirm the session with the API on the client. If the hint was stale they clear it and send the user to
 `/login?next=…`. `safeNext` only accepts same-origin relative paths, which prevents open redirects.
 
-Legacy URLs redirect permanently: `/account` goes to `/dashboard/account`, and `/onboarding/organization` and `/onboarding/workspace` go to `/onboarding`.
+Legacy URLs redirect (in the same guard): `/account` goes to `/dashboard/account`, and `/onboarding/organization` and `/onboarding/workspace` go to `/onboarding`.
 
 ## Sign-up flow
 
@@ -187,7 +192,7 @@ creates duplicates. When it finishes, the user lands on `/dashboard?welcome=1`, 
 ## Performance conventions
 
 - **Load on first use.** Dialogs, drawers and secondary tabs go through `lazyOverlay` / `lazySection`
-  (`foundation/shared/components/lazy.tsx`), charts through its `AreaChart` / `BarChart`. They show a placeholder and
+  (`src/shared/components/lazy/lazy-loaders.tsx`), charts through its `AreaChart` / `BarChart`. They show a placeholder and
   recover from a failed download; a bare `React.lazy` does neither.
 - **Animation.** Use `m.*` from `framer-motion/m`, never `motion.*`, inside a layout wrapped in `<MotionFeatures>`.
   `Reveal` and `Stagger` are plain CSS and need no wrapper. Above the fold use the `rise` preset: text that starts

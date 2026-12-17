@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
-import { PrismaService } from "../services/authentication-service/dist/prisma/prisma.service.js";
-import { VoiceDashboardService } from "../services/authentication-service/dist/voice/services/voice-dashboard.service.js";
-import { VoiceCallsService } from "../services/authentication-service/dist/voice/services/voice-calls.service.js";
+import { PrismaService } from "../apps/api/dist/database/prisma.service.js";
+import { VoiceDashboardService } from "../apps/api/dist/modules/voice-platform/services/voice-dashboard.service.js";
+import { VoiceCallsService } from "../apps/api/dist/modules/voice-platform/services/voice-calls.service.js";
 
 export async function checkLocal(app) {
   const base = await app.getUrl();
@@ -17,7 +17,7 @@ export async function checkLocal(app) {
     organizationId: id, direction: "INBOUND", status: "COMPLETED", durationSec: 60,
     fromNumber: "test", toNumber: "test", language: "en", providerKey: "ELEVENLABS", cost: 0.25,
   } });
-  const { CacheService } = await import("../services/authentication-service/dist/common/cache/cache.service.js");
+  const { CacheService } = await import("../apps/api/dist/common/cache/cache.service.js");
   await app.get(CacheService).del("voice:dashboard:" + id);
   const summary = await dashboard.load(id);
   assert.equal(summary.callsToday, 1);
@@ -26,7 +26,7 @@ export async function checkLocal(app) {
   const calls = app.get(VoiceCallsService);
   assert.equal((await calls.detail(id, call.id)).direction, "inbound");
   assert.equal((await calls.list(id, { page: 1, pageSize: 10, order: "desc" })).total, 1);
-  const service = async (file, key) => app.get((await import("../services/authentication-service/dist/voice/services/" + file + ".service.js"))[key]);
+  const service = async (file, key) => app.get((await import("../apps/api/dist/modules/voice-platform/services/" + file + ".service.js"))[key]);
   const history = await service("voice-history", "VoiceHistoryService");
   const options = await service("voice-options", "VoiceOptionsService");
   const catalog = await service("voice-catalog", "VoiceCatalogService");

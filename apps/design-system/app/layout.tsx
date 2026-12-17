@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { DM_Mono, Manrope } from "next/font/google";
-import { ThemeProvider, Toaster } from "@wavenexa/ui-components";
+import { ThemeProvider, Toaster } from "@wavenexa/ui";
 import "./globals.css";
 
 const manrope = Manrope({ subsets: ["latin"], variable: "--font-manrope", display: "swap" });

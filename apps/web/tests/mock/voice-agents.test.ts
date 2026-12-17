@@ -1,16 +1,16 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import type { Paginated } from "@/foundation/shared/types";
+import type { Paginated } from "@/shared/types";
 import type { AgentTestResult, VoiceAgent, VoiceKnowledgeSource, VoiceWorkflow, WorkflowRunTrace } from "@/modules/voice-platform/shared/types";
 import type { AgentReadiness } from "@/modules/voice-platform/agents/constants";
 import type { KnowledgeSearchResponse } from "@/modules/voice-platform/knowledge/constants";
-import { VOICE_SEED } from "@/lib/mock/modules/voice/ids";
+import { VOICE_SEED } from "@/services/mock/modules/voice/ids";
 import { call, failure, ORG, signInAs } from "./helpers";
 
 const V = `${ORG}/voice`;
 const A = VOICE_SEED.agents;
 const K = VOICE_SEED.knowledge;
 const W = VOICE_SEED.workflows;
-const db = async () => (await import("@/lib/mock/db")).getDb();
+const db = async () => (await import("@/services/mock/db")).getDb();
 
 describe("voice agents (mock)", () => {
   beforeEach(() => signInAs("admin"));

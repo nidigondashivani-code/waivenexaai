@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import type { Paginated } from "@/foundation/shared/types";
-import type { Workspace, WorkspaceDetail, WorkspaceMember, WorkspaceSettings } from "@/foundation/workspace/types";
-import type { Branding, BusinessHours, Holiday, Localization, Location, OrganizationProfile } from "@/foundation/organization/types";
-import type { AiSettings, AiSettingsOptions } from "@/foundation/settings/types";
-import type { StorageUsage, StoredFile } from "@/foundation/storage/types";
+import type { Paginated } from "@/shared/types";
+import type { Workspace, WorkspaceDetail, WorkspaceMember, WorkspaceSettings } from "@/modules/organization/workspaces/types";
+import type { Branding, BusinessHours, Holiday, Localization, Location, OrganizationProfile } from "@/modules/organization/types";
+import type { AiSettings, AiSettingsOptions } from "@/modules/settings/types";
+import type { StorageUsage, StoredFile } from "@/modules/foundation/storage/types";
 import type {
   BillingAccount,
   BillingOverview,
@@ -17,9 +17,9 @@ import type {
   PlanQuote,
   Subscription,
   UsageSummary,
-} from "@/foundation/billing/types";
-import type { MeResponse, Organization } from "@/lib/api/types";
-import { getDb } from "@/lib/mock/db";
+} from "@/modules/foundation/billing/types";
+import type { MeResponse, Organization } from "@/services/api/types";
+import { getDb } from "@/services/mock/db";
 import { call, failure, ORG, signInAs } from "./helpers";
 
 const PNG_1PX = Uint8Array.from(atob("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="), (c) => c.charCodeAt(0));
@@ -332,8 +332,8 @@ describe("mock downloads", () => {
   beforeEach(() => signInAs("superadmin"));
 
   const download = async (path: string) => {
-    const { Router } = await import("@/lib/mock/router");
-    const { mockModules } = await import("@/lib/mock/modules");
+    const { Router } = await import("@/services/mock/router");
+    const { mockModules } = await import("@/services/mock/modules");
     const r = new Router();
     mockModules.forEach((m) => m.routes(r));
     return (await r.handle(getDb(), "GET", path, undefined)) as { __file: true; name: string; type: string; content: string };

@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Eyebrow, Heading, Text, cn } from "@wavenexa/ui-components";
+import { Eyebrow, Heading, Text, cn } from "@wavenexa/ui";
 
 export function Section({
   id,

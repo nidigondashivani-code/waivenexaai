@@ -11,7 +11,7 @@ The application code is unchanged. The DevOps layer runs the existing code in a 
 |---|---|---|---|
 | `gateway` | `infrastructure/nginx` (`NGX_ROLE=gateway`) | Single entry point: TLS (Compose), rate limits, path routing, JSON access logs | edge |
 | `web` | `apps/web` (Next.js) | Marketing site, dashboard UI, its own `/api/voice/*` and `/api/knowledge/*` route handlers | app |
-| `api` | `services/authentication-service` (NestJS) | Backend API: auth, organizations, billing, webhooks, knowledge, settings | app |
+| `api` | `apps/api` (NestJS) | Backend API: auth, organizations, billing, webhooks, knowledge, settings | app |
 | `api-voice` | same image as `api` | The same API, receiving only voice and AI-agent traffic so it scales separately | app |
 | `worker` | same image as `api` | Background jobs: webhook delivery and retries (`WEBHOOK_WORKER_INTERVAL_MS`) | app |
 | `ai-worker` | same image as `api` | Inference worker: knowledge indexing and embeddings (`KNOWLEDGE_INDEXER_ENABLED`) | ai |

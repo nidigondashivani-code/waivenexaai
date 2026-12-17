@@ -1,7 +1,7 @@
 import * as React from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { OtpInput } from "@wavenexa/ui-components";
+import { OtpInput } from "@wavenexa/ui";
 
 function Harness({ onComplete }: { onComplete: (v: string) => void }) {
   const [value, setValue] = React.useState("");

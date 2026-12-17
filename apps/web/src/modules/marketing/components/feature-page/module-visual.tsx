@@ -1,0 +1,23 @@
+import { dynamic } from "@/shared/router";
+import type { ModuleId } from "@/config/modules";
+import { AnalyticsDashboardLazy } from "@/modules/marketing/components/visuals/analytics-dashboard-lazy";
+
+/*
+ * Each feature page shows one module's visual, so each visual is its own chunk: /features/voice no
+ * longer downloads the WhatsApp, CRM, RAG… visuals. The visual renders once its chunk has loaded.
+ */
+const visuals: Record<ModuleId, React.ComponentType> = {
+  agents: dynamic(() => import("@/modules/marketing/components/visuals/agent-builder-visual").then((m) => m.AgentBuilderVisual)),
+  voice: dynamic(() => import("@/modules/marketing/components/visuals/voice-visual").then((m) => m.VoiceVisual)),
+  whatsapp: dynamic(() => import("@/modules/marketing/components/visuals/whatsapp-visual").then((m) => m.WhatsAppVisual)),
+  crm: dynamic(() => import("@/modules/marketing/components/visuals/crm-visual").then((m) => m.CrmVisual)),
+  knowledge: dynamic(() => import("@/modules/marketing/components/visuals/rag-visual").then((m) => m.RagVisual)),
+  analytics: AnalyticsDashboardLazy,
+  workflows: dynamic(() => import("@/modules/marketing/components/visuals/workflow-visual").then((m) => m.WorkflowVisual)),
+};
+
+/** The animated product visual for a module. Every visual is decorative (aria-hidden). */
+export function ModuleVisual({ id }: { id: ModuleId }) {
+  const Visual = visuals[id];
+  return <Visual />;
+}

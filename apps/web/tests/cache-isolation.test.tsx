@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-quer
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import { StrictMode } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import type { Membership, MeResponse } from "@/lib/api/types";
+import type { Membership, MeResponse } from "@/services/api/types";
 
 const adapter = vi.hoisted(() => ({
   kind: "api" as const,
@@ -13,13 +13,13 @@ const adapter = vi.hoisted(() => ({
   loadProfile: vi.fn(),
   onSessionEnded: vi.fn((_listener: () => void) => () => {}),
 }));
-vi.mock("@/lib/auth/adapters", () => ({ authAdapter: adapter }));
-vi.mock("next/navigation", () => ({
+vi.mock("@/services/auth/adapters", () => ({ authAdapter: adapter }));
+vi.mock("@/shared/router/navigation", () => ({
   usePathname: () => "/dashboard",
   useRouter: () => ({ replace: vi.fn(), push: vi.fn(), prefetch: vi.fn() }),
 }));
-import { OrganizationProvider, useActiveOrganization } from "@/components/dashboard/organization-context";
-import { AuthProvider, useAuth } from "@/lib/auth/auth-provider";
+import { OrganizationProvider, useActiveOrganization } from "@/contexts/organization-context";
+import { AuthProvider, useAuth } from "@/providers/auth-provider";
 
 const me = (id: string) => ({ user: { id, email: `${id}@example.com`, name: id }, memberships: [] }) as unknown as MeResponse;
 const membership = (id: string) =>

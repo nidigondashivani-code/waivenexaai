@@ -1,6 +1,6 @@
 import { beforeEach, expect, it } from "vitest";
-import type { DashboardOverview } from "@/foundation/dashboard/types";
-import type { Organization } from "@/lib/api/types";
+import type { DashboardOverview } from "@/modules/dashboard/types";
+import type { Organization } from "@/services/api/types";
 import { call, ORG, signInAs } from "./helpers";
 
 beforeEach(() => signInAs("superadmin"));

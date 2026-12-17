@@ -1,15 +1,15 @@
-import { DEMO_PASSWORD } from "@/lib/auth/demo-accounts";
+import { DEMO_PASSWORD } from "@/services/auth/demo-accounts";
 import { beforeEach, describe, expect, it } from "vitest";
-import type { Paginated } from "@/foundation/shared/types";
-import type { AccountSecurity, MfaSetup } from "@/foundation/account/types";
-import type { BlockedIp, LoginEvent, MemberSession, SecurityScore, SecuritySettings } from "@/foundation/security/types";
-import type { ApiKey, ApiKeyUsage, ApiKeyWithSecret, ScopeGroup } from "@/foundation/apikeys/types";
-import type { Webhook, WebhookDelivery, WebhookDeliveryDetail, WebhookDetail, WebhookEventCatalog, WebhookWithSecret } from "@/foundation/webhooks/types";
-import type { ApiLogRow, DeveloperOverview, OAuthApp, OAuthAppWithSecret } from "@/foundation/developer/types";
-import type { IntegrationProvider, ReconnectResult } from "@/foundation/integrations/types";
-import type { MeResponse, Session } from "@/lib/api/types";
-import type { ActivityRow, AuditRow } from "@/lib/mock/core/tables";
-import { getDb } from "@/lib/mock/db";
+import type { Paginated } from "@/shared/types";
+import type { AccountSecurity, MfaSetup } from "@/modules/authentication/account/types";
+import type { BlockedIp, LoginEvent, MemberSession, SecurityScore, SecuritySettings } from "@/modules/foundation/security/types";
+import type { ApiKey, ApiKeyUsage, ApiKeyWithSecret, ScopeGroup } from "@/modules/developer/apikeys/types";
+import type { Webhook, WebhookDelivery, WebhookDeliveryDetail, WebhookDetail, WebhookEventCatalog, WebhookWithSecret } from "@/modules/developer/webhooks/types";
+import type { ApiLogRow, DeveloperOverview, OAuthApp, OAuthAppWithSecret } from "@/modules/developer/types";
+import type { IntegrationProvider, ReconnectResult } from "@/modules/foundation/integrations/types";
+import type { MeResponse, Session } from "@/services/api/types";
+import type { ActivityRow, AuditRow } from "@/services/mock/core/tables";
+import { getDb } from "@/services/mock/db";
 import { call, failure, ORG, signInAs } from "./helpers";
 
 const lastActivity = () => getDb().activity[0] as ActivityRow;

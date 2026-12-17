@@ -5,11 +5,11 @@
  *   beforeEach(() => signInAs("admin"));
  *   const page = await call<Paginated<Member>>("GET", `${ORG}/users?page=1&pageSize=10`);
  */
-import { mockRequest, resetMockDb } from "@/lib/mock";
-import { signIn } from "@/lib/mock/auth";
-import { DEMO_PASSWORD } from "@/lib/auth/demo-accounts";
-import { DEMO_ORG_ID } from "@/lib/mock/core/seed";
-import { ApiError } from "@/lib/api/client";
+import { mockRequest, resetMockDb } from "@/services/mock";
+import { signIn } from "@/services/mock/auth";
+import { DEMO_PASSWORD } from "@/services/auth/demo-accounts";
+import { DEMO_ORG_ID } from "@/services/mock/core/seed";
+import { ApiError } from "@/services/api/client";
 
 export const ORG = `/organizations/${DEMO_ORG_ID}`;
 

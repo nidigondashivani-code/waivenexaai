@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Paginated } from "@/foundation/shared/types";
+import type { Paginated } from "@/shared/types";
 import type { CallEngineConfig, VoiceAnalytics, VoiceCall, VoiceConversation, VoiceConversationDetail, VoiceDashboard, VoiceRecording } from "@/modules/voice-platform/shared/types";
 import type { LiveCallBoard, SimulateInboundResult, VoiceCallDetail } from "@/modules/voice-platform/call-engine/types";
 import type { RecordingsSummary } from "@/modules/voice-platform/recordings/types";
-import { mockDownload } from "@/lib/mock";
-import { getDb } from "@/lib/mock/db";
-import { VOICE_SEED } from "@/lib/mock/modules/voice/ids";
-import { voiceTables } from "@/lib/mock/modules/voice/tables";
+import { mockDownload } from "@/services/mock";
+import { getDb } from "@/services/mock/db";
+import { VOICE_SEED } from "@/services/mock/modules/voice/ids";
+import { voiceTables } from "@/services/mock/modules/voice/tables";
 import { call, failure, ORG, signInAs } from "./helpers";
 
 const V = `${ORG}/voice`;

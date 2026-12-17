@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, Card, Code, Label, ThemeModeSelect, cn, radiusPresets, themeAccents, useTheme } from "@wavenexa/ui-components";
+import { Button, Card, Code, Label, ThemeModeSelect, cn, radiusPresets, themeAccents, useTheme } from "@wavenexa/ui";
 import { Check } from "lucide-react";
 import { Demo, Section } from "./section";
 
@@ -71,7 +71,7 @@ export function ThemeSection() {
       <Demo title="Usage">
         <pre className="overflow-x-auto rounded-xl bg-ink-950 p-5 font-mono text-xs leading-relaxed text-ink-200 scrollbar-thin">
 {`// app/layout.tsx
-import { ThemeProvider, Toaster } from "@wavenexa/ui-components";
+import { ThemeProvider, Toaster } from "@wavenexa/ui";
 
 <html lang="en" suppressHydrationWarning>
   <body>
@@ -87,7 +87,7 @@ import { ThemeProvider, Toaster } from "@wavenexa/ui-components";
 const { mode, setMode, accent, setAccent } = useTheme();`}
         </pre>
         <p className="mt-3 text-sm text-muted-foreground">
-          Global CSS: <Code>@import &quot;@wavenexa/ui-components/styles.css&quot;;</Code>
+          Global CSS: <Code>@import &quot;@wavenexa/ui/styles.css&quot;;</Code>
         </p>
       </Demo>
     </Section>

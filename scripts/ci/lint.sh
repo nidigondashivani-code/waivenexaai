@@ -8,7 +8,7 @@ check() { local name="$1"; shift; log "lint: $name"; if ! "$@"; then warn "lint 
 
 step "TypeScript"
 check "web typecheck" npm run typecheck:web
-check "api typecheck" npm run typecheck -w @wavenexa/authentication-service
+check "api typecheck" npm run typecheck -w @wavenexa/api
 if [[ -f services/devops-service/tsconfig.json ]]; then
   check "devops-service typecheck" npx --no-install tsc -p services/devops-service/tsconfig.json --noEmit
 fi

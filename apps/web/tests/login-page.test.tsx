@@ -1,17 +1,18 @@
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { ApiError } from "@/lib/api/client";
+import { MemoryRouter } from "react-router";
+import { ApiError } from "@/services/api/client";
 
 const signIn = vi.fn();
 const replace = vi.fn();
 const router = { replace, push: vi.fn() };
 const params = new URLSearchParams();
-vi.mock("next/navigation", () => ({ useRouter: () => router, useSearchParams: () => params }));
-vi.mock("@/lib/auth/auth-provider", () => ({
+vi.mock("@/shared/router/navigation", () => ({ useRouter: () => router, useSearchParams: () => params }));
+vi.mock("@/providers/auth-provider", () => ({
   useAuth: () => ({ status: "unauthenticated", user: null, memberships: [], signIn, establish: vi.fn(), routeAfterAuth: () => "/dashboard" }),
 }));
-import LoginPage from "@/app/(auth)/login/page";
+import LoginPage from "@/modules/authentication/pages/login-page";
 
 beforeEach(() => {
   signIn.mockReset();
@@ -29,7 +30,7 @@ async function fill() {
 
 it("keeps the password masked and intact after a failed sign-in", async () => {
   signIn.mockRejectedValue(new ApiError(0, null));
-  render(<LoginPage />);
+  render(<LoginPage />, { wrapper: MemoryRouter });
   const user = await fill();
   await user.click(screen.getByRole("button", { name: "Sign in" }));
   await screen.findByText(/can't reach the server/i);
@@ -41,7 +42,7 @@ it("keeps the password masked and intact after a failed sign-in", async () => {
 
 it("sends one request however often the form is submitted", async () => {
   signIn.mockReturnValue(new Promise(() => {}));
-  render(<LoginPage />);
+  render(<LoginPage />, { wrapper: MemoryRouter });
   const user = await fill();
   await user.keyboard("{Enter}{Enter}");
   await waitFor(() => expect(signIn).toHaveBeenCalledTimes(1));
@@ -49,6 +50,6 @@ it("sends one request however often the form is submitted", async () => {
 });
 
 it("shows no demo accounts, claims or unconfigured SSO", () => {
-  const { container } = render(<LoginPage />);
+  const { container } = render(<LoginPage />, { wrapper: MemoryRouter });
   expect(container.textContent).not.toMatch(/demo|operational|teams|continue with/i);
 });

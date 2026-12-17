@@ -1,13 +1,13 @@
-import { DEMO_PASSWORD } from "@/lib/auth/demo-accounts";
+import { DEMO_PASSWORD } from "@/services/auth/demo-accounts";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Paginated } from "@/foundation/shared/types";
+import type { Paginated } from "@/shared/types";
 import type { VoiceChangerPreset, VoiceClone } from "@/modules/voice-platform/shared/types";
 import { CLONE_PROCESSING_MS } from "@/modules/voice-platform/cloning/constants";
-import { signIn } from "@/lib/mock/auth";
-import { getDb } from "@/lib/mock/db";
-import { DEMO_ORG_ID } from "@/lib/mock/core/seed";
-import { defaultProvider, platformSettings, setGatewayOptions } from "@/lib/mock/modules/voice/shared";
-import { voiceTables, type VoiceProfileRow } from "@/lib/mock/modules/voice/tables";
+import { signIn } from "@/services/mock/auth";
+import { getDb } from "@/services/mock/db";
+import { DEMO_ORG_ID } from "@/services/mock/core/seed";
+import { defaultProvider, platformSettings, setGatewayOptions } from "@/services/mock/modules/voice/shared";
+import { voiceTables, type VoiceProfileRow } from "@/services/mock/modules/voice/tables";
 import { call, failure, ORG, signInAs } from "./helpers";
 
 const CLONES = `${ORG}/voice/cloning`;
@@ -158,7 +158,7 @@ describe("mock voice cloning", () => {
     const c = await call<VoiceClone>("POST", CLONES, cloneForm({ name: "Live clone" }));
     expect(c).toMatchObject({ status: "READY", providerVoiceId: "el_voice_123", progress: 100 });
     expect(calls[0]).toMatchObject({ method: "POST" });
-    expect(calls[0]!.url).toContain("/api/voice/providers/elevenlabs/clones");
+    expect(calls[0]!.url).toContain("/voice/gateway/elevenlabs/clones");
     const voice = voiceTables.voices(getDb()).find((v) => v.id === c.voiceId)!;
     expect(voice).toMatchObject({ synced: true, providerVoiceId: "el_voice_123" });
     expect(voiceTables.usage(getDb()).some((u) => u.kind === "clone" && u.success && u.mode === "provider")).toBe(true);

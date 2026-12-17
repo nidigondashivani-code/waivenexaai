@@ -1,0 +1,342 @@
+import * as React from "react";
+import { dynamic } from "@/shared/router";
+import { Alert, Button, Card, Label, Switch, Tabs, TabsList, TabsTrigger, cn } from "@wavenexa/ui";
+import { motion, useReducedMotion } from "framer-motion";
+import { FileAudio, Headphones, Info, Mic, MicOff, Pause, Play, RotateCcw, Square, UploadCloud } from "lucide-react";
+import { BlockSkeleton } from "@/shared/components/lazy";
+import type { VoiceChangerPreset, VoiceChangerSettings } from "@/modules/voice-platform/shared/types";
+import { VoicePage } from "@/modules/voice-platform/shared/components/voice-page";
+import { formatDuration } from "@/modules/voice-platform/shared/utils/format";
+import { DEFAULT_CHANGER_SETTINGS } from "../constants";
+import { audioSupported, effectivePitch, micSupported, previewNotes, type EngineState } from "../preview";
+import { ControlsPanel } from "../components/controls-panel";
+import { PresetsPanel } from "../components/presets-panel";
+
+// The canvas visualizer is client-only; the placeholder has the canvas's size and shape.
+const AudioVisualizer = dynamic(() => import("../components/visualizer").then((m) => m.AudioVisualizer), { ssr: false, loading: () => <BlockSkeleton className="h-40 w-full rounded-xl" /> });
+
+type Engine = import("../audio-engine").VoiceChangerEngine;
+
+/**
+ * The Web Audio engine is code-split: it is downloaded when the user starts the microphone or loads
+ * a file (and prefetched when they point at or focus those buttons). One shared request; retried
+ * after a failure.
+ */
+let engineModule: Promise<typeof import("../audio-engine")> | null = null;
+function loadEngineModule() {
+  engineModule ??= import("../audio-engine").catch((e: unknown) => {
+    engineModule = null;
+    throw e;
+  });
+  return engineModule;
+}
+const preloadEngine = () => void loadEngineModule().catch(() => undefined);
+
+const IDLE: EngineState = { source: "none", running: false, bypass: false, monitor: true, fileName: null, position: 0, duration: 0, error: null };
+const AUDIO_ACCEPT = "audio/*,.mp3,.wav,.m4a,.webm,.ogg";
+
+/**
+ * One engine per page; created in the browser the first time audio is started and disposed on
+ * unmount. Until then, bypass / monitor choices are kept here and handed to the engine on creation.
+ */
+function useEngine(settings: VoiceChangerSettings) {
+  const ref = React.useRef<Engine | null>(null);
+  const [state, setState] = React.useState<EngineState>(IDLE);
+  const [supported, setSupported] = React.useState(true);
+  const settingsRef = React.useRef(settings);
+  const prefs = React.useRef({ bypass: IDLE.bypass, monitor: IDLE.monitor });
+  const mounted = React.useRef(false);
+
+  React.useEffect(() => {
+    mounted.current = true;
+    if (!audioSupported()) setSupported(false);
+    return () => {
+      mounted.current = false;
+      ref.current?.dispose();
+      ref.current = null;
+    };
+  }, []);
+
+  React.useEffect(() => {
+    settingsRef.current = settings;
+    ref.current?.setSettings(settings);
+  }, [settings]);
+
+  /** The engine, loading and creating it on first use; null if the page unmounted meanwhile. */
+  const ensure = React.useCallback(async (): Promise<Engine | null> => {
+    if (ref.current) return ref.current;
+    const { VoiceChangerEngine } = await loadEngineModule();
+    if (!mounted.current) return null;
+    if (ref.current) return ref.current;
+    const engine = new VoiceChangerEngine();
+    engine.setSettings(settingsRef.current);
+    engine.setBypass(prefs.current.bypass);
+    engine.setMonitor(prefs.current.monitor);
+    engine.subscribe(setState);
+    ref.current = engine;
+    return engine;
+  }, []);
+
+  const setBypass = React.useCallback((bypass: boolean) => {
+    prefs.current.bypass = bypass;
+    if (ref.current) ref.current.setBypass(bypass);
+    else setState((s) => ({ ...s, bypass }));
+  }, []);
+
+  const setMonitor = React.useCallback((monitor: boolean) => {
+    prefs.current.monitor = monitor;
+    if (ref.current) ref.current.setMonitor(monitor);
+    else setState((s) => ({ ...s, monitor }));
+  }, []);
+
+  return { engine: ref, ensure, setBypass, setMonitor, state, supported };
+}
+
+export function VoiceChangerPage() {
+  const reduce = useReducedMotion();
+  const [settings, setSettings] = React.useState<VoiceChangerSettings>(DEFAULT_CHANGER_SETTINGS);
+  const { engine, ensure, setBypass, setMonitor, state, supported } = useEngine(settings);
+  const [presetId, setPresetId] = React.useState<string | null>(null);
+  const [mode, setMode] = React.useState<"microphone" | "file">("microphone");
+  const [busy, setBusy] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+  const fileInput = React.useRef<HTMLInputElement>(null);
+
+  const applyPreset = React.useCallback((p: VoiceChangerPreset) => {
+    setSettings({ ...p.settings });
+    setPresetId(p.id);
+  }, []);
+
+  const startMic = async () => {
+    if (!supported) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const e = await ensure();
+      if (!e) return;
+      await e.startMicrophone();
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const loadFile = async (file: File | undefined) => {
+    if (!file || !supported) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const e = await ensure();
+      if (!e) return;
+      await e.loadFile(file);
+      await e.play();
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const switchMode = (m: string) => {
+    engine.current?.stop();
+    setError(null);
+    setMode(m as "microphone" | "file");
+  };
+
+  const notes = previewNotes(settings, state.source === "none" ? mode : state.source);
+  const pitch = effectivePitch(settings);
+  const live = state.source === "microphone" && state.running;
+
+  return (
+    <VoicePage
+      title="Voice Changer"
+      icon="WandSparkles"
+      description="Shape pitch, tone, gender, age and clarity, and hear the result in real time. Save the settings as presets your team can reuse."
+    >
+      <Alert variant="info" title="Local preview">
+        This page previews the effect in your browser with the Web Audio API. In production, voices are transformed by the provider&apos;s speech-to-speech (the ElevenLabs voice changer), which also applies accent and emotion.
+      </Alert>
+
+      {!supported && (
+        <Alert variant="warning" title="Audio preview isn't available">
+          This browser doesn&apos;t support the Web Audio API. You can still manage presets.
+        </Alert>
+      )}
+
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="grid min-w-0 gap-6">
+          <motion.div initial={reduce ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }}>
+            <Card className="gap-5">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <Tabs value={mode} onValueChange={switchMode}>
+                  <TabsList aria-label="Audio source">
+                    <TabsTrigger value="microphone">
+                      <Mic className="size-4" aria-hidden /> Microphone
+                    </TabsTrigger>
+                    <TabsTrigger value="file">
+                      <FileAudio className="size-4" aria-hidden /> Audio file
+                    </TabsTrigger>
+                  </TabsList>
+                </Tabs>
+                <div className="flex flex-wrap items-center gap-4">
+                  <div className="flex items-center gap-2">
+                    <Switch id="changer-bypass" checked={state.bypass} onCheckedChange={setBypass} disabled={!supported} />
+                    <Label htmlFor="changer-bypass" className="text-sm">
+                      Bypass (A/B)
+                    </Label>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Switch id="changer-monitor" checked={state.monitor} onCheckedChange={setMonitor} disabled={!supported} />
+                    <Label htmlFor="changer-monitor" className="text-sm">
+                      Listen
+                    </Label>
+                  </div>
+                </div>
+              </div>
+
+              <div className="relative">
+                <AudioVisualizer
+                  analyser={engine.current?.analyser ?? null}
+                  active={state.running}
+                  label={state.running ? `Live spectrum and waveform of the ${state.bypass ? "original" : "processed"} audio` : "Audio visualizer (idle)"}
+                />
+                <div className="pointer-events-none absolute left-3 top-3 flex flex-wrap gap-1.5">
+                  {state.running && (
+                    <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-semibold", state.bypass ? "bg-muted text-muted-foreground" : "bg-primary text-primary-foreground")}>
+                      {state.bypass ? "Original" : "Processed"}
+                    </span>
+                  )}
+                  {live && <span className="rounded-full bg-destructive px-2 py-0.5 text-[11px] font-semibold text-destructive-foreground">Live</span>}
+                </div>
+                {!state.running && (
+                  <p className="absolute inset-0 grid place-items-center px-4 text-center text-sm text-muted-foreground">
+                    {mode === "microphone" ? "Start the microphone to hear and see your processed voice." : state.fileName ? "Paused" : "Upload a recording to preview it."}
+                  </p>
+                )}
+              </div>
+
+              {mode === "microphone" ? (
+                <div className="grid gap-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    {state.source === "microphone" ? (
+                      <Button variant="destructive" leftIcon={<MicOff />} onClick={() => engine.current?.stop()}>
+                        Stop microphone
+                      </Button>
+                    ) : (
+                      <Button leftIcon={<Mic />} onClick={startMic} onPointerEnter={preloadEngine} onFocus={preloadEngine} loading={busy} disabled={!supported || !micSupported()}>
+                        Start microphone
+                      </Button>
+                    )}
+                    <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                      <Headphones className="size-3.5" aria-hidden /> Use headphones to avoid feedback.
+                    </span>
+                  </div>
+                  {supported && !micSupported() && <p className="text-sm text-warning-700 dark:text-warning">This browser can&apos;t access a microphone. Use an audio file instead.</p>}
+                </div>
+              ) : (
+                <div className="grid gap-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button variant="outline" leftIcon={<UploadCloud />} onClick={() => (preloadEngine(), fileInput.current?.click())} onPointerEnter={preloadEngine} onFocus={preloadEngine} loading={busy} disabled={!supported}>
+                      {state.fileName ? "Choose another file" : "Choose audio file"}
+                    </Button>
+                    {state.source === "file" && (
+                      <>
+                        <Button
+                          size="icon"
+                          variant={state.running ? "soft" : "primary"}
+                          aria-label={state.running ? "Pause" : "Play"}
+                          onClick={() => (state.running ? engine.current?.pause() : void engine.current?.play().catch((e: Error) => setError(e.message)))}
+                        >
+                          {state.running ? <Pause className="fill-current" /> : <Play className="fill-current" />}
+                        </Button>
+                        <Button size="icon" variant="ghost" aria-label="Unload file" onClick={() => engine.current?.stop()}>
+                          <Square className="size-4" />
+                        </Button>
+                      </>
+                    )}
+                  </div>
+                  <input ref={fileInput} type="file" accept={AUDIO_ACCEPT} className="sr-only" tabIndex={-1} aria-label="Audio file" onChange={(e) => (void loadFile(e.target.files?.[0]), (e.target.value = ""))} />
+                  {state.source === "file" && (
+                    <div className="grid gap-1.5">
+                      <div className="flex items-center justify-between gap-2 text-xs">
+                        <span className="min-w-0 truncate font-medium">{state.fileName}</span>
+                        <span className="shrink-0 tabular-nums text-muted-foreground">
+                          {formatDuration(state.position)} / {formatDuration(state.duration)}
+                        </span>
+                      </div>
+                      <input
+                        type="range"
+                        min={0}
+                        max={state.duration || 0}
+                        step={0.1}
+                        value={state.position}
+                        onChange={(e) => engine.current?.seek(Number(e.target.value))}
+                        aria-label="Position"
+                        className="h-2 w-full cursor-pointer accent-primary"
+                      />
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {(error || state.error) && (
+                <Alert variant="warning" title="Couldn't start the preview">
+                  {error ?? state.error}
+                </Alert>
+              )}
+
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-border pt-3 text-xs text-muted-foreground">
+                <span>
+                  Effective pitch <strong className="tabular-nums text-foreground">{pitch > 0 ? "+" : ""}{pitch} st</strong>
+                </span>
+                <span>
+                  Speed <strong className="tabular-nums text-foreground">{settings.speed.toFixed(2)}×</strong>
+                </span>
+                {settings.accent && (
+                  <span>
+                    Target accent <strong className="text-foreground">{settings.accent}</strong> (provider)
+                  </span>
+                )}
+              </div>
+              {notes.length > 0 && (
+                <ul className="grid gap-1.5" aria-label="Preview notes">
+                  {notes.map((n) => (
+                    <li key={n} className="flex items-start gap-1.5 text-xs text-muted-foreground">
+                      <Info className="mt-px size-3.5 shrink-0 text-info" aria-hidden />
+                      {n}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Card>
+          </motion.div>
+
+          <ControlsPanel
+            value={settings}
+            onChange={setSettings}
+            action={
+              <Button
+                size="sm"
+                variant="ghost"
+                leftIcon={<RotateCcw />}
+                onClick={() => {
+                  setSettings(DEFAULT_CHANGER_SETTINGS);
+                  setPresetId(null);
+                }}
+              >
+                Reset
+              </Button>
+            }
+          />
+        </div>
+
+        <div className="min-w-0">
+          <div className="xl:sticky xl:top-20">
+            <PresetsPanel settings={settings} activeId={presetId} onApply={applyPreset} />
+          </div>
+        </div>
+      </div>
+    </VoicePage>
+  );
+}

@@ -1,16 +1,16 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import type { Paginated } from "@/foundation/shared/types";
-import type { BulkResult, ImportSummary, InvitationPreview, Member, MemberDetail } from "@/foundation/users/types";
-import type { Department, DepartmentDetail } from "@/foundation/departments/types";
-import type { Team, TeamDetail } from "@/foundation/teams/types";
-import type { CustomRole, RoleMember, RolesResponse, SystemRoleInfo } from "@/foundation/roles/types";
-import type { CustomPermission, EffectivePermissions, PermissionCatalog, PermissionMatrix } from "@/foundation/permissions/types";
-import type { AuthResponse, MeResponse } from "@/lib/api/types";
-import { mockDownload, mockRequest } from "@/lib/mock";
-import { signIn } from "@/lib/mock/auth";
+import type { Paginated } from "@/shared/types";
+import type { BulkResult, ImportSummary, InvitationPreview, Member, MemberDetail } from "@/modules/organization/users/types";
+import type { Department, DepartmentDetail } from "@/modules/organization/departments/types";
+import type { Team, TeamDetail } from "@/modules/organization/teams/types";
+import type { CustomRole, RoleMember, RolesResponse, SystemRoleInfo } from "@/modules/foundation/roles/types";
+import type { CustomPermission, EffectivePermissions, PermissionCatalog, PermissionMatrix } from "@/modules/foundation/permissions/types";
+import type { AuthResponse, MeResponse } from "@/services/api/types";
+import { mockDownload, mockRequest } from "@/services/mock";
+import { signIn } from "@/services/mock/auth";
 import { call, failure, ORG, signInAs } from "./helpers";
 
-const lastAudit = async (module: string) => (await import("@/lib/mock/db")).getDb().audit.find((a) => a.module === module);
+const lastAudit = async (module: string) => (await import("@/services/mock/db")).getDb().audit.find((a) => a.module === module);
 /** Runs a download route and returns the CSV text. */
 async function download(path: string): Promise<string> {
   let blob: Blob | undefined;
@@ -23,7 +23,7 @@ async function download(path: string): Promise<string> {
     reader.readAsText(blob!);
   });
 }
-const lastActivity = async () => (await import("@/lib/mock/db")).getDb().activity[0];
+const lastActivity = async () => (await import("@/services/mock/db")).getDb().activity[0];
 
 describe("mock users", () => {
   beforeEach(() => signInAs("admin"));
