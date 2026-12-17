@@ -1,9 +1,9 @@
 import { Body, Controller, Delete, Get, HttpCode, Patch, Post, Put, Query, Req, Res } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiProduces, ApiSecurity, ApiTags } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
-import { Permissions } from '#common/decorators/permissions.decorator.js';
-import { OrgId, UuidParam } from '#shared/decorators/org-param.js';
-import { CreateProfileDto, ProfileListQueryDto, TestProfileDto, TestUnsavedProfileDto, UpdateProfileDto } from '../dto/profile.dto.js';
+import { Permissions } from '#common/controllers/decorators/permissions.decorator.js';
+import { OrgId, UuidParam } from '#shared/controllers/decorators/org-param.js';
+import { CreateProfileDto, ProfileListQueryDto, TestProfileDto, TestUnsavedProfileDto, UpdateProfileDto } from '../models/dto/profile.dto.js';
 import { VoiceProfilesService } from '../services/voice-profiles.service.js';
 import { VoiceSpeechService } from '../services/voice-speech.service.js';
 import { audioResponse, callerOf, requestSignal, SynthesisThrottle } from './http.js';

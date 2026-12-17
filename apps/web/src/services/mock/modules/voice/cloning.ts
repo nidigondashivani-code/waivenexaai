@@ -15,8 +15,8 @@ import {
   cloneQuality,
   isSupportedAudio,
   processingAt,
-} from "@/modules/voice-platform/cloning/constants";
-import type { CloneSample, VoiceAge, VoiceClone, VoiceGender } from "@/modules/voice-platform/shared/types";
+} from "@/modules/voice-platform/cloning/models/constants";
+import type { CloneSample, VoiceAge, VoiceClone, VoiceGender } from "@/modules/voice-platform/shared/models/types";
 import { badRequest, conflict, daysAgo, forbidden, notFound, nowIso, paginate, qs, uid } from "@/services/mock/http";
 import type { MockModule, OrgContext, Router } from "@/services/mock/router";
 import { logAudit } from "@/services/mock/core/logs";

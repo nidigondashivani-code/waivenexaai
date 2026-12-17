@@ -1,4 +1,4 @@
-export * from "./types";
-export * from "./api";
-export { BillingPage } from "./pages/billing-page";
-export { UsageMeters } from "./components/usage-meters";
+export * from "./models/types";
+export * from "./services/api";
+export { BillingPage } from "./controllers/pages/billing-page";
+export { UsageMeters } from "./views/components/usage-meters";

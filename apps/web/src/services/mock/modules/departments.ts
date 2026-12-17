@@ -3,7 +3,7 @@
  * delete and the member list. A department's members are the memberships whose departmentId points
  * at it; the head always stays a member. Mirrors departments.service.ts of the API.
  */
-import type { Department, DepartmentDetail } from "@/modules/organization/departments/types";
+import type { Department, DepartmentDetail } from "@/modules/organization/departments/models/types";
 import { conflict, notFound, paginate, qs } from "../http";
 import type { MockModule, OrgContext, Router } from "../router";
 import { logAudit } from "../core/logs";

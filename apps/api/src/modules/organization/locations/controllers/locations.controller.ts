@@ -1,9 +1,9 @@
 import { Body, Controller, Delete, Get, Patch, Post, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiSecurity, ApiTags } from '@nestjs/swagger';
-import { Permissions } from '#common/decorators/permissions.decorator.js';
-import { ErrorResponseDto } from '#modules/auth/dto/auth-responses.dto.js';
-import { OrgId, UuidParam } from '#shared/decorators/org-param.js';
-import { CreateLocationDto, ListLocationsQueryDto, UpdateLocationDto } from '../dto/location.dto.js';
+import { Permissions } from '#common/controllers/decorators/permissions.decorator.js';
+import { ErrorResponseDto } from '#modules/auth/models/dto/auth-responses.dto.js';
+import { OrgId, UuidParam } from '#shared/controllers/decorators/org-param.js';
+import { CreateLocationDto, ListLocationsQueryDto, UpdateLocationDto } from '../models/dto/location.dto.js';
 import { LocationsService } from '../services/locations.service.js';
 
 @ApiTags('organization-management')

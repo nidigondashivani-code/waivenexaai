@@ -2,9 +2,9 @@
  * Mock Voice Platform: platform settings (`/organizations/:orgId/voice/settings`): defaults,
  * fallback, recording, streaming, cache, the global pronunciation dictionary and voice policies.
  */
-import { OUTPUT_FORMATS } from "@/modules/voice-platform/providers/manager/constants";
-import { VOICE_LANGUAGES } from "@/modules/voice-platform/shared/constants";
-import type { VoicePlatformSettings } from "@/modules/voice-platform/shared/types";
+import { OUTPUT_FORMATS } from "@/modules/voice-platform/providers/manager/models/constants";
+import { VOICE_LANGUAGES } from "@/modules/voice-platform/shared/models/constants";
+import type { VoicePlatformSettings } from "@/modules/voice-platform/shared/models/types";
 import { nowIso } from "@/services/mock/http";
 import type { MockModule, OrgContext, Router } from "@/services/mock/router";
 import { logActivity, logAudit } from "@/services/mock/core/logs";

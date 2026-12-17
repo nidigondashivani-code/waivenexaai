@@ -1,17 +1,17 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, Optional, UnauthorizedException } from '@nestjs/common';
-import { getDummyPasswordHash, hashPassword, verifyPassword } from '#common/security/crypto.js';
+import { getDummyPasswordHash, hashPassword, verifyPassword } from '#common/services/security/crypto.js';
 import { isUniqueViolation } from '#prisma/prisma-errors.js';
-import { DomainEventsService } from '#common/events/domain-events.service.js';
-import { PermissionResolver } from '#common/rbac/permission-resolver.service.js';
-import type { RequestMeta } from '#common/http/request-meta.js';
+import { DomainEventsService } from '#common/services/events/domain-events.service.js';
+import { PermissionResolver } from '#common/services/rbac/permission-resolver.service.js';
+import type { RequestMeta } from '#common/controllers/http/request-meta.js';
 import type { User } from '#prisma/generated/prisma/client.js';
 import { EmailVerificationService } from './email-verification.service.js';
 import { SessionService } from './session.service.js';
 import { TokenService } from './token.service.js';
-import { toPublicUser, type IssuedAuth, type MembershipView, type PublicUser } from '../interfaces/auth.types.js';
+import { toPublicUser, type IssuedAuth, type MembershipView, type PublicUser } from '../models/interfaces/auth.types.js';
 import { AccountPolicyService } from './account-policy.service.js';
 import { MfaService, type MfaChallenge, type MfaCodeInput } from './mfa.service.js';
-import { UserAccountRepository } from '../repositories/user-account.repository.js';
+import { UserAccountRepository } from '../models/repositories/user-account.repository.js';
 
 export interface RegisterInput {
   name: string;

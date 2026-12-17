@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it, jest } from '@jest/globals';
 import { createFoundationApp, type FoundationApp } from './support/foundation-app.js';
-import { PLANS, planLimits } from '../src/modules/foundation/billing/constants/plans.js';
+import { PLANS, planLimits } from '../src/modules/foundation/billing/models/constants/plans.js';
 import { UsageService } from '../src/modules/foundation/billing/services/usage.service.js';
 import { AppConfigService } from '../src/config/app-config.service.js';
 

@@ -4,8 +4,8 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import { AppConfigService } from './config/app-config.service.js';
-import { requestIdMiddleware } from './common/middleware/request-id.middleware.js';
-import { createHttpLogger } from './common/middleware/http-logger.middleware.js';
+import { requestIdMiddleware } from './common/controllers/middleware/request-id.middleware.js';
+import { createHttpLogger } from './common/controllers/middleware/http-logger.middleware.js';
 import { API_PREFIX } from './modules/auth/services/refresh-cookie.service.js';
 
 /** Shared by main.ts and e2e tests so both run the exact same pipeline. */

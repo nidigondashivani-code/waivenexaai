@@ -31,7 +31,7 @@ import type {
   Subscription,
   UsageMetric,
   UsageSummary,
-} from "@/modules/foundation/billing/types";
+} from "@/modules/foundation/billing/models/types";
 import data from "../data/billing.json";
 import { badRequest, conflict, daysAgo, daysFromNow, file, matchesSearch, MockHttpError, notFound, nowIso, paginate, qs, uid } from "../http";
 import type { MockModule, OrgContext, Router } from "../router";

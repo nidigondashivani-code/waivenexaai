@@ -1,7 +1,7 @@
 /**
  * Every route the platform knows about, and the rules that decide who may see it.
  *
- * No React, no browser or Node APIs: the route guard (src/shared/router/guards.ts), layouts, navigation and tests all
+ * No React, no browser or Node APIs: the route guard (src/shared/controllers/router/guards.ts), layouts, navigation and tests all
  * import from here, so a redirect rule is defined exactly once.
  */
 

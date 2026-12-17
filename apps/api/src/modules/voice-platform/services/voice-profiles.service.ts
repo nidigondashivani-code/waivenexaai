@@ -1,10 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { AuditService } from '#modules/foundation/audit/services/audit.service.js';
 import type { Prisma } from '#prisma/generated/prisma/client.js';
-import type { CreateProfileDto, ProfileListQueryDto, UpdateProfileDto } from '../dto/profile.dto.js';
-import { voiceError } from '../exceptions/voice-http.exception.js';
-import { VoiceProfilesRepository, type ProfileWithVoice } from '../repositories/voice-profiles.repository.js';
-import { keyFromDb, profileView, readSettings, toUsers, type ProfileRow } from '../utils/views.js';
+import type { CreateProfileDto, ProfileListQueryDto, UpdateProfileDto } from '../models/dto/profile.dto.js';
+import { voiceError } from './exceptions/voice-http.exception.js';
+import { VoiceProfilesRepository, type ProfileWithVoice } from '../models/repositories/voice-profiles.repository.js';
+import { keyFromDb, profileView, readSettings, toUsers, type ProfileRow } from '../views/views.js';
 import { VoiceLibraryService } from './voice-library.service.js';
 
 const MODULE = 'voice';

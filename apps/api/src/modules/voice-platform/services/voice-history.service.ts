@@ -1,9 +1,9 @@
 import { Injectable } from '@nestjs/common';
-import { paginated } from '#common/http/pagination.js';
+import { paginated } from '#common/controllers/http/pagination.js';
 import { AuditService } from '#modules/foundation/audit/services/audit.service.js';
-import type { ConversationQueryDto, HistoryQueryDto } from '../dto/call-query.dto.js';
-import { voiceError } from '../exceptions/voice-http.exception.js';
-import { VoiceHistoryRepository, type DateBounds, type SessionHeaderRow } from '../repositories/voice-history.repository.js';
+import type { ConversationQueryDto, HistoryQueryDto } from '../models/dto/call-query.dto.js';
+import { voiceError } from './exceptions/voice-http.exception.js';
+import { VoiceHistoryRepository, type DateBounds, type SessionHeaderRow } from '../models/repositories/voice-history.repository.js';
 import { VoiceOptionsService } from './voice-options.service.js';
 
 function summary(row: SessionHeaderRow) {

@@ -1,8 +1,8 @@
-export * from "./types";
-export * from "./api";
-export { ActivityPage } from "./pages/activity-page";
-export { ActivityTimeline } from "./components/activity-timeline";
-export { ActorCell, actorName } from "./components/actor-cell";
-export { CategoryBadge, CategoryIcon, CATEGORY_META } from "./components/category";
-export { LogFilterBar, type FilterSelect } from "./components/log-filter-bar";
-export { LogPagination } from "./components/log-pagination";
+export * from "./models/types";
+export * from "./services/api";
+export { ActivityPage } from "./controllers/pages/activity-page";
+export { ActivityTimeline } from "./views/components/activity-timeline";
+export { ActorCell, actorName } from "./views/components/actor-cell";
+export { CategoryBadge, CategoryIcon, CATEGORY_META } from "./views/components/category";
+export { LogFilterBar, type FilterSelect } from "./views/components/log-filter-bar";
+export { LogPagination } from "./views/components/log-pagination";

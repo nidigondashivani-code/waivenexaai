@@ -1,9 +1,9 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { DomainEventsService } from '#common/events/domain-events.service.js';
-import { PaymentMethodsRepository, type PaymentMethod } from '../repositories/payment-methods.repository.js';
+import { DomainEventsService } from '#common/services/events/domain-events.service.js';
+import { PaymentMethodsRepository, type PaymentMethod } from '../models/repositories/payment-methods.repository.js';
 import { AuditService } from '#modules/foundation/audit/services/audit.service.js';
 import { methodLabel } from './invoices.service.js';
-import type { CreatePaymentMethodDto } from '../dto/billing.dto.js';
+import type { CreatePaymentMethodDto } from '../models/dto/billing.dto.js';
 
 const MODULE = 'billing';
 

@@ -1,4 +1,4 @@
-export * from "./types";
-export * from "./schemas";
-export * from "./api";
-export { StoragePage } from "./pages/storage-page";
+export * from "./models/types";
+export * from "./models/schemas";
+export * from "./services/api";
+export { StoragePage } from "./controllers/pages/storage-page";

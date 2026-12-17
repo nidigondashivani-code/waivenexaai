@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { UsageRepository } from '../repositories/usage.repository.js';
+import { UsageRepository } from '../models/repositories/usage.repository.js';
 
 /**
  * Metered usage. Business modules report consumption here, never into their own tables:

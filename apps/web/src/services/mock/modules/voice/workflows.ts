@@ -5,8 +5,8 @@
  * Calendar → Email → WhatsApp → Generate response → Voice output. Agents use at most one workflow
  * (`agent.workflow.workflowId`); `workflow.agentIds` mirrors it. Test runs are simulated.
  */
-import { WORKFLOW_STEP_TYPES } from "@/modules/voice-platform/shared/constants";
-import type { VoiceWorkflow, WorkflowRunTrace, WorkflowStep, WorkflowStepType } from "@/modules/voice-platform/shared/types";
+import { WORKFLOW_STEP_TYPES } from "@/modules/voice-platform/shared/models/constants";
+import type { VoiceWorkflow, WorkflowRunTrace, WorkflowStep, WorkflowStepType } from "@/modules/voice-platform/shared/models/types";
 import { badRequest, daysAgo, matchesSearch, notFound, nowIso, paginate, prng, qs, uid } from "@/services/mock/http";
 import type { MockModule, OrgContext, Router } from "@/services/mock/router";
 import { logActivity, logAudit } from "@/services/mock/core/logs";

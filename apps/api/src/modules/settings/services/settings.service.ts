@@ -1,9 +1,9 @@
 import { Injectable } from '@nestjs/common';
-import { DomainEventsService } from '#common/events/domain-events.service.js';
+import { DomainEventsService } from '#common/services/events/domain-events.service.js';
 import { AuditService } from '#modules/foundation/audit/services/audit.service.js';
-import { AI_LIMITS, AI_MODELS, AI_SETTING_KEYS, AI_TONES, DEFAULT_AI_SETTINGS, type AiSettingsFields } from '../constants/ai-defaults.js';
-import type { UpdateAiSettingsDto } from '../dto/ai-settings.dto.js';
-import { SettingsRepository } from '../repositories/settings.repository.js';
+import { AI_LIMITS, AI_MODELS, AI_SETTING_KEYS, AI_TONES, DEFAULT_AI_SETTINGS, type AiSettingsFields } from '../models/constants/ai-defaults.js';
+import type { UpdateAiSettingsDto } from '../models/dto/ai-settings.dto.js';
+import { SettingsRepository } from '../models/repositories/settings.repository.js';
 
 const MODULE = 'settings';
 

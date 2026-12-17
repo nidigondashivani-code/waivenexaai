@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from '@jest/globals';
 import { createFoundationApp, type FoundationApp } from './support/foundation-app.js';
-import { sha256 } from '../src/common/security/crypto.js';
+import { sha256 } from '../src/common/services/security/crypto.js';
 
 /**
  * Developer portal end to end: overview, personal access tokens (own only, act as their user capped

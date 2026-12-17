@@ -1,16 +1,16 @@
 import { Controller, Get, Logger, Req, Res, UseGuards } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
-import { Public } from '#common/decorators/public.decorator.js';
-import { AuthThrottle } from '#common/decorators/auth-throttle.decorator.js';
-import { getRequestMeta } from '#common/http/request-meta.js';
+import { Public } from '#common/controllers/decorators/public.decorator.js';
+import { AuthThrottle } from '#common/controllers/decorators/auth-throttle.decorator.js';
+import { getRequestMeta } from '#common/controllers/http/request-meta.js';
 import { AppConfigService } from '#config/app-config.service.js';
 import { RefreshCookieService } from '../services/refresh-cookie.service.js';
-import { OAuthProvidersResponseDto } from '../dto/auth-responses.dto.js';
-import { OAUTH_ERROR_KEY, OAuthGuard } from '../guards/oauth.guard.js';
-import { OAuthLoginError } from '../exceptions/oauth-login.error.js';
+import { OAuthProvidersResponseDto } from '../models/dto/auth-responses.dto.js';
+import { OAUTH_ERROR_KEY, OAuthGuard } from './guards/oauth.guard.js';
+import { OAuthLoginError } from '../services/exceptions/oauth-login.error.js';
 import { OAuthService } from '../services/oauth.service.js';
-import type { OAuthProfile } from '../interfaces/oauth.types.js';
+import type { OAuthProfile } from '../models/interfaces/oauth.types.js';
 
 @ApiTags('oauth')
 @Public()

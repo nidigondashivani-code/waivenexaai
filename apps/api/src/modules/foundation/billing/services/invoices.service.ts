@@ -1,12 +1,12 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
-import { DomainEventsService } from '#common/events/domain-events.service.js';
-import { paginated } from '#common/http/pagination.js';
-import { toCsv } from '#common/http/csv.js';
+import { DomainEventsService } from '#common/services/events/domain-events.service.js';
+import { paginated } from '#common/controllers/http/pagination.js';
+import { toCsv } from '#common/controllers/http/csv.js';
 import { isUniqueViolation } from '#prisma/prisma-errors.js';
 import { AuditService } from '#modules/foundation/audit/services/audit.service.js';
-import { InvoicesRepository, type Invoice, type Payment } from '../repositories/invoices.repository.js';
-import { PaymentMethodsRepository } from '../repositories/payment-methods.repository.js';
-import type { ListInvoicesQueryDto, RecordPaymentDto } from '../dto/billing.dto.js';
+import { InvoicesRepository, type Invoice, type Payment } from '../models/repositories/invoices.repository.js';
+import { PaymentMethodsRepository } from '../models/repositories/payment-methods.repository.js';
+import type { ListInvoicesQueryDto, RecordPaymentDto } from '../models/dto/billing.dto.js';
 
 const MODULE = 'billing';
 /** Manual invoices are due this many days after issue. */

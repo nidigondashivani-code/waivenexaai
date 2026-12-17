@@ -1,7 +1,7 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
-import { BusinessHoursRepository } from '../repositories/business-hours.repository.js';
+import { BusinessHoursRepository } from '../models/repositories/business-hours.repository.js';
 import { OrganizationChangeRecorder } from './organization-change-recorder.service.js';
-import type { BusinessHourDto } from '../dto/org-management.dto.js';
+import type { BusinessHourDto } from '../models/dto/org-management.dto.js';
 
 export const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] as const;
 const DEFAULT_OPEN = '09:00';

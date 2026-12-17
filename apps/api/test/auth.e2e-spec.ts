@@ -5,7 +5,7 @@ import request from 'supertest';
 import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/app.setup.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
-import { MailService } from '../src/shared/mail/mail.service.js';
+import { MailService } from '../src/shared/services/mail/mail.service.js';
 import { createFakePrisma, type FakePrisma } from './support/fake-prisma.js';
 import { createMailMock, type MailMock } from './support/mail-mock.js';
 import { STRONG_PASSWORD } from './support/auth-harness.js';

@@ -1,4 +1,4 @@
-import type { Base, Chunk, Collection, Document, Hit, Settings, Version } from "@/modules/knowledge-platform/types";
+import type { Base, Chunk, Collection, Document, Hit, Settings, Version } from "@/modules/knowledge-platform/models/types";
 import { table, type MockDb } from "../core/tables";
 import { DEMO_ORG_ID } from "../core/seed";
 import voiceSeed from "../data/voice/knowledge.json";

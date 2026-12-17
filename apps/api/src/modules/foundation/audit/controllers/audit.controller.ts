@@ -1,14 +1,14 @@
 import { Controller, Get, Query, Res } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiProduces, ApiResponse, ApiSecurity, ApiTags } from '@nestjs/swagger';
 import type { Response } from 'express';
-import { Permissions } from '#common/decorators/permissions.decorator.js';
-import { sendCsv, toCsv } from '#common/http/csv.js';
-import { ErrorResponseDto } from '#modules/auth/dto/auth-responses.dto.js';
-import { OrgId, UuidParam } from '#shared/decorators/org-param.js';
+import { Permissions } from '#common/controllers/decorators/permissions.decorator.js';
+import { sendCsv, toCsv } from '#common/controllers/http/csv.js';
+import { ErrorResponseDto } from '#modules/auth/models/dto/auth-responses.dto.js';
+import { OrgId, UuidParam } from '#shared/controllers/decorators/org-param.js';
 import { ActivityExportService } from '#modules/foundation/activity/services/activity-export.service.js';
-import { exportFilename } from '#modules/foundation/activity/utils/log-filters.js';
+import { exportFilename } from '#modules/foundation/activity/services/utils/log-filters.js';
 import { AuditQueryService } from '../services/audit-query.service.js';
-import { AuditFilterDto } from '../dto/audit.dto.js';
+import { AuditFilterDto } from '../models/dto/audit.dto.js';
 
 const json = (v: unknown) => (v === null || v === undefined ? '' : JSON.stringify(v));
 

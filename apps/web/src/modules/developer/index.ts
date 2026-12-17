@@ -1,5 +1,5 @@
-export * from "./types";
-export * from "./schemas";
-export * from "./api";
-export { DeveloperPage } from "./pages/developer-page";
-export { buildSnippets } from "./components/snippets-tab";
+export * from "./models/types";
+export * from "./models/schemas";
+export * from "./services/api";
+export { DeveloperPage } from "./controllers/pages/developer-page";
+export { buildSnippets } from "./views/components/snippets-tab";

@@ -4,8 +4,8 @@
  * bundles assigned on top of the base role. Every grant passes the catalog check and the
  * escalation guard. Mirrors roles.service.ts of the API.
  */
-import type { SystemRole } from "@/shared/types";
-import type { CustomRole, RoleMember, RolesResponse, SystemRoleInfo } from "@/modules/foundation/roles/types";
+import type { SystemRole } from "@/shared/models/types";
+import type { CustomRole, RoleMember, RolesResponse, SystemRoleInfo } from "@/modules/foundation/roles/models/types";
 import data from "../data/roles.json";
 import { badRequest, daysAgo, MockHttpError, notFound, paginate, qs, type Query } from "../http";
 import type { MockModule, OrgContext, Router } from "../router";

@@ -1,1 +1,1 @@
-export { CallEnginePage } from "./pages/call-engine-page";
+export { CallEnginePage } from "./controllers/pages/call-engine-page";

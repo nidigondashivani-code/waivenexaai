@@ -5,7 +5,7 @@
  *   r.get("/auth/me", (ctx) => …)                                   account-level route
  *   r.org.get("/users", (ctx) => …, { permission: "member:read" })  /organizations/:orgId/users
  */
-import type { LogActor } from "@/modules/foundation/activity/types";
+import type { LogActor } from "@/modules/foundation/activity/models/types";
 import { forbidden, MockHttpError, notFound, unauthorized, type Query } from "./http";
 import { readSession, type MockSession } from "./session";
 import type { AccountRow, MembershipRow, MockDb, OrganizationRow } from "./core/tables";

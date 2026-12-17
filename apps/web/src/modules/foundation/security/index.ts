@@ -1,4 +1,4 @@
-export * from "./types";
-export * from "./api";
-export { SecurityPage } from "./pages/security-page";
-export { SecurityScoreRing } from "./components/overview-tab";
+export * from "./models/types";
+export * from "./services/api";
+export { SecurityPage } from "./controllers/pages/security-page";
+export { SecurityScoreRing } from "./views/components/overview-tab";

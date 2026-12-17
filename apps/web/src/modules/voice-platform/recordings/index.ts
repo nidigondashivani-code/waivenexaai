@@ -1,1 +1,1 @@
-export { RecordingsPage } from "./pages/recordings-page";
+export { RecordingsPage } from "./controllers/pages/recordings-page";

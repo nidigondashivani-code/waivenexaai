@@ -1,13 +1,13 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { UnitOfWork } from '#prisma/unit-of-work.js';
 import { isUniqueViolation } from '#prisma/prisma-errors.js';
-import { permissionsFor, type Role } from '#common/rbac/rbac.js';
+import { permissionsFor, type Role } from '#common/services/rbac/rbac.js';
 import { MembershipRole } from '#prisma/generated/prisma/enums.js';
 import type { Organization } from '#prisma/generated/prisma/client.js';
-import { randomSuffix, slugify } from '#common/slug.js';
-import { canonicalLanguageTag, canonicalTimeZone } from '#common/locale/reference-data.js';
-import type { CreateOrganizationDto } from '../dto/organization.dto.js';
-import { OrganizationsRepository } from '../repositories/organizations.repository.js';
+import { randomSuffix, slugify } from '#common/services/slug.js';
+import { canonicalLanguageTag, canonicalTimeZone } from '#common/services/locale/reference-data.js';
+import type { CreateOrganizationDto } from '../models/dto/organization.dto.js';
+import { OrganizationsRepository } from '../models/repositories/organizations.repository.js';
 
 /** Public organization shape (profile + localization + caller's role). */
 export function toOrganizationView(org: Organization, role: Role) {

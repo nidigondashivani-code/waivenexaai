@@ -1,14 +1,14 @@
 import { Controller, Get, Query, Res } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiProduces, ApiResponse, ApiSecurity, ApiTags } from '@nestjs/swagger';
 import type { Response } from 'express';
-import { Permissions } from '#common/decorators/permissions.decorator.js';
-import { sendCsv, toCsv } from '#common/http/csv.js';
-import { ErrorResponseDto } from '#modules/auth/dto/auth-responses.dto.js';
-import { OrgId, UuidParam } from '#shared/decorators/org-param.js';
+import { Permissions } from '#common/controllers/decorators/permissions.decorator.js';
+import { sendCsv, toCsv } from '#common/controllers/http/csv.js';
+import { ErrorResponseDto } from '#modules/auth/models/dto/auth-responses.dto.js';
+import { OrgId, UuidParam } from '#shared/controllers/decorators/org-param.js';
 import { ActivityExportService } from '../services/activity-export.service.js';
 import { ActivityQueryService } from '../services/activity-query.service.js';
-import { ActivityFilterDto } from '../dto/activity.dto.js';
-import { exportFilename } from '../utils/log-filters.js';
+import { ActivityFilterDto } from '../models/dto/activity.dto.js';
+import { exportFilename } from '../services/utils/log-filters.js';
 
 @ApiTags('activity')
 @ApiBearerAuth()

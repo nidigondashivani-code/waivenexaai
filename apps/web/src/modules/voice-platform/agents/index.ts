@@ -1,2 +1,2 @@
-export { VoiceAgentsPage } from "./pages/agents-page";
-export { AgentBuilderPage } from "./components/agent-builder";
+export { VoiceAgentsPage } from "./controllers/pages/agents-page";
+export { AgentBuilderPage } from "./views/components/agent-builder";

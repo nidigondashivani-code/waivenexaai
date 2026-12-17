@@ -1,11 +1,11 @@
-import { buildAgentSystemPrompt, toSpokenText } from '../utils/agent-prompt.js';
+import { buildAgentSystemPrompt, toSpokenText } from './utils/agent-prompt.js';
 import { Injectable } from '@nestjs/common';
 import { UnitOfWork } from '#prisma/unit-of-work.js';
 import { AuditService } from '#modules/foundation/audit/services/audit.service.js';
-import { parseDraft } from '../dto/agent-draft.js';
-import { voiceError } from '../exceptions/voice-http.exception.js';
-import { VoiceAgentsRepository } from '../repositories/voice-agents.repository.js';
-import { parseSimulation } from '../validators/agent-simulation.validator.js';
+import { parseDraft } from '../models/dto/agent-draft.js';
+import { voiceError } from './exceptions/voice-http.exception.js';
+import { VoiceAgentsRepository } from '../models/repositories/voice-agents.repository.js';
+import { parseSimulation } from '../controllers/validators/agent-simulation.validator.js';
 import type { Caller } from './voice-speech.service.js';
 import { VoiceAgentVoiceService } from './voice-agent-voice.service.js';
 

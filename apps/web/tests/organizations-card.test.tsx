@@ -5,10 +5,10 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { Membership, Role } from "@/services/api/types";
 
 const session = vi.hoisted(() => ({ user: { appRole: null as string | null } }));
-vi.mock("@/shared/router/navigation", () => ({ usePathname: () => "/dashboard/organization", useRouter: () => ({}) }));
-vi.mock("@/providers/auth-provider", () => ({ useAuth: () => session }));
-import { OrganizationProvider } from "@/contexts/organization-context";
-import { OrganizationsCard, useManagesOrganizations } from "@/modules/organization/components/organizations-card";
+vi.mock("@/shared/controllers/router/navigation", () => ({ usePathname: () => "/dashboard/organization", useRouter: () => ({}) }));
+vi.mock("@/controllers/providers/auth-provider", () => ({ useAuth: () => session }));
+import { OrganizationProvider } from "@/services/contexts/organization-context";
+import { OrganizationsCard, useManagesOrganizations } from "@/modules/organization/views/components/organizations-card";
 
 const membership = (id: string, role: Role) =>
   ({ id: `m-${id}`, role, permissions: [], organization: { id, name: id, slug: id }, createdAt: "" }) as Membership;

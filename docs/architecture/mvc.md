@@ -1,101 +1,113 @@
 # MVC architecture
 
-WaveNexa is a full-stack MVC-style application implemented as a modular layered
-system. The backend and frontend use the same separation of responsibilities,
-but the frontend is a React SPA, so its `View` is composed of React components
-instead of server-rendered templates.
-
-## Backend: NestJS MVC layers
-
-Each business module follows this shape:
+WaveNexa is organized module-first, with a strict Model–View–Controller split inside every module,
+every sub-feature, and the app-wide folders of both applications. Each MVC folder keeps the
+familiar layer folders (pages, api, dto, repositories, ...) inside it, so you can tell both what a
+file is and which MVC role it plays from its path.
 
 ```text
-src/modules/<module>/
-  controllers/       HTTP transport and request mapping (Controller)
-  dto/               input/output contracts and validation
-  services/          application and domain use cases
-  repositories/      persistence queries and transactions (Model access)
-  entities/          domain-facing model projections/value objects
-  validators/        reusable domain validation
-  <module>.module.ts dependency wiring
+Browser
+  -> Controller   web: route table, guards, page handlers           api: HTTP controllers, guards, validators
+  -> Service      web: API clients, React Query hooks, auth, state   api: use cases, providers, events
+  -> Model        web: types, Zod schemas, constants                 api: entities, DTOs, repositories (Prisma)
+  -> View         web: React components, layouts, UI kit             api: response mappers (to*View)
+```
+
+## Frontend (`apps/web/src`)
+
+```text
+main.tsx
+config/                       routes, module registry, navigation, runtime flags, site copy, SEO
+controllers/
+  routes/                     route table, error boundaries, thin route adapters
+  providers/                  app + auth providers (composition root)
+services/
+  api/ auth/ mock/            API client, auth adapters, mock backend
+  contexts/                   organization + workspace context
+  hooks/ utils/
+models/
+  types/ constants/
+views/
+  layouts/                    root, marketing, auth, dashboard, voice layouts + dashboard shell
+  assets/styles/              global CSS and fonts
+shared/                       reusable across modules
+  controllers/router/         Link, useRouter, dynamic, guards, page metadata
+  services/                   org-scoped API client, hooks (useOrg, useCan, useApiMutation...), utils
+  models/                     types, schemas
+  views/                      components (DataTable, FormBuilder, pickers, lazy loading...), ui, icons
+app/marketing/                marketing site (same MVC split as a module)
+modules/<module>/[<feature>/]
+  controllers/pages/          route-level screens (page handlers)
+  services/api/               React Query hooks and mutations (API client)
+  services/hooks/ utils/      feature hooks and helpers (+ other service files)
+  models/types/ schemas/ constants/
+  views/components/ assets/
+  index.ts                    the feature's public API
+```
+
+Modules: authentication, foundation, dashboard, organization, ai-core, voice-platform,
+knowledge-platform, workflow, ai-agent-builder, crm, whatsapp, analytics, notifications, settings,
+developer. A module with several features (for example `foundation/`, `organization/`,
+`voice-platform/`) has one folder per feature, each with the same four MVC folders.
+
+The frontend flow is:
+
+```text
+Route (controllers/routes) -> page (controllers/pages)
+  -> API hook / mutation (services/api) -> real REST client or mock API (src/services)
+  -> typed model (models/types, models/schemas)
+  -> React view (views/components)
+```
+
+Pages decide what to show and which hooks to call; components render state and emit user actions
+and never call `fetch` directly. Other modules import a feature through its `index.ts`
+(`@/modules/organization/users`), never through its internal files.
+
+## Backend (`apps/api/src`)
+
+```text
+main.ts, app.module.ts, app.setup.ts
+config/                       validated env + AppConfigService
+database/                     connection config (URLs, TLS)
+prisma/                       PrismaService, unit of work, Prisma errors, generated client
+common/                       cross-cutting, same MVC split
+  controllers/                decorators, filters, guards, middleware, http helpers
+  services/                   cache, context, events, json, locale, password, rbac, security
+  models/                     interfaces, repositories
+  health/                     health check feature
+shared/
+  controllers/decorators/  models/{entities,repositories,types}/  services/{mail, member directory}
+modules/<module>/[<feature>/]
+  controllers/                *.controller.ts + guards/ middlewares/ validators/ decorators/ interceptors/
+  services/                   *.service.ts + providers/ events/ exceptions/ utils/ strategies/ adapters
+  models/                     entities/ dto/ repositories/ interfaces/ constants/
+  views/                      response mappers (to*View) and serializers
+  <module>.module.ts          NestJS wiring
 ```
 
 The request flow is:
 
 ```text
-HTTP request
-  -> Controller
-  -> DTO validation
-  -> Service/use case
-  -> Repository
-  -> Prisma model/database
-  -> Service response mapper
-  -> Controller response
+HTTP request -> Controller -> DTO validation (models/dto) -> Service (use case)
+  -> Repository (models/repositories) -> Prisma -> View mapper (views/) -> Controller response
 ```
 
-Controllers must not contain Prisma queries or business rules. Repositories
-must not format HTTP responses. Services own authorization-aware use cases,
-transactions, domain events, and audit calls. Prisma remains the persistence
-model; response DTOs and `to*View` mappers are the API view model.
-
-Examples:
-
-- `apps/api/src/modules/organization/workspaces/{controllers,services,repositories}/`
-- `apps/api/src/modules/voice-platform/{controllers,services,repositories}/`
-
-Cross-cutting code lives outside `modules/`: `src/config` (validated env), `src/common` (guards, RBAC,
-cache, HTTP helpers, filters), `src/database` (connection config), `src/prisma` (PrismaService, unit of work, generated client) and
-`src/shared` (mail, member directory, shared entities and decorators). Imports that would climb two or
-more folders use the package.json subpath aliases `#common/*`, `#config/*`, `#database/*`, `#prisma/*`, `#shared/*`
-and `#modules/*` (mapped to `src/` for TypeScript and Jest, to `dist/` at runtime).
-
-## Frontend: React MVC layers
-
-The web application is feature-first; the MVC roles map to folders inside each feature:
-
-```text
-apps/web/src/
-  routes/             route table, guards, lazy loading, page composition (Controller: navigation)
-  layouts/            layout routes and the dashboard shell
-  modules/<module>/[<feature>/]
-    types/ schemas/   Model: typed contracts and Zod validation
-    api/              Controller: React Query hooks, mutations, cache invalidation
-    pages/            View: route-level screens
-    components/       View: building blocks of those screens
-    hooks/ utils/ constants/
-    index.ts          the feature's public API (what routes and other modules import)
-  shared/             reusable views, hooks and helpers used by every module
-  services/           API client, auth adapters, mock API (model-backed local implementation)
-```
-
-The frontend flow is:
-
-```text
-Route/controller
-  -> feature API hook or mutation
-  -> real REST client or mock API
-  -> typed model
-  -> React view component
-```
-
-Routes decide navigation, guards, lazy loading, and page composition. API
-hooks/controllers coordinate calls and cache invalidation. Components render
-state and emit user actions; they should not contain direct `fetch` calls or
-database assumptions.
-
-Other modules import a feature through its `index.ts` (for example
-`@/modules/organization/users`), not through its internal files.
+Controllers must not contain Prisma queries or business rules. Repositories must not format HTTP
+responses. Services own authorization-aware use cases, transactions, domain events and audit
+calls. Imports that climb two or more folders use the package.json subpath aliases `#common/*`,
+`#config/*`, `#database/*`, `#prisma/*`, `#shared/*` and `#modules/*` (mapped to `src/` for
+TypeScript and Jest, to `dist/` at runtime). The Prisma schema and migrations live in the repo-root
+`prisma/` folder.
 
 ## Rules for new modules
 
-1. Create a backend module under `apps/api/src/modules/<module>` with `controllers`, `services`,
-   `repositories`, `dto` and a module wiring file; register it in `app.module.ts` (or in the
-   `FoundationModule` registry for foundation features). Add other layers only when needed.
-2. Keep Prisma access inside repositories or shared persistence services.
-3. Expose response DTOs/view mappers rather than Prisma rows.
-4. Create a frontend feature under `apps/web/src/modules/<module>` with `types`, `schemas`, `api`,
-   `components`, `pages` and an `index.ts`; add its route to `apps/web/src/routes/index.tsx` and its
-   entry to `src/config/modules.ts`.
+1. Backend: create `apps/api/src/modules/<module>/{controllers,services,models,views}` and a
+   `<module>.module.ts`; register it in `app.module.ts` (or in the `FoundationModule` registry for
+   foundation features).
+2. Keep Prisma access inside `models/repositories` or shared persistence services.
+3. Return view mappers (`views/`) or response DTOs, never Prisma rows.
+4. Frontend: create `apps/web/src/modules/<module>/{controllers,services,models,views}` and an
+   `index.ts`; add its route in `src/controllers/routes/index.tsx` and its entry in
+   `src/config/modules.ts`.
 5. Keep mock API routes (`src/services/mock`) and real API routes contract-compatible.
-6. Test controllers/routes, services/use cases, repositories, and views at
-   their respective boundaries.
+6. Test controllers/routes, services/use cases, repositories and views at their boundaries.

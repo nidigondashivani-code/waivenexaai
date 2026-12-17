@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
-import { MembersRepository } from '../repositories/members.repository.js';
-import { toUserSummary, type UserSummary } from '../entities/user-summary.js';
+import { MembersRepository } from '../models/repositories/members.repository.js';
+import { toUserSummary, type UserSummary } from '../models/entities/user-summary.js';
 
 /** Member checks and actor lookups shared by every Foundation module (provided by FoundationCoreModule). */
 @Injectable()

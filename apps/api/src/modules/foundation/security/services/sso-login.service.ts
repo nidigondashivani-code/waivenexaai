@@ -1,16 +1,16 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { createHash, randomBytes } from 'node:crypto';
-import { CacheService } from '#common/cache/cache.service.js';
-import { DomainEventsService } from '#common/events/domain-events.service.js';
-import { EncryptionService } from '#common/security/encryption.service.js';
-import type { RequestMeta } from '#common/http/request-meta.js';
+import { CacheService } from '#common/services/cache/cache.service.js';
+import { DomainEventsService } from '#common/services/events/domain-events.service.js';
+import { EncryptionService } from '#common/services/security/encryption.service.js';
+import type { RequestMeta } from '#common/controllers/http/request-meta.js';
 import { AppConfigService } from '#config/app-config.service.js';
 import { AuthService } from '#modules/auth/services/auth.service.js';
-import type { IssuedAuth } from '#modules/auth/interfaces/auth.types.js';
+import type { IssuedAuth } from '#modules/auth/models/interfaces/auth.types.js';
 import type { MfaChallenge } from '#modules/auth/services/mfa.service.js';
-import { discoverOidc, type OidcDiscovery } from '../utils/oidc-discovery.js';
-import { SecurityRepository } from '../repositories/security.repository.js';
-import { SsoLoginError } from '../exceptions/sso-login.error.js';
+import { discoverOidc, type OidcDiscovery } from './utils/oidc-discovery.js';
+import { SecurityRepository } from '../models/repositories/security.repository.js';
+import { SsoLoginError } from './exceptions/sso-login.error.js';
 
 interface PendingSsoLogin {
   organizationId: string;

@@ -1,9 +1,9 @@
 import { Controller, Get, Req } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiSecurity, ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
-import { Permissions } from '#common/decorators/permissions.decorator.js';
-import { ErrorResponseDto } from '#modules/auth/dto/auth-responses.dto.js';
-import { OrgId } from '#shared/decorators/org-param.js';
+import { Permissions } from '#common/controllers/decorators/permissions.decorator.js';
+import { ErrorResponseDto } from '#modules/auth/models/dto/auth-responses.dto.js';
+import { OrgId } from '#shared/controllers/decorators/org-param.js';
 import { DashboardService } from '../services/dashboard.service.js';
 
 @ApiTags('dashboard')

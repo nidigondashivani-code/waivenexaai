@@ -1,1 +1,1 @@
-export { VoiceSettingsPage } from "./pages/settings-page";
+export { VoiceSettingsPage } from "./controllers/pages/settings-page";

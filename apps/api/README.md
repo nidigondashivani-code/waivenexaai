@@ -488,7 +488,7 @@ Behaviour notes:
 
 ## Password policy
 
-The policy lives in `src/common/password/` and is enforced by the `@MeetsPasswordPolicy({ emailField })`
+The policy lives in `src/common/services/password/` and is enforced by the `@MeetsPasswordPolicy({ emailField })`
 class-validator decorator. The `scorePassword()` util gives the meter.
 
 - 10–128 characters
@@ -499,7 +499,7 @@ class-validator decorator. The `scorePassword()` util gives the meter.
 ## RBAC
 
 System roles: `OWNER (50) > ADMIN "Organization Admin" (40) > MANAGER (30) > MEMBER "Employee" (20) > VIEWER (10)`.
-The permission catalog and role maps live in `src/common/rbac/rbac.ts` (`PERMISSION_CATALOG`; keys are `module:action`).
+The permission catalog and role maps live in `src/common/services/rbac/rbac.ts` (`PERMISSION_CATALOG`; keys are `module:action`).
 
 **Effective permissions** = base role ∪ custom roles (`Role`/`UserRole`) ∪ per-user `ALLOW` − per-user `DENY`.
 OWNER can never lose a permission. Results are cached per organization "generation" (`PermissionResolver`);
@@ -526,7 +526,7 @@ Deactivated members, pending invitations, blocked IPs, the IP allowlist and "req
 Every module lives in `src/modules/foundation/<module>/` as controller → service → repository, with class-validator DTOs and Swagger
 docs (`/docs`). All routes are under `/api/v1/organizations/:organizationId/…`. Every write is audited (`AuditService`: field-level
 old/new values with secrets redacted, user, IP, browser, request id) and publishes a domain event (`DomainEventsService`,
-catalog in `src/common/events/event-catalog.ts`). Activity logs, webhooks and notifications are fed from those events.
+catalog in `src/common/services/events/event-catalog.ts`). Activity logs, webhooks and notifications are fed from those events.
 
 | Module | Path | Highlights |
 | --- | --- | --- |
@@ -557,7 +557,7 @@ controllers → services → `VoiceProviderManager` → `VoiceProvider` interfac
 Only `src/modules/voice-platform/elevenlabs/` talks to ElevenLabs, and only from the server: the browser never sees a key.
 
 **Development without credits.** `ELEVENLABS_MOCK=true` answers every ElevenLabs request in-process
-(`src/modules/voice-platform/elevenlabs/elevenlabs.mock.ts`, the same fake the tests use): any key works, voices, cloning and streaming
+(`src/modules/voice-platform/services/elevenlabs/elevenlabs.mock.ts`, the same fake the tests use): any key works, voices, cloning and streaming
 behave as usual, audio is playable silence about as long as the text, and `ELEVENLABS_MOCK_LATENCY_MS` (default 300)
 simulates the time to first byte. Nothing is sent to ElevenLabs. The API refuses to start with it when `NODE_ENV=production`.
 
@@ -659,11 +659,11 @@ message text.
 | `OLLAMA_KEEP_ALIVE` | `30m` | How long Ollama keeps the model loaded after a reply; `-1` keeps it loaded |
 | `LLM_RATE_LIMIT` | `20` | Agent replies per minute per client |
 
-`src/modules/ai-core/llm/llm.benchmark.spec.ts` compares models on this path (speed and scripted quality checks). It is skipped unless
+`src/modules/ai-core/services/llm/llm.benchmark.spec.ts` compares models on this path (speed and scripted quality checks). It is skipped unless
 `LLM_BENCHMARK=1`; results go to `docs/benchmarks/`.
 
 Install Ollama locally and run `ollama pull qwen2.5:7b`. Another model backend
-(Claude, OpenAI, vLLM) means implementing `LlmProvider` (`src/modules/ai-core/llm/llm-provider.interface.ts`) and adding it to
+(Claude, OpenAI, vLLM) means implementing `LlmProvider` (`src/modules/ai-core/services/llm/llm-provider.interface.ts`) and adding it to
 `LLM_PROVIDER_FACTORIES` in `llm.service.ts`.
 
 ### Voice tables
@@ -676,8 +676,8 @@ Install Ollama locally and run `ollama pull qwen2.5:7b`. Another model backend
 
 **Adding a provider** (Azure, Google, Polly, OpenAI, Cartesia, Deepgram, a WaiveNexa engine):
 
-1. Implement `VoiceProvider` (`src/modules/voice-platform/interfaces/voice-provider.interface.ts`) and export a `VoiceProviderFactory`.
-2. Add it to `BUILT_IN_PROVIDERS` in `src/modules/voice-platform/providers/voice-provider.registry.ts`.
+1. Implement `VoiceProvider` (`src/modules/voice-platform/models/interfaces/voice-provider.interface.ts`) and export a `VoiceProviderFactory`.
+2. Add it to `BUILT_IN_PROVIDERS` in `src/modules/voice-platform/services/providers/voice-provider.registry.ts`.
 
 Nothing else changes. `voice-provider.registry.spec.ts` shows a complete example.
 
@@ -693,7 +693,7 @@ src/main.ts, app.module.ts, app.setup.ts   bootstrap; app.setup is shared with t
 src/config/                     validated env + typed AppConfigService
 src/prisma/                     PrismaService (pg driver adapter), unit of work, generated client
 src/database/                   database connection config (URLs, TLS)
-src/shared/mail/                       MailService (abstract) + ConsoleMailService (dev)
+src/shared/services/mail/                       MailService (abstract) + ConsoleMailService (dev)
 src/common/                     decorators, guards (JWT/Roles/Permissions), exception filter,
                                 request-id middleware, crypto, password policy/strength, RBAC map
 src/modules/auth/                       auth/session/OTP/reset services, controllers, JWT strategy, DTOs
@@ -701,7 +701,7 @@ src/modules/auth/oauth/                 OAuth strategies (conditional), cookie s
 src/modules/organization/organizations/, src/modules/organization/workspaces/
 src/modules/foundation/                 Foundation Platform modules (see the table above) + core (audit, activity, usage, API-key auth)
 src/modules/organization/management/    profile, localization, branding, business hours/working days, holidays, settings, reference data
-src/common/locale/              ICU-backed country/timezone/currency/language lists + validators
+src/common/services/locale/              ICU-backed country/timezone/currency/language lists + validators
 test/                           e2e test + in-memory Prisma fake, mail mock, harness
 ```
 

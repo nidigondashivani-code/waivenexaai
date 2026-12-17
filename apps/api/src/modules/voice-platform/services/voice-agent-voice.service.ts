@@ -1,12 +1,12 @@
 import { Injectable } from '@nestjs/common';
-import { paginated } from '#common/http/pagination.js';
+import { paginated } from '#common/controllers/http/pagination.js';
 import { AuditService } from '#modules/foundation/audit/services/audit.service.js';
 import type { Prisma } from '#prisma/generated/prisma/client.js';
-import type { AgentListQueryDto, AgentVoiceConfigDto, AgentVoiceSettingsDto, AgentVoiceTestDto } from '../dto/agent-voice.dto.js';
-import { voiceError } from '../exceptions/voice-http.exception.js';
-import { VoiceAgentsRepository } from '../repositories/voice-agents.repository.js';
-import { DEFAULT_VOICE_SETTINGS } from '../interfaces/voice-provider.interface.js';
-import { agentStats, agentView, keyFromDb, readSettings, toUsers, type AgentCallGroup, type AgentRow, type AgentView } from '../utils/views.js';
+import type { AgentListQueryDto, AgentVoiceConfigDto, AgentVoiceSettingsDto, AgentVoiceTestDto } from '../models/dto/agent-voice.dto.js';
+import { voiceError } from './exceptions/voice-http.exception.js';
+import { VoiceAgentsRepository } from '../models/repositories/voice-agents.repository.js';
+import { DEFAULT_VOICE_SETTINGS } from '../models/interfaces/voice-provider.interface.js';
+import { agentStats, agentView, keyFromDb, readSettings, toUsers, type AgentCallGroup, type AgentRow, type AgentView } from '../views/views.js';
 import { VoiceLibraryService } from './voice-library.service.js';
 import { VoiceProfilesService } from './voice-profiles.service.js';
 import { VoiceProviderManager } from './voice-provider-manager.service.js';

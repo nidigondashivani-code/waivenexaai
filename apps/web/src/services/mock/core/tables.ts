@@ -6,9 +6,9 @@
  * helpers in ./views.ts. Module-specific tables (files, invoices, webhooks …) are declared by each
  * module in src/services/mock/modules/* and stored next to these.
  */
-import type { SystemRole } from "@/shared/types";
-import type { ActivityDetail } from "@/modules/foundation/activity/types";
-import type { AuditDetail } from "@/modules/foundation/audit/types";
+import type { SystemRole } from "@/shared/models/types";
+import type { ActivityDetail } from "@/modules/foundation/activity/models/types";
+import type { AuditDetail } from "@/modules/foundation/audit/models/types";
 import type { AppRole } from "@/services/auth/roles";
 import type { OrganizationSize } from "@/services/api/types";
 

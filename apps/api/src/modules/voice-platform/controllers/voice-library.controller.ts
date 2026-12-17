@@ -1,10 +1,10 @@
 import { Body, Controller, Get, HttpCode, Param, Post, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiSecurity, ApiTags } from '@nestjs/swagger';
-import { CurrentUser, type AuthUser } from '#common/decorators/current-user.decorator.js';
-import { Permissions } from '#common/decorators/permissions.decorator.js';
-import { OrgId } from '#shared/decorators/org-param.js';
-import { FavoriteDto, LibraryQueryDto, VoiceDetailQueryDto } from '../dto/library.dto.js';
-import { toVoiceHttpException } from '../exceptions/voice-http.exception.js';
+import { CurrentUser, type AuthUser } from '#common/controllers/decorators/current-user.decorator.js';
+import { Permissions } from '#common/controllers/decorators/permissions.decorator.js';
+import { OrgId } from '#shared/controllers/decorators/org-param.js';
+import { FavoriteDto, LibraryQueryDto, VoiceDetailQueryDto } from '../models/dto/library.dto.js';
+import { toVoiceHttpException } from '../services/exceptions/voice-http.exception.js';
 import { VoiceLibraryService } from '../services/voice-library.service.js';
 import { callerOf } from './http.js';
 

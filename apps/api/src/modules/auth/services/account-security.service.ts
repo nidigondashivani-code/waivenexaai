@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { AccountPolicyService } from './account-policy.service.js';
 import { MfaService } from './mfa.service.js';
-import { UserAccountRepository } from '../repositories/user-account.repository.js';
+import { UserAccountRepository } from '../models/repositories/user-account.repository.js';
 
 /** The signed-in person's account security overview: 2FA state, password age / expiry and applicable policies. */
 @Injectable()

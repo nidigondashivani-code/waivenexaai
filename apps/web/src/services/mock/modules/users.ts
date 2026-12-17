@@ -4,8 +4,8 @@
  * Mirrors apps/api/src/modules/organization/users (role hierarchy, last-owner rule,
  * error codes, response shapes).
  */
-import type { SystemRole } from "@/shared/types";
-import type { BulkResult, ImportRowResult, ImportSummary, InvitationPreview, Member, MemberDetail } from "@/modules/organization/users/types";
+import type { SystemRole } from "@/shared/models/types";
+import type { BulkResult, ImportRowResult, ImportSummary, InvitationPreview, Member, MemberDetail } from "@/modules/organization/users/models/types";
 import data from "../data/users.json";
 import { badRequest, conflict, daysAgo, daysFromNow, file, forbidden, MockHttpError, notFound, paginate, prng, qs, toCsv, type Query } from "../http";
 import type { MockModule, OrgContext, RequestContext, Router } from "../router";

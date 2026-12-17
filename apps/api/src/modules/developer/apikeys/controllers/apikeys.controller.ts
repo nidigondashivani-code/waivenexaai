@@ -1,12 +1,12 @@
 import { Body, Controller, Delete, Get, HttpCode, Patch, Post, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiSecurity, ApiTags } from '@nestjs/swagger';
-import { Permissions } from '#common/decorators/permissions.decorator.js';
-import type { ResolvedMembership } from '#common/http/express-augment.js';
-import { ErrorResponseDto } from '#modules/auth/dto/auth-responses.dto.js';
-import { OrgId, UuidParam } from '#shared/decorators/org-param.js';
+import { Permissions } from '#common/controllers/decorators/permissions.decorator.js';
+import type { ResolvedMembership } from '#common/controllers/http/express-augment.js';
+import { ErrorResponseDto } from '#modules/auth/models/dto/auth-responses.dto.js';
+import { OrgId, UuidParam } from '#shared/controllers/decorators/org-param.js';
 import { ApiKeysService } from '../services/apikeys.service.js';
-import { CreateApiKeyDto, ListApiKeysQueryDto, UpdateApiKeyDto } from '../dto/api-key.dto.js';
-import { CurrentMembership } from '../utils/scopes.js';
+import { CreateApiKeyDto, ListApiKeysQueryDto, UpdateApiKeyDto } from '../models/dto/api-key.dto.js';
+import { CurrentMembership } from '../services/utils/scopes.js';
 
 const org = (organizationId: string) => ({ organizationId, kind: 'ORGANIZATION' as const });
 

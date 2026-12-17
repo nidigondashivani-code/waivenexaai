@@ -1,1 +1,1 @@
-export { VoiceCloningPage } from "./pages/cloning-page";
+export { VoiceCloningPage } from "./controllers/pages/cloning-page";

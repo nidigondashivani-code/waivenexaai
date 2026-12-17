@@ -1,15 +1,15 @@
 import { Body, Controller, Delete, Patch, Get, HttpCode, Post, Put, Query, Req, Res } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiProduces, ApiSecurity, ApiTags } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
-import { Permissions } from '#common/decorators/permissions.decorator.js';
-import { OrgId, UuidParam } from '#shared/decorators/org-param.js';
-import { AgentListQueryDto, AgentRespondDto, AgentVoiceConfigDto, AgentVoiceTestDto } from '../dto/agent-voice.dto.js';
-import { AgentPreviewDto, AgentSpeechDto } from '../dto/speech.dto.js';
+import { Permissions } from '#common/controllers/decorators/permissions.decorator.js';
+import { OrgId, UuidParam } from '#shared/controllers/decorators/org-param.js';
+import { AgentListQueryDto, AgentRespondDto, AgentVoiceConfigDto, AgentVoiceTestDto } from '../models/dto/agent-voice.dto.js';
+import { AgentPreviewDto, AgentSpeechDto } from '../models/dto/speech.dto.js';
 import { AgentDraftsService } from '../services/agent-drafts.service.js';
 import { VoiceAgentBrainService } from '../services/voice-agent-brain.service.js';
 import { VoiceAgentVoiceService } from '../services/voice-agent-voice.service.js';
 import { VoiceSpeechService } from '../services/voice-speech.service.js';
-import { expressSink } from '../utils/stream-sink.js';
+import { expressSink } from '../services/utils/stream-sink.js';
 import { audioResponse, callerOf, LlmThrottle, requestSignal, SynthesisThrottle } from './http.js';
 
 /** Voice agents (AI voice employees) and their voice: directory, selection, preview, speech and test. */

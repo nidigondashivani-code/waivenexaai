@@ -8,7 +8,7 @@
  * deliveries, security settings, blocked IPs, integrations), so the dashboard reflects what the
  * user just did elsewhere in the app.
  */
-import type { DailyPoint, DashboardOverview, SecurityCheck } from "@/modules/dashboard/types";
+import type { DailyPoint, DashboardOverview, SecurityCheck } from "@/modules/dashboard/models/types";
 import type { MockModule, Router } from "../router";
 import type { MockDb } from "../core/tables";
 import { activityEntry, activityInScope } from "./activity";

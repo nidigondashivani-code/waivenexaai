@@ -1,10 +1,10 @@
 import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Patch, Post, Query, Req } from '@nestjs/common';
 import { ApiBearerAuth, ApiCreatedResponse, ApiOkResponse, ApiOperation, ApiResponse, ApiSecurity, ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
-import { Permissions } from '#common/decorators/permissions.decorator.js';
-import { Roles } from '#common/decorators/roles.decorator.js';
-import { ErrorResponseDto } from '#modules/auth/dto/auth-responses.dto.js';
-import { OrgId, UuidParam } from '#shared/decorators/org-param.js';
+import { Permissions } from '#common/controllers/decorators/permissions.decorator.js';
+import { Roles } from '#common/controllers/decorators/roles.decorator.js';
+import { ErrorResponseDto } from '#modules/auth/models/dto/auth-responses.dto.js';
+import { OrgId, UuidParam } from '#shared/controllers/decorators/org-param.js';
 import {
   AddWorkspaceMembersDto,
   CreateWorkspaceDto,
@@ -14,7 +14,7 @@ import {
   UpdateWorkspaceSettingsDto,
   WorkspaceListResponseDto,
   WorkspaceResponseDto,
-} from '../dto/workspace.dto.js';
+} from '../models/dto/workspace.dto.js';
 import { WorkspacesService } from '../services/workspaces.service.js';
 
 @ApiTags('workspaces')

@@ -1,17 +1,17 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { AppConfigService } from '#config/app-config.service.js';
-import { PermissionResolver } from '#common/rbac/permission-resolver.service.js';
-import type { Role } from '#common/rbac/rbac.js';
-import { MailService } from '#shared/mail/mail.service.js';
+import { PermissionResolver } from '#common/services/rbac/permission-resolver.service.js';
+import type { Role } from '#common/services/rbac/rbac.js';
+import { MailService } from '#shared/services/mail/mail.service.js';
 import {
   categoryDefinition,
   NOTIFICATION_CHANNELS,
   type ChannelSet,
   type DeliveryRecord,
   type Severity,
-} from '../constants/notification-catalog.js';
-import { TwilioMessenger } from '../providers/twilio-messenger.js';
-import { NotificationsRepository } from '../repositories/notifications.repository.js';
+} from '../models/constants/notification-catalog.js';
+import { TwilioMessenger } from './providers/twilio-messenger.js';
+import { NotificationsRepository } from '../models/repositories/notifications.repository.js';
 
 export interface NotifyInput {
   organizationId: string;

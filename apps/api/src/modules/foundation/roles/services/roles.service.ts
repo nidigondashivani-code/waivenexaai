@@ -1,16 +1,16 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
-import { DomainEventsService } from '#common/events/domain-events.service.js';
-import { paginated } from '#common/http/pagination.js';
-import { PermissionResolver } from '#common/rbac/permission-resolver.service.js';
-import { ROLE_LABELS, ROLE_RANK, SYSTEM_ROLES, permissionsFor, type Role as SystemRole } from '#common/rbac/rbac.js';
+import { DomainEventsService } from '#common/services/events/domain-events.service.js';
+import { paginated } from '#common/controllers/http/pagination.js';
+import { PermissionResolver } from '#common/services/rbac/permission-resolver.service.js';
+import { ROLE_LABELS, ROLE_RANK, SYSTEM_ROLES, permissionsFor, type Role as SystemRole } from '#common/services/rbac/rbac.js';
 import { MemberDirectoryService } from '#shared/services/member-directory.service.js';
 import { isUniqueViolation } from '#prisma/prisma-errors.js';
 import { AuditService } from '#modules/foundation/audit/services/audit.service.js';
-import type { Actor } from '#modules/foundation/permissions/decorators/actor.js';
+import type { Actor } from '#modules/foundation/permissions/controllers/decorators/actor.js';
 import { PermissionCatalogService } from '#modules/foundation/permissions/services/permission-catalog.service.js';
-import { toUserSummary, type UserSummary } from '#shared/entities/user-summary.js';
-import { ROLE_KEY_PATTERN, type CreateRoleDto, type RoleMembersQueryDto, type UpdateRoleDto } from '../dto/role.dto.js';
-import { RolesRepository, type RoleRow } from '../repositories/roles.repository.js';
+import { toUserSummary, type UserSummary } from '#shared/models/entities/user-summary.js';
+import { ROLE_KEY_PATTERN, type CreateRoleDto, type RoleMembersQueryDto, type UpdateRoleDto } from '../models/dto/role.dto.js';
+import { RolesRepository, type RoleRow } from '../models/repositories/roles.repository.js';
 
 const MODULE = 'roles';
 

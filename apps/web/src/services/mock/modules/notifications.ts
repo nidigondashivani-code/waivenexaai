@@ -13,8 +13,8 @@ import type {
   NotificationItem,
   NotificationPreferences,
   NotificationSeverity,
-} from "@/modules/notifications/types";
-import type { SystemRole } from "@/shared/types";
+} from "@/modules/notifications/models/types";
+import type { SystemRole } from "@/shared/models/types";
 import data from "../data/notifications.json";
 import { badRequest, matchesSearch, notFound, nowIso, paginate, prng, qs, uid } from "../http";
 import type { MockModule, OrgContext, Router } from "../router";

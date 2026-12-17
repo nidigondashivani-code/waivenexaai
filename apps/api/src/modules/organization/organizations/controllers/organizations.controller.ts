@@ -1,14 +1,14 @@
 import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Req } from '@nestjs/common';
 import { ApiBearerAuth, ApiCreatedResponse, ApiOkResponse, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
-import { CurrentUser, type AuthUser } from '#common/decorators/current-user.decorator.js';
-import { Permissions } from '#common/decorators/permissions.decorator.js';
-import { ErrorResponseDto } from '#modules/auth/dto/auth-responses.dto.js';
+import { CurrentUser, type AuthUser } from '#common/controllers/decorators/current-user.decorator.js';
+import { Permissions } from '#common/controllers/decorators/permissions.decorator.js';
+import { ErrorResponseDto } from '#modules/auth/models/dto/auth-responses.dto.js';
 import {
   CreateOrganizationDto,
   OrganizationListResponseDto,
   OrganizationResponseDto,
-} from '../dto/organization.dto.js';
+} from '../models/dto/organization.dto.js';
 import { OrganizationsService } from '../services/organizations.service.js';
 
 @ApiTags('organizations')

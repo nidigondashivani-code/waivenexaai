@@ -1,8 +1,8 @@
 import { Injectable, Logger, OnApplicationBootstrap, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
-import { DomainEventsService, type DomainEvent } from '#common/events/domain-events.service.js';
-import { getEventDefinition } from '#common/events/event-catalog.js';
+import { DomainEventsService, type DomainEvent } from '#common/services/events/domain-events.service.js';
+import { getEventDefinition } from '#common/services/events/event-catalog.js';
 import { AppConfigService } from '#config/app-config.service.js';
-import { WebhookDeliveriesRepository } from '../repositories/webhook-deliveries.repository.js';
+import { WebhookDeliveriesRepository } from '../models/repositories/webhook-deliveries.repository.js';
 import { DELIVERY_LEASE_MS, WebhookDeliveryService, type WebhookEnvelope } from './webhook-delivery.service.js';
 
 /** Event types that are never fanned out (test sends target a single endpoint directly). */

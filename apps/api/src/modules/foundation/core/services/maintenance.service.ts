@@ -1,6 +1,6 @@
 import { Injectable, Logger, OnApplicationBootstrap, OnModuleDestroy } from '@nestjs/common';
 import { AppConfigService } from '#config/app-config.service.js';
-import { MaintenanceRepository } from '../repositories/maintenance.repository.js';
+import { MaintenanceRepository } from '../models/repositories/maintenance.repository.js';
 
 const HOUR = 3600_000;
 

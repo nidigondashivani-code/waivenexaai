@@ -1,7 +1,7 @@
 ﻿import { beforeEach, describe, expect, it } from "vitest";
 import { getDb } from "@/services/mock/db";
-import { retrieveKnowledgeContext } from "@/modules/knowledge-platform/api";
-import type { Base, Document, DocumentDetails, SearchResponse } from "@/modules/knowledge-platform/types";
+import { retrieveKnowledgeContext } from "@/modules/knowledge-platform/services/api";
+import type { Base, Document, DocumentDetails, SearchResponse } from "@/modules/knowledge-platform/models/types";
 import { DEMO_ORG_ID } from "@/services/mock/core/seed";
 import { call, failure, ORG, signInAs } from "./helpers";
 

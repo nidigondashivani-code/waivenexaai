@@ -18,7 +18,7 @@ import type {
   VoiceRecording,
   Voice,
   VoiceWorkflow,
-} from "@/modules/voice-platform/shared/types";
+} from "@/modules/voice-platform/shared/models/types";
 import { singleton, table, type MockDb } from "@/services/mock/core/tables";
 
 /** voice_providers. `apiKey` is the secret (never returned by the API: views mask it). */

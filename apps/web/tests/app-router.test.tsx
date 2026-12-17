@@ -1,7 +1,7 @@
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { appRoutes } from "@/routes";
+import { appRoutes } from "@/controllers/routes";
 
 /** Every path the router settled on, in order. */
 let seen: string[] = [];

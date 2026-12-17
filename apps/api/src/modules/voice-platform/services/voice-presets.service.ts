@@ -1,13 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import { z } from 'zod';
-import { RequestContext } from '#common/context/request-context.js';
-import { paginated } from '#common/http/pagination.js';
+import { RequestContext } from '#common/services/context/request-context.js';
+import { paginated } from '#common/controllers/http/pagination.js';
 import { AuditService } from '#modules/foundation/audit/services/audit.service.js';
 import { UnitOfWork } from '#prisma/unit-of-work.js';
-import type { VoiceListQueryDto } from '../dto/list.dto.js';
-import { voiceError } from '../exceptions/voice-http.exception.js';
-import { VoicePresetsRepository, type PresetRow } from '../repositories/voice-presets.repository.js';
-import { toUsers } from '../utils/views.js';
+import type { VoiceListQueryDto } from '../models/dto/list.dto.js';
+import { voiceError } from './exceptions/voice-http.exception.js';
+import { VoicePresetsRepository, type PresetRow } from '../models/repositories/voice-presets.repository.js';
+import { toUsers } from '../views/views.js';
 
 const preset = z.strictObject({
   name: z.string().trim().min(1).max(150), description: z.string().max(2000), isDefault: z.boolean(),

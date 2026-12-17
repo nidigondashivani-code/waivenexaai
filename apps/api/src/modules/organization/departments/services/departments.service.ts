@@ -1,12 +1,12 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
-import { DomainEventsService } from '#common/events/domain-events.service.js';
-import { paginated } from '#common/http/pagination.js';
+import { DomainEventsService } from '#common/services/events/domain-events.service.js';
+import { paginated } from '#common/controllers/http/pagination.js';
 import { MemberDirectoryService } from '#shared/services/member-directory.service.js';
 import { isUniqueViolation } from '#prisma/prisma-errors.js';
 import { AuditService } from '#modules/foundation/audit/services/audit.service.js';
-import { toUserSummary } from '#shared/entities/user-summary.js';
-import { DepartmentsRepository, type DepartmentRow } from '../repositories/departments.repository.js';
-import type { CreateDepartmentDto, ListDepartmentsQueryDto, UpdateDepartmentDto } from '../dto/department.dto.js';
+import { toUserSummary } from '#shared/models/entities/user-summary.js';
+import { DepartmentsRepository, type DepartmentRow } from '../models/repositories/departments.repository.js';
+import type { CreateDepartmentDto, ListDepartmentsQueryDto, UpdateDepartmentDto } from '../models/dto/department.dto.js';
 
 const MODULE = 'departments';
 

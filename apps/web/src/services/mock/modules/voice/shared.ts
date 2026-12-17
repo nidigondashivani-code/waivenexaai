@@ -3,9 +3,9 @@
  * usage metering and speech synthesis. Plays the role of the voice service: it alone holds provider
  * API keys and forwards them to the voice gateway (`${API_URL}/voice/gateway/*`).
  */
-import { getProviderDefinition } from "@/modules/voice-platform/providers/catalog";
-import { applyPronunciation } from "@/modules/voice-platform/providers/core/text";
-import { GatewayError, voiceGateway, type GatewayOptions } from "@/modules/voice-platform/providers/gateway/client";
+import { getProviderDefinition } from "@/modules/voice-platform/providers/services/catalog";
+import { applyPronunciation } from "@/modules/voice-platform/providers/services/core/text";
+import { GatewayError, voiceGateway, type GatewayOptions } from "@/modules/voice-platform/providers/services/gateway/client";
 import {
   DEFAULT_VOICE_SETTINGS,
   type SpeechRequest,
@@ -14,7 +14,7 @@ import {
   type VoiceProviderKey,
   type VoiceRef,
   type VoiceSettings,
-} from "@/modules/voice-platform/shared/types";
+} from "@/modules/voice-platform/shared/models/types";
 import { badRequest, MockHttpError, notFound, nowIso, uid } from "@/services/mock/http";
 import type { OrgContext } from "@/services/mock/router";
 import type { MockDb } from "@/services/mock/core/tables";

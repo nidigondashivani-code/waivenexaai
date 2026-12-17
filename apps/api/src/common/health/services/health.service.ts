@@ -1,5 +1,5 @@
 import { Injectable, ServiceUnavailableException } from '@nestjs/common';
-import { HealthRepository } from '../repositories/health.repository.js';
+import { HealthRepository } from '../models/repositories/health.repository.js';
 
 @Injectable()
 export class HealthService {

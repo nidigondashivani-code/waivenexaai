@@ -1,9 +1,9 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Put, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiSecurity, ApiTags } from '@nestjs/swagger';
-import { ErrorResponseDto } from '#modules/auth/dto/auth-responses.dto.js';
-import { Permissions } from '#common/decorators/permissions.decorator.js';
-import { OrgId, UuidParam } from '#shared/decorators/org-param.js';
-import { ProviderApiKeyDto, ProviderStatusQueryDto, RegisterProviderDto, TestProviderDto, UpdateProviderDto } from '../dto/provider.dto.js';
+import { ErrorResponseDto } from '#modules/auth/models/dto/auth-responses.dto.js';
+import { Permissions } from '#common/controllers/decorators/permissions.decorator.js';
+import { OrgId, UuidParam } from '#shared/controllers/decorators/org-param.js';
+import { ProviderApiKeyDto, ProviderStatusQueryDto, RegisterProviderDto, TestProviderDto, UpdateProviderDto } from '../models/dto/provider.dto.js';
 import { VoiceProvidersService } from '../services/voice-providers.service.js';
 
 @ApiTags('voice')

@@ -1,13 +1,13 @@
 import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { AppConfigService } from '#config/app-config.service.js';
-import { DomainEventsService } from '#common/events/domain-events.service.js';
+import { DomainEventsService } from '#common/services/events/domain-events.service.js';
 import { isUniqueViolation } from '#prisma/prisma-errors.js';
 import { AuditService } from '#modules/foundation/audit/services/audit.service.js';
-import { BillingProviderFactory } from '../providers/billing-providers.js';
-import { BillingRepository, type BillingAccount, type Subscription } from '../repositories/billing.repository.js';
-import { CouponsRepository, type Coupon } from '../repositories/coupons.repository.js';
+import { BillingProviderFactory } from './providers/billing-providers.js';
+import { BillingRepository, type BillingAccount, type Subscription } from '../models/repositories/billing.repository.js';
+import { CouponsRepository, type Coupon } from '../models/repositories/coupons.repository.js';
 import { CouponsService, toCouponView } from './coupons.service.js';
-import { InvoicesRepository } from '../repositories/invoices.repository.js';
+import { InvoicesRepository } from '../models/repositories/invoices.repository.js';
 import { InvoicesService, formatMoney, toInvoiceView, type InvoiceLine } from './invoices.service.js';
 import {
   getPlan,
@@ -18,9 +18,9 @@ import {
   type BillingCurrency,
   type BillingCycleName,
   type PlanDefinition,
-} from '../constants/plans.js';
+} from '../models/constants/plans.js';
 import { USAGE_METRICS, UsageService, monthStart } from './usage.service.js';
-import type { ChangePlanDto, UpdateBillingAccountDto } from '../dto/billing.dto.js';
+import type { ChangePlanDto, UpdateBillingAccountDto } from '../models/dto/billing.dto.js';
 
 const MODULE = 'billing';
 const GB = 1024 ** 3;

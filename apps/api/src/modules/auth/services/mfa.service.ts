@@ -1,11 +1,11 @@
 import { BadRequestException, ConflictException, Injectable, UnauthorizedException } from '@nestjs/common';
-import { CacheService } from '#common/cache/cache.service.js';
-import { EncryptionService } from '#common/security/encryption.service.js';
-import { AccessPolicyService } from '#common/security/access-policy.service.js';
-import { DomainEventsService } from '#common/events/domain-events.service.js';
-import { generateOpaqueToken, sha256, verifyPassword } from '#common/security/crypto.js';
+import { CacheService } from '#common/services/cache/cache.service.js';
+import { EncryptionService } from '#common/services/security/encryption.service.js';
+import { AccessPolicyService } from '#common/services/security/access-policy.service.js';
+import { DomainEventsService } from '#common/services/events/domain-events.service.js';
+import { generateOpaqueToken, sha256, verifyPassword } from '#common/services/security/crypto.js';
 import type { User } from '#prisma/generated/prisma/client.js';
-import { UserAccountRepository } from '../repositories/user-account.repository.js';
+import { UserAccountRepository } from '../models/repositories/user-account.repository.js';
 import {
   generateRecoveryCodes,
   generateTotpSecret,
@@ -13,7 +13,7 @@ import {
   otpauthUrl,
   RECOVERY_CODE_COUNT,
   verifyTotp,
-} from '../utils/totp.js';
+} from './utils/totp.js';
 
 export const MFA_ISSUER = 'WaveNexa';
 /** Lifetime of the "password OK, now enter your code" step. */

@@ -1,7 +1,7 @@
 import { Get, Post, Put, Body, Controller } from '@nestjs/common';
 import { ApiBearerAuth, ApiSecurity, ApiTags } from '@nestjs/swagger';
-import { Permissions } from '#common/decorators/permissions.decorator.js';
-import { OrgId } from '#shared/decorators/org-param.js';
+import { Permissions } from '#common/controllers/decorators/permissions.decorator.js';
+import { OrgId } from '#shared/controllers/decorators/org-param.js';
 import { VoiceOptionsService } from '../services/voice-options.service.js';
 
 @ApiTags('VoiceOptions')

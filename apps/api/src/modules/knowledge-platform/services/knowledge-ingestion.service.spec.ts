@@ -1,9 +1,9 @@
 import { BadRequestException, ServiceUnavailableException } from '@nestjs/common';
-import type { ResolvedMembership } from '#common/http/express-augment.js';
-import { defaults } from '../constants/knowledge-settings.defaults.js';
-import type { Input, KnowledgeSettingsValues, UploadedKnowledgeFile } from '../interfaces/knowledge.interfaces.js';
-import { IngestionClient } from '../providers/ingestion.client.js';
-import { KnowledgeConfig } from '../providers/knowledge.config.js';
+import type { ResolvedMembership } from '#common/controllers/http/express-augment.js';
+import { defaults } from '../models/constants/knowledge-settings.defaults.js';
+import type { Input, KnowledgeSettingsValues, UploadedKnowledgeFile } from '../models/interfaces/knowledge.interfaces.js';
+import { IngestionClient } from './providers/ingestion.client.js';
+import { KnowledgeConfig } from './providers/knowledge.config.js';
 import { KnowledgeIngestionService } from './knowledge-ingestion.service.js';
 import type { KnowledgeService } from './knowledge.service.js';
 

@@ -1,16 +1,16 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { DomainEventsService } from '#common/events/domain-events.service.js';
-import { paginated } from '#common/http/pagination.js';
-import { toCsv } from '#common/http/csv.js';
-import { PermissionResolver } from '#common/rbac/permission-resolver.service.js';
-import { ROLE_LABELS, type Role } from '#common/rbac/rbac.js';
+import { DomainEventsService } from '#common/services/events/domain-events.service.js';
+import { paginated } from '#common/controllers/http/pagination.js';
+import { toCsv } from '#common/controllers/http/csv.js';
+import { PermissionResolver } from '#common/services/rbac/permission-resolver.service.js';
+import { ROLE_LABELS, type Role } from '#common/services/rbac/rbac.js';
 import { PasswordResetService } from '#modules/auth/services/password-reset.service.js';
 import { AuditService } from '#modules/foundation/audit/services/audit.service.js';
-import { toUserSummary } from '#shared/entities/user-summary.js';
-import type { ExportUsersQueryDto, ListUsersQueryDto, UpdateUserDto } from '../dto/users.dto.js';
-import { assertCanGrant, assertCanManage, assertNotSelf, lastOwner, type Actor } from '../utils/member-policy.js';
-import { UsersRepository, type MemberRow } from '../repositories/users.repository.js';
-import { joinName, memberAudit, toMemberView, type MemberView } from '../entities/users.view.js';
+import { toUserSummary } from '#shared/models/entities/user-summary.js';
+import type { ExportUsersQueryDto, ListUsersQueryDto, UpdateUserDto } from '../models/dto/users.dto.js';
+import { assertCanGrant, assertCanManage, assertNotSelf, lastOwner, type Actor } from './utils/member-policy.js';
+import { UsersRepository, type MemberRow } from '../models/repositories/users.repository.js';
+import { joinName, memberAudit, toMemberView, type MemberView } from '../views/users.view.js';
 
 const MODULE = 'users';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

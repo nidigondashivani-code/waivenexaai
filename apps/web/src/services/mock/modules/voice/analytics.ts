@@ -3,9 +3,9 @@
  * from voice_calls (volume, outcomes, duration, sentiment-derived CSAT, escalations, cost),
  * voice_conversations and voice_analytics usage rows (characters, latency, provider errors).
  */
-import { getProviderDefinition } from "@/modules/voice-platform/providers/catalog";
-import { languageName } from "@/modules/voice-platform/shared/constants";
-import type { AnalyticsRange, CallStatus, Sentiment, VoiceAnalytics, VoiceProviderKey } from "@/modules/voice-platform/shared/types";
+import { getProviderDefinition } from "@/modules/voice-platform/providers/services/catalog";
+import { languageName } from "@/modules/voice-platform/shared/models/constants";
+import type { AnalyticsRange, CallStatus, Sentiment, VoiceAnalytics, VoiceProviderKey } from "@/modules/voice-platform/shared/models/types";
 import { badRequest, file, toCsv } from "@/services/mock/http";
 import type { MockModule, Router } from "@/services/mock/router";
 import type { MockDb } from "@/services/mock/core/tables";

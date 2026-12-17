@@ -2,11 +2,11 @@ import { Module } from '@nestjs/common';
 import { MulterModule } from '@nestjs/platform-express';
 import { join } from 'node:path';
 import { AppConfigService } from '#config/app-config.service.js';
-import { LocalStorageDriver } from './providers/local-storage.driver.js';
-import { STORAGE_DRIVER, type StorageDriver } from './interfaces/storage-driver.js';
+import { LocalStorageDriver } from './services/providers/local-storage.driver.js';
+import { STORAGE_DRIVER, type StorageDriver } from './models/interfaces/storage-driver.js';
 import { StorageController } from './controllers/storage.controller.js';
-import { UploadErrorsInterceptor } from './interceptors/upload-errors.interceptor.js';
-import { StorageRepository } from './repositories/storage.repository.js';
+import { UploadErrorsInterceptor } from './controllers/interceptors/upload-errors.interceptor.js';
+import { StorageRepository } from './models/repositories/storage.repository.js';
 import { StorageService } from './services/storage.service.js';
 
 /**

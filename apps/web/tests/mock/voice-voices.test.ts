@@ -12,7 +12,7 @@ import type {
   VoicePlatformSettings,
   VoiceProfile,
   VoiceProviderConfig,
-} from "@/modules/voice-platform/shared/types";
+} from "@/modules/voice-platform/shared/models/types";
 import { getDb } from "@/services/mock/db";
 import { VOICE_SEED } from "@/services/mock/modules/voice/ids";
 import { setGatewayOptions } from "@/services/mock/modules/voice/shared";

@@ -1,12 +1,12 @@
 import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Post, Put, Query, Req, Res } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiProduces, ApiResponse, ApiSecurity, ApiTags } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
-import { Permissions } from '#common/decorators/permissions.decorator.js';
-import type { AuthUser } from '#common/decorators/current-user.decorator.js';
-import { PaginationQueryDto } from '#common/http/pagination.js';
-import { ErrorResponseDto } from '#modules/auth/dto/auth-responses.dto.js';
-import { OrgId, UuidParam } from '#shared/decorators/org-param.js';
-import { BillingProviderFactory } from '../providers/billing-providers.js';
+import { Permissions } from '#common/controllers/decorators/permissions.decorator.js';
+import type { AuthUser } from '#common/controllers/decorators/current-user.decorator.js';
+import { PaginationQueryDto } from '#common/controllers/http/pagination.js';
+import { ErrorResponseDto } from '#modules/auth/models/dto/auth-responses.dto.js';
+import { OrgId, UuidParam } from '#shared/controllers/decorators/org-param.js';
+import { BillingProviderFactory } from '../services/providers/billing-providers.js';
 import { BillingService } from '../services/billing.service.js';
 import { InvoicesService } from '../services/invoices.service.js';
 import { PaymentMethodsService } from '../services/payment-methods.service.js';
@@ -20,7 +20,7 @@ import {
   PreviewPlanQueryDto,
   RecordPaymentDto,
   UpdateBillingAccountDto,
-} from '../dto/billing.dto.js';
+} from '../models/dto/billing.dto.js';
 
 @ApiTags('billing')
 @ApiBearerAuth()

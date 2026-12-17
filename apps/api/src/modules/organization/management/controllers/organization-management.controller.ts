@@ -12,10 +12,10 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import type { Request } from 'express';
-import { Permissions } from '#common/decorators/permissions.decorator.js';
-import { Roles } from '#common/decorators/roles.decorator.js';
-import { ErrorResponseDto, SuccessResponseDto } from '#modules/auth/dto/auth-responses.dto.js';
-import { OrganizationResponseDto } from '#modules/organization/organizations/dto/organization.dto.js';
+import { Permissions } from '#common/controllers/decorators/permissions.decorator.js';
+import { Roles } from '#common/controllers/decorators/roles.decorator.js';
+import { ErrorResponseDto, SuccessResponseDto } from '#modules/auth/models/dto/auth-responses.dto.js';
+import { OrganizationResponseDto } from '#modules/organization/organizations/models/dto/organization.dto.js';
 import {
   BrandingAssetQueryDto,
   CreateHolidayDto,
@@ -27,7 +27,7 @@ import {
   UpdateOrganizationDto,
   UpdateSettingsDto,
   UpdateWorkingDaysDto,
-} from '../dto/org-management.dto.js';
+} from '../models/dto/org-management.dto.js';
 import {
   BrandingResponseDto,
   BusinessHoursResponseDto,
@@ -36,7 +36,7 @@ import {
   LocalizationResponseDto,
   SettingsResponseDto,
   WorkingDaysResponseDto,
-} from '../dto/org-management-responses.dto.js';
+} from '../models/dto/org-management-responses.dto.js';
 import { OrganizationProfileService } from '../services/organization-profile.service.js';
 import { BrandingService } from '../services/branding.service.js';
 import { BusinessHoursService } from '../services/business-hours.service.js';

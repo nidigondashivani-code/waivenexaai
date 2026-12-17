@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import type { Paginated } from "@/shared/types";
-import type { AgentTestResult, VoiceAgent, VoiceKnowledgeSource, VoiceWorkflow, WorkflowRunTrace } from "@/modules/voice-platform/shared/types";
-import type { AgentReadiness } from "@/modules/voice-platform/agents/constants";
-import type { KnowledgeSearchResponse } from "@/modules/voice-platform/knowledge/constants";
+import type { Paginated } from "@/shared/models/types";
+import type { AgentTestResult, VoiceAgent, VoiceKnowledgeSource, VoiceWorkflow, WorkflowRunTrace } from "@/modules/voice-platform/shared/models/types";
+import type { AgentReadiness } from "@/modules/voice-platform/agents/models/constants";
+import type { KnowledgeSearchResponse } from "@/modules/voice-platform/knowledge/models/constants";
 import { VOICE_SEED } from "@/services/mock/modules/voice/ids";
 import { call, failure, ORG, signInAs } from "./helpers";
 

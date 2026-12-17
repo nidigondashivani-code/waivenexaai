@@ -1,7 +1,7 @@
 import { Controller, Get } from '@nestjs/common';
 import { ApiOkResponse, ApiServiceUnavailableResponse, ApiTags } from '@nestjs/swagger';
 import { SkipThrottle } from '@nestjs/throttler';
-import { Public } from '#common/decorators/public.decorator.js';
+import { Public } from '#common/controllers/decorators/public.decorator.js';
 import { HealthService } from '../services/health.service.js';
 
 @ApiTags('health')

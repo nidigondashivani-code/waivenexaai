@@ -1,7 +1,7 @@
 import type { PrismaService } from '#prisma/prisma.service.js';
 import { ActivityQueryService } from './activity-query.service.js';
-import { ActivityRepository } from '../repositories/activity.repository.js';
-import { MembersRepository } from '#shared/repositories/members.repository.js';
+import { ActivityRepository } from '../models/repositories/activity.repository.js';
+import { MembersRepository } from '#shared/models/repositories/members.repository.js';
 import { MemberDirectoryService } from '#shared/services/member-directory.service.js';
 
 const row = (id: string, organizationId: string | null, minute: number, actorUserId: string | null = null) => ({

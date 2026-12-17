@@ -1,1 +1,1 @@
-export { VoiceKnowledgePage } from "./pages/knowledge-page";
+export { VoiceKnowledgePage } from "./controllers/pages/knowledge-page";

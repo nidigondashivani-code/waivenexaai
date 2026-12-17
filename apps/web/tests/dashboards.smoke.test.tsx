@@ -168,7 +168,7 @@ async function signInAs(who: Account) {
 }
 
 async function renderPage(page: PageCase, tab: string | undefined) {
-  const [{ appRoutes }, { createMemoryRouter, RouterProvider }] = await Promise.all([import("@/routes"), import("react-router")]);
+  const [{ appRoutes }, { createMemoryRouter, RouterProvider }] = await Promise.all([import("@/controllers/routes"), import("react-router")]);
   const params = (await page.params?.()) ?? {};
   const pathname = page.path.replace(/\[(\w+)\]/g, (_, k: string) => params[k] ?? k);
   // The route guard reads the session hint cookie, as it would after a real sign-in.
@@ -197,7 +197,7 @@ afterEach(() => cleanup());
 // Load the app shell and the mock backend once, up front: the first import of the whole app is slow
 // and would otherwise count against the first page's time limit.
 beforeAll(async () => {
-  await Promise.all([import("@/routes"), import("@/layouts/dashboard/dashboard-shell"), import("@/services/mock"), import("@/services/mock/auth")]);
+  await Promise.all([import("@/controllers/routes"), import("@/views/layouts/dashboard/dashboard-shell"), import("@/services/mock"), import("@/services/mock/auth")]);
 }, 300_000);
 
 for (const account of ACCOUNTS) {

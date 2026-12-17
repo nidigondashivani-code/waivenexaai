@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common';
-import { LlmService } from './llm/llm.service.js';
+import { LlmService } from './services/llm/llm.service.js';
 
 /**
  * AI services shared by the platform's agents. Today: the language model (LlmService) that writes

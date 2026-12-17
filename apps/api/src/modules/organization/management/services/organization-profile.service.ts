@@ -1,13 +1,13 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { isUniqueViolation } from '#prisma/prisma-errors.js';
-import type { Role } from '#common/rbac/rbac.js';
-import { canonicalLanguageTag, canonicalTimeZone, listCountries } from '#common/locale/reference-data.js';
+import type { Role } from '#common/services/rbac/rbac.js';
+import { canonicalLanguageTag, canonicalTimeZone, listCountries } from '#common/services/locale/reference-data.js';
 import { toOrganizationView } from '#modules/organization/organizations/services/organizations.service.js';
 import type { Organization } from '#prisma/generated/prisma/client.js';
-import type { UpdateLocalizationDto, UpdateOrganizationDto } from '../dto/org-management.dto.js';
-import { OrganizationProfileRepository } from '../repositories/organization-profile.repository.js';
+import type { UpdateLocalizationDto, UpdateOrganizationDto } from '../models/dto/org-management.dto.js';
+import { OrganizationProfileRepository } from '../models/repositories/organization-profile.repository.js';
 import { OrganizationChangeRecorder } from './organization-change-recorder.service.js';
-import { profileAudit } from '../utils/audit-projections.js';
+import { profileAudit } from './utils/audit-projections.js';
 
 export interface LocalizationView {
   country: string | null;

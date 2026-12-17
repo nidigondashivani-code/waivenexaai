@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from '@jest/globals';
 import { createFoundationApp, type FoundationApp } from './support/foundation-app.js';
-import { generateApiKey } from '../src/modules/developer/apikeys/utils/api-key-format.js';
+import { generateApiKey } from '../src/modules/developer/apikeys/services/utils/api-key-format.js';
 
 /**
  * Departments end to end, and through them the Foundation core every module relies on:
@@ -91,7 +91,7 @@ describe('Departments (e2e, in-memory Prisma)', () => {
       data: { organizationId: f.orgId, key: 'org-designer', name: 'Org designer', permissions: ['department:create'] },
     });
     await f.db.userRole.create({ data: { organizationId: f.orgId, userId: viewer.userId, roleId: role.id } });
-    const app = f.app.get((await import('../src/common/rbac/permission-resolver.service.js')).PermissionResolver);
+    const app = f.app.get((await import('../src/common/services/rbac/permission-resolver.service.js')).PermissionResolver);
     await app.invalidate(f.orgId);
     await f.http.post(`${f.base}/departments`).set(f.as(viewer.token)).send({ name: 'Design' }).expect(201);
 
@@ -143,7 +143,7 @@ describe('Departments (e2e, in-memory Prisma)', () => {
   it('applies the organization access policy (blocked IPs)', async () => {
     await f.db.blockedIp.create({ data: { organizationId: f.orgId, cidr: '0.0.0.0/0' } });
     await f.db.blockedIp.create({ data: { organizationId: f.orgId, cidr: '::/0' } });
-    const policy = f.app.get((await import('../src/common/security/access-policy.service.js')).AccessPolicyService);
+    const policy = f.app.get((await import('../src/common/services/security/access-policy.service.js')).AccessPolicyService);
     await policy.invalidate(f.orgId);
     await f.http.get(`${f.base}/departments`).set(f.as(f.owner.token)).expect(403)
       .expect(({ body }) => expect(body.code).toBe('IP_BLOCKED'));

@@ -1,9 +1,9 @@
 import { Body, Controller, ForbiddenException, Get, HttpCode, HttpStatus, Post } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
-import { CurrentUser, type AuthUser } from '#common/decorators/current-user.decorator.js';
-import { AuthThrottle } from '#common/decorators/auth-throttle.decorator.js';
-import { ErrorResponseDto } from '../dto/auth-responses.dto.js';
-import { ChangePasswordDto, DisableMfaDto, MfaCodeDto } from '../dto/account-security.dto.js';
+import { CurrentUser, type AuthUser } from '#common/controllers/decorators/current-user.decorator.js';
+import { AuthThrottle } from '#common/controllers/decorators/auth-throttle.decorator.js';
+import { ErrorResponseDto } from '../models/dto/auth-responses.dto.js';
+import { ChangePasswordDto, DisableMfaDto, MfaCodeDto } from '../models/dto/account-security.dto.js';
 import { AccountSecurityService } from '../services/account-security.service.js';
 import { AuthService } from '../services/auth.service.js';
 import { MfaService } from '../services/mfa.service.js';

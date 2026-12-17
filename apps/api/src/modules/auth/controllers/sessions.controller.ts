@@ -1,14 +1,14 @@
 import { Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post, Res } from '@nestjs/common';
 import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { Response } from 'express';
-import { CurrentUser, type AuthUser } from '#common/decorators/current-user.decorator.js';
+import { CurrentUser, type AuthUser } from '#common/controllers/decorators/current-user.decorator.js';
 import { SessionService } from '../services/session.service.js';
 import { RefreshCookieService } from '../services/refresh-cookie.service.js';
 import {
   RevokeOthersResponseDto,
   RevokeSessionResponseDto,
   SessionsResponseDto,
-} from '../dto/auth-responses.dto.js';
+} from '../models/dto/auth-responses.dto.js';
 
 @ApiTags('sessions')
 @ApiBearerAuth()

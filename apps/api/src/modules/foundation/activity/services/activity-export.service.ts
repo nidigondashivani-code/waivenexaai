@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { RequestContext } from '#common/context/request-context.js';
+import { RequestContext } from '#common/services/context/request-context.js';
 import { ActivityRecorder } from './activity-recorder.service.js';
 
 /** Log exports are themselves recorded: downloading the organization's records is a security event. */

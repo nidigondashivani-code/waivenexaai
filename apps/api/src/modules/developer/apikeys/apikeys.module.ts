@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ApiKeyScopesService } from './services/api-key-scopes.service.js';
 import { ApiKeysController } from './controllers/apikeys.controller.js';
-import { ApiKeysRepository } from './repositories/apikeys.repository.js';
+import { ApiKeysRepository } from './models/repositories/apikeys.repository.js';
 import { ApiKeysService } from './services/apikeys.service.js';
 
 /**

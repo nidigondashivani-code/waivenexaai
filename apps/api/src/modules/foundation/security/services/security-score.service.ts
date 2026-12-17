@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { SecuritySettingsService } from './security-settings.service.js';
-import { SecurityRepository } from '../repositories/security.repository.js';
+import { SecurityRepository } from '../models/repositories/security.repository.js';
 
 export interface SecurityScoreFactor {
   key: string;

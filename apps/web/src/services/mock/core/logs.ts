@@ -5,8 +5,8 @@
  *   logActivity(ctx, { category: "USER", action: "member.invited", description: "Invited x@y.com", target: { type: "user", id } })
  *   logAudit(ctx, { module: "Users", action: "UPDATE", entityType: "Membership", entityId: m.id, oldValue, newValue })
  */
-import type { ActivityCategory } from "@/modules/foundation/activity/types";
-import type { AuditAction } from "@/modules/foundation/audit/types";
+import type { ActivityCategory } from "@/modules/foundation/activity/models/types";
+import type { AuditAction } from "@/modules/foundation/audit/models/types";
 import { uid } from "../http";
 import type { OrgContext, RequestContext } from "../router";
 

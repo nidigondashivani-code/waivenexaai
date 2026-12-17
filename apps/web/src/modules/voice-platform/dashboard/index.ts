@@ -1,1 +1,1 @@
-export { VoiceDashboardPage } from "./pages/dashboard-page";
+export { VoiceDashboardPage } from "./controllers/pages/dashboard-page";

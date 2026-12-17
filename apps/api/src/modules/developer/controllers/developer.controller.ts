@@ -1,15 +1,15 @@
 import { Body, Controller, Delete, Get, HttpCode, Patch, Post, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiSecurity, ApiTags } from '@nestjs/swagger';
-import { CurrentUser } from '#common/decorators/current-user.decorator.js';
-import { Permissions } from '#common/decorators/permissions.decorator.js';
-import type { ResolvedMembership } from '#common/http/express-augment.js';
-import { ErrorResponseDto } from '#modules/auth/dto/auth-responses.dto.js';
-import { OrgId, UuidParam } from '#shared/decorators/org-param.js';
+import { CurrentUser } from '#common/controllers/decorators/current-user.decorator.js';
+import { Permissions } from '#common/controllers/decorators/permissions.decorator.js';
+import type { ResolvedMembership } from '#common/controllers/http/express-augment.js';
+import { ErrorResponseDto } from '#modules/auth/models/dto/auth-responses.dto.js';
+import { OrgId, UuidParam } from '#shared/controllers/decorators/org-param.js';
 import { ApiKeysService } from '../apikeys/services/apikeys.service.js';
-import { ListApiKeysQueryDto } from '../apikeys/dto/api-key.dto.js';
-import { CurrentMembership } from '../apikeys/utils/scopes.js';
+import { ListApiKeysQueryDto } from '../apikeys/models/dto/api-key.dto.js';
+import { CurrentMembership } from '../apikeys/services/utils/scopes.js';
 import { DeveloperService } from '../services/developer.service.js';
-import { CreateOAuthAppDto, CreatePersonalTokenDto, ListApiLogsQueryDto, UpdateOAuthAppDto } from '../dto/developer.dto.js';
+import { CreateOAuthAppDto, CreatePersonalTokenDto, ListApiLogsQueryDto, UpdateOAuthAppDto } from '../models/dto/developer.dto.js';
 
 const personal = (organizationId: string, userId: string) => ({ organizationId, kind: 'PERSONAL' as const, userId });
 

@@ -1,2 +1,2 @@
-export { ConversationsPage } from "./pages/conversations-page";
-export { ConversationDetailPage } from "./components/conversation-detail";
+export { ConversationsPage } from "./controllers/pages/conversations-page";
+export { ConversationDetailPage } from "./views/components/conversation-detail";

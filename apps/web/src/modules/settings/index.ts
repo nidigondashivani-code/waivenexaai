@@ -1,3 +1,3 @@
-export * from "./types";
-export * from "./api";
-export { SettingsPage } from "./pages/settings-page";
+export * from "./models/types";
+export * from "./services/api";
+export { SettingsPage } from "./controllers/pages/settings-page";

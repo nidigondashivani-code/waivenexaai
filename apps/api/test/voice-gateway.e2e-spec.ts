@@ -5,7 +5,7 @@ import request from 'supertest';
 import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/app.setup.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
-import { MailService } from '../src/shared/mail/mail.service.js';
+import { MailService } from '../src/shared/services/mail/mail.service.js';
 import { VoiceGatewayModule } from '../src/modules/voice-platform/gateway/voice-gateway.module.js';
 import { createFakePrisma } from './support/fake-prisma.js';
 import { createMailMock } from './support/mail-mock.js';

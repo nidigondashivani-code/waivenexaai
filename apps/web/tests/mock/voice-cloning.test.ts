@@ -1,8 +1,8 @@
 import { DEMO_PASSWORD } from "@/services/auth/demo-accounts";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Paginated } from "@/shared/types";
-import type { VoiceChangerPreset, VoiceClone } from "@/modules/voice-platform/shared/types";
-import { CLONE_PROCESSING_MS } from "@/modules/voice-platform/cloning/constants";
+import type { Paginated } from "@/shared/models/types";
+import type { VoiceChangerPreset, VoiceClone } from "@/modules/voice-platform/shared/models/types";
+import { CLONE_PROCESSING_MS } from "@/modules/voice-platform/cloning/models/constants";
 import { signIn } from "@/services/mock/auth";
 import { getDb } from "@/services/mock/db";
 import { DEMO_ORG_ID } from "@/services/mock/core/seed";

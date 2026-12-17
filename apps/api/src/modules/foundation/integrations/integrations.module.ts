@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common';
 import { IntegrationsController, IntegrationsOAuthCallbackController } from './controllers/integrations.controller.js';
-import { IntegrationsRepository } from './repositories/integrations.repository.js';
+import { IntegrationsRepository } from './models/repositories/integrations.repository.js';
 import { IntegrationsService } from './services/integrations.service.js';
 
 /**

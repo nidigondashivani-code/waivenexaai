@@ -1,19 +1,19 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import type { Prisma } from '#prisma/generated/prisma/client.js';
-import type { ResolvedMembership } from '#common/http/express-augment.js';
+import type { ResolvedMembership } from '#common/controllers/http/express-augment.js';
 import { type Transaction, UnitOfWork } from '#prisma/unit-of-work.js';
-import { DOCUMENT_KINDS, EMBEDDING_DIMENSIONS, MAX_TEXT, PAGE_SIZE, VISIBILITIES } from '../constants/knowledge.constants.js';
-import { defaults } from '../constants/knowledge-settings.defaults.js';
-import type { Input, KnowledgeSettingsValues, Resource, Scope } from '../interfaces/knowledge.interfaces.js';
-import { EmbeddingClient } from '../providers/embedding.client.js';
-import { KnowledgeAuditRepository } from '../repositories/knowledge-audit.repository.js';
-import { KnowledgeBasesRepository } from '../repositories/knowledge-bases.repository.js';
-import { KnowledgeCollectionsRepository } from '../repositories/knowledge-collections.repository.js';
-import { KnowledgeDirectoryRepository } from '../repositories/knowledge-directory.repository.js';
-import { KnowledgeDocumentsRepository } from '../repositories/knowledge-documents.repository.js';
-import { KnowledgeSearchRepository } from '../repositories/knowledge-search.repository.js';
-import { KnowledgeSettingsRepository } from '../repositories/knowledge-settings.repository.js';
-import { boolean, choice, id, integer, object, optionalId, string, tags, url } from '../validators/knowledge.validators.js';
+import { DOCUMENT_KINDS, EMBEDDING_DIMENSIONS, MAX_TEXT, PAGE_SIZE, VISIBILITIES } from '../models/constants/knowledge.constants.js';
+import { defaults } from '../models/constants/knowledge-settings.defaults.js';
+import type { Input, KnowledgeSettingsValues, Resource, Scope } from '../models/interfaces/knowledge.interfaces.js';
+import { EmbeddingClient } from './providers/embedding.client.js';
+import { KnowledgeAuditRepository } from '../models/repositories/knowledge-audit.repository.js';
+import { KnowledgeBasesRepository } from '../models/repositories/knowledge-bases.repository.js';
+import { KnowledgeCollectionsRepository } from '../models/repositories/knowledge-collections.repository.js';
+import { KnowledgeDirectoryRepository } from '../models/repositories/knowledge-directory.repository.js';
+import { KnowledgeDocumentsRepository } from '../models/repositories/knowledge-documents.repository.js';
+import { KnowledgeSearchRepository } from '../models/repositories/knowledge-search.repository.js';
+import { KnowledgeSettingsRepository } from '../models/repositories/knowledge-settings.repository.js';
+import { boolean, choice, id, integer, object, optionalId, string, tags, url } from '../controllers/validators/knowledge.validators.js';
 
 /**
  * Knowledge bases, collections and documents (with revisions and FAQs), search, settings, dashboard

@@ -1,1 +1,1 @@
-export { VoiceChangerPage } from "./pages/changer-page";
+export { VoiceChangerPage } from "./controllers/pages/changer-page";

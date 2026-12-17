@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import { SearchRepository } from '../repositories/search.repository.js';
-import { SEARCH_TYPES, type SearchQueryDto, type SearchResult, type SearchType } from '../dto/search.dto.js';
+import { SearchRepository } from '../models/repositories/search.repository.js';
+import { SEARCH_TYPES, type SearchQueryDto, type SearchResult, type SearchType } from '../models/dto/search.dto.js';
 
 /** Permission needed to see each result type (same as the module's own list endpoint). */
 export const SEARCH_PERMISSIONS: Record<SearchType, string> = {

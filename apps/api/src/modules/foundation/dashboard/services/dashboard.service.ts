@@ -1,14 +1,14 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { CacheService } from '#common/cache/cache.service.js';
-import { RedisService } from '#common/cache/redis.service.js';
+import { CacheService } from '#common/services/cache/cache.service.js';
+import { RedisService } from '#common/services/cache/redis.service.js';
 import { ActivityQueryService } from '#modules/foundation/activity/services/activity-query.service.js';
-import { getPlan, planLimits } from '#modules/foundation/billing/constants/plans.js';
+import { getPlan, planLimits } from '#modules/foundation/billing/models/constants/plans.js';
 import { UsageService, monthStart } from '#modules/foundation/billing/services/usage.service.js';
-import { DashboardRepository, type StatusCount } from '../repositories/dashboard.repository.js';
-import type { DailyPoint, DashboardOverview } from '../interfaces/dashboard.types.js';
-import { DEFAULT_SECURITY, securityScore } from '../utils/security-score.js';
+import { DashboardRepository, type StatusCount } from '../models/repositories/dashboard.repository.js';
+import type { DailyPoint, DashboardOverview } from '../models/interfaces/dashboard.types.js';
+import { DEFAULT_SECURITY, securityScore } from './utils/security-score.js';
 
 const CACHE_TTL_SECONDS = 30;
 const DAY_MS = 86_400_000;

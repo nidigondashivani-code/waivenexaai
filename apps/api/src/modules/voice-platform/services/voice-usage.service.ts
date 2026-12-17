@@ -1,9 +1,9 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
-import type { VoiceProviderKey } from '../interfaces/voice-provider.interface.js';
-import { estimateCost, estimateDurationSec, sha256 } from '../utils/audio.js';
-import { generationView, keyFromDb, type GenerationRow, type ProviderRow, type ProviderUsage } from '../utils/views.js';
-import { VoiceUsageRepository, type GenerationCursor } from '../repositories/voice-usage.repository.js';
+import type { VoiceProviderKey } from '../models/interfaces/voice-provider.interface.js';
+import { estimateCost, estimateDurationSec, sha256 } from './utils/audio.js';
+import { generationView, keyFromDb, type GenerationRow, type ProviderRow, type ProviderUsage } from '../views/views.js';
+import { VoiceUsageRepository, type GenerationCursor } from '../models/repositories/voice-usage.repository.js';
 import { VoiceAudioStorage } from './voice-audio-storage.service.js';
 
 export type GenerationKind = 'TTS' | 'STREAM' | 'PREVIEW' | 'TEST';

@@ -2,12 +2,12 @@ import { Body, Controller, Delete, Get, Param, Patch, Post, Put, Query, Req, Upl
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
-import { Permissions } from '#common/decorators/permissions.decorator.js';
-import { UPLOAD_LIMIT_BYTES } from '../constants/knowledge.constants.js';
-import type { UploadedKnowledgeFile } from '../interfaces/knowledge.interfaces.js';
+import { Permissions } from '#common/controllers/decorators/permissions.decorator.js';
+import { UPLOAD_LIMIT_BYTES } from '../models/constants/knowledge.constants.js';
+import type { UploadedKnowledgeFile } from '../models/interfaces/knowledge.interfaces.js';
 import { KnowledgeIngestionService } from '../services/knowledge-ingestion.service.js';
 import { KnowledgeService } from '../services/knowledge.service.js';
-import { choice, id, integer, object } from '../validators/knowledge.validators.js';
+import { choice, id, integer, object } from './validators/knowledge.validators.js';
 
 @ApiTags('knowledge')
 @ApiBearerAuth()

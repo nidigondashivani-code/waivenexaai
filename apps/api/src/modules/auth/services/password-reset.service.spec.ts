@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from '@jest/globals';
 import { createAuthHarness, META, STRONG_PASSWORD } from '../../../../test/support/auth-harness.js';
 import { FORGOT_PASSWORD_MESSAGE } from './password-reset.service.js';
-import { sha256 } from '#common/security/crypto.js';
+import { sha256 } from '#common/services/security/crypto.js';
 
 const EMAIL = 'alan@example.com';
 const NEW_PASSWORD = 'Quantum-Teapot-58#';

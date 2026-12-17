@@ -1,8 +1,8 @@
 import { Injectable } from '@nestjs/common';
-import { CacheService } from '#common/cache/cache.service.js';
-import { planLimits } from '#modules/foundation/billing/constants/plans.js';
-import { keyFromDb } from '../utils/views.js';
-import { VoiceReportsRepository } from '../repositories/voice-reports.repository.js';
+import { CacheService } from '#common/services/cache/cache.service.js';
+import { planLimits } from '#modules/foundation/billing/models/constants/plans.js';
+import { keyFromDb } from '../views/views.js';
+import { VoiceReportsRepository } from '../models/repositories/voice-reports.repository.js';
 import { VoiceCallsService } from './voice-calls.service.js';
 
 const money = (n: number) => Math.round(n * 100) / 100;
