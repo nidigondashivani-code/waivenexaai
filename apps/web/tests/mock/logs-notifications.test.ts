@@ -1,14 +1,14 @@
-import { DEMO_PASSWORD } from "@/lib/auth/demo-accounts";
+import { DEMO_PASSWORD } from "@/services/auth/demo-accounts";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Paginated } from "@/foundation/shared/types";
-import type { ActivityDetail, ActivityEntry, ActivityFacets } from "@/foundation/activity/types";
-import type { AuditDetail, AuditEntry, AuditFacets } from "@/foundation/audit/types";
-import type { NotificationItem, NotificationPreferences } from "@/foundation/notifications/types";
-import type { DashboardOverview } from "@/foundation/dashboard/types";
-import type { SearchResult } from "@/components/dashboard/header/command-palette";
-import { mockDownload } from "@/lib/mock";
-import { signIn } from "@/lib/mock/auth";
-import { getDb } from "@/lib/mock/db";
+import type { Paginated } from "@/shared/types";
+import type { ActivityDetail, ActivityEntry, ActivityFacets } from "@/modules/foundation/activity/types";
+import type { AuditDetail, AuditEntry, AuditFacets } from "@/modules/foundation/audit/types";
+import type { NotificationItem, NotificationPreferences } from "@/modules/notifications/types";
+import type { DashboardOverview } from "@/modules/dashboard/types";
+import type { SearchResult } from "@/layouts/dashboard/header/command-palette";
+import { mockDownload } from "@/services/mock";
+import { signIn } from "@/services/mock/auth";
+import { getDb } from "@/services/mock/db";
 import { call, failure, ORG, signInAs } from "./helpers";
 
 /** Runs a CSV export through mockDownload and returns the file's text. */

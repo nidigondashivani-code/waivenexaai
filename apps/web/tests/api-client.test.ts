@@ -23,30 +23,30 @@ describe("api client", () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it("normalises error bodies into ApiError", async () => {
-    const { request, ApiError } = await import("@/lib/api/client");
+    const { request, ApiError } = await import("@/services/api/client");
     fetchMock.mockResolvedValueOnce(json(409, { statusCode: 409, error: "Conflict", message: "Email taken", requestId: "r1", code: "EMAIL_TAKEN" }));
-    const err = await request<never>("/auth/register", { method: "POST", body: {}, auth: false }).catch((e: unknown) => e as InstanceType<typeof import("@/lib/api/client").ApiError>);
+    const err = await request<never>("/auth/register", { method: "POST", body: {}, auth: false }).catch((e: unknown) => e as InstanceType<typeof import("@/services/api/client").ApiError>);
     expect(err).toBeInstanceOf(ApiError);
     expect(err).toMatchObject({ status: 409, code: "EMAIL_TAKEN", message: "Email taken", requestId: "r1" });
   });
 
   it("joins validation message arrays", async () => {
-    const { request } = await import("@/lib/api/client");
+    const { request } = await import("@/services/api/client");
     fetchMock.mockResolvedValueOnce(json(400, { statusCode: 400, error: "Bad Request", message: ["a is bad", "b is bad"], requestId: null }));
-    const err = await request<never>("/x", { auth: false }).catch((e: unknown) => e as InstanceType<typeof import("@/lib/api/client").ApiError>);
+    const err = await request<never>("/x", { auth: false }).catch((e: unknown) => e as InstanceType<typeof import("@/services/api/client").ApiError>);
     expect(err.messages).toEqual(["a is bad", "b is bad"]);
   });
 
   it("maps network failures to status 0", async () => {
-    const { request } = await import("@/lib/api/client");
+    const { request } = await import("@/services/api/client");
     fetchMock.mockRejectedValueOnce(new TypeError("Failed to fetch"));
-    const err = await request<never>("/x", { auth: false }).catch((e: unknown) => e as InstanceType<typeof import("@/lib/api/client").ApiError>);
+    const err = await request<never>("/x", { auth: false }).catch((e: unknown) => e as InstanceType<typeof import("@/services/api/client").ApiError>);
     expect(err.status).toBe(0);
     expect(err.message).toMatch(/reach the server/);
   });
 
   it("sends the bearer token and credentials", async () => {
-    const { request, tokenStore } = await import("@/lib/api/client");
+    const { request, tokenStore } = await import("@/services/api/client");
     tokenStore.set("tok-1");
     fetchMock.mockResolvedValueOnce(json(200, { ok: true }));
     await request("/auth/me");
@@ -56,7 +56,7 @@ describe("api client", () => {
   });
 
   it("refreshes once on 401 and retries with the new token", async () => {
-    const { request, tokenStore } = await import("@/lib/api/client");
+    const { request, tokenStore } = await import("@/services/api/client");
     tokenStore.set("expired");
     fetchMock
       .mockResolvedValueOnce(json(401, { statusCode: 401, message: "expired" }))
@@ -68,7 +68,7 @@ describe("api client", () => {
   });
 
   it("retries delayed 401 responses with the token already refreshed", async () => {
-    const { request, tokenStore, refreshSession } = await import("@/lib/api/client");
+    const { request, tokenStore, refreshSession } = await import("@/services/api/client");
     tokenStore.set("old");
     let respond!: (r: Response) => void;
     fetchMock.mockReturnValueOnce(new Promise<Response>(resolve => { respond = resolve; }))
@@ -83,7 +83,7 @@ describe("api client", () => {
   });
 
   it("does not restore a stale session after sign-out", async () => {
-    const { refreshSession, tokenStore } = await import("@/lib/api/client");
+    const { refreshSession, tokenStore } = await import("@/services/api/client");
     let respond!: (r: Response) => void;
     fetchMock.mockReturnValueOnce(new Promise<Response>(resolve => { respond = resolve; }));
     const pending = refreshSession();
@@ -94,7 +94,7 @@ describe("api client", () => {
   });
 
   it("shares one refresh between concurrent callers (rotation-safe)", async () => {
-    const { refreshSession } = await import("@/lib/api/client");
+    const { refreshSession } = await import("@/services/api/client");
     let resolve!: (r: Response) => void;
     fetchMock.mockReturnValueOnce(new Promise<Response>((r) => (resolve = r)));
     const a = refreshSession();
@@ -107,7 +107,7 @@ describe("api client", () => {
   });
 
   it("clears the token and notifies subscribers when refresh fails", async () => {
-    const { refreshSession, tokenStore } = await import("@/lib/api/client");
+    const { refreshSession, tokenStore } = await import("@/services/api/client");
     tokenStore.set("old");
     const seen: unknown[] = [];
     tokenStore.subscribe((a) => seen.push(a));

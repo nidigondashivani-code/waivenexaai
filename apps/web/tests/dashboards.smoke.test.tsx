@@ -46,8 +46,8 @@ let requests = 0;
 let inFlight = 0;
 let lastActivity = 0;
 
-vi.mock("@/lib/mock", async (load) => {
-  const real = await load<typeof import("@/lib/mock")>();
+vi.mock("@/services/mock", async (load) => {
+  const real = await load<typeof import("@/services/mock")>();
   return {
     ...real,
     mockRequest: async (method: string, path: string, body?: unknown) => {
@@ -88,7 +88,7 @@ interface PageCase {
 
 const ORG = "/organizations/org_waivenexa";
 const firstId = async (path: string) => {
-  const { mockRequest } = await import("@/lib/mock");
+  const { mockRequest } = await import("@/services/mock");
   const page = await mockRequest<{ items: { id: string }[] }>("GET", `${ORG}${path}?page=1&pageSize=1`);
   if (!page.items[0]) throw new Error(`no seed record at ${path}`);
   return page.items[0].id;
@@ -159,8 +159,8 @@ const ACCOUNTS = ["superadmin", "admin", "manager", "employee"] as const;
 type Account = (typeof ACCOUNTS)[number];
 
 async function signInAs(who: Account) {
-  const { resetMockDb } = await import("@/lib/mock");
-  const { signIn } = await import("@/lib/mock/auth");
+  const { resetMockDb } = await import("@/services/mock");
+  const { signIn } = await import("@/services/mock/auth");
   localStorage.clear();
   resetMockDb();
   const result = signIn(`${who}@waivenexa.ai`, "Admin@123", true);
@@ -197,7 +197,7 @@ afterEach(() => cleanup());
 // Load the app shell and the mock backend once, up front: the first import of the whole app is slow
 // and would otherwise count against the first page's time limit.
 beforeAll(async () => {
-  await Promise.all([import("@/routes"), import("@/components/dashboard/dashboard-shell"), import("@/lib/mock"), import("@/lib/mock/auth")]);
+  await Promise.all([import("@/routes"), import("@/layouts/dashboard/dashboard-shell"), import("@/services/mock"), import("@/services/mock/auth")]);
 }, 300_000);
 
 for (const account of ACCOUNTS) {

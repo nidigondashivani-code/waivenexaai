@@ -1,0 +1,164 @@
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useApiMutation, useOrg, qk, type ListQuery, type Paginated } from "@/shared";
+import type {
+  BillingAccount,
+  BillingCycle,
+  BillingOverview,
+  ChangePlanResult,
+  Coupon,
+  Invoice,
+  InvoiceDetail,
+  Payment,
+  PaymentMethod,
+  PaymentMethodType,
+  PlanCatalog,
+  PlanId,
+  PlanQuote,
+  Subscription,
+  UsageSummary,
+} from "../types";
+
+const MODULE = "billing";
+
+/** Data access for Billing: subscription, plans, usage, invoices, payments, payment methods, details. */
+export function useBillingOverview() {
+  const { organizationId, api } = useOrg();
+  return useQuery({ queryKey: qk(organizationId, MODULE, "overview"), queryFn: () => api.get<BillingOverview>("/billing") });
+}
+
+export function usePlans() {
+  const { organizationId, api } = useOrg();
+  return useQuery({ queryKey: qk(organizationId, MODULE, "plans"), queryFn: () => api.get<PlanCatalog>("/billing/plans") });
+}
+
+export function usePlanPreview(input: { planId: PlanId; billingCycle: BillingCycle; couponCode?: string } | null) {
+  const { organizationId, api } = useOrg();
+  return useQuery({
+    queryKey: qk(organizationId, MODULE, "preview", input),
+    queryFn: ({ signal }) => api.get<PlanQuote>("/billing/plans/preview", input ?? undefined, { signal }),
+    enabled: !!input,
+    retry: false,
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useUsage() {
+  const { organizationId, api } = useOrg();
+  return useQuery({ queryKey: qk(organizationId, MODULE, "usage"), queryFn: () => api.get<UsageSummary>("/billing/usage") });
+}
+
+export function useBillingAccount() {
+  const { organizationId, api } = useOrg();
+  return useQuery({ queryKey: qk(organizationId, MODULE, "account"), queryFn: () => api.get<BillingAccount>("/billing/account") });
+}
+
+export function useInvoices(query: ListQuery) {
+  const { organizationId, api } = useOrg();
+  return useQuery({
+    queryKey: qk(organizationId, MODULE, "invoices", query),
+    queryFn: ({ signal }) => api.get<Paginated<Invoice>>("/billing/invoices", query, { signal }),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useInvoice(id: string | null) {
+  const { organizationId, api } = useOrg();
+  return useQuery({
+    queryKey: qk(organizationId, MODULE, "invoice", id),
+    queryFn: () => api.get<InvoiceDetail>(`/billing/invoices/${id}`),
+    enabled: !!id,
+  });
+}
+
+export function usePayments(query: ListQuery) {
+  const { organizationId, api } = useOrg();
+  return useQuery({
+    queryKey: qk(organizationId, MODULE, "payments", query),
+    queryFn: ({ signal }) => api.get<Paginated<Payment>>("/billing/payments", query, { signal }),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function usePaymentMethods() {
+  const { organizationId, api } = useOrg();
+  return useQuery({ queryKey: qk(organizationId, MODULE, "payment-methods"), queryFn: () => api.get<{ items: PaymentMethod[] }>("/billing/payment-methods") });
+}
+
+export type BillingAccountInput = Partial<Omit<BillingAccount, "organizationId" | "updatedAt">>;
+export type NewPaymentMethod = {
+  type: PaymentMethodType;
+  providerRef: string;
+  brand?: string;
+  last4?: string;
+  expMonth?: number;
+  expYear?: number;
+  holderName?: string;
+  makeDefault?: boolean;
+};
+
+export function useBillingMutations() {
+  const { organizationId, api } = useOrg();
+  const invalidate = [qk(organizationId, MODULE)];
+  return {
+    changePlan: useApiMutation<{ planId: PlanId; billingCycle: BillingCycle; couponCode?: string }, ChangePlanResult>({
+      mutationFn: (body) => api.post("/billing/subscription/change", body),
+      invalidate,
+      onError: () => true,
+    }),
+    confirmCheckout: useApiMutation<string, { status: "applied" | "already_applied"; subscription: Subscription; invoice: Invoice | null }>({
+      mutationFn: (sessionId) => api.post("/billing/checkout/confirm", { sessionId }),
+      invalidate,
+      onError: () => true,
+    }),
+    cancel: useApiMutation<void, Subscription>({
+      mutationFn: () => api.post("/billing/subscription/cancel"),
+      invalidate,
+      success: "Your subscription will end with the current period",
+    }),
+    resume: useApiMutation<void, Subscription>({
+      mutationFn: () => api.post("/billing/subscription/resume"),
+      invalidate,
+      success: "Your subscription will renew as usual",
+    }),
+    applyCoupon: useApiMutation<string, { subscription: Subscription; coupon: Coupon }>({
+      mutationFn: (code) => api.post("/billing/coupons/apply", { code }),
+      invalidate,
+      success: (r) => `Coupon ${r.coupon.code} applied`,
+      onError: () => true,
+    }),
+    updateAccount: useApiMutation<BillingAccountInput, BillingAccount>({
+      mutationFn: (body) => api.put("/billing/account", body),
+      invalidate,
+      success: "Billing details saved",
+      onError: () => true,
+    }),
+    addPaymentMethod: useApiMutation<NewPaymentMethod, PaymentMethod>({
+      mutationFn: (body) => api.post("/billing/payment-methods", body),
+      invalidate,
+      success: (m) => `${m.label} added`,
+      onError: () => true,
+    }),
+    setDefaultPaymentMethod: useApiMutation<PaymentMethod, PaymentMethod>({
+      mutationFn: (m) => api.post(`/billing/payment-methods/${m.id}/default`),
+      invalidate,
+      success: (m) => `${m.label} is now the default`,
+    }),
+    removePaymentMethod: useApiMutation<PaymentMethod, { success: boolean }>({
+      mutationFn: (m) => api.delete(`/billing/payment-methods/${m.id}`),
+      invalidate,
+      success: (_r, m) => `${m.label} removed`,
+    }),
+    recordPayment: useApiMutation<{ invoice: Invoice; paymentMethodId?: string; reference?: string }, InvoiceDetail>({
+      mutationFn: ({ invoice, ...body }) => api.post(`/billing/invoices/${invoice.id}/pay`, body),
+      invalidate,
+      success: (_r, v) => `Payment recorded for ${v.invoice.number}`,
+      onError: () => true,
+    }),
+  };
+}
+
+/** Downloads an invoice as printable HTML or CSV. */
+export function useInvoiceDownload() {
+  const { api } = useOrg();
+  return (invoice: Invoice, format: "html" | "csv") => api.download(`/billing/invoices/${invoice.id}/download`, `${invoice.number}.${format}`, { format });
+}

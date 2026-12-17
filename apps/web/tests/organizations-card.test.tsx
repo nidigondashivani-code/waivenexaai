@@ -2,13 +2,13 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import type { Membership, Role } from "@/lib/api/types";
+import type { Membership, Role } from "@/services/api/types";
 
 const session = vi.hoisted(() => ({ user: { appRole: null as string | null } }));
-vi.mock("@/lib/router/navigation", () => ({ usePathname: () => "/dashboard/organization", useRouter: () => ({}) }));
-vi.mock("@/lib/auth/auth-provider", () => ({ useAuth: () => session }));
-import { OrganizationProvider } from "@/components/dashboard/organization-context";
-import { OrganizationsCard, useManagesOrganizations } from "@/foundation/organization/components/organizations-card";
+vi.mock("@/shared/router/navigation", () => ({ usePathname: () => "/dashboard/organization", useRouter: () => ({}) }));
+vi.mock("@/providers/auth-provider", () => ({ useAuth: () => session }));
+import { OrganizationProvider } from "@/contexts/organization-context";
+import { OrganizationsCard, useManagesOrganizations } from "@/modules/organization/components/organizations-card";
 
 const membership = (id: string, role: Role) =>
   ({ id: `m-${id}`, role, permissions: [], organization: { id, name: id, slug: id }, createdAt: "" }) as Membership;

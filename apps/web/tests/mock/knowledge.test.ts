@@ -1,8 +1,8 @@
 ﻿import { beforeEach, describe, expect, it } from "vitest";
-import { getDb } from "@/lib/mock/db";
-import { retrieveKnowledgeContext } from "@/modules/knowledge-platform/shared/api";
-import type { Base, Document, DocumentDetails, SearchResponse } from "@/modules/knowledge-platform/shared/types";
-import { DEMO_ORG_ID } from "@/lib/mock/core/seed";
+import { getDb } from "@/services/mock/db";
+import { retrieveKnowledgeContext } from "@/modules/knowledge-platform/api";
+import type { Base, Document, DocumentDetails, SearchResponse } from "@/modules/knowledge-platform/types";
+import { DEMO_ORG_ID } from "@/services/mock/core/seed";
 import { call, failure, ORG, signInAs } from "./helpers";
 
 const path = `${ORG}/knowledge`;

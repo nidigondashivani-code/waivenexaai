@@ -1,7 +1,7 @@
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { Component, type ReactNode } from "react";
 import { afterEach, expect, it, vi } from "vitest";
-import { lazyOverlay, lazySection } from "@/foundation/shared/components/lazy";
+import { lazyOverlay, lazySection } from "@/shared/components/lazy/lazy-loaders";
 
 afterEach(() => {
   cleanup();

@@ -13,12 +13,12 @@ import type {
   VoiceProfile,
   VoiceProviderConfig,
 } from "@/modules/voice-platform/shared/types";
-import { getDb } from "@/lib/mock/db";
-import { VOICE_SEED } from "@/lib/mock/modules/voice/ids";
-import { setGatewayOptions } from "@/lib/mock/modules/voice/shared";
-import { recordVoiceUsage } from "@/lib/mock/modules/voice/shared";
-import { voiceTables, type VoiceAgentRow } from "@/lib/mock/modules/voice/tables";
-import { DEMO_ORG_ID } from "@/lib/mock/core/seed";
+import { getDb } from "@/services/mock/db";
+import { VOICE_SEED } from "@/services/mock/modules/voice/ids";
+import { setGatewayOptions } from "@/services/mock/modules/voice/shared";
+import { recordVoiceUsage } from "@/services/mock/modules/voice/shared";
+import { voiceTables, type VoiceAgentRow } from "@/services/mock/modules/voice/tables";
+import { DEMO_ORG_ID } from "@/services/mock/core/seed";
 import { call, failure, ORG, signInAs } from "./helpers";
 
 const V = `${ORG}/voice`;

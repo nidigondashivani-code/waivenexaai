@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { emailFragments, estimateScore, passwordChecks, slugify, validateEmail, validatePassword, validateSlug } from "@/lib/validation";
+import { emailFragments, estimateScore, passwordChecks, slugify, validateEmail, validatePassword, validateSlug } from "@/shared/utils/validation";
 
 describe("validateEmail", () => {
   it("accepts normal addresses and rejects malformed ones", () => {

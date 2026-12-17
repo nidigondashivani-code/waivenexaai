@@ -1,0 +1,16 @@
+import * as React from "react";
+import { Outlet } from "react-router";
+import { DashboardShell } from "@/layouts/dashboard/dashboard-shell";
+import { PageSkeleton } from "@/shared/components/lazy";
+
+/** Dashboard layout: protected by the route guard (src/shared/router/guards.ts) and re-checked by <DashboardShell>. */
+export default function DashboardLayout() {
+  return (
+    <DashboardShell>
+      {/* Route-level Suspense fallback for every dashboard page while its code and data load. */}
+      <React.Suspense fallback={<PageSkeleton />}>
+        <Outlet />
+      </React.Suspense>
+    </DashboardShell>
+  );
+}

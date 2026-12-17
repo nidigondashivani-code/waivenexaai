@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hasSessionHintCookie, legacyRedirect, routeRedirect } from "@/lib/router/guards";
+import { hasSessionHintCookie, legacyRedirect, routeRedirect } from "@/shared/router/guards";
 
 /** Where the guard sends a request for `url` (null = render it), signed in via the hint cookie or not. */
 const location = (url: string, authed = false) => {

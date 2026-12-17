@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { DebouncedSearch } from "@/foundation/shared/components/debounced-search";
+import { DebouncedSearch } from "@/shared/components/debounced-search";
 
 beforeEach(() => void vi.useFakeTimers());
 afterEach(() => {

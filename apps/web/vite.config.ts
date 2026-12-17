@@ -3,21 +3,22 @@ import react from "@vitejs/plugin-react";
 import { defineConfig, runnerImport, type Plugin } from "vite";
 
 const root = fileURLToPath(new URL("./", import.meta.url));
-const alias = { "@": root };
+const src = fileURLToPath(new URL("./src/", import.meta.url));
+const alias = { "@": src };
 
-type Seo = typeof import("./lib/seo");
+type Seo = typeof import("./src/config/seo");
 
 /**
- * SEO files from lib/seo.ts: the default <head> tags in index.html (for crawlers and link previews
+ * SEO files from src/config/seo.ts: the default <head> tags in index.html (for crawlers and link previews
  * that don't run JavaScript), and robots.txt + sitemap.xml, served in development and written to
  * dist/ by the build.
  */
 function seo(): Plugin {
   let mode = "production";
   let seoModule: Promise<Seo> | undefined;
-  // lib/seo.ts uses the "@/" alias and import.meta.env, so it is loaded through Vite rather than Node.
+  // src/config/seo.ts uses the "@/" alias and import.meta.env, so it is loaded through Vite rather than Node.
   const load = () =>
-    (seoModule ??= runnerImport<Seo>("./lib/seo.ts", { configFile: false, root, mode, resolve: { alias }, logLevel: "error" }).then((r) => r.module));
+    (seoModule ??= runnerImport<Seo>("./src/config/seo.ts", { configFile: false, root, mode, resolve: { alias }, logLevel: "error" }).then((r) => r.module));
   const files = (s: Seo) => ({ "robots.txt": { type: "text/plain", body: s.robotsTxt() }, "sitemap.xml": { type: "application/xml", body: s.sitemapXml() } });
 
   return {

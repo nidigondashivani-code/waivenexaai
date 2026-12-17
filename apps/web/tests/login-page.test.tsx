@@ -2,17 +2,17 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { MemoryRouter } from "react-router";
-import { ApiError } from "@/lib/api/client";
+import { ApiError } from "@/services/api/client";
 
 const signIn = vi.fn();
 const replace = vi.fn();
 const router = { replace, push: vi.fn() };
 const params = new URLSearchParams();
-vi.mock("@/lib/router/navigation", () => ({ useRouter: () => router, useSearchParams: () => params }));
-vi.mock("@/lib/auth/auth-provider", () => ({
+vi.mock("@/shared/router/navigation", () => ({ useRouter: () => router, useSearchParams: () => params }));
+vi.mock("@/providers/auth-provider", () => ({
   useAuth: () => ({ status: "unauthenticated", user: null, memberships: [], signIn, establish: vi.fn(), routeAfterAuth: () => "/dashboard" }),
 }));
-import LoginPage from "@/routes/auth/login";
+import LoginPage from "@/modules/authentication/pages/login-page";
 
 beforeEach(() => {
   signIn.mockReset();

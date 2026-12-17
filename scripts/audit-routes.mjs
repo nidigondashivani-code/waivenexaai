@@ -15,8 +15,14 @@ export async function audit(url = "http://localhost:4000/docs/json") {
     }
   }
   const calls = new Set();
-  for (const area of ["foundation", "modules/voice-platform", "components/dashboard"]) {
-    const root = fileURLToPath(new URL("../apps/web/" + area, import.meta.url));
+  // Organization-scoped client code: the foundation-era modules, the shared layer and the dashboard shell.
+  const areas = [
+    "modules/authentication/account", "modules/dashboard", "modules/developer", "modules/foundation",
+    "modules/notifications", "modules/organization", "modules/settings", "shared", "layouts/dashboard",
+    "modules/voice-platform",
+  ];
+  for (const area of areas) {
+    const root = fileURLToPath(new URL("../apps/web/src/" + area, import.meta.url));
     for (const file of readdirSync(root, { recursive: true }).filter(f => /\.tsx?$/.test(f))) {
       const code = readFileSync(root + "/" + file, "utf8");
       if (!code.includes("api.")) continue;

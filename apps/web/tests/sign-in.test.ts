@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { ApiError } from "@/lib/api/client";
-import { signInErrorMessage } from "@/lib/api/errors";
-import { mockAuthAdapter } from "@/lib/auth/adapters/mock";
-import { DEMO_PASSWORD } from "@/lib/auth/demo-accounts";
-import { landingPath } from "@/lib/auth/landing";
-import { resetMockDb } from "@/lib/mock";
+import { ApiError } from "@/services/api/client";
+import { signInErrorMessage } from "@/services/api/errors";
+import { mockAuthAdapter } from "@/services/auth/adapters/mock";
+import { DEMO_PASSWORD } from "@/services/auth/demo-accounts";
+import { landingPath } from "@/services/auth/landing";
+import { resetMockDb } from "@/services/mock";
 
 const signIn = async (email: string, password = DEMO_PASSWORD!) => {
   const result = await mockAuthAdapter.signIn({ email, password, rememberMe: true });
@@ -68,13 +68,13 @@ describe("api adapter", () => {
     vi.resetModules();
     const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status });
     vi.stubGlobal("fetch", vi.fn(async (url: string) => (url.endsWith("/auth/login") ? json(200, { accessToken: "t" }) : json(500, { message: "x" }))));
-    const { apiAuthAdapter } = await import("@/lib/auth/adapters/api");
+    const { apiAuthAdapter } = await import("@/services/auth/adapters/api");
     await expect(apiAuthAdapter.signIn({ email: "a@b.co", password: "x", rememberMe: false })).rejects.toMatchObject({ status: 500 });
   });
 });
 
 it("mock modules never export `module` (it shadows webpack's and breaks sign-in in next dev)", () => {
-  const dir = resolve(__dirname, "../lib/mock/modules");
+  const dir = resolve(__dirname, "../src/services/mock/modules");
   for (const file of readdirSync(dir).filter((f) => f.endsWith(".ts"))) {
     expect(readFileSync(resolve(dir, file), "utf8"), file).not.toMatch(/export const module\b/);
   }

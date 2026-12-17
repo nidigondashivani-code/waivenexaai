@@ -33,7 +33,7 @@ The login page never shows these accounts. In development:
 - the forgot-password screen links straight to the reset page.
 
 Data lives in the browser:
-- **Mock data:** seeded from `lib/mock/data/*.json` and generated seeds, saved in `localStorage` (`wn_mock_db`).
+- **Mock data:** seeded from `src/services/mock/data/*.json` and generated seeds, saved in `localStorage` (`wn_mock_db`).
 - **Session:** saved in `localStorage` as `wn_session`.
 
 Changes persist across reloads. Use **Profile menu → Reset demo data** to start over.
@@ -45,10 +45,10 @@ Two variables in `.env.local` (see `.env.example`) choose the backends. Pages, h
 | Variable | `mock` (default) | `api` |
 | --- | --- | --- |
 | `VITE_AUTH_PROVIDER` | Dummy accounts, session in localStorage | services/authentication-service (JWT access token + refresh cookie) |
-| `VITE_DATA_SOURCE` | In-browser mock API (`lib/mock`) | `VITE_API_URL` |
+| `VITE_DATA_SOURCE` | In-browser mock API (`src/services/mock`) | `VITE_API_URL` |
 
-- **Auth seam:** `lib/auth/adapters`. Every sign-in goes through the `AuthAdapter` interface (`restore`, `signIn`, `establish`, `loadProfile`, `signOut`, `onSessionEnded`). For Supabase Auth, add `adapters/supabase.ts` and select it in `adapters/index.ts`.
-- **Data seam:** `lib/api/client.ts`. Every module calls `request()` / `orgApi(orgId)`. With mock data these are answered by `lib/mock`, a router with the same routes, response shapes, permission checks and error codes as the API. To move a module to Supabase, swap the `queryFn`s in `foundation/<module>/api.ts`. Components only use the hooks.
+- **Auth seam:** `src/services/auth/adapters`. Every sign-in goes through the `AuthAdapter` interface (`restore`, `signIn`, `establish`, `loadProfile`, `signOut`, `onSessionEnded`). For Supabase Auth, add `adapters/supabase.ts` and select it in `adapters/index.ts`.
+- **Data seam:** `src/services/api/client.ts`. Every module calls `request()` / `orgApi(orgId)`. With mock data these are answered by `src/services/mock`, a router with the same routes, response shapes, permission checks and error codes as the API. To move a module to Supabase, swap the `queryFn`s in `foundation/<module>/api.ts`. Components only use the hooks.
 
 With the real API:
 
@@ -64,7 +64,7 @@ The API's `FRONTEND_URL` must be `http://localhost:3000`. CORS, OAuth callbacks 
 ## Structure
 
 ```
-index.html, main.tsx           Entry: default <head> tags (from lib/seo.ts), fonts, global CSS, the router
+index.html, src/main.tsx           Entry: default <head> tags (from src/config/seo.ts), fonts, global CSS, the router
 routes/
   index.tsx                  The route tree: every URL, lazy layouts and pages, titles (handle.meta), guard
   root-layout.tsx            <Providers> (theme, session, toasts), document metadata, scroll restoration
@@ -73,8 +73,8 @@ routes/
   auth/                      Public · Authentication layout (AuthShell, mounted once): login, register, verify-email,
                              forgot-password, reset-password, auth/callback, invite; onboarding (protected)
   dashboard/                 Protected · Dashboard layout (sidebar, top bar, client guard), voice layout,
-                             pages with URL params; the other dashboard pages are declared in routes/index.tsx
-lib/seo.ts                   Default metadata, robots.txt and sitemap.xml (written to dist/ by vite.config.ts)
+                             pages with URL params; the other dashboard pages are declared in src/routes/index.tsx
+src/config/seo.ts                   Default metadata, robots.txt and sitemap.xml (written to dist/ by vite.config.ts)
 public/                      favicon.svg, opengraph-image.png
 config/
   routes.ts                  Route map + access rules (public / guest-only / protected), safeNext, loginUrl
@@ -104,15 +104,15 @@ lib/
   auth/                      AuthProvider, useAuth, useRequireAuth, session-hint cookie, roles, demo accounts
   auth/adapters/             AuthAdapter interface + mock (dummy) and api (JWT) implementations
   mock/                      Mock API: router, core tables + seed, one module per Foundation module, data/*.json
-config/runtime.ts            VITE_AUTH_PROVIDER / VITE_DATA_SOURCE
+src/config/runtime.ts            VITE_AUTH_PROVIDER / VITE_DATA_SOURCE
   site.ts, feature-pages.ts  Marketing copy (sample figures, customers and testimonials: replace before launch)
-lib/router/                  Routing API (Link, useRouter, dynamic…), route guards, page metadata
+src/shared/router/                  Routing API (Link, useRouter, dynamic…), route guards, page metadata
 ```
 
-To add a Foundation-based business module, build its screens from `foundation/shared` (copy the structure of
+To add a Foundation-based business module, build its screens from `src/shared` (copy the structure of
 `foundation/departments`), gate it with permissions from `useCan`, and never re-implement auth, users, roles or settings.
 
-To add a business module, add it to `config/modules.ts` and `lib/feature-pages.ts` (its public feature page). Once its
+To add a business module, add it to `src/config/modules.ts` and `src/modules/marketing/constants/feature-pages.ts` (its public feature page). Once its
 dashboard exists, set `dashboardPath`: the app launcher, search, breadcrumbs and the signed-in feature-page redirect then
 link to it. Until then the dashboard doesn't link to it at all.
 
@@ -122,7 +122,7 @@ link to it. Until then the dashboard doesn't link to it at all.
 AI Recruiter …) builds on. None of them talks to a vendor: they use the `voice/*` API and the shared types.
 
 ```
-modules/voice-platform/
+src/modules/voice-platform/
   shared/                    types (the API contract), voice API client, audio player, UI kit, pickers, constants
   providers/                 Provider layer (no React):
     core/                    VoiceProvider interface, errors, text preparation (pronunciation, pauses)
@@ -133,7 +133,7 @@ modules/voice-platform/
     manager/                 Voice Providers screen
   dashboard, library, profiles, agents, cloning, voice-changer, call-engine, conversation, recordings,
   analytics, knowledge, workflow, settings
-lib/mock/modules/voice/      Mock voice backend (holds provider keys, calls the gateway); data in lib/mock/data/voice
+src/services/mock/modules/voice/      Mock voice backend (holds provider keys, calls the gateway); data in src/services/mock/data/voice
 ```
 
 - **Demo mode (default).** ElevenLabs is registered without a key: the library is a seeded catalog and previews
@@ -159,12 +159,12 @@ lib/mock/modules/voice/      Mock voice backend (holds provider keys, calls the 
 | Signed out | `/features/<slug>` | Feature page with **Start free trial** (`/register`) and **Log in** (`/login?next=/dashboard/<module>`) |
 | Signed in, no organization | `/dashboard/**`, any sign-in | → `/onboarding` |
 
-After a sign-in, `lib/auth/landing.ts` picks the page from the role in `/auth/me`: managers start on
+After a sign-in, `src/services/auth/landing.ts` picks the page from the role in `/auth/me`: managers start on
 `/dashboard/workspaces`, everyone else on `/dashboard`, whose widgets and sidebar are filtered by permission. A `next`
 page wins if the role may open it. The API has no platform-level super admin: an organization `OWNER` is treated as an
 organization admin, and `SUPER_ADMIN` only exists in the mock data.
 
-The route guard (`lib/router/guards.ts`, run by the router before every navigation) decides before rendering, using the `wn_authed` session-hint cookie. The hint grants nothing: the API
+The route guard (`src/shared/router/guards.ts`, run by the router before every navigation) decides before rendering, using the `wn_authed` session-hint cookie. The hint grants nothing: the API
 authorises every request with the in-memory access token and the httpOnly refresh cookie. `DashboardShell` and
 `useRequireAuth` confirm the session with the API on the client. If the hint was stale they clear it and send the user to
 `/login?next=…`. `safeNext` only accepts same-origin relative paths, which prevents open redirects.
@@ -186,7 +186,7 @@ creates duplicates. When it finishes, the user lands on `/dashboard?welcome=1`, 
 ## Performance conventions
 
 - **Load on first use.** Dialogs, drawers and secondary tabs go through `lazyOverlay` / `lazySection`
-  (`foundation/shared/components/lazy.tsx`), charts through its `AreaChart` / `BarChart`. They show a placeholder and
+  (`src/shared/components/lazy/lazy-loaders.tsx`), charts through its `AreaChart` / `BarChart`. They show a placeholder and
   recover from a failed download; a bare `React.lazy` does neither.
 - **Animation.** Use `m.*` from `framer-motion/m`, never `motion.*`, inside a layout wrapped in `<MotionFeatures>`.
   `Reveal` and `Stagger` are plain CSS and need no wrapper. Above the fold use the `rise` preset: text that starts
