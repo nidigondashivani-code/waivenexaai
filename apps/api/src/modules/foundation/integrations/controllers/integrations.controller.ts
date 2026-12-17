@@ -1,11 +1,11 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Post, Query, Redirect } from '@nestjs/common';
 import { ApiBearerAuth, ApiExcludeEndpoint, ApiOperation, ApiResponse, ApiSecurity, ApiTags } from '@nestjs/swagger';
-import { CurrentUser, type AuthUser } from '#common/decorators/current-user.decorator.js';
-import { Permissions } from '#common/decorators/permissions.decorator.js';
-import { Public } from '#common/decorators/public.decorator.js';
-import { ErrorResponseDto } from '#modules/auth/dto/auth-responses.dto.js';
-import { OrgId } from '#shared/decorators/org-param.js';
-import { ConnectIntegrationDto, ListIntegrationsQueryDto, StartOAuthDto } from '../dto/integration.dto.js';
+import { CurrentUser, type AuthUser } from '#common/controllers/decorators/current-user.decorator.js';
+import { Permissions } from '#common/controllers/decorators/permissions.decorator.js';
+import { Public } from '#common/controllers/decorators/public.decorator.js';
+import { ErrorResponseDto } from '#modules/auth/models/dto/auth-responses.dto.js';
+import { OrgId } from '#shared/controllers/decorators/org-param.js';
+import { ConnectIntegrationDto, ListIntegrationsQueryDto, StartOAuthDto } from '../models/dto/integration.dto.js';
 import { IntegrationsService } from '../services/integrations.service.js';
 
 const actorOf = (u: AuthUser) => ({ id: u.id, email: u.email ?? null });

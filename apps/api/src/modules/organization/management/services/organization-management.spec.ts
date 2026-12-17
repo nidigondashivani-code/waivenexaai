@@ -2,25 +2,25 @@ import { beforeEach, describe, expect, it } from '@jest/globals';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { createFakePrisma, type FakePrisma } from '../../../../../test/support/fake-prisma.js';
-import type { PrismaService } from '#database/prisma.service.js';
+import type { PrismaService } from '#prisma/prisma.service.js';
 import { OrganizationProfileService } from './organization-profile.service.js';
 import { BrandingService, DEFAULT_BRANDING } from './branding.service.js';
 import { BusinessHoursService } from './business-hours.service.js';
 import { HolidaysService } from './holidays.service.js';
 import { OrganizationSettingsService } from './organization-settings.service.js';
 import type { OrganizationChangeRecorder } from './organization-change-recorder.service.js';
-import { OrganizationProfileRepository } from '../repositories/organization-profile.repository.js';
-import { BrandingRepository } from '../repositories/branding.repository.js';
-import { BusinessHoursRepository } from '../repositories/business-hours.repository.js';
-import { HolidaysRepository } from '../repositories/holidays.repository.js';
-import { OrganizationSettingsRepository } from '../repositories/organization-settings.repository.js';
+import { OrganizationProfileRepository } from '../models/repositories/organization-profile.repository.js';
+import { BrandingRepository } from '../models/repositories/branding.repository.js';
+import { BusinessHoursRepository } from '../models/repositories/business-hours.repository.js';
+import { HolidaysRepository } from '../models/repositories/holidays.repository.js';
+import { OrganizationSettingsRepository } from '../models/repositories/organization-settings.repository.js';
 import {
   UpdateBrandingDto,
   UpdateBusinessHoursDto,
   UpdateLocalizationDto,
   UpdateOrganizationDto,
   UpdateSettingsDto,
-} from '../dto/org-management.dto.js';
+} from '../models/dto/org-management.dto.js';
 import {
   canonicalLanguageTag,
   isCountryCode,
@@ -30,7 +30,7 @@ import {
   listCurrencies,
   listLanguages,
   listTimeZones,
-} from '#common/locale/reference-data.js';
+} from '#common/services/locale/reference-data.js';
 
 /** Audit + events are covered by the e2e suite; unit tests only need the persistence behaviour. */
 const changes = { updated: async () => {}, created: async () => {}, deleted: async () => {} } as unknown as OrganizationChangeRecorder;

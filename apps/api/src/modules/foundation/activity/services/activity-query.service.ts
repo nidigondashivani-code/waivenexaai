@@ -1,11 +1,11 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { EVENT_CATALOG } from '#common/events/event-catalog.js';
-import { paginated } from '#common/http/pagination.js';
-import { parseUserAgent } from '#common/http/user-agent.js';
-import type { UserSummary } from '#shared/entities/user-summary.js';
+import { EVENT_CATALOG } from '#common/services/events/event-catalog.js';
+import { paginated } from '#common/controllers/http/pagination.js';
+import { parseUserAgent } from '#common/controllers/http/user-agent.js';
+import type { UserSummary } from '#shared/models/entities/user-summary.js';
 import { MemberDirectoryService } from '#shared/services/member-directory.service.js';
-import { ActivityRepository, type ActivityRow } from '../repositories/activity.repository.js';
-import { ACTIVITY_CATEGORIES, type ActivityFilterDto } from '../dto/activity.dto.js';
+import { ActivityRepository, type ActivityRow } from '../models/repositories/activity.repository.js';
+import { ACTIVITY_CATEGORIES, type ActivityFilterDto } from '../models/dto/activity.dto.js';
 
 export function toActivityView(row: ActivityRow, actors: Map<string, UserSummary>) {
   const ua = parseUserAgent(row.userAgent);

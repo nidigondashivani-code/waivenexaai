@@ -7,7 +7,7 @@
  * MEMBER, VIEWER) through the organization's `rolePermissions()` singleton, so changes made there
  * change real effective permissions everywhere in the mock. The OWNER row always stays full.
  */
-import type { SystemRole } from "@/shared/types";
+import type { SystemRole } from "@/shared/models/types";
 import type {
   CustomPermission,
   EffectivePermissions,
@@ -16,7 +16,7 @@ import type {
   PermissionCatalog,
   PermissionMatrix,
   PermissionSource,
-} from "@/modules/foundation/permissions/types";
+} from "@/modules/foundation/permissions/models/types";
 import data from "../data/permissions.json";
 import { badRequest, daysAgo, MockHttpError, notFound, qs } from "../http";
 import type { MockModule, OrgContext, Router } from "../router";

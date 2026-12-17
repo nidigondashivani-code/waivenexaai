@@ -5,7 +5,7 @@
  * regenerate; only the 12-character prefix is stored afterwards. Mirrors
  * apps/api/src/modules/developer/apikeys.
  */
-import type { ApiKey, ApiKeyKind, ApiKeyStatus, ApiKeyUsage, ApiKeyWithSecret, ScopeGroup, ScopeOption } from "@/modules/developer/apikeys/types";
+import type { ApiKey, ApiKeyKind, ApiKeyStatus, ApiKeyUsage, ApiKeyWithSecret, ScopeGroup, ScopeOption } from "@/modules/developer/apikeys/models/types";
 import { badRequest, conflict, daysAgo, daysFromNow, MockHttpError, minutesAgo, notFound, nowIso, paginate, prng, qs, uid } from "../http";
 import type { MockModule, OrgContext, Router } from "../router";
 import { logActivity, logAudit, MOCK_IP } from "../core/logs";

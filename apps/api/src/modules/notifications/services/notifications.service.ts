@@ -1,12 +1,12 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { DomainEventsService } from '#common/events/domain-events.service.js';
-import { paginated } from '#common/http/pagination.js';
+import { DomainEventsService } from '#common/services/events/domain-events.service.js';
+import { paginated } from '#common/controllers/http/pagination.js';
 import { AuditService } from '#modules/foundation/audit/services/audit.service.js';
 import type {
   ListNotificationsQueryDto,
   SendAnnouncementDto,
   UpdateNotificationPreferencesDto,
-} from '../dto/notification.dto.js';
+} from '../models/dto/notification.dto.js';
 import {
   categoryDefinition,
   CHANNEL_NAMES,
@@ -14,10 +14,10 @@ import {
   NOTIFICATION_CHANNELS,
   type ChannelSet,
   type NotificationChannel,
-} from '../constants/notification-catalog.js';
+} from '../models/constants/notification-catalog.js';
 import { NotificationService } from './notification.service.js';
-import { NotificationsRepository } from '../repositories/notifications.repository.js';
-import { TwilioMessenger } from '../providers/twilio-messenger.js';
+import { NotificationsRepository } from '../models/repositories/notifications.repository.js';
+import { TwilioMessenger } from './providers/twilio-messenger.js';
 
 const MODULE = 'notifications';
 

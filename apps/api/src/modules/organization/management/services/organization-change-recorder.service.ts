@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { DomainEventsService } from '#common/events/domain-events.service.js';
+import { DomainEventsService } from '#common/services/events/domain-events.service.js';
 import { AuditService } from '#modules/foundation/audit/services/audit.service.js';
 
 const MODULE = 'organization';

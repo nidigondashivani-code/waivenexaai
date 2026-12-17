@@ -5,7 +5,7 @@
  */
 import { DEMO_ACCOUNTS, DEMO_PASSWORD } from "@/services/auth/demo-accounts";
 import { APP_ROLE_TO_ORG_ROLE } from "@/services/auth/roles";
-import type { SystemRole } from "@/shared/types";
+import type { SystemRole } from "@/shared/models/types";
 import { daysAgo, daysFromNow, minutesAgo, prng } from "../http";
 import type { AccountRow, CoreTables, CustomRoleRow, DepartmentRow, MembershipRow, MembershipStatus, OrganizationRow, TeamMemberRow, TeamRow } from "./tables";
 

@@ -1,7 +1,7 @@
 import { Controller, Get, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
-import { Permissions } from '#common/decorators/permissions.decorator.js';
-import { OrgId } from '#shared/decorators/org-param.js';
+import { Permissions } from '#common/controllers/decorators/permissions.decorator.js';
+import { OrgId } from '#shared/controllers/decorators/org-param.js';
 import { UsersService } from '../services/users.service.js';
 
 /** Lightweight people lookup for pickers in every module (active members only, max 50). */

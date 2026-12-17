@@ -4,7 +4,7 @@ import { BlockedIpsService } from './services/blocked-ips.service.js';
 import { MemberSessionsService } from './services/member-sessions.service.js';
 import { SecurityController } from './controllers/security.controller.js';
 import { SecurityScoreService } from './services/security-score.service.js';
-import { SecurityRepository } from './repositories/security.repository.js';
+import { SecurityRepository } from './models/repositories/security.repository.js';
 import { SecuritySettingsService } from './services/security-settings.service.js';
 import { SsoLoginController } from './controllers/sso-login.controller.js';
 import { SsoLoginService } from './services/sso-login.service.js';

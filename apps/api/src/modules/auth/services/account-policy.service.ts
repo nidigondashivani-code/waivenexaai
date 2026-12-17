@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import { AccountPolicyRepository } from '../repositories/account-policy.repository.js';
-import { checkPasswordPolicy, PASSWORD_MIN_LENGTH } from '#common/password/password-policy.js';
+import { AccountPolicyRepository } from '../models/repositories/account-policy.repository.js';
+import { checkPasswordPolicy, PASSWORD_MIN_LENGTH } from '#common/services/password/password-policy.js';
 
 /**
  * The strictest organization security policy that applies to a person, across every organization

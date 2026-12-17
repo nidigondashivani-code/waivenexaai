@@ -1,15 +1,15 @@
 import { Body, Controller, Delete, Get, HttpCode, Post, Put, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
-import { CurrentUser } from '#common/decorators/current-user.decorator.js';
-import { Permissions } from '#common/decorators/permissions.decorator.js';
-import { ErrorResponseDto } from '#modules/auth/dto/auth-responses.dto.js';
-import { OrgId, UuidParam } from '#shared/decorators/org-param.js';
+import { CurrentUser } from '#common/controllers/decorators/current-user.decorator.js';
+import { Permissions } from '#common/controllers/decorators/permissions.decorator.js';
+import { ErrorResponseDto } from '#modules/auth/models/dto/auth-responses.dto.js';
+import { OrgId, UuidParam } from '#shared/controllers/decorators/org-param.js';
 import {
   ListNotificationsQueryDto,
   ReadAllNotificationsDto,
   SendAnnouncementDto,
   UpdateNotificationPreferencesDto,
-} from '../dto/notification.dto.js';
+} from '../models/dto/notification.dto.js';
 import { NotificationsService } from '../services/notifications.service.js';
 
 /**

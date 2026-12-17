@@ -14,12 +14,12 @@ const adapter = vi.hoisted(() => ({
   onSessionEnded: vi.fn((_listener: () => void) => () => {}),
 }));
 vi.mock("@/services/auth/adapters", () => ({ authAdapter: adapter }));
-vi.mock("@/shared/router/navigation", () => ({
+vi.mock("@/shared/controllers/router/navigation", () => ({
   usePathname: () => "/dashboard",
   useRouter: () => ({ replace: vi.fn(), push: vi.fn(), prefetch: vi.fn() }),
 }));
-import { OrganizationProvider, useActiveOrganization } from "@/contexts/organization-context";
-import { AuthProvider, useAuth } from "@/providers/auth-provider";
+import { OrganizationProvider, useActiveOrganization } from "@/services/contexts/organization-context";
+import { AuthProvider, useAuth } from "@/controllers/providers/auth-provider";
 
 const me = (id: string) => ({ user: { id, email: `${id}@example.com`, name: id }, memberships: [] }) as unknown as MeResponse;
 const membership = (id: string) =>

@@ -16,48 +16,43 @@ controllers, services, repositories, DTOs and persistence models. The React
 frontend separates route controllers, feature models/API hooks and view
 components. See the [architecture guide](docs/architecture/mvc.md).
 
-## Folder structure
+## Folder structure (MVC)
+
+Module-first, with a strict Model–View–Controller split inside every module, sub-feature and
+app-wide folder. Full guide: [docs/architecture/mvc.md](docs/architecture/mvc.md).
 
 ```text
 apps/
-  web/                 React SPA (Vite, React Router, React Query, Tailwind) - see apps/web/README.md
-    src/
-      main.tsx         entry
-      routes/          route table, guards, error boundaries, thin route adapters
-      layouts/         root, marketing, auth, dashboard and voice layouts (+ dashboard shell parts)
-      providers/       app providers (theme, query client, auth)
-      contexts/        organization and workspace context
-      services/        api client, auth adapters, mock backend
-      config/          routes, module registry, navigation, runtime flags, site copy, SEO
-      assets/styles/   global CSS and fonts
-      shared/          reusable components, hooks, router helpers, icons, utils, types, schemas
-      modules/         authentication, dashboard, organization, foundation, developer,
-                       notifications, settings, voice-platform, knowledge-platform, marketing
-  api/                 NestJS API (Prisma, PostgreSQL / Supabase) - see apps/api/README.md
-    prisma/            schema.prisma + migrations
-    src/
-      config/ common/ database/ shared/
-      modules/         auth, organization, foundation, developer, notifications, settings,
-                       dashboard, voice-platform, knowledge-platform, ai-core, health
+  web/src/             React SPA (Vite, React Router, React Query, Tailwind) - see apps/web/README.md
+    controllers/       routes/ (route table, boundaries), providers/
+    services/          api/ auth/ mock/ contexts/ hooks/ utils/
+    models/            types/ constants/
+    views/             layouts/ assets/styles/
+    shared/            {controllers/router, services, models, views/{components,ui,icons}}
+    config/  app/marketing/
+    modules/<module>/[<feature>/]
+      controllers/pages/   services/{api,hooks,utils}/   models/{types,schemas,constants}/
+      views/{components,assets}/   index.ts
+  api/src/             NestJS API (Prisma, PostgreSQL / Supabase) - see apps/api/README.md
+    config/ database/ prisma/
+    common/ shared/    {controllers, services, models, views}
+    modules/<module>/[<feature>/]
+      controllers/ (+ guards, middlewares, validators)   services/ (+ providers, events, exceptions, utils)
+      models/{entities,dto,repositories,interfaces,constants}/   views/ (response mappers)   <module>.module.ts
   design-system/       design-system showcase (Next.js)
-packages/
-  ui/                  @wavenexa/ui - component library + Tailwind theme
-  types/               @wavenexa/types - shared API types
-  config/              @wavenexa/config - shared TypeScript base config
+packages/              ui/ (@wavenexa/ui)  types/ (@wavenexa/types)  config/ (@wavenexa/config)  utils/  shared/
+prisma/                schema.prisma + migrations (used by apps/api)
 services/              devops-service, knowledge-ingestion (Python) and AI agent stubs
-infrastructure/        Docker, Compose, Kubernetes, nginx, monitoring
-docs/  scripts/
+infrastructure/  docs/  scripts/  tests/
 ```
 
-Every feature uses the same layers. Frontend: `api/` (React Query hooks), `types/`, `schemas/` (Zod),
-`constants/`, `components/`, `pages/`, `hooks/`, `utils/`. Backend: `controllers/`, `dto/`, `services/`,
-`repositories/`, `entities/`, `interfaces/`, `providers/`, `guards/`, `events/`, `exceptions/`, `utils/`
-and a `<module>.module.ts`. Folders are created only when a feature has code for them.
+Modules (web and api): authentication/auth, foundation, dashboard (web), organization, ai-core,
+voice-platform, knowledge-platform, workflow, ai-agent-builder, crm, whatsapp, analytics,
+notifications, settings, developer. Empty folders hold a `.gitkeep` until code lands.
 
-Imports: the web app uses `@/` for `apps/web/src` (for example `@/shared/components`,
+Imports: the web app uses `@/` for `apps/web/src` (`@/shared/views/components`,
 `@/modules/organization/users`). The API uses package.json subpath imports for anything more than one
-level away: `#common/*`, `#config/*`, `#database/*`, `#shared/*`, `#modules/*`. See
-[docs/architecture/mvc.md](docs/architecture/mvc.md) for the request flow and rules for new modules.
+level away: `#common/*`, `#config/*`, `#database/*`, `#prisma/*`, `#shared/*`, `#modules/*`.
 
 ## Quick local start
 

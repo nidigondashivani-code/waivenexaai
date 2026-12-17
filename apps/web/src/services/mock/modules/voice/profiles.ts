@@ -2,8 +2,8 @@
  * Mock Voice Platform: voice profiles (`/organizations/:orgId/voice/profiles…`): reusable voice +
  * tuned settings + pronunciation rules that agents use. One profile per organization is the default.
  */
-import { VOICE_LANGUAGES } from "@/modules/voice-platform/shared/constants";
-import { DEFAULT_VOICE_SETTINGS, type PronunciationRule, type VoiceProfile, type VoiceSettings } from "@/modules/voice-platform/shared/types";
+import { VOICE_LANGUAGES } from "@/modules/voice-platform/shared/models/constants";
+import { DEFAULT_VOICE_SETTINGS, type PronunciationRule, type VoiceProfile, type VoiceSettings } from "@/modules/voice-platform/shared/models/types";
 import { badRequest, conflict, daysAgo, notFound, nowIso, paginate, qs, uid } from "@/services/mock/http";
 import type { MockModule, OrgContext, Router } from "@/services/mock/router";
 import { logActivity, logAudit } from "@/services/mock/core/logs";

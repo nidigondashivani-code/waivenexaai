@@ -3,8 +3,8 @@
  * (`POST voice/speech`). Favorites are per user; demo voices are seeded for ElevenLabs and replaced
  * by real ones when a live provider syncs.
  */
-import { getProviderDefinition } from "@/modules/voice-platform/providers/catalog";
-import type { Voice, VoiceAge, VoiceCategory, VoiceGender, VoiceLibraryFacets, VoiceProviderKey, VoiceQuality } from "@/modules/voice-platform/shared/types";
+import { getProviderDefinition } from "@/modules/voice-platform/providers/services/catalog";
+import type { Voice, VoiceAge, VoiceCategory, VoiceGender, VoiceLibraryFacets, VoiceProviderKey, VoiceQuality } from "@/modules/voice-platform/shared/models/types";
 import { daysAgo, paginate, qs } from "@/services/mock/http";
 import type { MockModule, Router } from "@/services/mock/router";
 import { DEMO_ORG_ID, SEED_USERS } from "@/services/mock/core/seed";

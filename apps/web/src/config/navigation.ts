@@ -5,11 +5,11 @@
  * Business modules (AI Agents, Voice AI, CRM …) are not in the sidebar: they open from the Apps
  * launcher in the header and consume this foundation rather than duplicating it.
  */
-import type { IconName } from "@/shared/icons";
+import type { IconName } from "@/shared/views/icons";
 import type { AppRole } from "@/services/auth/roles";
 import { matchesPrefix, routes } from "./routes";
 import { liveModules } from "./modules";
-import { isKnowledgePath, knowledgeNav, knowledgePath } from "@/modules/knowledge-platform/constants/navigation";
+import { isKnowledgePath, knowledgeNav, knowledgePath } from "@/modules/knowledge-platform/models/constants/navigation";
 
 export interface NavItem {
   label: string;

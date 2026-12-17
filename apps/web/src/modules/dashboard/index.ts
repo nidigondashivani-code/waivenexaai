@@ -1,3 +1,3 @@
-export * from "./types";
-export * from "./api";
-export { DashboardPage } from "./pages/dashboard-page";
+export * from "./models/types";
+export * from "./services/api";
+export { DashboardPage } from "./controllers/pages/dashboard-page";

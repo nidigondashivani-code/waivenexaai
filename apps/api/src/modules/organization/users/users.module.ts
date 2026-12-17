@@ -3,10 +3,10 @@ import { AuthModule } from '#modules/auth/auth.module.js';
 import { UsersLookupController } from './controllers/users-lookup.controller.js';
 import { UsersController } from './controllers/users.controller.js';
 import { InvitationsController } from './controllers/invitations.controller.js';
-import { UsersRepository } from './repositories/users.repository.js';
+import { UsersRepository } from './models/repositories/users.repository.js';
 import { UsersService } from './services/users.service.js';
 import { InvitationsService } from './services/invitations.service.js';
-import { InvitationsRepository } from './repositories/invitations.repository.js';
+import { InvitationsRepository } from './models/repositories/invitations.repository.js';
 
 /**
  * Foundation › Users: member directory, invitations, admin-created accounts, roles, CSV import/export.

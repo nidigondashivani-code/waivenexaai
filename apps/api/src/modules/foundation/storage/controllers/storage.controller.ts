@@ -14,13 +14,13 @@ import {
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiBearerAuth, ApiBody, ApiConsumes, ApiOperation, ApiResponse, ApiSecurity, ApiTags } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
-import { Permissions } from '#common/decorators/permissions.decorator.js';
-import { ErrorResponseDto } from '#modules/auth/dto/auth-responses.dto.js';
-import { OrgId, UuidParam } from '#shared/decorators/org-param.js';
-import { DownloadQueryDto, ListFilesQueryDto, UploadFileDto, type UploadedDiskFile } from '../dto/storage.dto.js';
-import { contentDisposition, STORAGE_CATEGORIES } from '../utils/storage-rules.js';
+import { Permissions } from '#common/controllers/decorators/permissions.decorator.js';
+import { ErrorResponseDto } from '#modules/auth/models/dto/auth-responses.dto.js';
+import { OrgId, UuidParam } from '#shared/controllers/decorators/org-param.js';
+import { DownloadQueryDto, ListFilesQueryDto, UploadFileDto, type UploadedDiskFile } from '../models/dto/storage.dto.js';
+import { contentDisposition, STORAGE_CATEGORIES } from '../services/utils/storage-rules.js';
 import { StorageService } from '../services/storage.service.js';
-import { UploadErrorsInterceptor } from '../interceptors/upload-errors.interceptor.js';
+import { UploadErrorsInterceptor } from './interceptors/upload-errors.interceptor.js';
 
 @ApiTags('storage')
 @ApiBearerAuth()

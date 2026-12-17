@@ -13,18 +13,18 @@ import { TokenService } from './services/token.service.js';
 import { AccountPolicyService } from './services/account-policy.service.js';
 import { AccountSecurityController } from './controllers/account-security.controller.js';
 import { MfaService } from './services/mfa.service.js';
-import { JwtStrategy } from './strategies/jwt.strategy.js';
+import { JwtStrategy } from './services/strategies/jwt.strategy.js';
 import { OAuthController } from './controllers/oauth.controller.js';
-import { OAuthGuard } from './guards/oauth.guard.js';
+import { OAuthGuard } from './controllers/guards/oauth.guard.js';
 import { OAuthService } from './services/oauth.service.js';
-import { registerOAuthStrategies } from './strategies/oauth.strategies.js';
-import { OAuthAccountRepository } from './repositories/oauth-account.repository.js';
+import { registerOAuthStrategies } from './services/strategies/oauth.strategies.js';
+import { OAuthAccountRepository } from './models/repositories/oauth-account.repository.js';
 import { AccountSecurityService } from './services/account-security.service.js';
-import { UserAccountRepository } from './repositories/user-account.repository.js';
-import { SessionRepository } from './repositories/session.repository.js';
-import { EmailVerificationRepository } from './repositories/email-verification.repository.js';
-import { PasswordResetRepository } from './repositories/password-reset.repository.js';
-import { AccountPolicyRepository } from './repositories/account-policy.repository.js';
+import { UserAccountRepository } from './models/repositories/user-account.repository.js';
+import { SessionRepository } from './models/repositories/session.repository.js';
+import { EmailVerificationRepository } from './models/repositories/email-verification.repository.js';
+import { PasswordResetRepository } from './models/repositories/password-reset.repository.js';
+import { AccountPolicyRepository } from './models/repositories/account-policy.repository.js';
 
 @Module({
   imports: [PassportModule.register({ session: false }), JwtModule.register({})],

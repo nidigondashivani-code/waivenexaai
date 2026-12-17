@@ -4,9 +4,9 @@
  * The builder saves step by step with PATCH; tests, readiness and publishing are computed here so
  * the UI holds no business rules. Stats come from the calls table at request time.
  */
-import { AGENT_ACTION_VALUES, BUILDER_STEPS, PHONE_PATTERN, STRESS_LEVELS, type AgentReadiness, type AgentReadinessItem } from "@/modules/voice-platform/agents/constants";
-import { AGENT_TEMPLATES, DEPLOYMENT_CHANNELS, PERSONALITIES, VOICE_LANGUAGES } from "@/modules/voice-platform/shared/constants";
-import type { AgentPersonality, AgentStatus, AgentTemplate, AgentTestResult, DeploymentChannel, TransferRule, VoiceAgent, VoiceCall } from "@/modules/voice-platform/shared/types";
+import { AGENT_ACTION_VALUES, BUILDER_STEPS, PHONE_PATTERN, STRESS_LEVELS, type AgentReadiness, type AgentReadinessItem } from "@/modules/voice-platform/agents/models/constants";
+import { AGENT_TEMPLATES, DEPLOYMENT_CHANNELS, PERSONALITIES, VOICE_LANGUAGES } from "@/modules/voice-platform/shared/models/constants";
+import type { AgentPersonality, AgentStatus, AgentTemplate, AgentTestResult, DeploymentChannel, TransferRule, VoiceAgent, VoiceCall } from "@/modules/voice-platform/shared/models/types";
 import { badRequest, conflict, daysAgo, matchesSearch, notFound, nowIso, paginate, prng, qs, uid } from "@/services/mock/http";
 import type { MockModule, OrgContext, Router } from "@/services/mock/router";
 import { logActivity, logAudit } from "@/services/mock/core/logs";

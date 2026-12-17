@@ -6,7 +6,7 @@
  * People, departments, teams and roles come from the core tables; workspaces, API keys, webhooks,
  * integrations and files are read from their modules' tables when those exist.
  */
-import type { SearchResult } from "@/layouts/dashboard/header/command-palette";
+import type { SearchResult } from "@/views/layouts/dashboard/header/command-palette";
 import { badRequest, qs } from "../http";
 import type { MockModule, OrgContext, Router } from "../router";
 import type { MockDb } from "../core/tables";

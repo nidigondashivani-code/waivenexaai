@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Paginated } from "@/shared/types";
-import type { CallEngineConfig, VoiceAnalytics, VoiceCall, VoiceConversation, VoiceConversationDetail, VoiceDashboard, VoiceRecording } from "@/modules/voice-platform/shared/types";
-import type { LiveCallBoard, SimulateInboundResult, VoiceCallDetail } from "@/modules/voice-platform/call-engine/types";
-import type { RecordingsSummary } from "@/modules/voice-platform/recordings/types";
+import type { Paginated } from "@/shared/models/types";
+import type { CallEngineConfig, VoiceAnalytics, VoiceCall, VoiceConversation, VoiceConversationDetail, VoiceDashboard, VoiceRecording } from "@/modules/voice-platform/shared/models/types";
+import type { LiveCallBoard, SimulateInboundResult, VoiceCallDetail } from "@/modules/voice-platform/call-engine/models/types";
+import type { RecordingsSummary } from "@/modules/voice-platform/recordings/models/types";
 import { mockDownload } from "@/services/mock";
 import { getDb } from "@/services/mock/db";
 import { VOICE_SEED } from "@/services/mock/modules/voice/ids";

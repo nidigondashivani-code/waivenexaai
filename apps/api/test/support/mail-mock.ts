@@ -1,5 +1,5 @@
 import { jest } from '@jest/globals';
-import type { GenericMail, MailService, PasswordResetMail, VerificationOtpMail } from '#shared/mail/mail.service.js';
+import type { GenericMail, MailService, PasswordResetMail, VerificationOtpMail } from '#shared/services/mail/mail.service.js';
 
 export type MailMock = MailService & {
   sendVerificationOtp: jest.Mock<(m: VerificationOtpMail) => Promise<void>>;

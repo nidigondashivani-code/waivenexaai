@@ -1,5 +1,5 @@
-export * from "./types";
-export * from "./schemas";
-export * from "./api";
-export * from "./constants/roles";
-export { UsersPage } from "./pages/users-page";
+export * from "./models/types";
+export * from "./models/schemas";
+export * from "./services/api";
+export * from "./models/constants/roles";
+export { UsersPage } from "./controllers/pages/users-page";

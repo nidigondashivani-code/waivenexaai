@@ -1,8 +1,8 @@
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
-import { RequestContext } from '#common/context/request-context.js';
-import { DomainEventsService, type DomainEvent, type EventData } from '#common/events/domain-events.service.js';
-import { getEventDefinition, type ActivityCategoryName } from '#common/events/event-catalog.js';
-import { ActivityRepository } from '../repositories/activity.repository.js';
+import { RequestContext } from '#common/services/context/request-context.js';
+import { DomainEventsService, type DomainEvent, type EventData } from '#common/services/events/domain-events.service.js';
+import { getEventDefinition, type ActivityCategoryName } from '#common/services/events/event-catalog.js';
+import { ActivityRepository } from '../models/repositories/activity.repository.js';
 
 export interface ActivityInput {
   organizationId: string | null;

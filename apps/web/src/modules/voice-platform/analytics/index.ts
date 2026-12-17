@@ -1,1 +1,1 @@
-export { VoiceAnalyticsPage } from "./pages/analytics-page";
+export { VoiceAnalyticsPage } from "./controllers/pages/analytics-page";

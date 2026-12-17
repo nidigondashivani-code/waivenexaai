@@ -1,12 +1,12 @@
 import { Body, Controller, Get, HttpCode, Post, Req, Res } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiSecurity, ApiTags } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
-import { Permissions } from '#common/decorators/permissions.decorator.js';
-import { OrgId } from '#shared/decorators/org-param.js';
-import { AgentVoiceSettingsDto } from '../dto/agent-voice.dto.js';
-import { LibraryQueryDto } from '../dto/library.dto.js';
-import { SpeechDto } from '../dto/speech.dto.js';
-import { toVoiceHttpException } from '../exceptions/voice-http.exception.js';
+import { Permissions } from '#common/controllers/decorators/permissions.decorator.js';
+import { OrgId } from '#shared/controllers/decorators/org-param.js';
+import { AgentVoiceSettingsDto } from '../models/dto/agent-voice.dto.js';
+import { LibraryQueryDto } from '../models/dto/library.dto.js';
+import { SpeechDto } from '../models/dto/speech.dto.js';
+import { toVoiceHttpException } from '../services/exceptions/voice-http.exception.js';
 import { VoiceAgentBrainService } from '../services/voice-agent-brain.service.js';
 import { VoiceAgentVoiceService } from '../services/voice-agent-voice.service.js';
 import { VoiceLibraryService } from '../services/voice-library.service.js';

@@ -1,13 +1,13 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
-import { DomainEventsService } from '#common/events/domain-events.service.js';
-import { AccessPolicyService } from '#common/security/access-policy.service.js';
-import { isValidCidr, parseCidr } from '#common/security/ip.js';
-import { isUniqueViolation } from '#database/prisma-errors.js';
-import { toUserSummary } from '#shared/entities/user-summary.js';
+import { DomainEventsService } from '#common/services/events/domain-events.service.js';
+import { AccessPolicyService } from '#common/services/security/access-policy.service.js';
+import { isValidCidr, parseCidr } from '#common/services/security/ip.js';
+import { isUniqueViolation } from '#prisma/prisma-errors.js';
+import { toUserSummary } from '#shared/models/entities/user-summary.js';
 import { AuditService } from '#modules/foundation/audit/services/audit.service.js';
 import { assertNotSelfBlock } from './security-settings.service.js';
-import type { CreateBlockedIpDto } from '../dto/security.dto.js';
-import { SecurityRepository, type BlockedIp } from '../repositories/security.repository.js';
+import type { CreateBlockedIpDto } from '../models/dto/security.dto.js';
+import { SecurityRepository, type BlockedIp } from '../models/repositories/security.repository.js';
 
 const MODULE = 'security';
 

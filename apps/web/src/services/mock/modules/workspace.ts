@@ -6,7 +6,7 @@
  *   workspaces        WorkspaceRow        — see below; `workspaceView()` turns it into the API's `Workspace`
  *   workspaceMembers  WorkspaceMemberRow  — { workspaceId, userId, role, addedById, addedAt }
  */
-import type { PreferenceValue, Workspace, WorkspaceDetail, WorkspaceMember, WorkspaceRole, WorkspaceSettings, WorkspaceStatus } from "@/modules/organization/workspaces/types";
+import type { PreferenceValue, Workspace, WorkspaceDetail, WorkspaceMember, WorkspaceRole, WorkspaceSettings, WorkspaceStatus } from "@/modules/organization/workspaces/models/types";
 import seedData from "../data/workspace.json";
 import { badRequest, conflict, daysAgo, forbidden, matchesSearch, MockHttpError, notFound, nowIso, qs, slugify, uid } from "../http";
 import type { MockModule, OrgContext, Router } from "../router";

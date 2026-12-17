@@ -34,9 +34,9 @@ async function close() {
 }
 try {
   await db.exec("CREATE TABLE IF NOT EXISTS local_migrations (name text PRIMARY KEY, checksum text NOT NULL)");
-  for (const name of (await readdir("prisma/migrations")).sort()) {
+  for (const name of (await readdir("../../prisma/migrations")).sort()) {
     if (!/^\d+_/.test(name)) continue;
-    const sql = (await readFile("prisma/migrations/" + name + "/migration.sql", "utf8")).replaceAll("\r\n", "\n");
+    const sql = (await readFile("../../prisma/migrations/" + name + "/migration.sql", "utf8")).replaceAll("\r\n", "\n");
     const checksum = createHash("sha256").update(sql).digest("hex");
     const { rows } = await db.query("SELECT checksum FROM local_migrations WHERE name=$1", [name]);
     if (rows.length) {

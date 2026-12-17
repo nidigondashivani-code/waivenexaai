@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it, jest } from '@jest/globals';
 import type { Response as SupertestResponse } from 'supertest';
 import { VoiceSpeechService } from '../src/modules/voice-platform/services/voice-speech.service.js';
-import type { AudioSink } from '../src/modules/voice-platform/utils/stream-sink.js';
+import type { AudioSink } from '../src/modules/voice-platform/services/utils/stream-sink.js';
 import { FakeElevenLabs, fakeMp3, TEST_KEY } from './support/fake-elevenlabs.js';
 import { FakeOllama } from './support/fake-ollama.js';
 import { createFoundationApp, type FoundationApp } from './support/foundation-app.js';

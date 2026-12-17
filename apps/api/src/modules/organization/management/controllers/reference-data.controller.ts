@@ -1,8 +1,8 @@
 import { Controller, Get, Header } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { Public } from '#common/decorators/public.decorator.js';
-import { listCountries, listCurrencies, listLanguages, listTimeZones } from '#common/locale/reference-data.js';
-import { CountryDto, CurrencyDto, LanguageDto, TimeZoneDto } from '../dto/org-management-responses.dto.js';
+import { Public } from '#common/controllers/decorators/public.decorator.js';
+import { listCountries, listCurrencies, listLanguages, listTimeZones } from '#common/services/locale/reference-data.js';
+import { CountryDto, CurrencyDto, LanguageDto, TimeZoneDto } from '../models/dto/org-management-responses.dto.js';
 
 const CACHE = 'public, max-age=86400';
 

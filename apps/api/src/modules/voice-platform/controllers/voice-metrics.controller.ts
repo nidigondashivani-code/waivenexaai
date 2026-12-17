@@ -1,7 +1,7 @@
 import { Controller, Get, Header, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiSecurity, ApiTags } from '@nestjs/swagger';
-import { Permissions } from '#common/decorators/permissions.decorator.js';
-import { OrgId } from '#shared/decorators/org-param.js';
+import { Permissions } from '#common/controllers/decorators/permissions.decorator.js';
+import { OrgId } from '#shared/controllers/decorators/org-param.js';
 import { VoiceMetricsService } from '../services/voice-metrics.service.js';
 
 @ApiTags('Voice analytics')

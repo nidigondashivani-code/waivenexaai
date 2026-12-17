@@ -2,7 +2,7 @@
  * Mock Voice Platform: dashboard (`/organizations/:orgId/voice/dashboard`). Computed live from every
  * voice table: agents, providers, voices, profiles, calls, conversations, clones, recordings, usage.
  */
-import type { CallStatus, VoiceDashboard } from "@/modules/voice-platform/shared/types";
+import type { CallStatus, VoiceDashboard } from "@/modules/voice-platform/shared/models/types";
 import type { MockModule, Router } from "@/services/mock/router";
 import type { MockDb } from "@/services/mock/core/tables";
 import { currentSubscription, planLimits } from "../billing";

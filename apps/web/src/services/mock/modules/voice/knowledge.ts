@@ -4,9 +4,9 @@
  * A source's `agentIds` and an agent's `knowledge.sourceIds` describe the same link; every write
  * here (and in agents.ts) keeps both sides in sync. Syncing and retrieval are simulated.
  */
-import { KNOWLEDGE_TYPES } from "@/modules/voice-platform/shared/constants";
-import type { KnowledgeSourceType, VoiceKnowledgeSource } from "@/modules/voice-platform/shared/types";
-import { KNOWLEDGE_TYPE_SPECS, SECRET_CONFIG_KEY, knowledgeItemLabel, type KnowledgeSearchResponse } from "@/modules/voice-platform/knowledge/constants";
+import { KNOWLEDGE_TYPES } from "@/modules/voice-platform/shared/models/constants";
+import type { KnowledgeSourceType, VoiceKnowledgeSource } from "@/modules/voice-platform/shared/models/types";
+import { KNOWLEDGE_TYPE_SPECS, SECRET_CONFIG_KEY, knowledgeItemLabel, type KnowledgeSearchResponse } from "@/modules/voice-platform/knowledge/models/constants";
 import { badRequest, daysAgo, matchesSearch, notFound, nowIso, paginate, qs, uid } from "@/services/mock/http";
 import type { MockModule, OrgContext, Router } from "@/services/mock/router";
 import { logActivity, logAudit } from "@/services/mock/core/logs";

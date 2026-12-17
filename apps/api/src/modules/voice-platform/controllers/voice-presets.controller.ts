@@ -1,8 +1,8 @@
 import { Delete, Get, Patch, Post, Body, Controller, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiSecurity, ApiTags } from '@nestjs/swagger';
-import { Permissions } from '#common/decorators/permissions.decorator.js';
-import { OrgId, UuidParam } from '#shared/decorators/org-param.js';
-import { VoiceListQueryDto } from '../dto/list.dto.js';
+import { Permissions } from '#common/controllers/decorators/permissions.decorator.js';
+import { OrgId, UuidParam } from '#shared/controllers/decorators/org-param.js';
+import { VoiceListQueryDto } from '../models/dto/list.dto.js';
 import { VoicePresetsService } from '../services/voice-presets.service.js';
 
 @ApiTags('VoicePresets')

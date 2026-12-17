@@ -3,8 +3,8 @@
  * from the catalog, stores API keys (masked in every response, redacted in logs), tests and
  * health-checks them through the voice gateway and syncs their voices into the library.
  */
-import { PROVIDER_DEFINITIONS, getProviderDefinition } from "@/modules/voice-platform/providers/catalog";
-import { OUTPUT_FORMATS, STT_MODELS } from "@/modules/voice-platform/providers/manager/constants";
+import { PROVIDER_DEFINITIONS, getProviderDefinition } from "@/modules/voice-platform/providers/services/catalog";
+import { OUTPUT_FORMATS, STT_MODELS } from "@/modules/voice-platform/providers/manager/models/constants";
 import type {
   ConnectionTestResult,
   ProviderApiKeyResult,
@@ -15,7 +15,7 @@ import type {
   UpdateProviderInput,
   VoiceProviderConfig,
   VoiceProviderKey,
-} from "@/modules/voice-platform/shared/types";
+} from "@/modules/voice-platform/shared/models/types";
 import { badRequest, conflict, MockHttpError, nowIso, uid } from "@/services/mock/http";
 import type { MockModule, OrgContext, Router } from "@/services/mock/router";
 import { logActivity, logAudit } from "@/services/mock/core/logs";

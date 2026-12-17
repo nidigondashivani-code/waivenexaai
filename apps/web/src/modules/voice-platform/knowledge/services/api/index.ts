@@ -1,0 +1,69 @@
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useApiMutation } from "@/shared/services/hooks/use-api-mutation";
+import { useOrg } from "@/shared/services/hooks/use-organization";
+import { retrieveKnowledgeContext } from "@/modules/knowledge-platform/services/api";
+import type { Paginated } from "@/shared/models/types";
+import { useVoiceApi } from "@/modules/voice-platform/shared/services/api";
+import type { KnowledgeSourceType, VoiceKnowledgeSource } from "@/modules/voice-platform/shared/models/types";
+import type { KnowledgeSearchResponse } from "@/modules/voice-platform/knowledge/models/constants";
+
+export interface KnowledgeSourceInput {
+  name: string;
+  type: KnowledgeSourceType;
+  description?: string;
+  config: Record<string, string>;
+  agentIds?: string[];
+}
+
+/** Every knowledge source of the organization (lists are small: filtered on the client by type). */
+export function useKnowledgeSources() {
+  const { api, key } = useVoiceApi();
+  return useQuery({
+    queryKey: key("knowledge", "list"),
+    queryFn: () => api.get<Paginated<VoiceKnowledgeSource>>("/knowledge", { page: 1, pageSize: 100, sort: "name", order: "asc" }),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useKnowledgeSearch(id: string | null, q: string) {
+  const { key } = useVoiceApi();
+  const { organizationId } = useOrg();
+  return useQuery({
+    queryKey: key("knowledge", "search", id, q),
+    queryFn: async (): Promise<KnowledgeSearchResponse> => {
+      const response = await retrieveKnowledgeContext(organizationId, { query: q, tag: `voice-source:${id}`, consumer: "voice", topK: 5 });
+      return { query: q, latencyMs: response.latencyMs, results: response.hits.map((hit) => ({
+        title: hit.title, snippet: hit.text, score: hit.score, source: hit.sourceUrl ?? hit.title,
+      })) };
+    },
+    enabled: !!id && q.trim().length > 0,
+    retry: false,
+  });
+}
+
+export function useKnowledgeMutations() {
+  const { api, key } = useVoiceApi();
+  const invalidate = [key("knowledge"), key("agents")];
+  return {
+    create: useApiMutation<KnowledgeSourceInput, VoiceKnowledgeSource>({
+      mutationFn: (body) => api.post("/knowledge", body),
+      invalidate,
+      success: (s) => `${s.name} added · ${s.itemLabel} indexed`,
+    }),
+    sync: useApiMutation<VoiceKnowledgeSource, VoiceKnowledgeSource>({
+      mutationFn: (s) => api.post(`/knowledge/${s.id}/sync`),
+      invalidate,
+      success: (s) => `${s.name} synced · ${s.itemLabel}`,
+    }),
+    setAgents: useApiMutation<{ id: string; agentIds: string[] }, VoiceKnowledgeSource>({
+      mutationFn: ({ id, agentIds }) => api.put(`/knowledge/${id}/agents`, { agentIds }),
+      invalidate,
+      success: (s) => `${s.name}: ${s.agentIds.length} agent${s.agentIds.length === 1 ? "" : "s"} connected`,
+    }),
+    remove: useApiMutation<VoiceKnowledgeSource, { success: boolean }>({
+      mutationFn: (s) => api.delete(`/knowledge/${s.id}`),
+      invalidate,
+      success: (_r, s) => `${s.name} deleted`,
+    }),
+  };
+}

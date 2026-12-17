@@ -3,8 +3,8 @@
  * `/voice/recordings…`). Rows are seeded and created by the Call Engine (calls.ts); this module
  * lists them, serves transcripts and deletes recordings.
  */
-import type { VoiceConversation, VoiceConversationDetail, VoiceRecording } from "@/modules/voice-platform/shared/types";
-import type { RecordingsSummary } from "@/modules/voice-platform/recordings/types";
+import type { VoiceConversation, VoiceConversationDetail, VoiceRecording } from "@/modules/voice-platform/shared/models/types";
+import type { RecordingsSummary } from "@/modules/voice-platform/recordings/models/types";
 import { badRequest, file, matchesSearch, notFound, paginate, qs } from "@/services/mock/http";
 import type { MockModule, OrgContext, Router } from "@/services/mock/router";
 import { logAudit } from "@/services/mock/core/logs";

@@ -1,9 +1,9 @@
 import { Module } from '@nestjs/common';
-import { WebhookDeliveriesRepository } from './repositories/webhook-deliveries.repository.js';
+import { WebhookDeliveriesRepository } from './models/repositories/webhook-deliveries.repository.js';
 import { WebhookDeliveryService } from './services/webhook-delivery.service.js';
 import { WebhookDispatcher, WebhookWorker } from './services/webhook-dispatcher.service.js';
 import { WebhooksController } from './controllers/webhooks.controller.js';
-import { WebhooksRepository } from './repositories/webhooks.repository.js';
+import { WebhooksRepository } from './models/repositories/webhooks.repository.js';
 import { WebhooksService } from './services/webhooks.service.js';
 
 /**

@@ -1,5 +1,5 @@
 import { beforeEach, expect, it } from "vitest";
-import type { DashboardOverview } from "@/modules/dashboard/types";
+import type { DashboardOverview } from "@/modules/dashboard/models/types";
 import type { Organization } from "@/services/api/types";
 import { call, ORG, signInAs } from "./helpers";
 

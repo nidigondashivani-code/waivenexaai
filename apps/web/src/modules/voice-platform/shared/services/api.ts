@@ -1,5 +1,5 @@
 import * as React from "react";
-import { useOrg } from "@/shared/hooks/use-organization";
+import { useOrg } from "@/shared/services/hooks/use-organization";
 import { qk } from "@/shared/services/api";
 
 /**

@@ -1,13 +1,13 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { CacheService } from '#common/cache/cache.service.js';
+import { CacheService } from '#common/services/cache/cache.service.js';
 import { AppConfigService } from '#config/app-config.service.js';
-import type { Prisma } from '#database/generated/prisma/client.js';
-import type { LibraryQueryDto } from '../dto/library.dto.js';
-import { voiceError } from '../exceptions/voice-http.exception.js';
-import type { ProviderVoice } from '../interfaces/voice-provider.interface.js';
-import { keyFromDb, upper, voiceView, type ProviderRow, type VoiceRow } from '../utils/views.js';
-import { VoiceLibraryRepository } from '../repositories/voice-library.repository.js';
-import { toVoiceHttpException } from '../exceptions/voice-http.exception.js';
+import type { Prisma } from '#prisma/generated/prisma/client.js';
+import type { LibraryQueryDto } from '../models/dto/library.dto.js';
+import { voiceError } from './exceptions/voice-http.exception.js';
+import type { ProviderVoice } from '../models/interfaces/voice-provider.interface.js';
+import { keyFromDb, upper, voiceView, type ProviderRow, type VoiceRow } from '../views/views.js';
+import { VoiceLibraryRepository } from '../models/repositories/voice-library.repository.js';
+import { toVoiceHttpException } from './exceptions/voice-http.exception.js';
 import { VoiceProviderManager } from './voice-provider-manager.service.js';
 
 /** Most voices one sync reads from a provider (10 pages of 100). */

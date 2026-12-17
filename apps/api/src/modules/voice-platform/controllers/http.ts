@@ -1,9 +1,9 @@
 import { StreamableFile } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
-import { RequestContext } from '#common/context/request-context.js';
+import { RequestContext } from '#common/services/context/request-context.js';
 import type { SynthesisOutcome, Caller } from '../services/voice-speech.service.js';
-import { keyFromDb } from '../utils/views.js';
+import { keyFromDb } from '../views/views.js';
 
 /** The caller of a voice request: the organization and, for user sessions, the user (API keys have none). */
 export const callerOf = (organizationId: string): Caller => ({ organizationId, userId: RequestContext.get()?.userId ?? null });

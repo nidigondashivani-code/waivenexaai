@@ -1,8 +1,8 @@
 import { Injectable } from '@nestjs/common';
-import { OrganizationSettingsRepository } from '../repositories/organization-settings.repository.js';
+import { OrganizationSettingsRepository } from '../models/repositories/organization-settings.repository.js';
 import { OrganizationChangeRecorder } from './organization-change-recorder.service.js';
-import { omitTimestamps } from '../utils/audit-projections.js';
-import type { UpdateSettingsDto } from '../dto/org-management.dto.js';
+import { omitTimestamps } from './utils/audit-projections.js';
+import type { UpdateSettingsDto } from '../models/dto/org-management.dto.js';
 
 export const DEFAULT_SETTINGS = {
   dateFormat: 'YYYY-MM-DD',

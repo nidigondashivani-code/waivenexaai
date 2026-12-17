@@ -1,17 +1,17 @@
 import { Injectable, Logger, UnauthorizedException } from '@nestjs/common';
 import type { Request, Response } from 'express';
-import { CacheService } from '#common/cache/cache.service.js';
-import { RequestContext } from '#common/context/request-context.js';
-import { getRequestMeta } from '#common/http/request-meta.js';
+import { CacheService } from '#common/services/cache/cache.service.js';
+import { RequestContext } from '#common/services/context/request-context.js';
+import { getRequestMeta } from '#common/controllers/http/request-meta.js';
 import {
   ApiKeyAuthenticator,
   type AuthenticatedApiKey,
-} from '#common/interfaces/api-key-authenticator.interface.js';
+} from '#common/models/interfaces/api-key-authenticator.interface.js';
 import { UsageService } from '#modules/foundation/billing/services/usage.service.js';
-import { hashApiKey, looksLikeApiKey } from '../utils/api-key-format.js';
-import { ApiKeyAuthRepository } from '../repositories/api-key-auth.repository.js';
+import { hashApiKey, looksLikeApiKey } from './utils/api-key-format.js';
+import { ApiKeyAuthRepository } from '../models/repositories/api-key-auth.repository.js';
 
-export { extractApiKey, type AuthenticatedApiKey } from '#common/interfaces/api-key-authenticator.interface.js';
+export { extractApiKey, type AuthenticatedApiKey } from '#common/models/interfaces/api-key-authenticator.interface.js';
 
 interface CachedKey extends AuthenticatedApiKey {
   expiresAt: string | null;

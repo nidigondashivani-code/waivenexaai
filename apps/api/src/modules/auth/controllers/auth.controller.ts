@@ -9,17 +9,17 @@ import {
   ApiResponse,
 } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
-import { Public } from '#common/decorators/public.decorator.js';
-import { CurrentUser, type AuthUser } from '#common/decorators/current-user.decorator.js';
-import { AuthThrottle } from '#common/decorators/auth-throttle.decorator.js';
-import { getRequestMeta } from '#common/http/request-meta.js';
-import { scorePassword } from '#common/password/password-strength.js';
+import { Public } from '#common/controllers/decorators/public.decorator.js';
+import { CurrentUser, type AuthUser } from '#common/controllers/decorators/current-user.decorator.js';
+import { AuthThrottle } from '#common/controllers/decorators/auth-throttle.decorator.js';
+import { getRequestMeta } from '#common/controllers/http/request-meta.js';
+import { scorePassword } from '#common/services/password/password-strength.js';
 import { AuthService } from '../services/auth.service.js';
 import { PasswordResetService } from '../services/password-reset.service.js';
 import { RefreshCookieService } from '../services/refresh-cookie.service.js';
-import type { AuthResponse, IssuedAuth } from '../interfaces/auth.types.js';
+import type { AuthResponse, IssuedAuth } from '../models/interfaces/auth.types.js';
 import type { MfaChallenge } from '../services/mfa.service.js';
-import { MfaLoginDto } from '../dto/account-security.dto.js';
+import { MfaLoginDto } from '../models/dto/account-security.dto.js';
 import {
   EmailOnlyDto,
   LoginDto,
@@ -27,7 +27,7 @@ import {
   RegisterDto,
   ResetPasswordDto,
   VerifyEmailDto,
-} from '../dto/auth.dto.js';
+} from '../models/dto/auth.dto.js';
 import {
   AuthResponseDto,
   ErrorResponseDto,
@@ -37,7 +37,7 @@ import {
   RegisterResponseDto,
   ResendOtpResponseDto,
   SuccessResponseDto,
-} from '../dto/auth-responses.dto.js';
+} from '../models/dto/auth-responses.dto.js';
 import { UnauthorizedException } from '@nestjs/common';
 
 @ApiTags('auth')

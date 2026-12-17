@@ -3,8 +3,8 @@
  * A preset is a saved VoiceChangerSettings (plus an optional target voice for the provider's
  * speech-to-speech). Exactly one preset per organization is the default once any exist.
  */
-import { CHANGER_AGES, CHANGER_GENDERS, CHANGER_LIMITS, CHANGER_TONES, DEFAULT_CHANGER_SETTINGS, PRESET_DESCRIPTION_MAX, PRESET_NAME_MAX } from "@/modules/voice-platform/voice-changer/constants";
-import type { VoiceChangerPreset, VoiceChangerSettings } from "@/modules/voice-platform/shared/types";
+import { CHANGER_AGES, CHANGER_GENDERS, CHANGER_LIMITS, CHANGER_TONES, DEFAULT_CHANGER_SETTINGS, PRESET_DESCRIPTION_MAX, PRESET_NAME_MAX } from "@/modules/voice-platform/voice-changer/models/constants";
+import type { VoiceChangerPreset, VoiceChangerSettings } from "@/modules/voice-platform/shared/models/types";
 import { badRequest, conflict, daysAgo, notFound, nowIso, paginate, qs, uid } from "@/services/mock/http";
 import type { MockModule, OrgContext, Router } from "@/services/mock/router";
 import { logAudit } from "@/services/mock/core/logs";

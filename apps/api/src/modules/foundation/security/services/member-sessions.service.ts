@@ -1,14 +1,14 @@
 import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { DomainEventsService } from '#common/events/domain-events.service.js';
-import { paginated } from '#common/http/pagination.js';
-import { parseUserAgent } from '#common/http/user-agent.js';
-import { ROLE_RANK, type Role } from '#common/rbac/rbac.js';
-import type { ResolvedMembership } from '#common/http/express-augment.js';
+import { DomainEventsService } from '#common/services/events/domain-events.service.js';
+import { paginated } from '#common/controllers/http/pagination.js';
+import { parseUserAgent } from '#common/controllers/http/user-agent.js';
+import { ROLE_RANK, type Role } from '#common/services/rbac/rbac.js';
+import type { ResolvedMembership } from '#common/controllers/http/express-augment.js';
 import { SessionService } from '#modules/auth/services/session.service.js';
-import { toUserSummary } from '#shared/entities/user-summary.js';
+import { toUserSummary } from '#shared/models/entities/user-summary.js';
 import { AuditService } from '#modules/foundation/audit/services/audit.service.js';
-import type { ListMemberSessionsQueryDto, LoginHistoryQueryDto } from '../dto/security.dto.js';
-import { SecurityRepository } from '../repositories/security.repository.js';
+import type { ListMemberSessionsQueryDto, LoginHistoryQueryDto } from '../models/dto/security.dto.js';
+import { SecurityRepository } from '../models/repositories/security.repository.js';
 
 const MODULE = 'security';
 const LOGIN_ACTIONS = { success: ['auth.login'], failed: ['auth.login_failed'] } as const;

@@ -2,23 +2,23 @@ import { Module } from '@nestjs/common';
 import { KnowledgeModule } from './modules/knowledge-platform/knowledge.module.js';
 import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
-import { RedisThrottlerStorage } from './common/cache/redis-throttler.storage.js';
+import { RedisThrottlerStorage } from './common/services/cache/redis-throttler.storage.js';
 import { FoundationModule } from './modules/foundation/foundation.module.js';
 import { VoiceModule } from './modules/voice-platform/voice.module.js';
 import { AppConfigModule } from './config/config.module.js';
 import { AppConfigService } from './config/app-config.service.js';
-import { PrismaModule } from './database/prisma.module.js';
-import { MailModule } from './shared/mail/mail.module.js';
+import { PrismaModule } from './prisma/prisma.module.js';
+import { MailModule } from './shared/services/mail/mail.module.js';
 import { CommonModule } from './common/common.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { OrganizationsModule } from './modules/organization/organizations/organizations.module.js';
 import { WorkspacesModule } from './modules/organization/workspaces/workspaces.module.js';
 import { OrganizationManagementModule } from './modules/organization/management/organization-management.module.js';
-import { HealthModule } from './modules/health/health.module.js';
-import { JwtAuthGuard } from './common/guards/jwt-auth.guard.js';
-import { RolesGuard } from './common/guards/roles.guard.js';
-import { PermissionsGuard } from './common/guards/permissions.guard.js';
-import { AllExceptionsFilter } from './common/filters/all-exceptions.filter.js';
+import { HealthModule } from './common/health/health.module.js';
+import { JwtAuthGuard } from './common/controllers/guards/jwt-auth.guard.js';
+import { RolesGuard } from './common/controllers/guards/roles.guard.js';
+import { PermissionsGuard } from './common/controllers/guards/permissions.guard.js';
+import { AllExceptionsFilter } from './common/controllers/filters/all-exceptions.filter.js';
 
 @Module({
   imports: [

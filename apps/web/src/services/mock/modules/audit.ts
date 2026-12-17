@@ -6,8 +6,8 @@
  * ~150 historical entries across every module, built from the live core tables (people,
  * departments, teams, roles) plus the templates in data/audit.json.
  */
-import type { AuditAction, AuditDetail, AuditEntry } from "@/modules/foundation/audit/types";
-import type { LogActor } from "@/modules/foundation/activity/types";
+import type { AuditAction, AuditDetail, AuditEntry } from "@/modules/foundation/audit/models/types";
+import type { LogActor } from "@/modules/foundation/activity/models/types";
 import activityData from "../data/activity.json";
 import data from "../data/audit.json";
 import { badRequest, file, inDateRange, matchesSearch, notFound, paginate, prng, qs, toCsv } from "../http";

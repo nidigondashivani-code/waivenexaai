@@ -1,8 +1,8 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { RequestContext } from '#common/context/request-context.js';
-import { parseUserAgent } from '#common/http/user-agent.js';
-import { diff } from '../utils/audit-diff.js';
-import { AuditRepository } from '../repositories/audit.repository.js';
+import { RequestContext } from '#common/services/context/request-context.js';
+import { parseUserAgent } from '#common/controllers/http/user-agent.js';
+import { diff } from './utils/audit-diff.js';
+import { AuditRepository } from '../models/repositories/audit.repository.js';
 
 export type AuditActionName = 'CREATE' | 'UPDATE' | 'DELETE';
 

@@ -1,12 +1,12 @@
 import { BadRequestException, Injectable, Logger, Optional } from '@nestjs/common';
 import { AppConfigService } from '#config/app-config.service.js';
-import { MailService } from '#shared/mail/mail.service.js';
-import { generateOpaqueToken, hashPassword, sha256 } from '#common/security/crypto.js';
-import { checkPasswordPolicy } from '#common/password/password-policy.js';
+import { MailService } from '#shared/services/mail/mail.service.js';
+import { generateOpaqueToken, hashPassword, sha256 } from '#common/services/security/crypto.js';
+import { checkPasswordPolicy } from '#common/services/password/password-policy.js';
 import { SessionService } from './session.service.js';
 import { AccountPolicyService } from './account-policy.service.js';
-import { PasswordResetRepository } from '../repositories/password-reset.repository.js';
-import { UserAccountRepository } from '../repositories/user-account.repository.js';
+import { PasswordResetRepository } from '../models/repositories/password-reset.repository.js';
+import { UserAccountRepository } from '../models/repositories/user-account.repository.js';
 
 export const FORGOT_PASSWORD_MESSAGE =
   'If an account exists for that email, a password reset link has been sent.';

@@ -1,16 +1,16 @@
 import { BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
-import type { ResolvedMembership } from '#common/http/express-augment.js';
-import type { Transaction, UnitOfWork } from '#database/unit-of-work.js';
-import { defaults } from '../constants/knowledge-settings.defaults.js';
-import type { SearchParams } from '../interfaces/knowledge.interfaces.js';
-import type { EmbeddingClient } from '../providers/embedding.client.js';
-import type { KnowledgeAuditRepository } from '../repositories/knowledge-audit.repository.js';
-import type { KnowledgeBasesRepository } from '../repositories/knowledge-bases.repository.js';
-import type { KnowledgeCollectionsRepository } from '../repositories/knowledge-collections.repository.js';
-import type { KnowledgeDirectoryRepository } from '../repositories/knowledge-directory.repository.js';
-import type { KnowledgeDocumentsRepository } from '../repositories/knowledge-documents.repository.js';
-import type { KnowledgeSearchRepository } from '../repositories/knowledge-search.repository.js';
-import type { KnowledgeSettingsRepository } from '../repositories/knowledge-settings.repository.js';
+import type { ResolvedMembership } from '#common/controllers/http/express-augment.js';
+import type { Transaction, UnitOfWork } from '#prisma/unit-of-work.js';
+import { defaults } from '../models/constants/knowledge-settings.defaults.js';
+import type { SearchParams } from '../models/interfaces/knowledge.interfaces.js';
+import type { EmbeddingClient } from './providers/embedding.client.js';
+import type { KnowledgeAuditRepository } from '../models/repositories/knowledge-audit.repository.js';
+import type { KnowledgeBasesRepository } from '../models/repositories/knowledge-bases.repository.js';
+import type { KnowledgeCollectionsRepository } from '../models/repositories/knowledge-collections.repository.js';
+import type { KnowledgeDirectoryRepository } from '../models/repositories/knowledge-directory.repository.js';
+import type { KnowledgeDocumentsRepository } from '../models/repositories/knowledge-documents.repository.js';
+import type { KnowledgeSearchRepository } from '../models/repositories/knowledge-search.repository.js';
+import type { KnowledgeSettingsRepository } from '../models/repositories/knowledge-settings.repository.js';
 import { KnowledgeService } from './knowledge.service.js';
 
 const ORG = 'o1';

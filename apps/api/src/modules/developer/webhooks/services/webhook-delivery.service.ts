@@ -1,12 +1,12 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { DomainEventsService } from '#common/events/domain-events.service.js';
-import { EncryptionService } from '#common/security/encryption.service.js';
+import { DomainEventsService } from '#common/services/events/domain-events.service.js';
+import { EncryptionService } from '#common/services/security/encryption.service.js';
 import { AppConfigService } from '#config/app-config.service.js';
 import { AuditService } from '#modules/foundation/audit/services/audit.service.js';
-import { WebhookUrlError } from '../exceptions/webhook-url.error.js';
-import { assertSafeWebhookUrl, type UrlPolicy } from '../utils/webhook-url.js';
-import { WebhookDeliveriesRepository, type Webhook, type WebhookDelivery } from '../repositories/webhook-deliveries.repository.js';
-import { DELIVERY_HEADER, EVENT_HEADER, SIGNATURE_HEADER, signPayload } from '../utils/webhook-signature.js';
+import { WebhookUrlError } from './exceptions/webhook-url.error.js';
+import { assertSafeWebhookUrl, type UrlPolicy } from './utils/webhook-url.js';
+import { WebhookDeliveriesRepository, type Webhook, type WebhookDelivery } from '../models/repositories/webhook-deliveries.repository.js';
+import { DELIVERY_HEADER, EVENT_HEADER, SIGNATURE_HEADER, signPayload } from './utils/webhook-signature.js';
 
 /** Payload delivered to endpoints (`POST`, JSON). `id` is stable across retries and endpoints. */
 export interface WebhookEnvelope {

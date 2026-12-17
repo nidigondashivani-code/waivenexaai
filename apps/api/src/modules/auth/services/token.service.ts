@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { AppConfigService } from '#config/app-config.service.js';
-import type { JwtPayload } from '../interfaces/auth.types.js';
+import type { JwtPayload } from '../models/interfaces/auth.types.js';
 
 @Injectable()
 export class TokenService {

@@ -1,12 +1,12 @@
 import { HttpException, Injectable } from '@nestjs/common';
-import { LlmError, type ChatReply, type ChatRequest } from '#modules/ai-core/llm/llm-provider.interface.js';
-import { LlmService } from '#modules/ai-core/llm/llm.service.js';
+import { LlmError, type ChatReply, type ChatRequest } from '#modules/ai-core/services/llm/llm-provider.interface.js';
+import { LlmService } from '#modules/ai-core/services/llm/llm.service.js';
 import { SettingsService } from '#modules/settings/services/settings.service.js';
-import type { AgentRespondDto } from '../dto/agent-voice.dto.js';
-import { voiceError } from '../exceptions/voice-http.exception.js';
-import { VoiceAgentsRepository } from '../repositories/voice-agents.repository.js';
-import { buildAgentSystemPrompt, isHandoff, toSpokenText } from '../utils/agent-prompt.js';
-import { SentenceChunker } from '../utils/sentence-chunker.js';
+import type { AgentRespondDto } from '../models/dto/agent-voice.dto.js';
+import { voiceError } from './exceptions/voice-http.exception.js';
+import { VoiceAgentsRepository } from '../models/repositories/voice-agents.repository.js';
+import { buildAgentSystemPrompt, isHandoff, toSpokenText } from './utils/agent-prompt.js';
+import { SentenceChunker } from './utils/sentence-chunker.js';
 import { VoiceSpeechService, type Caller } from './voice-speech.service.js';
 
 /** Spoken replies are short; the organization's maxOutputTokens applies below this cap. */

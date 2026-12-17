@@ -2,7 +2,7 @@
  * Application roles used by sign-in and the profile menu, and how they map onto the organization
  * roles the permission system understands (OWNER > ADMIN > MANAGER > MEMBER > VIEWER).
  */
-import type { SystemRole } from "@/shared/types";
+import type { SystemRole } from "@/shared/models/types";
 
 export type AppRole = "SUPER_ADMIN" | "ORG_ADMIN" | "MANAGER" | "EMPLOYEE" | "VIEWER";
 

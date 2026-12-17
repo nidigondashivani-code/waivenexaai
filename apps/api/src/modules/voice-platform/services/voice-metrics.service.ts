@@ -1,9 +1,9 @@
 import { Injectable } from '@nestjs/common';
-import { CacheService } from '#common/cache/cache.service.js';
-import { voiceError } from '../exceptions/voice-http.exception.js';
-import { keyFromDb } from '../utils/views.js';
-import { toCsv } from '../utils/csv.js';
-import { VoiceReportsRepository, type CallCount as Count, type UsageEventRow as Usage } from '../repositories/voice-reports.repository.js';
+import { CacheService } from '#common/services/cache/cache.service.js';
+import { voiceError } from './exceptions/voice-http.exception.js';
+import { keyFromDb } from '../views/views.js';
+import { toCsv } from './utils/csv.js';
+import { VoiceReportsRepository, type CallCount as Count, type UsageEventRow as Usage } from '../models/repositories/voice-reports.repository.js';
 
 const round = (n: number, digits = 2) => Number(n.toFixed(digits));
 const ratio = (a: number, b: number) => b ? round(a / b, 4) : 0;

@@ -10,13 +10,13 @@ import { createHash, randomUUID } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import { rm } from 'node:fs/promises';
 import type { Readable } from 'node:stream';
-import { DomainEventsService } from '#common/events/domain-events.service.js';
-import { paginated } from '#common/http/pagination.js';
+import { DomainEventsService } from '#common/services/events/domain-events.service.js';
+import { paginated } from '#common/controllers/http/pagination.js';
 import { AppConfigService } from '#config/app-config.service.js';
 import { AuditService } from '#modules/foundation/audit/services/audit.service.js';
-import type { UserSummary } from '#shared/entities/user-summary.js';
-import type { ListFilesQueryDto, UploadedDiskFile, UploadFileDto } from '../dto/storage.dto.js';
-import { STORAGE_DRIVER, StorageObjectNotFound, type StorageDriver } from '../interfaces/storage-driver.js';
+import type { UserSummary } from '#shared/models/entities/user-summary.js';
+import type { ListFilesQueryDto, UploadedDiskFile, UploadFileDto } from '../models/dto/storage.dto.js';
+import { STORAGE_DRIVER, StorageObjectNotFound, type StorageDriver } from '../models/interfaces/storage-driver.js';
 import {
   inferCategory,
   isBlockedFile,
@@ -25,8 +25,8 @@ import {
   STORAGE_CATEGORIES,
   storageQuotaBytes,
   type StorageCategoryName,
-} from '../utils/storage-rules.js';
-import { StorageRepository } from '../repositories/storage.repository.js';
+} from './utils/storage-rules.js';
+import { StorageRepository } from '../models/repositories/storage.repository.js';
 
 const MODULE = 'storage';
 /** Usage percentages that notify billing managers when an upload crosses them. */

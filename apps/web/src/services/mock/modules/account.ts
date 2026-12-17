@@ -4,7 +4,7 @@
  * signed-in person's sessions / devices. In development any authenticator code is accepted as
  * long as it is "123456". Mirrors apps/api/src/modules/auth.
  */
-import type { AccountSecurity, MfaSetup, MfaStatus } from "@/modules/authentication/account/types";
+import type { AccountSecurity, MfaSetup, MfaStatus } from "@/modules/authentication/account/models/types";
 import type { Session } from "@/services/api/types";
 import { badRequest, conflict, daysAgo, daysFromNow, MockHttpError, minutesAgo, notFound, nowIso, unauthorized } from "../http";
 import type { MockModule, RequestContext, Router } from "../router";

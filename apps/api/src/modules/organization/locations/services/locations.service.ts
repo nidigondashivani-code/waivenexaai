@@ -1,11 +1,11 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
-import { DomainEventsService } from '#common/events/domain-events.service.js';
-import { paginated } from '#common/http/pagination.js';
-import { canonicalTimeZone } from '#common/locale/reference-data.js';
-import { isUniqueViolation } from '#database/prisma-errors.js';
+import { DomainEventsService } from '#common/services/events/domain-events.service.js';
+import { paginated } from '#common/controllers/http/pagination.js';
+import { canonicalTimeZone } from '#common/services/locale/reference-data.js';
+import { isUniqueViolation } from '#prisma/prisma-errors.js';
 import { AuditService } from '#modules/foundation/audit/services/audit.service.js';
-import { LocationsRepository, type OrganizationLocation } from '../repositories/locations.repository.js';
-import type { CreateLocationDto, ListLocationsQueryDto, UpdateLocationDto } from '../dto/location.dto.js';
+import { LocationsRepository, type OrganizationLocation } from '../models/repositories/locations.repository.js';
+import type { CreateLocationDto, ListLocationsQueryDto, UpdateLocationDto } from '../models/dto/location.dto.js';
 
 const MODULE = 'organization';
 

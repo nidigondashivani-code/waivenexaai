@@ -3,10 +3,10 @@
  * built also have a dashboard (`dashboardPath`), linked from the app launcher and search. Modules
  * without one are not linked from the dashboard at all, so nobody lands on an empty page.
  *
- * No React or DOM: the route guard (src/shared/router/guards.ts) reads this to send signed-in visitors from a feature page straight to
+ * No React or DOM: the route guard (src/shared/controllers/router/guards.ts) reads this to send signed-in visitors from a feature page straight to
  * the matching dashboard module.
  */
-import type { IconName } from "@/shared/icons";
+import type { IconName } from "@/shared/views/icons";
 import { matchesPrefix, routes } from "./routes";
 
 export type ModuleId = "agents" | "voice" | "whatsapp" | "crm" | "knowledge" | "workflows" | "analytics";

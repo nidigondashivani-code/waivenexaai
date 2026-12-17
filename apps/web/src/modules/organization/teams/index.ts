@@ -1,4 +1,4 @@
-export * from "./types";
-export * from "./schemas";
-export * from "./api";
-export { TeamsPage } from "./pages/teams-page";
+export * from "./models/types";
+export * from "./models/schemas";
+export * from "./services/api";
+export { TeamsPage } from "./controllers/pages/teams-page";

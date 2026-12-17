@@ -7,7 +7,7 @@
  * Table "files": FileRow (= API `StoredFile` minus `uploadedBy`/`previewable`, plus organizationId,
  * uploadedById and optional inline content). `storageUsedBytes(db, orgId)` sums it.
  */
-import type { StorageCategory, StorageUsage, StoredFile } from "@/modules/foundation/storage/types";
+import type { StorageCategory, StorageUsage, StoredFile } from "@/modules/foundation/storage/models/types";
 import seedData from "../data/storage.json";
 import { badRequest, daysAgo, file, MockHttpError, notFound, nowIso, paginate, prng, qs, uid } from "../http";
 import type { MockModule, OrgContext, Router } from "../router";

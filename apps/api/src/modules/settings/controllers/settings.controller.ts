@@ -1,10 +1,10 @@
 import { Body, Controller, Get, HttpCode, HttpStatus, Patch, Post } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiSecurity, ApiTags } from '@nestjs/swagger';
-import { Permissions } from '#common/decorators/permissions.decorator.js';
-import { ErrorResponseDto } from '#modules/auth/dto/auth-responses.dto.js';
-import { OrgId } from '#shared/decorators/org-param.js';
+import { Permissions } from '#common/controllers/decorators/permissions.decorator.js';
+import { ErrorResponseDto } from '#modules/auth/models/dto/auth-responses.dto.js';
+import { OrgId } from '#shared/controllers/decorators/org-param.js';
 import { SettingsService } from '../services/settings.service.js';
-import { UpdateAiSettingsDto } from '../dto/ai-settings.dto.js';
+import { UpdateAiSettingsDto } from '../models/dto/ai-settings.dto.js';
 
 @ApiTags('settings')
 @ApiBearerAuth()

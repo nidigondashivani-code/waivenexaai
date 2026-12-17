@@ -1,14 +1,14 @@
 import { Injectable } from '@nestjs/common';
-import { OAuthProvider } from '#database/generated/prisma/enums.js';
-import type { User } from '#database/generated/prisma/client.js';
-import type { RequestMeta } from '#common/http/request-meta.js';
+import { OAuthProvider } from '#prisma/generated/prisma/enums.js';
+import type { User } from '#prisma/generated/prisma/client.js';
+import type { RequestMeta } from '#common/controllers/http/request-meta.js';
 import { AuthService } from './auth.service.js';
-import type { IssuedAuth } from '../interfaces/auth.types.js';
+import type { IssuedAuth } from '../models/interfaces/auth.types.js';
 import type { MfaChallenge } from './mfa.service.js';
-import type { OAuthProfile } from '../interfaces/oauth.types.js';
-import { UserAccountRepository } from '../repositories/user-account.repository.js';
-import { OAuthAccountRepository } from '../repositories/oauth-account.repository.js';
-import { OAuthLoginError } from '../exceptions/oauth-login.error.js';
+import type { OAuthProfile } from '../models/interfaces/oauth.types.js';
+import { UserAccountRepository } from '../models/repositories/user-account.repository.js';
+import { OAuthAccountRepository } from '../models/repositories/oauth-account.repository.js';
+import { OAuthLoginError } from './exceptions/oauth-login.error.js';
 
 const PROVIDER_ENUM = {
   google: OAuthProvider.GOOGLE,

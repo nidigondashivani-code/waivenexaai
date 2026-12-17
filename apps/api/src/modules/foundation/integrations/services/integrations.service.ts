@@ -1,24 +1,24 @@
 import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { createHash, randomBytes } from 'node:crypto';
-import { CacheService } from '#common/cache/cache.service.js';
-import { RequestContext } from '#common/context/request-context.js';
-import { DomainEventsService } from '#common/events/domain-events.service.js';
-import { EncryptionService } from '#common/security/encryption.service.js';
+import { CacheService } from '#common/services/cache/cache.service.js';
+import { RequestContext } from '#common/services/context/request-context.js';
+import { DomainEventsService } from '#common/services/events/domain-events.service.js';
+import { EncryptionService } from '#common/services/security/encryption.service.js';
 import { AppConfigService } from '#config/app-config.service.js';
 import { AuditService } from '#modules/foundation/audit/services/audit.service.js';
-import type { UserSummary } from '#shared/entities/user-summary.js';
-import type { ConnectIntegrationDto, ListIntegrationsQueryDto, StartOAuthDto } from '../dto/integration.dto.js';
+import type { UserSummary } from '#shared/models/entities/user-summary.js';
+import type { ConnectIntegrationDto, ListIntegrationsQueryDto, StartOAuthDto } from '../models/dto/integration.dto.js';
 import {
   clientEnvName,
   getProvider,
   INTEGRATION_PROVIDERS,
   type OAuthSpec,
   type ProviderDefinition,
-} from '../constants/integration-catalog.js';
-import { IntegrationHttpError } from '../exceptions/integration-http.error.js';
-import { postForm, runCheck } from '../utils/integration-http.js';
-import { pick, pickText } from '#common/json/json-path.js';
-import { IntegrationsRepository, type IntegrationRow } from '../repositories/integrations.repository.js';
+} from '../models/constants/integration-catalog.js';
+import { IntegrationHttpError } from './exceptions/integration-http.error.js';
+import { postForm, runCheck } from './utils/integration-http.js';
+import { pick, pickText } from '#common/services/json/json-path.js';
+import { IntegrationsRepository, type IntegrationRow } from '../models/repositories/integrations.repository.js';
 
 const MODULE = 'integrations';
 const STATE_TTL_SECONDS = 600;

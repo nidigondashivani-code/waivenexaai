@@ -1,19 +1,19 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
-import { isUniqueViolation } from '#database/prisma-errors.js';
-import { randomSuffix, slugify } from '#common/slug.js';
-import { DomainEventsService } from '#common/events/domain-events.service.js';
-import { canonicalLanguageTag, canonicalTimeZone } from '#common/locale/reference-data.js';
+import { isUniqueViolation } from '#prisma/prisma-errors.js';
+import { randomSuffix, slugify } from '#common/services/slug.js';
+import { DomainEventsService } from '#common/services/events/domain-events.service.js';
+import { canonicalLanguageTag, canonicalTimeZone } from '#common/services/locale/reference-data.js';
 import { AuditService } from '#modules/foundation/audit/services/audit.service.js';
 import { MemberDirectoryService } from '#shared/services/member-directory.service.js';
-import { toUserSummary } from '#shared/entities/user-summary.js';
-import type { WorkspaceRole } from '#database/generated/prisma/enums.js';
+import { toUserSummary } from '#shared/models/entities/user-summary.js';
+import type { WorkspaceRole } from '#prisma/generated/prisma/enums.js';
 import type {
   CreateWorkspaceDto,
   ListWorkspacesQueryDto,
   UpdateWorkspaceDto,
   UpdateWorkspaceSettingsDto,
-} from '../dto/workspace.dto.js';
-import { WorkspacesRepository, type WorkspaceRow, type WorkspaceSettingsPatch } from '../repositories/workspaces.repository.js';
+} from '../models/dto/workspace.dto.js';
+import { WorkspacesRepository, type WorkspaceRow, type WorkspaceSettingsPatch } from '../models/repositories/workspaces.repository.js';
 
 const MODULE = 'workspaces';
 

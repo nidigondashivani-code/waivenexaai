@@ -1,16 +1,16 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
-import { DomainEventsService } from '#common/events/domain-events.service.js';
-import type { ResolvedMembership } from '#common/http/express-augment.js';
-import { paginated } from '#common/http/pagination.js';
-import type { ApiKey } from '#database/generated/prisma/client.js';
+import { DomainEventsService } from '#common/services/events/domain-events.service.js';
+import type { ResolvedMembership } from '#common/controllers/http/express-augment.js';
+import { paginated } from '#common/controllers/http/pagination.js';
+import type { ApiKey } from '#prisma/generated/prisma/client.js';
 import { AuditService } from '#modules/foundation/audit/services/audit.service.js';
-import type { UserSummary } from '#shared/entities/user-summary.js';
+import type { UserSummary } from '#shared/models/entities/user-summary.js';
 import { ApiKeyAuthService } from './api-key-auth.service.js';
-import { generateApiKey } from '../utils/api-key-format.js';
-import { ApiKeysRepository, type ApiKeyKindName } from '../repositories/apikeys.repository.js';
-import type { CreateApiKeyDto, ListApiKeysQueryDto, UpdateApiKeyDto } from '../dto/api-key.dto.js';
+import { generateApiKey } from './utils/api-key-format.js';
+import { ApiKeysRepository, type ApiKeyKindName } from '../models/repositories/apikeys.repository.js';
+import type { CreateApiKeyDto, ListApiKeysQueryDto, UpdateApiKeyDto } from '../models/dto/api-key.dto.js';
 import { ApiKeyScopesService } from './api-key-scopes.service.js';
-import { parseExpiry } from '../utils/scopes.js';
+import { parseExpiry } from './utils/scopes.js';
 
 const MODULE = 'apikeys';
 const DAY = 86_400_000;

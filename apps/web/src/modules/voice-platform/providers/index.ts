@@ -1,7 +1,7 @@
 /** Voice provider layer (server-safe: no React). */
-export * from "./core/types";
-export * from "./core/errors";
-export * from "./core/text";
-export * from "./catalog";
-export * from "./registry";
-export { ElevenLabsProvider } from "./elevenlabs/adapter";
+export * from "./services/core/types";
+export * from "./services/core/errors";
+export * from "./services/core/text";
+export * from "./services/catalog";
+export * from "./services/registry";
+export { ElevenLabsProvider } from "./services/elevenlabs/adapter";

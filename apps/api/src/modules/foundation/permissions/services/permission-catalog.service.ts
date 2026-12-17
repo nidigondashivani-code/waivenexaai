@@ -7,9 +7,9 @@ import {
   isSystemPermission,
   roleSatisfies,
   type Role,
-} from '#common/rbac/rbac.js';
-import type { Actor } from '../decorators/actor.js';
-import { PermissionsRepository } from '../repositories/permissions.repository.js';
+} from '#common/services/rbac/rbac.js';
+import type { Actor } from '../controllers/decorators/actor.js';
+import { PermissionsRepository } from '../models/repositories/permissions.repository.js';
 
 export interface CatalogEntry {
   key: string;

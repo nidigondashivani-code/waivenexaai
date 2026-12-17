@@ -3,12 +3,12 @@
  * screens from these: org-scoped API client + query keys, permission hooks, the DataTable,
  * FormBuilder/FormDrawer, confirmation modal, pickers, uploads and display primitives.
  */
-export * from "./components";
-export * from "./hooks/use-organization";
-export * from "./hooks/use-app-role";
-export * from "./hooks/use-list-state";
-export * from "./hooks/use-debounced-value";
-export * from "./hooks/use-api-mutation";
+export * from "./views/components";
+export * from "./services/hooks/use-organization";
+export * from "./services/hooks/use-app-role";
+export * from "./services/hooks/use-list-state";
+export * from "./services/hooks/use-debounced-value";
+export * from "./services/hooks/use-api-mutation";
 export * from "./services/api";
-export * from "./types";
-export * from "./hooks/use-action-param";
+export * from "./models/types";
+export * from "./services/hooks/use-action-param";

@@ -1,8 +1,8 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
-import { BrandingRepository } from '../repositories/branding.repository.js';
+import { BrandingRepository } from '../models/repositories/branding.repository.js';
 import { OrganizationChangeRecorder } from './organization-change-recorder.service.js';
-import { brandingAudit } from '../utils/audit-projections.js';
-import type { BrandingAsset, UpdateBrandingDto } from '../dto/org-management.dto.js';
+import { brandingAudit } from './utils/audit-projections.js';
+import type { BrandingAsset, UpdateBrandingDto } from '../models/dto/org-management.dto.js';
 
 export const DEFAULT_BRANDING = {
   logoUrl: null as string | null,

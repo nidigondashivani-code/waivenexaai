@@ -2,8 +2,8 @@ import { Controller, Delete, Get, Post, Req, Res } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
 import { Readable } from 'node:stream';
-import { Public } from '#common/decorators/public.decorator.js';
-import type { GatewayCall, GatewayReply } from '../interfaces/gateway-provider.interface.js';
+import { Public } from '#common/controllers/decorators/public.decorator.js';
+import type { GatewayCall, GatewayReply } from '../models/interfaces/gateway-provider.interface.js';
 import { VoiceGatewayService } from '../services/voice-gateway.service.js';
 
 /** Both route shapes, so a bare `/:providerKey` answers with the gateway's own 404 body. */

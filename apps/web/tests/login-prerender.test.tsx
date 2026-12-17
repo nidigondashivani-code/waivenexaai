@@ -2,11 +2,11 @@ import { renderToString } from "react-dom/server";
 import { MemoryRouter } from "react-router";
 import { expect, it, vi } from "vitest";
 
-vi.mock("@/shared/router/navigation", () => ({ useRouter: () => ({ replace: vi.fn(), push: vi.fn() }) }));
-vi.mock("@/providers/auth-provider", () => ({
+vi.mock("@/shared/controllers/router/navigation", () => ({ useRouter: () => ({ replace: vi.fn(), push: vi.fn() }) }));
+vi.mock("@/controllers/providers/auth-provider", () => ({
   useAuth: () => ({ status: "loading", user: null, memberships: [], signIn: vi.fn(), establish: vi.fn(), routeAfterAuth: () => "/dashboard" }),
 }));
-import LoginPage from "@/modules/authentication/pages/login-page";
+import LoginPage from "@/modules/authentication/controllers/pages/login-page";
 
 /*
  * There is no server rendering any more; this checks the same property on the first render: the form

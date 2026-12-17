@@ -1,11 +1,11 @@
 /**
  * Site-wide SEO: the default metadata every page starts from, and the static files the build writes
- * next to index.html (robots.txt, sitemap.xml). The router (src/routes/index.tsx) and the Vite build
+ * next to index.html (robots.txt, sitemap.xml). The router (src/controllers/routes/index.tsx) and the Vite build
  * (vite.config.ts) both read this file, so the defaults are defined once. No React, no DOM.
  */
 import { featurePath, modules } from "@/config/modules";
 import { routes } from "@/config/routes";
-import { metadataHtml, resolveMetadata, type Metadata } from "@/shared/router/metadata";
+import { metadataHtml, resolveMetadata, type Metadata } from "@/shared/controllers/router/metadata";
 import { siteConfig } from "@/config/site";
 
 export const rootMetadata: Metadata = {

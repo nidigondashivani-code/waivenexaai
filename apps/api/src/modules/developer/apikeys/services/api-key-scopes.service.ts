@@ -1,8 +1,8 @@
 import { BadRequestException, ForbiddenException, Injectable } from '@nestjs/common';
-import type { ResolvedMembership } from '#common/http/express-augment.js';
-import { PERMISSION_CATALOG } from '#common/rbac/rbac.js';
-import { ApiKeysRepository } from '../repositories/apikeys.repository.js';
-import { groupScopes, type ScopeGroup, type ScopeOption } from '../utils/scopes.js';
+import type { ResolvedMembership } from '#common/controllers/http/express-augment.js';
+import { PERMISSION_CATALOG } from '#common/services/rbac/rbac.js';
+import { ApiKeysRepository } from '../models/repositories/apikeys.repository.js';
+import { groupScopes, type ScopeGroup, type ScopeOption } from './utils/scopes.js';
 
 /** Which scopes exist in an organization and which of them a caller may put on a key. */
 @Injectable()

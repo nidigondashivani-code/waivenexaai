@@ -5,15 +5,15 @@
  * route (`/api/voice/providers/:key/*`) with identical semantics; the controller only adapts HTTP.
  */
 import { Injectable } from '@nestjs/common';
-import { VoiceProviderError } from '#modules/voice-platform/exceptions/voice-provider.error.js';
+import { VoiceProviderError } from '#modules/voice-platform/services/exceptions/voice-provider.error.js';
 import type {
   GatewayCall,
   GatewayProviderConfig,
   GatewayReply,
   GatewaySynthesisRequest,
-} from '../interfaces/gateway-provider.interface.js';
-import { GatewayEnv } from '../providers/gateway-env.provider.js';
-import { GatewayProviderRegistry } from '../providers/gateway-provider.registry.js';
+} from '../models/interfaces/gateway-provider.interface.js';
+import { GatewayEnv } from './providers/gateway-env.provider.js';
+import { GatewayProviderRegistry } from './providers/gateway-provider.registry.js';
 import {
   GATEWAY_ALLOWED_HOSTS,
   GATEWAY_MAX_TEXT,
@@ -21,7 +21,7 @@ import {
   GATEWAY_ROUTES,
   PROVIDER_CONFIG_HEADER,
   PROVIDER_KEY_HEADER,
-} from '../voice-gateway.constants.js';
+} from '../models/constants/voice-gateway.constants.js';
 
 const str = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : undefined);
 

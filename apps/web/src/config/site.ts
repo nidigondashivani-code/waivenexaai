@@ -2,7 +2,7 @@
  * Site-wide configuration and marketing copy.
  *
  * Sections are presentational: everything a marketer would change (copy, prices, FAQs,
- * customer names) lives here. The customer names, testimonials and headline figures are
+ * customer names) lives here. The customer names and headline figures are
  * sample content: replace them with verified ones before launch.
  */
 import { featurePath, getModule, modules, type ModuleId } from "@/config/modules";
@@ -336,53 +336,6 @@ export const pricingTiers: PricingTier[] = [
     ],
   },
 ];
-
-/* ----------------------------------------------------------- Testimonials */
-
-export const testimonials = [
-  {
-    quote:
-      "We moved 70% of our inbound calls to WaveNexa voice agents in six weeks. Customers stopped waiting on hold, and our team finally works on the cases that need a human.",
-    name: "Priya Raman",
-    role: "VP Customer Experience",
-    company: "Helios Bank",
-  },
-  {
-    quote:
-      "WhatsApp went from a support cost to our fastest-growing sales channel. The agent recommends, takes payment and follows up, all in one thread.",
-    name: "Daniel Okafor",
-    role: "Head of Digital Commerce",
-    company: "Vertex Retail",
-  },
-  {
-    quote:
-      "Security review took days, not months. SSO, audit logs and EU residency were already there, and the citations make our compliance team comfortable.",
-    name: "Sofia Lindqvist",
-    role: "CISO",
-    company: "Kestrel Insurance",
-  },
-  {
-    quote:
-      "The agent builder lets our ops team ship changes the same afternoon. Simulation catches regressions before customers ever see them.",
-    name: "Marcus Chen",
-    role: "Director of Operations",
-    company: "Atlas Logistics",
-  },
-  {
-    quote:
-      "Patients reach a helpful voice at 2am now. Appointment no-shows dropped by a third after we turned on automated reminders.",
-    name: "Dr. Amara Nwosu",
-    role: "COO",
-    company: "Lumen Health",
-  },
-  {
-    quote:
-      "One platform replaced three vendors. Analytics finally show us what customers ask across every channel.",
-    name: "Lucas Moreau",
-    role: "Chief Digital Officer",
-    company: "Meridian Travel",
-  },
-] as const;
 
 /* -------------------------------------------------------------------- FAQ */
 

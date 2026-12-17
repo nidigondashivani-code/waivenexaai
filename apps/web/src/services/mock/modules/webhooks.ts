@@ -5,7 +5,7 @@
  * `dispatchWebhookEvent()` fans an event out to subscribed endpoints, so other modules' actions show
  * up in the delivery log. Mirrors apps/api/src/modules/developer/webhooks.
  */
-import type { DeliveryStatus, Webhook, WebhookBackoff, WebhookDelivery, WebhookDeliveryDetail, WebhookDetail, WebhookEventCatalog, WebhookStatus, WebhookWithSecret } from "@/modules/developer/webhooks/types";
+import type { DeliveryStatus, Webhook, WebhookBackoff, WebhookDelivery, WebhookDeliveryDetail, WebhookDetail, WebhookEventCatalog, WebhookStatus, WebhookWithSecret } from "@/modules/developer/webhooks/models/types";
 import { badRequest, daysAgo, minutesAgo, notFound, nowIso, paginate, prng, qs, uid } from "../http";
 import type { MockModule, OrgContext, Router } from "../router";
 import { logActivity, logAudit } from "../core/logs";

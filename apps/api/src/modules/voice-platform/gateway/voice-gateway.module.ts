@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
 import { VoiceGatewayController } from './controllers/voice-gateway.controller.js';
-import { GatewayEnv } from './providers/gateway-env.provider.js';
-import { GatewayProviderRegistry } from './providers/gateway-provider.registry.js';
+import { GatewayEnv } from './services/providers/gateway-env.provider.js';
+import { GatewayProviderRegistry } from './services/providers/gateway-provider.registry.js';
 import { VoiceGatewayService } from './services/voice-gateway.service.js';
 
 /**

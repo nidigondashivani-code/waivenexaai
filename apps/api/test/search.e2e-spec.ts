@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from '@jest/globals';
 import { createFoundationApp, type FoundationApp } from './support/foundation-app.js';
-import { generateApiKey } from '../src/modules/developer/apikeys/utils/api-key-format.js';
+import { generateApiKey } from '../src/modules/developer/apikeys/services/utils/api-key-format.js';
 
 interface Result {
   type: string;

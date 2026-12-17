@@ -1,12 +1,12 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
-import type { ResolvedMembership } from '#common/http/express-augment.js';
+import type { ResolvedMembership } from '#common/controllers/http/express-augment.js';
 import {
   CRAWL_MAX_PAGES, CRAWL_MODES, IMAGE_EXTENSIONS, MAX_TEXT, PLAIN_TEXT_EXTENSIONS, UPLOAD_EXTENSIONS,
-} from '../constants/knowledge.constants.js';
-import type { UploadedKnowledgeFile } from '../interfaces/knowledge.interfaces.js';
-import { IngestionClient } from '../providers/ingestion.client.js';
-import { KnowledgeConfig } from '../providers/knowledge.config.js';
-import { choice, id, object, string, url } from '../validators/knowledge.validators.js';
+} from '../models/constants/knowledge.constants.js';
+import type { UploadedKnowledgeFile } from '../models/interfaces/knowledge.interfaces.js';
+import { IngestionClient } from './providers/ingestion.client.js';
+import { KnowledgeConfig } from './providers/knowledge.config.js';
+import { choice, id, object, string, url } from '../controllers/validators/knowledge.validators.js';
 import { KnowledgeService } from './knowledge.service.js';
 
 /**

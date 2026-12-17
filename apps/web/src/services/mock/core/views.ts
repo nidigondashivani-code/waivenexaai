@@ -2,8 +2,8 @@
  * Turns core rows into the shapes the API returns, and computes effective permissions exactly
  * like the real PermissionResolver: base role ∪ custom roles ∪ allow − deny (owners never lose any).
  */
-import type { SystemRole, UserSummary } from "@/shared/types";
-import type { Member } from "@/modules/organization/users/types";
+import type { SystemRole, UserSummary } from "@/shared/models/types";
+import type { Member } from "@/modules/organization/users/models/types";
 import type { Membership, PublicUser } from "@/services/api/types";
 import { DEFAULT_ROLE_PERMISSIONS, PERMISSIONS, ROLE_INFO } from "./rbac";
 import { singleton, type AccountRow, type MembershipRow, type MockDb } from "./tables";

@@ -2,12 +2,12 @@ import { Controller, Get, Logger, Param, Query, Req, Res } from '@nestjs/common'
 import { ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { timingSafeEqual } from 'node:crypto';
 import type { Request, Response } from 'express';
-import { Public } from '#common/decorators/public.decorator.js';
-import { AuthThrottle } from '#common/decorators/auth-throttle.decorator.js';
-import { getRequestMeta } from '#common/http/request-meta.js';
+import { Public } from '#common/controllers/decorators/public.decorator.js';
+import { AuthThrottle } from '#common/controllers/decorators/auth-throttle.decorator.js';
+import { getRequestMeta } from '#common/controllers/http/request-meta.js';
 import { AppConfigService } from '#config/app-config.service.js';
 import { RefreshCookieService } from '#modules/auth/services/refresh-cookie.service.js';
-import { SsoLoginError } from '../exceptions/sso-login.error.js';
+import { SsoLoginError } from '../services/exceptions/sso-login.error.js';
 import { SsoLoginService } from '../services/sso-login.service.js';
 
 const STATE_COOKIE = 'wn_sso_state';

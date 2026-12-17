@@ -8,11 +8,11 @@ const signIn = vi.fn();
 const replace = vi.fn();
 const router = { replace, push: vi.fn() };
 const params = new URLSearchParams();
-vi.mock("@/shared/router/navigation", () => ({ useRouter: () => router, useSearchParams: () => params }));
-vi.mock("@/providers/auth-provider", () => ({
+vi.mock("@/shared/controllers/router/navigation", () => ({ useRouter: () => router, useSearchParams: () => params }));
+vi.mock("@/controllers/providers/auth-provider", () => ({
   useAuth: () => ({ status: "unauthenticated", user: null, memberships: [], signIn, establish: vi.fn(), routeAfterAuth: () => "/dashboard" }),
 }));
-import LoginPage from "@/modules/authentication/pages/login-page";
+import LoginPage from "@/modules/authentication/controllers/pages/login-page";
 
 beforeEach(() => {
   signIn.mockReset();

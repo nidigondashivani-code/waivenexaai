@@ -17,6 +17,10 @@
       "types": "./src/database/*",
       "default": "./dist/database/*"
     },
+    "#prisma/*": {
+      "types": "./src/prisma/*",
+      "default": "./dist/prisma/*"
+    },
     "#shared/*": {
       "types": "./src/shared/*",
       "default": "./dist/shared/*"

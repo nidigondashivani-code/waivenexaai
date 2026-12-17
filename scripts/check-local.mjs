@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { PrismaService } from "../apps/api/dist/database/prisma.service.js";
+import { PrismaService } from "../apps/api/dist/prisma/prisma.service.js";
 import { VoiceDashboardService } from "../apps/api/dist/modules/voice-platform/services/voice-dashboard.service.js";
 import { VoiceCallsService } from "../apps/api/dist/modules/voice-platform/services/voice-calls.service.js";
 

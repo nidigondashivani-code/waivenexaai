@@ -4,8 +4,8 @@
  * and devices, login history (from AUTH activity) and blocked IPs. Mirrors
  * apps/api/src/modules/foundation/security.
  */
-import type { BlockedIp, LoginEvent, LoginMethod, MemberSession, OidcDiscovery, SecurityScore, SecurityScoreFactor, SecuritySettings } from "@/modules/foundation/security/types";
-import { LOGIN_METHODS } from "@/modules/foundation/security/types";
+import type { BlockedIp, LoginEvent, LoginMethod, MemberSession, OidcDiscovery, SecurityScore, SecurityScoreFactor, SecuritySettings } from "@/modules/foundation/security/models/types";
+import { LOGIN_METHODS } from "@/modules/foundation/security/models/types";
 import { API_URL } from "@/services/api/client";
 import { badRequest, conflict, daysAgo, daysFromNow, forbidden, minutesAgo, MockHttpError, notFound, nowIso, paginate, qs, uid } from "../http";
 import type { MockModule, OrgContext, Router } from "../router";

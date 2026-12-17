@@ -1,13 +1,13 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
-import { RequestContext } from '#common/context/request-context.js';
-import { DomainEventsService } from '#common/events/domain-events.service.js';
-import { paginated } from '#common/http/pagination.js';
+import { RequestContext } from '#common/services/context/request-context.js';
+import { DomainEventsService } from '#common/services/events/domain-events.service.js';
+import { paginated } from '#common/controllers/http/pagination.js';
 import { MemberDirectoryService } from '#shared/services/member-directory.service.js';
-import { isUniqueViolation } from '#database/prisma-errors.js';
+import { isUniqueViolation } from '#prisma/prisma-errors.js';
 import { AuditService } from '#modules/foundation/audit/services/audit.service.js';
-import { toUserSummary } from '#shared/entities/user-summary.js';
-import type { CreateTeamDto, ListTeamsQueryDto, UpdateTeamDto } from '../dto/team.dto.js';
-import { TeamsRepository, type TeamRow } from '../repositories/teams.repository.js';
+import { toUserSummary } from '#shared/models/entities/user-summary.js';
+import type { CreateTeamDto, ListTeamsQueryDto, UpdateTeamDto } from '../models/dto/team.dto.js';
+import { TeamsRepository, type TeamRow } from '../models/repositories/teams.repository.js';
 
 const MODULE = 'teams';
 

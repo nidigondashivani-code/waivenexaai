@@ -18,7 +18,7 @@ export async function audit(url = "http://localhost:4000/docs/json") {
   // Organization-scoped client code: the foundation-era modules, the shared layer and the dashboard shell.
   const areas = [
     "modules/authentication/account", "modules/dashboard", "modules/developer", "modules/foundation",
-    "modules/notifications", "modules/organization", "modules/settings", "shared", "layouts/dashboard",
+    "modules/notifications", "modules/organization", "modules/settings", "shared", "views/layouts/dashboard",
     "modules/voice-platform",
   ];
   for (const area of areas) {

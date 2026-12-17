@@ -1,14 +1,14 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { EncryptionService } from '#common/security/encryption.service.js';
+import { EncryptionService } from '#common/services/security/encryption.service.js';
 import { AppConfigService } from '#config/app-config.service.js';
-import { voiceError } from '../exceptions/voice-http.exception.js';
-import { asVoiceProviderError, VoiceProviderError } from '../exceptions/voice-provider.error.js';
-import type { ProviderConnectionResult, ProviderDefinition, ProviderHealthResult, VoiceProvider, VoiceProviderKey } from '../interfaces/voice-provider.interface.js';
-import { mockElevenLabsForDevelopment, TEST_KEY, type FakeElevenLabs } from '../elevenlabs/elevenlabs.mock.js';
-import { VoiceProviderRegistry } from '../providers/voice-provider.registry.js';
-import { VoiceProvidersRepository } from '../repositories/voice-providers.repository.js';
-import { withRetry } from '../utils/retry.js';
-import { keyFromDb, keyToDb, type KeySource, type ProviderRow } from '../utils/views.js';
+import { voiceError } from './exceptions/voice-http.exception.js';
+import { asVoiceProviderError, VoiceProviderError } from './exceptions/voice-provider.error.js';
+import type { ProviderConnectionResult, ProviderDefinition, ProviderHealthResult, VoiceProvider, VoiceProviderKey } from '../models/interfaces/voice-provider.interface.js';
+import { mockElevenLabsForDevelopment, TEST_KEY, type FakeElevenLabs } from './elevenlabs/elevenlabs.mock.js';
+import { VoiceProviderRegistry } from './providers/voice-provider.registry.js';
+import { VoiceProvidersRepository } from '../models/repositories/voice-providers.repository.js';
+import { withRetry } from './utils/retry.js';
+import { keyFromDb, keyToDb, type KeySource, type ProviderRow } from '../views/views.js';
 
 /** The provider every new organization starts with. */
 const DEFAULT_PROVIDER: VoiceProviderKey = 'elevenlabs';

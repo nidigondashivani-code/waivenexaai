@@ -3,7 +3,7 @@
  * detail, create / update / delete and member management. The manager always stays a member.
  * Mirrors teams.service.ts of the API.
  */
-import type { Team, TeamDetail } from "@/modules/organization/teams/types";
+import type { Team, TeamDetail } from "@/modules/organization/teams/models/types";
 import data from "../data/teams.json";
 import { badRequest, daysAgo, MockHttpError, notFound, paginate, qs } from "../http";
 import type { MockModule, OrgContext, Router } from "../router";

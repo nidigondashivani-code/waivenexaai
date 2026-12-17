@@ -1,14 +1,14 @@
 import { Body, Controller, Get, HttpCode, Post, Query, Req, Res, StreamableFile } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiProduces, ApiSecurity, ApiTags } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
-import { Permissions } from '#common/decorators/permissions.decorator.js';
-import { OrgId, UuidParam } from '#shared/decorators/org-param.js';
-import { GenerationsQueryDto, UsageQueryDto } from '../dto/generation.dto.js';
-import { PreviewDto, SpeechDto } from '../dto/speech.dto.js';
+import { Permissions } from '#common/controllers/decorators/permissions.decorator.js';
+import { OrgId, UuidParam } from '#shared/controllers/decorators/org-param.js';
+import { GenerationsQueryDto, UsageQueryDto } from '../models/dto/generation.dto.js';
+import { PreviewDto, SpeechDto } from '../models/dto/speech.dto.js';
 import { VoiceGenerationsService } from '../services/voice-generations.service.js';
 import { VoiceSpeechService } from '../services/voice-speech.service.js';
 import { VoiceUsageService } from '../services/voice-usage.service.js';
-import { expressSink } from '../utils/stream-sink.js';
+import { expressSink } from '../services/utils/stream-sink.js';
 import { audioResponse, callerOf, requestSignal, SynthesisThrottle } from './http.js';
 
 /**

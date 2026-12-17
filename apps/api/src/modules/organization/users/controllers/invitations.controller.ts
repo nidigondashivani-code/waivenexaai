@@ -1,13 +1,13 @@
 import { Body, Controller, Get, HttpCode, HttpStatus, Post, Query, Req, Res } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
-import { AuthThrottle } from '#common/decorators/auth-throttle.decorator.js';
-import { CurrentUser, type AuthUser } from '#common/decorators/current-user.decorator.js';
-import { Public } from '#common/decorators/public.decorator.js';
-import { getRequestMeta } from '#common/http/request-meta.js';
-import { ErrorResponseDto } from '#modules/auth/dto/auth-responses.dto.js';
+import { AuthThrottle } from '#common/controllers/decorators/auth-throttle.decorator.js';
+import { CurrentUser, type AuthUser } from '#common/controllers/decorators/current-user.decorator.js';
+import { Public } from '#common/controllers/decorators/public.decorator.js';
+import { getRequestMeta } from '#common/controllers/http/request-meta.js';
+import { ErrorResponseDto } from '#modules/auth/models/dto/auth-responses.dto.js';
 import { RefreshCookieService } from '#modules/auth/services/refresh-cookie.service.js';
-import { AcceptInvitationDto, AcceptInvitationNewAccountDto, InvitationTokenQueryDto } from '../dto/users.dto.js';
+import { AcceptInvitationDto, AcceptInvitationNewAccountDto, InvitationTokenQueryDto } from '../models/dto/users.dto.js';
 import { InvitationsService } from '../services/invitations.service.js';
 
 /**

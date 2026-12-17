@@ -6,7 +6,7 @@
  * containing "invalid" or "fail" simulates a provider rejecting the credentials. Mirrors
  * apps/api/src/modules/foundation/integrations.
  */
-import type { IntegrationField, IntegrationProvider, IntegrationStatus, ReconnectResult } from "@/modules/foundation/integrations/types";
+import type { IntegrationField, IntegrationProvider, IntegrationStatus, ReconnectResult } from "@/modules/foundation/integrations/models/types";
 import { routes as appRoutes } from "@/config/routes";
 import { badRequest, conflict, daysAgo, minutesAgo, notFound, nowIso, qs, uid } from "../http";
 import type { MockModule, OrgContext, Router } from "../router";

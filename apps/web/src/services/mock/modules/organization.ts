@@ -11,7 +11,7 @@
  *   table     "holidays"          HolidayRow
  *   table     "locations"         LocationRow (= API `Location` + organizationId)
  */
-import type { Branding, BrandingAsset, BusinessDay, BusinessHours, Holiday, Localization, Location, OrganizationProfile, OrganizationSize } from "@/modules/organization/types";
+import type { Branding, BrandingAsset, BusinessDay, BusinessHours, Holiday, Localization, Location, OrganizationProfile, OrganizationSize } from "@/modules/organization/models/types";
 import data from "../data/organization.json";
 import { badRequest, daysAgo, forbidden, matchesSearch, MockHttpError, notFound, nowIso, paginate, qs, uid } from "../http";
 import type { MockModule, OrgContext, Router } from "../router";

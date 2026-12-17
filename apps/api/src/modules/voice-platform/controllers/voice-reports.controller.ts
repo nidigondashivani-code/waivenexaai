@@ -1,10 +1,10 @@
 import { Body, Controller, Get, Post, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiSecurity, ApiTags } from '@nestjs/swagger';
-import { Permissions } from '#common/decorators/permissions.decorator.js';
-import { OrgId, UuidParam } from '#shared/decorators/org-param.js';
+import { Permissions } from '#common/controllers/decorators/permissions.decorator.js';
+import { OrgId, UuidParam } from '#shared/controllers/decorators/org-param.js';
 import { VoiceCallsService } from '../services/voice-calls.service.js';
 import { VoiceDashboardService } from '../services/voice-dashboard.service.js';
-import { CallQueryDto } from '../dto/call-query.dto.js';
+import { CallQueryDto } from '../models/dto/call-query.dto.js';
 
 @ApiTags('Voice reporting')
 @ApiBearerAuth()

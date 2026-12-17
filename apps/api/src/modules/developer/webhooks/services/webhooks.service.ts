@@ -1,17 +1,17 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { DomainEventsService } from '#common/events/domain-events.service.js';
-import { EVENT_CATALOG, WEBHOOK_EVENT_TYPES } from '#common/events/event-catalog.js';
-import { paginated } from '#common/http/pagination.js';
-import { EncryptionService } from '#common/security/encryption.service.js';
-import type { Prisma, Webhook, WebhookDelivery } from '#database/generated/prisma/client.js';
+import { DomainEventsService } from '#common/services/events/domain-events.service.js';
+import { EVENT_CATALOG, WEBHOOK_EVENT_TYPES } from '#common/services/events/event-catalog.js';
+import { paginated } from '#common/controllers/http/pagination.js';
+import { EncryptionService } from '#common/services/security/encryption.service.js';
+import type { Prisma, Webhook, WebhookDelivery } from '#prisma/generated/prisma/client.js';
 import { AuditService } from '#modules/foundation/audit/services/audit.service.js';
-import type { CreateWebhookDto, ListDeliveriesQueryDto, ListWebhooksQueryDto, TestWebhookDto, UpdateWebhookDto } from '../dto/webhook.dto.js';
+import type { CreateWebhookDto, ListDeliveriesQueryDto, ListWebhooksQueryDto, TestWebhookDto, UpdateWebhookDto } from '../models/dto/webhook.dto.js';
 import { deliveryHeaders, WebhookDeliveryService, type WebhookEnvelope } from './webhook-delivery.service.js';
 import { toEnvelope } from './webhook-dispatcher.service.js';
-import { DELIVERY_HEADER, EVENT_HEADER, SIGNATURE_HEADER, generateWebhookSecret } from '../utils/webhook-signature.js';
-import { WebhookUrlError } from '../exceptions/webhook-url.error.js';
-import { assertSafeWebhookUrl } from '../utils/webhook-url.js';
-import { WebhooksRepository } from '../repositories/webhooks.repository.js';
+import { DELIVERY_HEADER, EVENT_HEADER, SIGNATURE_HEADER, generateWebhookSecret } from './utils/webhook-signature.js';
+import { WebhookUrlError } from './exceptions/webhook-url.error.js';
+import { assertSafeWebhookUrl } from './utils/webhook-url.js';
+import { WebhooksRepository } from '../models/repositories/webhooks.repository.js';
 
 const MODULE = 'webhooks';
 const DAY = 86_400_000;

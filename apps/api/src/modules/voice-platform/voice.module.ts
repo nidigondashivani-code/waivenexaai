@@ -8,7 +8,7 @@ import { VoiceLibraryController } from './controllers/voice-library.controller.j
 import { VoiceProfilesController } from './controllers/voice-profiles.controller.js';
 import { VoiceProvidersController } from './controllers/voice-providers.controller.js';
 import { VoiceSpeechController } from './controllers/voice-speech.controller.js';
-import { BUILT_IN_PROVIDERS, VOICE_PROVIDER_FACTORIES, VoiceProviderRegistry } from './providers/voice-provider.registry.js';
+import { BUILT_IN_PROVIDERS, VOICE_PROVIDER_FACTORIES, VoiceProviderRegistry } from './services/providers/voice-provider.registry.js';
 import { VoiceCatalogController } from './controllers/voice-catalog.controller.js';
 import { VoiceCatalogService } from './services/voice-catalog.service.js';
 import { VoiceOptionsController } from './controllers/voice-options.controller.js';
@@ -35,19 +35,19 @@ import { VoiceSpeechService } from './services/voice-speech.service.js';
 import { VoiceUsageService } from './services/voice-usage.service.js';
 import { VoiceGenerationsService } from './services/voice-generations.service.js';
 import { VoiceGatewayModule } from './gateway/voice-gateway.module.js';
-import { VoiceAgentsRepository } from './repositories/voice-agents.repository.js';
-import { VoiceCallsRepository } from './repositories/voice-calls.repository.js';
-import { VoiceCatalogRepository } from './repositories/voice-catalog.repository.js';
-import { VoiceHistoryRepository } from './repositories/voice-history.repository.js';
-import { VoiceOptionsRepository } from './repositories/voice-options.repository.js';
-import { VoicePresetsRepository } from './repositories/voice-presets.repository.js';
-import { VoiceReportsRepository } from './repositories/voice-reports.repository.js';
-import { VoiceUsageRepository } from './repositories/voice-usage.repository.js';
-import { VoiceClonesRepository } from './repositories/voice-clones.repository.js';
-import { VoiceLibraryRepository } from './repositories/voice-library.repository.js';
-import { VoiceProfilesRepository } from './repositories/voice-profiles.repository.js';
-import { VoiceProvidersRepository } from './repositories/voice-providers.repository.js';
-import { VoiceSpeechRepository } from './repositories/voice-speech.repository.js';
+import { VoiceAgentsRepository } from './models/repositories/voice-agents.repository.js';
+import { VoiceCallsRepository } from './models/repositories/voice-calls.repository.js';
+import { VoiceCatalogRepository } from './models/repositories/voice-catalog.repository.js';
+import { VoiceHistoryRepository } from './models/repositories/voice-history.repository.js';
+import { VoiceOptionsRepository } from './models/repositories/voice-options.repository.js';
+import { VoicePresetsRepository } from './models/repositories/voice-presets.repository.js';
+import { VoiceReportsRepository } from './models/repositories/voice-reports.repository.js';
+import { VoiceUsageRepository } from './models/repositories/voice-usage.repository.js';
+import { VoiceClonesRepository } from './models/repositories/voice-clones.repository.js';
+import { VoiceLibraryRepository } from './models/repositories/voice-library.repository.js';
+import { VoiceProfilesRepository } from './models/repositories/voice-profiles.repository.js';
+import { VoiceProvidersRepository } from './models/repositories/voice-providers.repository.js';
+import { VoiceSpeechRepository } from './models/repositories/voice-speech.repository.js';
 
 /** Data access: the only voice classes that talk to Prisma. */
 const REPOSITORIES = [

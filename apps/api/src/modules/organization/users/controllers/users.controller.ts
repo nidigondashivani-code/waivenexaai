@@ -18,10 +18,10 @@ import {
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiBearerAuth, ApiBody, ApiConsumes, ApiOperation, ApiProduces, ApiResponse, ApiSecurity, ApiTags } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
-import { Permissions } from '#common/decorators/permissions.decorator.js';
-import { sendCsv } from '#common/http/csv.js';
-import { ErrorResponseDto } from '#modules/auth/dto/auth-responses.dto.js';
-import { OrgId, UuidParam } from '#shared/decorators/org-param.js';
+import { Permissions } from '#common/controllers/decorators/permissions.decorator.js';
+import { sendCsv } from '#common/controllers/http/csv.js';
+import { ErrorResponseDto } from '#modules/auth/models/dto/auth-responses.dto.js';
+import { OrgId, UuidParam } from '#shared/controllers/decorators/org-param.js';
 import {
   BulkUserIdsDto,
   ChangeRoleDto,
@@ -33,9 +33,9 @@ import {
   SetCustomRolesDto,
   SetTeamsDto,
   UpdateUserDto,
-} from '../dto/users.dto.js';
+} from '../models/dto/users.dto.js';
 import { InvitationsService } from '../services/invitations.service.js';
-import { actorFrom } from '../utils/member-policy.js';
+import { actorFrom } from '../services/utils/member-policy.js';
 import { UsersService } from '../services/users.service.js';
 
 const actor = (req: Request) => actorFrom(req.membership!);

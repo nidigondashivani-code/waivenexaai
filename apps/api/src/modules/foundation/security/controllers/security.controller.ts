@@ -1,10 +1,10 @@
 import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Patch, Post, Put, Query, Req } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiSecurity, ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
-import { Permissions } from '#common/decorators/permissions.decorator.js';
-import type { AuthUser } from '#common/decorators/current-user.decorator.js';
-import { ErrorResponseDto } from '#modules/auth/dto/auth-responses.dto.js';
-import { OrgId, UuidParam } from '#shared/decorators/org-param.js';
+import { Permissions } from '#common/controllers/decorators/permissions.decorator.js';
+import type { AuthUser } from '#common/controllers/decorators/current-user.decorator.js';
+import { ErrorResponseDto } from '#modules/auth/models/dto/auth-responses.dto.js';
+import { OrgId, UuidParam } from '#shared/controllers/decorators/org-param.js';
 import { BlockedIpsService } from '../services/blocked-ips.service.js';
 import { MemberSessionsService } from '../services/member-sessions.service.js';
 import { SecurityScoreService } from '../services/security-score.service.js';
@@ -18,7 +18,7 @@ import {
   UpdateDomainsDto,
   UpdateIpAllowlistDto,
   UpdateSsoDto,
-} from '../dto/security.dto.js';
+} from '../models/dto/security.dto.js';
 
 const userOf = (req: Request) => (req.user as AuthUser | undefined) ?? null;
 

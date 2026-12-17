@@ -3,12 +3,12 @@
  * the role hierarchy, "never leave the organization without an owner", membership checks and the
  * activity-log helper. Mirrors apps/api/src/modules/organization/users/member-policy.ts.
  */
-import type { SystemRole, UserSummary } from "@/shared/types";
+import type { SystemRole, UserSummary } from "@/shared/models/types";
 import { badRequest, conflict, forbidden, MockHttpError, uid } from "@/services/mock/http";
 import type { OrgContext } from "@/services/mock/router";
 import { isSystemPermission, ROLE_INFO, ROLE_RANK } from "@/services/mock/core/rbac";
 import { logActivity } from "@/services/mock/core/logs";
-import type { ActivityCategory } from "@/modules/foundation/activity/types";
+import type { ActivityCategory } from "@/modules/foundation/activity/models/types";
 import { table, type MembershipRow, type MockDb } from "@/services/mock/core/tables";
 import { account } from "@/services/mock/core/views";
 

@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from '@jest/globals';
-import { PERMISSION_CATALOG } from '../src/common/rbac/rbac.js';
+import { PERMISSION_CATALOG } from '../src/common/services/rbac/rbac.js';
 import { createFoundationApp, type FoundationApp } from './support/foundation-app.js';
 
 type Entry = { key: string; system: boolean; granted: boolean; sources: string[]; roles: string[] };

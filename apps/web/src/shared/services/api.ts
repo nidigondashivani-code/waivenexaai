@@ -1,5 +1,5 @@
 import { download, request, type RequestOptions } from "@/services/api/client";
-import type { ListQuery } from "../types";
+import type { ListQuery } from "../models/types";
 
 /** `?a=1&b=x` from an object, skipping empty values. */
 export function toQueryString(params: Record<string, unknown> | undefined): string {

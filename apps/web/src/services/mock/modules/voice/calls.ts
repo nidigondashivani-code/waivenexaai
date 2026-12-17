@@ -21,13 +21,13 @@ import type {
   DeploymentChannel,
   Sentiment,
   VoiceCall,
-} from "@/modules/voice-platform/shared/types";
+} from "@/modules/voice-platform/shared/models/types";
 import type {
   CallTimelineEvent,
   LiveCallBoard,
   SimulateInboundResult,
   VoiceCallDetail,
-} from "@/modules/voice-platform/call-engine/types";
+} from "@/modules/voice-platform/call-engine/models/types";
 import scripts from "@/services/mock/data/voice/conversation-scripts.json";
 import { badRequest, conflict, notFound, paginate, prng, qs, uid, matchesSearch } from "@/services/mock/http";
 import type { MockModule, OrgContext, Router } from "@/services/mock/router";

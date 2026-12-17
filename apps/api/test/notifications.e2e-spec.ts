@@ -7,7 +7,7 @@ process.env.TWILIO_AUTH_TOKEN = 't'.repeat(32);
 process.env.TWILIO_SMS_FROM = '+15005550006';
 delete process.env.TWILIO_WHATSAPP_FROM;
 const { createFoundationApp } = await import('./support/foundation-app.js');
-const { DomainEventsService } = await import('../src/common/events/domain-events.service.js');
+const { DomainEventsService } = await import('../src/common/services/events/domain-events.service.js');
 const { NotificationService } = await import('../src/modules/notifications/services/notification.service.js');
 
 type FetchArgs = [input: string | URL | Request, init?: RequestInit];

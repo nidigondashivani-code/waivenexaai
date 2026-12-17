@@ -1,6 +1,6 @@
 /**
  * Mock dashboard overview (`GET /organizations/:orgId/dashboard/overview`), mirroring
- * apps/api/src/modules/dashboard: one payload for every widget, with the
+ * apps/api/src/modules/foundation/dashboard: one payload for every widget, with the
  * sections the caller can't read removed.
  *
  * Every number is computed from the live mock tables (memberships, departments, teams, roles,
@@ -8,7 +8,7 @@
  * deliveries, security settings, blocked IPs, integrations), so the dashboard reflects what the
  * user just did elsewhere in the app.
  */
-import type { DailyPoint, DashboardOverview, SecurityCheck } from "@/modules/dashboard/types";
+import type { DailyPoint, DashboardOverview, SecurityCheck } from "@/modules/dashboard/models/types";
 import type { MockModule, Router } from "../router";
 import type { MockDb } from "../core/tables";
 import { activityEntry, activityInScope } from "./activity";

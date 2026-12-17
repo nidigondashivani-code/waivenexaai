@@ -1,11 +1,11 @@
 import { Module } from '@nestjs/common';
 import { BillingController } from './controllers/billing.controller.js';
-import { BillingProviderFactory } from './providers/billing-providers.js';
-import { BillingRepository } from './repositories/billing.repository.js';
+import { BillingProviderFactory } from './services/providers/billing-providers.js';
+import { BillingRepository } from './models/repositories/billing.repository.js';
 import { BillingService } from './services/billing.service.js';
-import { CouponsRepository } from './repositories/coupons.repository.js';
-import { InvoicesRepository } from './repositories/invoices.repository.js';
-import { PaymentMethodsRepository } from './repositories/payment-methods.repository.js';
+import { CouponsRepository } from './models/repositories/coupons.repository.js';
+import { InvoicesRepository } from './models/repositories/invoices.repository.js';
+import { PaymentMethodsRepository } from './models/repositories/payment-methods.repository.js';
 import { CouponsService } from './services/coupons.service.js';
 import { InvoicesService } from './services/invoices.service.js';
 import { PaymentMethodsService } from './services/payment-methods.service.js';

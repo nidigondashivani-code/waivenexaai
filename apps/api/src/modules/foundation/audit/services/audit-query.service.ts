@@ -1,9 +1,9 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { paginated } from '#common/http/pagination.js';
-import type { UserSummary } from '#shared/entities/user-summary.js';
+import { paginated } from '#common/controllers/http/pagination.js';
+import type { UserSummary } from '#shared/models/entities/user-summary.js';
 import { MemberDirectoryService } from '#shared/services/member-directory.service.js';
-import { AuditRepository, type AuditRow } from '../repositories/audit.repository.js';
-import type { AuditFilterDto } from '../dto/audit.dto.js';
+import { AuditRepository, type AuditRow } from '../models/repositories/audit.repository.js';
+import type { AuditFilterDto } from '../models/dto/audit.dto.js';
 
 export function toAuditView(row: AuditRow, actors: Map<string, UserSummary>) {
   return {

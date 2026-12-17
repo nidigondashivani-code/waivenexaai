@@ -1,11 +1,11 @@
 import { DEMO_PASSWORD } from "@/services/auth/demo-accounts";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Paginated } from "@/shared/types";
-import type { ActivityDetail, ActivityEntry, ActivityFacets } from "@/modules/foundation/activity/types";
-import type { AuditDetail, AuditEntry, AuditFacets } from "@/modules/foundation/audit/types";
-import type { NotificationItem, NotificationPreferences } from "@/modules/notifications/types";
-import type { DashboardOverview } from "@/modules/dashboard/types";
-import type { SearchResult } from "@/layouts/dashboard/header/command-palette";
+import type { Paginated } from "@/shared/models/types";
+import type { ActivityDetail, ActivityEntry, ActivityFacets } from "@/modules/foundation/activity/models/types";
+import type { AuditDetail, AuditEntry, AuditFacets } from "@/modules/foundation/audit/models/types";
+import type { NotificationItem, NotificationPreferences } from "@/modules/notifications/models/types";
+import type { DashboardOverview } from "@/modules/dashboard/models/types";
+import type { SearchResult } from "@/views/layouts/dashboard/header/command-palette";
 import { mockDownload } from "@/services/mock";
 import { signIn } from "@/services/mock/auth";
 import { getDb } from "@/services/mock/db";

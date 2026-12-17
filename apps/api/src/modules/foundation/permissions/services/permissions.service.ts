@@ -1,6 +1,6 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
-import { DomainEventsService } from '#common/events/domain-events.service.js';
-import { PermissionResolver } from '#common/rbac/permission-resolver.service.js';
+import { DomainEventsService } from '#common/services/events/domain-events.service.js';
+import { PermissionResolver } from '#common/services/rbac/permission-resolver.service.js';
 import {
   ROLE_LABELS,
   ROLE_PERMISSIONS,
@@ -8,14 +8,14 @@ import {
   computeEffectivePermissions,
   isSystemPermission,
   type Role,
-} from '#common/rbac/rbac.js';
-import { isUniqueViolation } from '#database/prisma-errors.js';
+} from '#common/services/rbac/rbac.js';
+import { isUniqueViolation } from '#prisma/prisma-errors.js';
 import { AuditService } from '#modules/foundation/audit/services/audit.service.js';
-import { toUserSummary } from '#shared/entities/user-summary.js';
-import type { Actor } from '../decorators/actor.js';
-import type { CreatePermissionDto, MatrixChangeDto, SetOverrideDto, UpdatePermissionDto } from '../dto/permission.dto.js';
+import { toUserSummary } from '#shared/models/entities/user-summary.js';
+import type { Actor } from '../controllers/decorators/actor.js';
+import type { CreatePermissionDto, MatrixChangeDto, SetOverrideDto, UpdatePermissionDto } from '../models/dto/permission.dto.js';
 import { PermissionCatalogService, groupEntries } from './permission-catalog.service.js';
-import { PermissionsRepository } from '../repositories/permissions.repository.js';
+import { PermissionsRepository } from '../models/repositories/permissions.repository.js';
 
 const MODULE = 'permissions';
 

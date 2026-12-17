@@ -1,10 +1,10 @@
 import { BadRequestException, HttpException, HttpStatus, Injectable } from '@nestjs/common';
 import { AppConfigService } from '#config/app-config.service.js';
-import { MailService } from '#shared/mail/mail.service.js';
-import { generateOtp, hmacSha256, safeEqualHex } from '#common/security/crypto.js';
-import type { User } from '#database/generated/prisma/client.js';
-import { EmailVerificationRepository } from '../repositories/email-verification.repository.js';
-import { UserAccountRepository } from '../repositories/user-account.repository.js';
+import { MailService } from '#shared/services/mail/mail.service.js';
+import { generateOtp, hmacSha256, safeEqualHex } from '#common/services/security/crypto.js';
+import type { User } from '#prisma/generated/prisma/client.js';
+import { EmailVerificationRepository } from '../models/repositories/email-verification.repository.js';
+import { UserAccountRepository } from '../models/repositories/user-account.repository.js';
 
 export interface OtpIssued {
   expiresInSeconds: number;

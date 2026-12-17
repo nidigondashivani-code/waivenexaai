@@ -1,19 +1,19 @@
 import { BadRequestException, ConflictException, Injectable } from '@nestjs/common';
-import { RequestContext } from '#common/context/request-context.js';
-import { DomainEventsService } from '#common/events/domain-events.service.js';
-import { AccessPolicyService } from '#common/security/access-policy.service.js';
-import { EncryptionService } from '#common/security/encryption.service.js';
-import { ipMatches, isValidCidr, normalizeIp } from '#common/security/ip.js';
+import { RequestContext } from '#common/services/context/request-context.js';
+import { DomainEventsService } from '#common/services/events/domain-events.service.js';
+import { AccessPolicyService } from '#common/services/security/access-policy.service.js';
+import { EncryptionService } from '#common/services/security/encryption.service.js';
+import { ipMatches, isValidCidr, normalizeIp } from '#common/services/security/ip.js';
 import { AuditService } from '#modules/foundation/audit/services/audit.service.js';
-import { discoverOidc } from '../utils/oidc-discovery.js';
-import { SecurityRepository, type SecuritySettingsPatch } from '../repositories/security.repository.js';
+import { discoverOidc } from './utils/oidc-discovery.js';
+import { SecurityRepository, type SecuritySettingsPatch } from '../models/repositories/security.repository.js';
 import { AppConfigService } from '#config/app-config.service.js';
 import type {
   UpdateAuthenticationPolicyDto,
   UpdateDomainsDto,
   UpdateIpAllowlistDto,
   UpdateSsoDto,
-} from '../dto/security.dto.js';
+} from '../models/dto/security.dto.js';
 
 const MODULE = 'security';
 

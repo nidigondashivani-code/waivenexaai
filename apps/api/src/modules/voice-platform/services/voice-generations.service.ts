@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { Readable } from 'node:stream';
-import { voiceError } from '../exceptions/voice-http.exception.js';
-import { generationView, type GenerationRow } from '../utils/views.js';
+import { voiceError } from './exceptions/voice-http.exception.js';
+import { generationView, type GenerationRow } from '../views/views.js';
 import { VoiceAudioStorage } from './voice-audio-storage.service.js';
 import { VoiceUsageService } from './voice-usage.service.js';
 

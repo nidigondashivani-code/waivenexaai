@@ -3,7 +3,7 @@
  * defaults every AI module inherits. Stored per organization in singleton "aiSettings"
  * (read it with `aiSettings(db, orgId)`). No model is ever called.
  */
-import type { AiSettings, AiSettingsOptions } from "@/modules/settings/types";
+import type { AiSettings, AiSettingsOptions } from "@/modules/settings/models/types";
 import { badRequest, daysAgo, nowIso } from "../http";
 import type { MockModule, OrgContext, Router } from "../router";
 import { logActivity, logAudit } from "../core/logs";

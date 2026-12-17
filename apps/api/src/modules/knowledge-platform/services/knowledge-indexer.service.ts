@@ -1,12 +1,12 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
-import { UnitOfWork } from '#database/unit-of-work.js';
-import { defaults } from '../constants/knowledge-settings.defaults.js';
-import { EmbeddingClient } from '../providers/embedding.client.js';
-import { KnowledgeConfig } from '../providers/knowledge.config.js';
-import { KnowledgeIndexRepository } from '../repositories/knowledge-index.repository.js';
-import { KnowledgeSettingsRepository } from '../repositories/knowledge-settings.repository.js';
-import { splitText } from '../utils/split-text.js';
+import { UnitOfWork } from '#prisma/unit-of-work.js';
+import { defaults } from '../models/constants/knowledge-settings.defaults.js';
+import { EmbeddingClient } from './providers/embedding.client.js';
+import { KnowledgeConfig } from './providers/knowledge.config.js';
+import { KnowledgeIndexRepository } from '../models/repositories/knowledge-index.repository.js';
+import { KnowledgeSettingsRepository } from '../models/repositories/knowledge-settings.repository.js';
+import { splitText } from './utils/split-text.js';
 
 /**
  * Background worker (enabled by KNOWLEDGE_INDEXER_ENABLED=true): every 2 s it leases one queued

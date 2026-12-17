@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import type { Paginated } from "@/shared/types";
-import type { BulkResult, ImportSummary, InvitationPreview, Member, MemberDetail } from "@/modules/organization/users/types";
-import type { Department, DepartmentDetail } from "@/modules/organization/departments/types";
-import type { Team, TeamDetail } from "@/modules/organization/teams/types";
-import type { CustomRole, RoleMember, RolesResponse, SystemRoleInfo } from "@/modules/foundation/roles/types";
-import type { CustomPermission, EffectivePermissions, PermissionCatalog, PermissionMatrix } from "@/modules/foundation/permissions/types";
+import type { Paginated } from "@/shared/models/types";
+import type { BulkResult, ImportSummary, InvitationPreview, Member, MemberDetail } from "@/modules/organization/users/models/types";
+import type { Department, DepartmentDetail } from "@/modules/organization/departments/models/types";
+import type { Team, TeamDetail } from "@/modules/organization/teams/models/types";
+import type { CustomRole, RoleMember, RolesResponse, SystemRoleInfo } from "@/modules/foundation/roles/models/types";
+import type { CustomPermission, EffectivePermissions, PermissionCatalog, PermissionMatrix } from "@/modules/foundation/permissions/models/types";
 import type { AuthResponse, MeResponse } from "@/services/api/types";
 import { mockDownload, mockRequest } from "@/services/mock";
 import { signIn } from "@/services/mock/auth";

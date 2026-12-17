@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import type { Paginated } from "@/shared/types";
-import type { Workspace, WorkspaceDetail, WorkspaceMember, WorkspaceSettings } from "@/modules/organization/workspaces/types";
-import type { Branding, BusinessHours, Holiday, Localization, Location, OrganizationProfile } from "@/modules/organization/types";
-import type { AiSettings, AiSettingsOptions } from "@/modules/settings/types";
-import type { StorageUsage, StoredFile } from "@/modules/foundation/storage/types";
+import type { Paginated } from "@/shared/models/types";
+import type { Workspace, WorkspaceDetail, WorkspaceMember, WorkspaceSettings } from "@/modules/organization/workspaces/models/types";
+import type { Branding, BusinessHours, Holiday, Localization, Location, OrganizationProfile } from "@/modules/organization/models/types";
+import type { AiSettings, AiSettingsOptions } from "@/modules/settings/models/types";
+import type { StorageUsage, StoredFile } from "@/modules/foundation/storage/models/types";
 import type {
   BillingAccount,
   BillingOverview,
@@ -17,7 +17,7 @@ import type {
   PlanQuote,
   Subscription,
   UsageSummary,
-} from "@/modules/foundation/billing/types";
+} from "@/modules/foundation/billing/models/types";
 import type { MeResponse, Organization } from "@/services/api/types";
 import { getDb } from "@/services/mock/db";
 import { call, failure, ORG, signInAs } from "./helpers";

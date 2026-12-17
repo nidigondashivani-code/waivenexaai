@@ -4,7 +4,7 @@
  * (stored in `apiKeys` with kind PERSONAL). Mirrors
  * apps/api/src/modules/developer.
  */
-import type { ApiLogRow, DeveloperOverview, OAuthApp, OAuthAppWithSecret } from "@/modules/developer/types";
+import type { ApiLogRow, DeveloperOverview, OAuthApp, OAuthAppWithSecret } from "@/modules/developer/models/types";
 import { API_URL } from "@/services/api/client";
 import { badRequest, daysAgo, inDateRange, notFound, nowIso, paginate, qs, uid } from "../http";
 import type { MockModule, OrgContext, Router } from "../router";

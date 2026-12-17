@@ -1,5 +1,5 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
-import { CouponsRepository, type Coupon } from '../repositories/coupons.repository.js';
+import { CouponsRepository, type Coupon } from '../models/repositories/coupons.repository.js';
 
 export interface CouponView {
   code: string;

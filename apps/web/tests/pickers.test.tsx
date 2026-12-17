@@ -2,7 +2,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { afterEach, expect, it, vi } from "vitest";
-import { MultiSelect } from "@/shared/components/pickers";
+import { MultiSelect } from "@/shared/views/components/pickers";
 
 afterEach(() => {
   cleanup();

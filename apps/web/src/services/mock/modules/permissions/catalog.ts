@@ -2,8 +2,8 @@
  * The permission catalog of one organization (system permissions + custom ones) and the two guards
  * every role / permission change obeys. Mirrors permission-catalog.service.ts of the API.
  */
-import type { SystemRole } from "@/shared/types";
-import type { CatalogEntry, CatalogGroup } from "@/modules/foundation/permissions/types";
+import type { SystemRole } from "@/shared/models/types";
+import type { CatalogEntry, CatalogGroup } from "@/modules/foundation/permissions/models/types";
 import { badRequest, MockHttpError } from "@/services/mock/http";
 import type { OrgContext } from "@/services/mock/router";
 import { isSystemPermission, PERMISSION_ACTIONS, PERMISSION_CATALOG, ROLE_INFO, ROLE_RANK } from "@/services/mock/core/rbac";

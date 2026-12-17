@@ -1,15 +1,15 @@
 import { Body, Controller, Delete, Get, Patch, Post, Put, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiSecurity, ApiTags } from '@nestjs/swagger';
-import { Permissions } from '#common/decorators/permissions.decorator.js';
-import { ErrorResponseDto } from '#modules/auth/dto/auth-responses.dto.js';
-import { OrgId, UuidParam } from '#shared/decorators/org-param.js';
+import { Permissions } from '#common/controllers/decorators/permissions.decorator.js';
+import { ErrorResponseDto } from '#modules/auth/models/dto/auth-responses.dto.js';
+import { OrgId, UuidParam } from '#shared/controllers/decorators/org-param.js';
 import { DepartmentsService } from '../services/departments.service.js';
 import {
   CreateDepartmentDto,
   ListDepartmentsQueryDto,
   SetDepartmentMembersDto,
   UpdateDepartmentDto,
-} from '../dto/department.dto.js';
+} from '../models/dto/department.dto.js';
 
 @ApiTags('departments')
 @ApiBearerAuth()

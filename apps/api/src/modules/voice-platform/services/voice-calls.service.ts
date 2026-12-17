@@ -2,11 +2,11 @@ import { z } from 'zod';
 import { VoiceOptionsService } from './voice-options.service.js';
 import { AuditService } from '#modules/foundation/audit/services/audit.service.js';
 import { Injectable } from '@nestjs/common';
-import { paginated } from '#common/http/pagination.js';
-import type { CallQueryDto } from '../dto/call-query.dto.js';
-import { voiceError } from '../exceptions/voice-http.exception.js';
-import { keyFromDb } from '../utils/views.js';
-import { VoiceCallsRepository, type CallRow as Call, type CallStatus } from '../repositories/voice-calls.repository.js';
+import { paginated } from '#common/controllers/http/pagination.js';
+import type { CallQueryDto } from '../models/dto/call-query.dto.js';
+import { voiceError } from './exceptions/voice-http.exception.js';
+import { keyFromDb } from '../views/views.js';
+import { VoiceCallsRepository, type CallRow as Call, type CallStatus } from '../models/repositories/voice-calls.repository.js';
 
 function view(c: Call) {
   return {

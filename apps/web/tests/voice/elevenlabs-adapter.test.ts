@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { ElevenLabsProvider, VoiceProviderError, applyPronunciation, applySentencePauses, createVoiceProvider, hasVoiceProvider } from "@/modules/voice-platform/providers";
-import { voiceGateway } from "@/modules/voice-platform/providers/gateway/client";
+import { voiceGateway } from "@/modules/voice-platform/providers/services/gateway/client";
 
 type Call = { url: string; init: RequestInit };
 

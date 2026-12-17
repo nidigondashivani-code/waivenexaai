@@ -1,15 +1,15 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { randomBytes } from 'node:crypto';
-import { DomainEventsService } from '#common/events/domain-events.service.js';
-import type { ResolvedMembership } from '#common/http/express-augment.js';
-import { paginated } from '#common/http/pagination.js';
-import { generateOpaqueToken, sha256 } from '#common/security/crypto.js';
+import { DomainEventsService } from '#common/services/events/domain-events.service.js';
+import type { ResolvedMembership } from '#common/controllers/http/express-augment.js';
+import { paginated } from '#common/controllers/http/pagination.js';
+import { generateOpaqueToken, sha256 } from '#common/services/security/crypto.js';
 import { AppConfigService } from '#config/app-config.service.js';
-import type { OAuthApp } from '#database/generated/prisma/client.js';
+import type { OAuthApp } from '#prisma/generated/prisma/client.js';
 import { AuditService } from '#modules/foundation/audit/services/audit.service.js';
 import { ApiKeyScopesService } from '../apikeys/services/api-key-scopes.service.js';
-import { DeveloperRepository } from '../repositories/developer.repository.js';
-import type { CreateOAuthAppDto, ListApiLogsQueryDto, UpdateOAuthAppDto } from '../dto/developer.dto.js';
+import { DeveloperRepository } from '../models/repositories/developer.repository.js';
+import type { CreateOAuthAppDto, ListApiLogsQueryDto, UpdateOAuthAppDto } from '../models/dto/developer.dto.js';
 
 const MODULE = 'developer';
 const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);

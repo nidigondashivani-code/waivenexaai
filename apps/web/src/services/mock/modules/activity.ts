@@ -6,7 +6,7 @@
  * password / 2FA changes) of its members, exactly like the real ActivityQueryService. The seed adds
  * ~300 entries over the last 60 days across every category, by the seeded people and API keys.
  */
-import type { ActivityCategory, ActivityDetail, ActivityEntry, LogActor } from "@/modules/foundation/activity/types";
+import type { ActivityCategory, ActivityDetail, ActivityEntry, LogActor } from "@/modules/foundation/activity/models/types";
 import data from "../data/activity.json";
 import { badRequest, file, inDateRange, matchesSearch, notFound, paginate, prng, qs, toCsv, type Query } from "../http";
 import type { MockModule, OrgContext, Router } from "../router";
