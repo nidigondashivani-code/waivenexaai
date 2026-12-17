@@ -14,7 +14,7 @@ import {
   SheetFooter,
   SheetHeader,
   SheetTitle,
-} from "@wavenexa/ui-components";
+} from "@wavenexa/ui";
 import type { ApiError } from "@/services/api/client";
 import { ProviderMark, type ProviderCatalogEntry, type UpdateProviderInput, type VoiceProviderConfig } from "@/modules/voice-platform/shared";
 import { OUTPUT_FORMATS, STT_MODELS } from "../constants";

@@ -28,7 +28,7 @@ import {
   TableSortButton,
   cn,
   pageRange,
-} from "@wavenexa/ui-components";
+} from "@wavenexa/ui";
 import { Download, MoreHorizontal, RotateCcw, SearchX } from "lucide-react";
 import type { ListState } from "../hooks/use-list-state";
 import { DebouncedSearch } from "./debounced-search";

@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Button, Spinner, Textarea, cn } from "@wavenexa/ui-components";
+import { Button, Spinner, Textarea, cn } from "@wavenexa/ui";
 import { Info, Play, Square } from "lucide-react";
 import { useSpeak } from "../hooks/use-voice-player";
 import type { SpeechRequest } from "../types";

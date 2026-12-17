@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Switch, cn } from "@wavenexa/ui-components";
+import { Switch, cn } from "@wavenexa/ui";
 import { Minus, Plus } from "lucide-react";
 import { CopyButton } from "@/shared";
 

@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Alert, Button, Checkbox, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogIcon, DialogTitle } from "@wavenexa/ui-components";
+import { Alert, Button, Checkbox, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogIcon, DialogTitle } from "@wavenexa/ui";
 import { KeyRound } from "lucide-react";
 import { CopyButton } from "@/shared";
 

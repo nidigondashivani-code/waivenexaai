@@ -12,6 +12,6 @@ export default defineConfig({
     exclude: ["**/node_modules/**", "tests/**/*.smoke.test.tsx"],
     css: false,
     env: { VITE_MOCK_PASSWORD: "Vitest-only-1!" },
-    server: { deps: { inline: ["@wavenexa/ui-components"] } },
+    server: { deps: { inline: ["@wavenexa/ui"] } },
   },
 });

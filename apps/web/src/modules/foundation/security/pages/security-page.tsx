@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Skeleton, Tabs, TabsContent, TabsList, TabsTrigger } from "@wavenexa/ui-components";
+import { Skeleton, Tabs, TabsContent, TabsList, TabsTrigger } from "@wavenexa/ui";
 import { ShieldCheck } from "lucide-react";
 import { ErrorState, PageShell, lazySection } from "@/shared";
 import { useSecuritySettings } from "../api";

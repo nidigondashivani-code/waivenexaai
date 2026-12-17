@@ -24,7 +24,7 @@ import {
   SidebarTrigger,
   ThemeToggle,
   PageHeader,
-} from "@wavenexa/ui-components";
+} from "@wavenexa/ui";
 import {
   BarChart3,
   Bell,
@@ -148,7 +148,7 @@ export default function DesignSystemPage() {
         <SidebarFooter>
           <SidebarMenuButton tooltip="Design team">
             <Box />
-            <span>@wavenexa/ui-components</span>
+            <span>@wavenexa/ui</span>
           </SidebarMenuButton>
         </SidebarFooter>
       </Sidebar>

@@ -1,7 +1,7 @@
 import * as React from "react";
 import { Link } from "@/shared/router";
 import { useQuery } from "@tanstack/react-query";
-import { Button, Popover, PopoverContent, PopoverTrigger, SimpleTooltip, Skeleton, cn } from "@wavenexa/ui-components";
+import { Button, Popover, PopoverContent, PopoverTrigger, SimpleTooltip, Skeleton, cn } from "@wavenexa/ui";
 import { AlertTriangle, Bell, BellOff, CheckCheck, CircleCheck, Info, OctagonAlert } from "lucide-react";
 import { routes } from "@/config/routes";
 import { TimeAgo } from "@/shared/components/display";

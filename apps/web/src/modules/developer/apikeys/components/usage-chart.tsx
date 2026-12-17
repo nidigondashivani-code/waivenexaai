@@ -1,5 +1,5 @@
-import { cn } from "@wavenexa/ui-components";
-import { BarChart, type ChartConfig } from "@wavenexa/ui-components/charts";
+import { cn } from "@wavenexa/ui";
+import { BarChart, type ChartConfig } from "@wavenexa/ui/charts";
 import { Activity } from "lucide-react";
 import { formatNumber } from "@/shared";
 import type { ApiKeyUsage } from "../types";

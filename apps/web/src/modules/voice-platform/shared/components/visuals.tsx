@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Badge, cn, type BadgeProps } from "@wavenexa/ui-components";
+import { Badge, cn, type BadgeProps } from "@wavenexa/ui";
 import { motion, useReducedMotion } from "framer-motion";
 import type { AgentAvatar, AgentStatus, CallStatus, HealthLevel, ProviderStatus, Sentiment, VoiceGender, VoiceProviderKey } from "../types";
 

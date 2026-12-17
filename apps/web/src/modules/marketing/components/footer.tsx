@@ -1,5 +1,5 @@
 import { Link } from "@/shared/router";
-import { Logo } from "@wavenexa/ui-components";
+import { Logo } from "@wavenexa/ui";
 import { footerColumns, siteConfig } from "@/config/site";
 
 const social = [

@@ -25,7 +25,7 @@ import {
   Skeleton,
   Textarea,
   cn,
-} from "@wavenexa/ui-components";
+} from "@wavenexa/ui";
 import { motion, useReducedMotion } from "framer-motion";
 import { Activity, Bot, Copy, MoreHorizontal, Plus, RotateCcw, Save, Trash2, Workflow as WorkflowIcon } from "lucide-react";
 import { EmptyCard, ErrorState, formatNumber, useCan, useConfirm } from "@/shared";

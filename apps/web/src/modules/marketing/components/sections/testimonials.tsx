@@ -1,5 +1,5 @@
 import { Quote, Star } from "lucide-react";
-import { Stagger, StaggerItem } from "@wavenexa/ui-components";
+import { Stagger, StaggerItem } from "@wavenexa/ui";
 import { GlassCard, Section, SectionHeading } from "@/modules/marketing/components/section";
 import { testimonials } from "@/config/site";
 

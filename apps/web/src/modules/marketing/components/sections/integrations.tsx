@@ -1,5 +1,5 @@
 import { ArrowRight, Plug } from "lucide-react";
-import { Button, Stagger, StaggerItem } from "@wavenexa/ui-components";
+import { Button, Stagger, StaggerItem } from "@wavenexa/ui";
 import { GlassCard, Section, SectionHeading } from "@/modules/marketing/components/section";
 import { integrationGroups } from "@/config/site";
 

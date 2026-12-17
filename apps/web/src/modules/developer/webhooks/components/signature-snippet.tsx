@@ -1,4 +1,4 @@
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@wavenexa/ui-components";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@wavenexa/ui";
 import { CodeBlock } from "./json-viewer";
 
 const NODE = `import crypto from "node:crypto";

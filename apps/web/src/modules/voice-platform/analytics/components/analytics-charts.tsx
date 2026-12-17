@@ -1,4 +1,4 @@
-import { AreaChart, BarChart, DonutChart, LineChart, Sparkline, type ChartConfig } from "@wavenexa/ui-components/charts";
+import { AreaChart, BarChart, DonutChart, LineChart, Sparkline, type ChartConfig } from "@wavenexa/ui/charts";
 import { formatCurrency, formatLatency, type VoiceAnalytics } from "@/modules/voice-platform/shared";
 
 /**

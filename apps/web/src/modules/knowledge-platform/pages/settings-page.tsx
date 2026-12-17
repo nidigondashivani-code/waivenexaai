@@ -1,4 +1,4 @@
-import { Button } from "@wavenexa/ui-components";
+import { Button } from "@wavenexa/ui";
 import { useOrg } from "@/shared/hooks/use-organization";
 import { DataTable, QueryState, SelectField, TextField, panel, textValue, useKnowledgeData, useKnowledgeWrite } from "../components/ui";
 import type { Settings } from "../types";

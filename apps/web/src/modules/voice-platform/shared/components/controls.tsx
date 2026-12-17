@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Label, cn } from "@wavenexa/ui-components";
+import { Label, cn } from "@wavenexa/ui";
 import { Check } from "lucide-react";
 
 /**

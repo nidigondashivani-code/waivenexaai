@@ -18,7 +18,7 @@ import {
   Skeleton,
   cn,
   toast,
-} from "@wavenexa/ui-components";
+} from "@wavenexa/ui";
 import { Activity, ArrowRight, Bot, Copy, FlaskConical, MoreHorizontal, Pause, Pencil, Plus, Rocket, Smile, Trash2 } from "lucide-react";
 import { routes } from "@/config/routes";
 import { EmptyCard, ErrorState } from "@/shared/components/states";

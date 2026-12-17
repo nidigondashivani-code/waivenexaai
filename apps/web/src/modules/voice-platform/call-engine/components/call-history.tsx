@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Badge, Button, Input, Label } from "@wavenexa/ui-components";
+import { Badge, Button, Input, Label } from "@wavenexa/ui";
 import { ArrowRightLeft, Eye, PhoneOff, RotateCcw, X } from "lucide-react";
 import { DataTable, EmptyCard, TimeAgo, useCan, useListState, type DataTableColumn, type RowAction } from "@/shared";
 import { CallStatusBadge, SentimentBadge, formatCurrency, formatDuration, useAgentOptions, type VoiceCall } from "@/modules/voice-platform/shared";

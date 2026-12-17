@@ -1,6 +1,6 @@
 import * as React from "react";
 import { z } from "zod";
-import { Alert } from "@wavenexa/ui-components";
+import { Alert } from "@wavenexa/ui";
 import { FormBuilder, SectionCard, useCan, type FieldConfig } from "@/shared";
 import { useSecurityMutations } from "../api";
 import { LOGIN_METHODS, LOGIN_METHOD_LABELS, type SecuritySettings } from "../types";

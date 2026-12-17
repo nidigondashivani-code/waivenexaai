@@ -1,6 +1,6 @@
 import * as React from "react";
 import { z } from "zod";
-import { Alert, Badge, Button, Card, EmptyState, Skeleton } from "@wavenexa/ui-components";
+import { Alert, Badge, Button, Card, EmptyState, Skeleton } from "@wavenexa/ui";
 import { Building2, CreditCard, Plus, Smartphone, Star, Trash2 } from "lucide-react";
 import { ErrorState, FormDialog, SectionCard, useCan, useConfirm } from "@/shared";
 import { useBillingMutations, useBillingOverview, usePaymentMethods } from "../api";

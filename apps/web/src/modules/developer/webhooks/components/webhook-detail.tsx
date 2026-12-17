@@ -11,7 +11,7 @@ import {
   TabsContent,
   TabsList,
   TabsTrigger,
-} from "@wavenexa/ui-components";
+} from "@wavenexa/ui";
 import { KeyRound, Pencil, Send } from "lucide-react";
 import { CodeValue, ErrorState, KeyValue, StatWidget, StatusBadge, TimeAgo, formatDateTime, humanize, useCan } from "@/shared";
 import { useWebhook } from "../api";

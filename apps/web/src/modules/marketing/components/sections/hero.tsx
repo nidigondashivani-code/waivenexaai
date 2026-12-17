@@ -1,6 +1,6 @@
 import { Link } from "@/shared/router";
 import { ArrowRight, PlayCircle, ShieldCheck } from "lucide-react";
-import { Button, Reveal } from "@wavenexa/ui-components";
+import { Button, Reveal } from "@wavenexa/ui";
 import { AiEcosystem } from "@/modules/marketing/components/visuals/ai-ecosystem";
 import { Kicker } from "@/modules/marketing/components/section";
 import { appLinks, heroStats } from "@/config/site";

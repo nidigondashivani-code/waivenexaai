@@ -1,6 +1,6 @@
 import * as React from "react";
 import { usePathname, useRouter, useSearchParams, dynamic } from "@/shared/router";
-import { Badge, Button, Card, CardDescription, CardHeader, CardTitle, Skeleton, Stagger, StaggerItem, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, cn } from "@wavenexa/ui-components";
+import { Badge, Button, Card, CardDescription, CardHeader, CardTitle, Skeleton, Stagger, StaggerItem, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, cn } from "@wavenexa/ui";
 import { ArrowDownRight, ArrowUpRight, Download, Minus } from "lucide-react";
 import { ChartSkeleton } from "@/shared/components/lazy";
 import { ErrorState, WidgetGridSkeleton, formatNumber } from "@/shared";

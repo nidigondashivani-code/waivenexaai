@@ -1,5 +1,5 @@
 import * as React from "react";
-import { cn, Reveal } from "@wavenexa/ui-components";
+import { cn, Reveal } from "@wavenexa/ui";
 
 /** Page section with consistent vertical rhythm and an accessible heading link. */
 export function Section({

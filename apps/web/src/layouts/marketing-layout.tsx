@@ -1,6 +1,6 @@
 import * as React from "react";
 import { Outlet } from "react-router";
-import { MotionFeatures } from "@wavenexa/ui-components";
+import { MotionFeatures } from "@wavenexa/ui";
 import { SectionSkeleton } from "@/shared/components/lazy";
 import { Footer } from "@/modules/marketing/components/footer";
 import { Navbar } from "@/modules/marketing/components/navbar";

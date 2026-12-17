@@ -1,6 +1,6 @@
 import { Link } from "@/shared/router";
 import { ArrowRight, CalendarDays, ChevronRight, ShieldCheck } from "lucide-react";
-import { Button, Reveal } from "@wavenexa/ui-components";
+import { Button, Reveal } from "@wavenexa/ui";
 import { Kicker } from "@/modules/marketing/components/section";
 import type { PlatformModule } from "@/config/modules";
 import { loginUrl, routes } from "@/config/routes";

@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Badge, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Skeleton, toast } from "@wavenexa/ui-components";
+import { Badge, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Skeleton, toast } from "@wavenexa/ui";
 import {
   Download,
   Eye,

@@ -1,8 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { Badge, Button, Card, Heading, Kbd, Reveal, Stagger, StaggerItem, Text, cn, useBreakpoint } from "@wavenexa/ui-components";
-import { breakpoints, duration, fontSize, palette, shadows, spacing } from "@wavenexa/ui-components/tokens";
+import { Badge, Button, Card, Heading, Kbd, Reveal, Stagger, StaggerItem, Text, cn, useBreakpoint } from "@wavenexa/ui";
+import { breakpoints, duration, fontSize, palette, shadows, spacing } from "@wavenexa/ui/tokens";
 import { Demo, Section } from "./section";
 
 const textClass: Record<keyof typeof fontSize, string> = {

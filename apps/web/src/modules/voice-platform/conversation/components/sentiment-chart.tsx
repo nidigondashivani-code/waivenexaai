@@ -1,4 +1,4 @@
-import { LineChart, type ChartConfig } from "@wavenexa/ui-components/charts";
+import { LineChart, type ChartConfig } from "@wavenexa/ui/charts";
 
 /** Recharts line of customer sentiment per turn. Loaded with `dynamic()` by the conversation page. */
 

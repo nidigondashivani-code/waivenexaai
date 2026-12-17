@@ -1,6 +1,6 @@
 import * as React from "react";
 import { usePathname, Link } from "@/shared/router";
-import { Badge, Button, IconTile, SearchInput, Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@wavenexa/ui-components";
+import { Badge, Button, IconTile, SearchInput, Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@wavenexa/ui";
 import { ArrowRight, BookOpen, Lightbulb, Sparkles } from "lucide-react";
 import { allNavItems, isNavItemActive } from "@/config/navigation";
 import { routes } from "@/config/routes";

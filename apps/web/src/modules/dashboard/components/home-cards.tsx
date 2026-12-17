@@ -1,5 +1,5 @@
 import { Link } from "@/shared/router";
-import { Badge, Skeleton, StaggerItem, cn } from "@wavenexa/ui-components";
+import { Badge, Skeleton, StaggerItem, cn } from "@wavenexa/ui";
 import { AlertTriangle, BellOff, CheckCircle2, Info, OctagonAlert } from "lucide-react";
 import { routes } from "@/config/routes";
 import { QUICK_ACTIONS } from "@/layouts/dashboard/header/quick-actions";

@@ -1,4 +1,4 @@
-import { Reveal, Stagger, StaggerItem } from "@wavenexa/ui-components";
+import { Reveal, Stagger, StaggerItem } from "@wavenexa/ui";
 import { Kicker } from "@/modules/marketing/components/section";
 import { FeatureCta } from "@/modules/marketing/components/feature-page/feature-cta";
 import { ModuleCard } from "@/modules/marketing/components/feature-page/module-card";

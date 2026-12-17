@@ -1,4 +1,4 @@
-import { Badge, Card, Progress, Skeleton, cn } from "@wavenexa/ui-components";
+import { Badge, Card, Progress, Skeleton, cn } from "@wavenexa/ui";
 import { Archive, BookOpen, FileDown, FileText, Image as ImageIcon, Mic, Video } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { ErrorState, formatBytes, formatNumber, humanize } from "@/shared";

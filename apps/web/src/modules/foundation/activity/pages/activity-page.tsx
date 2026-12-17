@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Button, Tabs, TabsList, TabsTrigger } from "@wavenexa/ui-components";
+import { Button, Tabs, TabsList, TabsTrigger } from "@wavenexa/ui";
 import { Activity, Download, Eye, LayoutList, ListTree } from "lucide-react";
 import { Can, DataTable, ErrorState, PageShell, TimeAgo, useIdParam, useListState, type DataTableColumn, lazyOverlay } from "@/shared";
 import { useActivity, useActivityFacets, useCsvExport } from "../api";

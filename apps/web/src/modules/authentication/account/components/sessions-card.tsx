@@ -1,6 +1,6 @@
 import * as React from "react";
 import { useRouter } from "@/shared/router";
-import { Badge, Button, Skeleton } from "@wavenexa/ui-components";
+import { Badge, Button, Skeleton } from "@wavenexa/ui";
 import { Globe, LogOut, Monitor, Smartphone, Trash2 } from "lucide-react";
 import { routes } from "@/config/routes";
 import { useAuth } from "@/providers/auth-provider";

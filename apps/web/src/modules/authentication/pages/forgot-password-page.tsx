@@ -1,6 +1,6 @@
 import * as React from "react";
 import { useSearchParams, Link } from "@/shared/router";
-import { Alert, Button, FormField, IconTile, Input, SwitchTransition } from "@wavenexa/ui-components";
+import { Alert, Button, FormField, IconTile, Input, SwitchTransition } from "@wavenexa/ui";
 import { ChevronLeft, KeyRound, Mail, MailCheck } from "lucide-react";
 import { AuthHeading } from "@/modules/authentication/components/auth-shell";
 import { authApi } from "@/services/api/auth";

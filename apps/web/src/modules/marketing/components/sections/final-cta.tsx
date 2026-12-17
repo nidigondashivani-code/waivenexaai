@@ -1,6 +1,6 @@
 import { Link } from "@/shared/router";
 import { ArrowRight, CalendarDays, Check } from "lucide-react";
-import { Button, Reveal } from "@wavenexa/ui-components";
+import { Button, Reveal } from "@wavenexa/ui";
 import { appLinks } from "@/config/site";
 
 const assurances = ["14-day free trial", "No credit card required", "Live in under 2 weeks"];

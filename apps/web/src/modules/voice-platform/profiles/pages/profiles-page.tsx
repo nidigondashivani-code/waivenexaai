@@ -21,7 +21,7 @@ import {
   SelectValue,
   Skeleton,
   cn,
-} from "@wavenexa/ui-components";
+} from "@wavenexa/ui";
 import { motion, useReducedMotion } from "framer-motion";
 import { Bot, Copy, MoreHorizontal, Pencil, Plus, SlidersHorizontal, Star, Trash2 } from "lucide-react";
 import { MountOnOpen } from "@/shared/components/lazy";

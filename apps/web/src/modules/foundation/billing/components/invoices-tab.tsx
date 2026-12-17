@@ -1,7 +1,7 @@
 import * as React from "react";
 import { dynamic } from "@/shared/router";
 import { z } from "zod";
-import { Alert } from "@wavenexa/ui-components";
+import { Alert } from "@wavenexa/ui";
 import { CreditCard, Download, FileSpreadsheet, FileText } from "lucide-react";
 import {
   DataTable,

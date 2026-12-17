@@ -1,7 +1,7 @@
 import * as React from "react";
 import { usePathname, useRouter, useSearchParams, Link, dynamic } from "@/shared/router";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { Badge, Button, Card, Progress, toast } from "@wavenexa/ui-components";
+import { Badge, Button, Card, Progress, toast } from "@wavenexa/ui";
 import { ArrowLeft, ArrowRight, Check, Save } from "lucide-react";
 import { PanelSkeleton } from "@/shared/components/lazy";
 import { routes } from "@/config/routes";

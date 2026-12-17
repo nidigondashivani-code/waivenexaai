@@ -1,5 +1,5 @@
 import { Link } from "@/shared/router";
-import { Avatar, Badge, Button, toast } from "@wavenexa/ui-components";
+import { Avatar, Badge, Button, toast } from "@wavenexa/ui";
 import { Plus } from "lucide-react";
 import { useActiveOrganization } from "@/contexts/organization-context";
 import { routes } from "@/config/routes";

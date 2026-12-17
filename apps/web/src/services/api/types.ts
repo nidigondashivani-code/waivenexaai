@@ -1,9 +1,9 @@
 /** Shapes returned by apps/api (see its README / Swagger at /docs). */
 
-import type { Role } from "@wavenexa/shared-types";
+import type { Role } from "@wavenexa/types";
 
 // Shared with the service, so a change to either side is a compile error in the other.
-export type { AuthResponse, Membership, MeResponse, OtpInfo, PublicUser, RegisterResponse, Role } from "@wavenexa/shared-types";
+export type { AuthResponse, Membership, MeResponse, OtpInfo, PublicUser, RegisterResponse, Role } from "@wavenexa/types";
 
 export interface Session {
   id: string;

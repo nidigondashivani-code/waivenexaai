@@ -1,6 +1,6 @@
 import * as React from "react";
 import { usePathname, useRouter, useSearchParams } from "@/shared/router";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@wavenexa/ui-components";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@wavenexa/ui";
 import { AppWindow, BookOpen, Code2, LayoutDashboard, ScrollText, Terminal, UserRound, Webhook } from "lucide-react";
 import { PageShell, lazyOverlay, lazySection } from "@/shared";
 import type { RevealedSecret } from "../apikeys/components/secret-reveal-dialog";

@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { FormField, Input, Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Textarea, cn } from "@wavenexa/ui-components";
+import { FormField, Input, Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Textarea, cn } from "@wavenexa/ui";
 import { Check, Smile, Type } from "lucide-react";
 import { useDepartments } from "@/modules/organization/departments/api";
 import { AGENT_TEMPLATES, AgentAvatarTile, type AgentTemplate } from "@/modules/voice-platform/shared";

@@ -1,5 +1,5 @@
 import { useRouter } from "@/shared/router";
-import { Button } from "@wavenexa/ui-components";
+import { Button } from "@wavenexa/ui";
 import { AlertTriangle, Trash2 } from "lucide-react";
 import { useAuth } from "@/providers/auth-provider";
 import { SectionCard, useCan, useConfirm, useOrg } from "@/shared";

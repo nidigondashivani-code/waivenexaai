@@ -1,6 +1,6 @@
 import { Link } from "@/shared/router";
 import { ArrowUpRight } from "lucide-react";
-import { cn } from "@wavenexa/ui-components";
+import { cn } from "@wavenexa/ui";
 import { featurePath, type PlatformModule } from "@/config/modules";
 import { SiteIcon } from "@/shared/icons";
 

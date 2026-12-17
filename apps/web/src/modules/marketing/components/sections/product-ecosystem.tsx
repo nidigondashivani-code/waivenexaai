@@ -1,6 +1,6 @@
 import { Link } from "@/shared/router";
 import { ArrowUpRight } from "lucide-react";
-import { cn, Stagger, StaggerItem } from "@wavenexa/ui-components";
+import { cn, Stagger, StaggerItem } from "@wavenexa/ui";
 import { Section, SectionHeading } from "@/modules/marketing/components/section";
 import { SiteIcon } from "@/shared/icons";
 import { products } from "@/config/site";

@@ -1,4 +1,4 @@
-import { Pagination, PaginationButton, PaginationEllipsis, PaginationNext, PaginationPrevious, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, pageRange } from "@wavenexa/ui-components";
+import { Pagination, PaginationButton, PaginationEllipsis, PaginationNext, PaginationPrevious, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, pageRange } from "@wavenexa/ui";
 
 /** Page controls shared by the timeline and table views. */
 export function LogPagination({

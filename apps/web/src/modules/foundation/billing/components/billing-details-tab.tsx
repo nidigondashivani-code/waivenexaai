@@ -1,6 +1,6 @@
 import * as React from "react";
 import { z } from "zod";
-import { Skeleton } from "@wavenexa/ui-components";
+import { Skeleton } from "@wavenexa/ui";
 import { ErrorState, FormBuilder, SectionCard, useCan } from "@/shared";
 import { useReferenceOptions } from "@/modules/organization/hooks/use-reference-options";
 import { useBillingAccount, useBillingMutations } from "../api";

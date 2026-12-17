@@ -1,5 +1,5 @@
 import * as React from "react";
-import { toast } from "@wavenexa/ui-components";
+import { toast } from "@wavenexa/ui";
 import { ApiError } from "@/services/api/client";
 import type { SpeechRequest, SpeechResult, VoiceGender } from "../types";
 import { useVoiceApi } from "../services/api";

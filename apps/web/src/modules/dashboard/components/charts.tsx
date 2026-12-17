@@ -1,5 +1,5 @@
 import * as React from "react";
-import type { ChartConfig } from "@wavenexa/ui-components/charts";
+import type { ChartConfig } from "@wavenexa/ui/charts";
 import { AreaChart, BarChart, formatNumber } from "@/shared";
 import type { DailyPoint, DashboardOverview } from "../types";
 

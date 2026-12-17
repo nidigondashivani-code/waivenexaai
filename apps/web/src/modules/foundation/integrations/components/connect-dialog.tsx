@@ -9,7 +9,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@wavenexa/ui-components";
+} from "@wavenexa/ui";
 import { ExternalLink, ShieldCheck } from "lucide-react";
 import { ApiError } from "@/services/api/client";
 import { FormDialog, type FieldConfig } from "@/shared";

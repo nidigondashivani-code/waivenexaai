@@ -1,6 +1,6 @@
 import * as React from "react";
 import { dynamic } from "@/shared/router";
-import { Badge, Button, Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, Skeleton } from "@wavenexa/ui-components";
+import { Badge, Button, Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, Skeleton } from "@wavenexa/ui";
 import { ChartSkeleton } from "@/shared/components/lazy";
 import { Ban, Pencil, RefreshCw } from "lucide-react";
 import { CodeValue, ErrorState, KeyValue, StatusBadge, StatWidget, TimeAgo, UserCell, formatDate, formatDateTime, formatNumber, useCan } from "@/shared";

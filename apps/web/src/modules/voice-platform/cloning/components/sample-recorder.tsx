@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Alert, Button, cn } from "@wavenexa/ui-components";
+import { Alert, Button, cn } from "@wavenexa/ui";
 import { Mic, Square } from "lucide-react";
 import { formatDuration } from "@/modules/voice-platform/shared/utils/format";
 import { CLONE_LIMITS } from "../constants";

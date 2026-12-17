@@ -1,4 +1,4 @@
-import { Badge, Button, Skeleton } from "@wavenexa/ui-components";
+import { Badge, Button, Skeleton } from "@wavenexa/ui";
 import { Activity, AppWindow, BookOpen, ExternalLink, KeyRound, ShieldCheck, UserRound, Webhook } from "lucide-react";
 import { API_DOCS_URL } from "@/layouts/dashboard/header/menus";
 import { API_URL } from "@/services/api/client";

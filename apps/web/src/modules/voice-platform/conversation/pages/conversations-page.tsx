@@ -1,6 +1,6 @@
 import * as React from "react";
 import { useRouter } from "@/shared/router";
-import { Badge, SimpleTooltip } from "@wavenexa/ui-components";
+import { Badge, SimpleTooltip } from "@wavenexa/ui";
 import { AlertTriangle, ExternalLink, Globe, Phone } from "lucide-react";
 import { routes } from "@/config/routes";
 import { DataTable, EmptyCard, TimeAgo, useListState, type DataTableColumn } from "@/shared";

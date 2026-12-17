@@ -1,6 +1,6 @@
 import * as React from "react";
 import { z } from "zod";
-import { Alert, Badge, Button } from "@wavenexa/ui-components";
+import { Alert, Badge, Button } from "@wavenexa/ui";
 import { PlugZap, Trash2 } from "lucide-react";
 import { CopyButton, FormBuilder, KeyValue, SectionCard, useCan, useConfirm } from "@/shared";
 import { useSecurityMutations } from "../api";

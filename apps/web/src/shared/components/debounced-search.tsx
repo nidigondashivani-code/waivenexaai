@@ -1,5 +1,5 @@
 import * as React from "react";
-import { SearchInput } from "@wavenexa/ui-components";
+import { SearchInput } from "@wavenexa/ui";
 
 export interface DebouncedSearchProps extends Omit<React.ComponentProps<typeof SearchInput>, "value" | "defaultValue" | "onChange"> {
   /** The applied search. Changing it from outside (e.g. "Reset filters") updates the field. */

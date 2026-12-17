@@ -1,4 +1,4 @@
-import { cn } from "@wavenexa/ui-components";
+import { cn } from "@wavenexa/ui";
 import { Bot, KeyRound } from "lucide-react";
 import { UserCell } from "@/shared";
 import type { LogActor } from "../types";

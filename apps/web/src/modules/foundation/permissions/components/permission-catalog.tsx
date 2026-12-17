@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Badge, Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger, SearchInput, Skeleton } from "@wavenexa/ui-components";
+import { Badge, Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger, SearchInput, Skeleton } from "@wavenexa/ui";
 import { BookKey, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
 import { ErrorState, FormDialog, SectionCard, useCan, useConfirm, type FieldConfig } from "@/shared";
 import { useCustomPermissions, usePermissionCatalog, usePermissionMutations } from "../api";

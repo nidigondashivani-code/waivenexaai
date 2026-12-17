@@ -12,7 +12,7 @@ import {
   FormField,
   PasswordInput,
   toast,
-} from "@wavenexa/ui-components";
+} from "@wavenexa/ui";
 import { KeyRound, ShieldCheck, Trash2 } from "lucide-react";
 import { TimeAgo, useConfirm } from "@/shared";
 import { getProviderDefinition } from "@/modules/voice-platform/providers/catalog";

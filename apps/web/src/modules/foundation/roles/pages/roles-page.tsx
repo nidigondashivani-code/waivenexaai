@@ -10,7 +10,7 @@ import {
   DialogTitle,
   SearchInput,
   Skeleton,
-} from "@wavenexa/ui-components";
+} from "@wavenexa/ui";
 import { Copy, Crown, Eye, KeyRound, Lock, Pencil, Plus, ShieldCheck, Trash2, Users } from "lucide-react";
 import { MountOnOpen } from "@/shared/components/lazy";
 import { DataTable, ErrorState, PageShell, SectionCard, TimeAgo, useActionParam, useCan, useConfirm, useIdParam, type DataTableColumn, lazyOverlay } from "@/shared";

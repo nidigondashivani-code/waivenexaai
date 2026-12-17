@@ -1,6 +1,6 @@
 import * as React from "react";
 import { usePathname, Link } from "@/shared/router";
-import { AppHeader, BreadcrumbTrail, Button, Kbd, SidebarTrigger, Tooltip, TooltipContent, TooltipTrigger } from "@wavenexa/ui-components";
+import { AppHeader, BreadcrumbTrail, Button, Kbd, SidebarTrigger, Tooltip, TooltipContent, TooltipTrigger } from "@wavenexa/ui";
 import { Search, Sparkles } from "lucide-react";
 import { breadcrumbFor } from "@/config/navigation";
 import { lazyOverlay } from "@/shared/components/lazy/lazy-loaders";

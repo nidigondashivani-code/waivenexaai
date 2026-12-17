@@ -4,7 +4,7 @@ import * as m from "framer-motion/m";
 import { ArrowRight, Menu } from "lucide-react";
 import {
   Button, cn, Logo, Sheet, SheetClose, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger,
-} from "@wavenexa/ui-components";
+} from "@wavenexa/ui";
 import { appLinks, navLinks } from "@/config/site";
 
 function useScrolled(threshold = 8) {

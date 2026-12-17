@@ -1,5 +1,5 @@
 import { Link } from "@/shared/router";
-import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, SimpleTooltip } from "@wavenexa/ui-components";
+import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, SimpleTooltip } from "@wavenexa/ui";
 import { KeyRound, Mail, Network, Plug, Plus, UserPlus, UsersRound } from "lucide-react";
 import { routes } from "@/config/routes";
 import { useOrg } from "@/shared/hooks/use-organization";

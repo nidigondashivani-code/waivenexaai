@@ -1,4 +1,4 @@
-import { cn } from "@wavenexa/ui-components";
+import { cn } from "@wavenexa/ui";
 import type { Workspace } from "../types";
 
 const SIZES = { sm: "size-9 text-sm rounded-lg", md: "size-11 text-base rounded-xl", lg: "size-12 text-lg rounded-xl" } as const;

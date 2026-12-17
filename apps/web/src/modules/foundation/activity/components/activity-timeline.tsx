@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Avatar, Card, Skeleton, cn } from "@wavenexa/ui-components";
+import { Avatar, Card, Skeleton, cn } from "@wavenexa/ui";
 import { Globe } from "lucide-react";
 import { TimeAgo, formatDate } from "@/shared";
 import type { ActivityEntry } from "../types";

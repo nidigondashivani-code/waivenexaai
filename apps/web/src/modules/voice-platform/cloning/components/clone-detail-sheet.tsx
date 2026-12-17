@@ -19,7 +19,7 @@ import {
   TableRow,
   Textarea,
   cn,
-} from "@wavenexa/ui-components";
+} from "@wavenexa/ui";
 import { FileAudio, Globe2, Lock, Mic, Pencil, RotateCcw, Trash2, Users } from "lucide-react";
 import { formatDateTime, formatBytes, KeyValue } from "@/shared/components/display";
 import { useConfirm } from "@/shared/components/confirm-dialog";

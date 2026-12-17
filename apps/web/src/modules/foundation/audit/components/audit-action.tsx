@@ -1,4 +1,4 @@
-import { Badge } from "@wavenexa/ui-components";
+import { Badge } from "@wavenexa/ui";
 import type { AuditAction } from "../types";
 
 const META: Record<AuditAction, { label: string; variant: "success" | "info" | "destructive" }> = {

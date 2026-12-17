@@ -1,4 +1,4 @@
-import { Alert, Badge, Button, Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, Skeleton } from "@wavenexa/ui-components";
+import { Alert, Badge, Button, Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, Skeleton } from "@wavenexa/ui";
 import { ExternalLink, KeyRound, PlugZap, RefreshCw, ShieldCheck, Unplug } from "lucide-react";
 import { ErrorState, KeyValue, TimeAgo, UserCell, formatDateTime, useCan, useConfirm } from "@/shared";
 import { useIntegration, useIntegrationMutations } from "../api";

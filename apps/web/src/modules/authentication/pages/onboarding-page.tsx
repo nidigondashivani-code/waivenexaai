@@ -1,6 +1,6 @@
 import * as React from "react";
 import { useRouter, useSearchParams, Link } from "@/shared/router";
-import { Button, MotionFeatures, Spinner, SwitchTransition } from "@wavenexa/ui-components";
+import { Button, MotionFeatures, Spinner, SwitchTransition } from "@wavenexa/ui";
 import { OnboardingSteps } from "@/modules/authentication/components/onboarding-steps";
 import { useOnboardingDraft, type WizardStep } from "@/modules/authentication/components/onboarding/draft";
 import { LaunchStep, type EditRequest } from "@/modules/authentication/components/onboarding/launch-step";

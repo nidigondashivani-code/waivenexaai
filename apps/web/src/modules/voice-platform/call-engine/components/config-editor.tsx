@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Badge, Button, Checkbox, FormField, Input, Label, Switch, Textarea, cn } from "@wavenexa/ui-components";
+import { Badge, Button, Checkbox, FormField, Input, Label, Switch, Textarea, cn } from "@wavenexa/ui";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
 import { SectionCard } from "@/shared";

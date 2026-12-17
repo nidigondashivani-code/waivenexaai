@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Badge, Card, cn } from "@wavenexa/ui-components";
+import { Badge, Card, cn } from "@wavenexa/ui";
 import { motion, useReducedMotion } from "framer-motion";
 import { Star } from "lucide-react";
 import { PreviewButton, ProviderMark, VoiceAvatar, languageName, type Voice } from "@/modules/voice-platform/shared";

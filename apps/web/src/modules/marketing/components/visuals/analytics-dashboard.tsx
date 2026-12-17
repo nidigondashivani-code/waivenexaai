@@ -1,4 +1,4 @@
-import { AreaChart, type ChartConfig } from "@wavenexa/ui-components/charts";
+import { AreaChart, type ChartConfig } from "@wavenexa/ui/charts";
 import { TrendingUp } from "lucide-react";
 import { VisualFrame } from "@/modules/marketing/components/feature-split";
 import { analyticsKpis, analyticsSeries } from "@/config/site";

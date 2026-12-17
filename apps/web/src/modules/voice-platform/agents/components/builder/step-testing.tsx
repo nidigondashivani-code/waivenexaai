@@ -1,6 +1,6 @@
 import * as React from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { Badge, Button, Card, Spinner, cn } from "@wavenexa/ui-components";
+import { Badge, Button, Card, Spinner, cn } from "@wavenexa/ui";
 import { Activity, AlertTriangle, CheckCircle2, Gauge, MessagesSquare, Mic, Play, Square, Volume2, XCircle } from "lucide-react";
 import { TimeAgo } from "@/shared/components/display";
 import { useCan } from "@/shared/hooks/use-organization";

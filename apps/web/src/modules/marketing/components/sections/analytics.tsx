@@ -1,5 +1,5 @@
 import { Check } from "lucide-react";
-import { Reveal } from "@wavenexa/ui-components";
+import { Reveal } from "@wavenexa/ui";
 import { Section, SectionHeading } from "@/modules/marketing/components/section";
 import { AnalyticsDashboardInView as AnalyticsDashboard } from "@/modules/marketing/components/visuals/lazy-visuals";
 import { analyticsHighlights } from "@/config/site";

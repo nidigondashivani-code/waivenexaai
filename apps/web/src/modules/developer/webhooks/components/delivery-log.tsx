@@ -13,7 +13,7 @@ import {
   TabsContent,
   TabsList,
   TabsTrigger,
-} from "@wavenexa/ui-components";
+} from "@wavenexa/ui";
 import { Eye, RotateCw, Send } from "lucide-react";
 import { DataTable, ErrorState, KeyValue, StatusBadge, TimeAgo, formatDateTime, useCan, useListState, type DataTableColumn } from "@/shared";
 import { useDeliveries, useDelivery, useWebhookMutations } from "../api";

@@ -1,7 +1,7 @@
 import * as React from "react";
 import { Link } from "@/shared/router";
 import { motion, useReducedMotion } from "framer-motion";
-import { Alert, Badge, Button, Card, Skeleton, cn, toast } from "@wavenexa/ui-components";
+import { Alert, Badge, Button, Card, Skeleton, cn, toast } from "@wavenexa/ui";
 import { AlertTriangle, ArrowRight, Bot, CheckCircle2, Pause, PhoneCall, Rocket, XCircle } from "lucide-react";
 import { routes } from "@/config/routes";
 import { TimeAgo } from "@/shared/components/display";

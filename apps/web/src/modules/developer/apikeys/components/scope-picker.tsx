@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Badge, Button, Checkbox, SearchInput, Skeleton, cn } from "@wavenexa/ui-components";
+import { Badge, Button, Checkbox, SearchInput, Skeleton, cn } from "@wavenexa/ui";
 import { ChevronDown } from "lucide-react";
 import type { ScopeGroup } from "../types";
 

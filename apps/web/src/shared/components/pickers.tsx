@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Avatar, Badge, Button, Popover, PopoverContent, PopoverTrigger, SearchInput, Spinner, cn } from "@wavenexa/ui-components";
+import { Avatar, Badge, Button, Popover, PopoverContent, PopoverTrigger, SearchInput, Spinner, cn } from "@wavenexa/ui";
 import { Check, ChevronsUpDown, X } from "lucide-react";
 
 export interface PickerOption {

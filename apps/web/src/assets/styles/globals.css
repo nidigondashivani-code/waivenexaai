@@ -1,4 +1,4 @@
-@import "@wavenexa/ui-components/styles.css";
+@import "@wavenexa/ui/styles.css";
 
 /* Scan this app's own sources (the design-system package registers its own). */
 @source "../..";

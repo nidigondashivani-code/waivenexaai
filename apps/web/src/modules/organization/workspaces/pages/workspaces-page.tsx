@@ -13,7 +13,7 @@ import {
   Tabs,
   TabsList,
   TabsTrigger,
-} from "@wavenexa/ui-components";
+} from "@wavenexa/ui";
 import { Archive, ArchiveRestore, Boxes, Eye, MoreHorizontal, Pencil, Plus, Trash2, Users } from "lucide-react";
 import { MountOnOpen } from "@/shared/components/lazy";
 import { EmptyCard, ErrorState, PageShell, TimeAgo, useActionParam, useCan, useConfirm, useDebouncedValue, useIdParam, lazyOverlay } from "@/shared";

@@ -1,6 +1,6 @@
 import * as React from "react";
 import { useSearchParams, dynamic } from "@/shared/router";
-import { Badge, Button, toast } from "@wavenexa/ui-components";
+import { Badge, Button, toast } from "@wavenexa/ui";
 import { Download, Eye, FileUp, MailPlus, Pencil, Trash2, UserCheck, UserPlus, Users, UserX } from "lucide-react";
 import {
   DataTable,

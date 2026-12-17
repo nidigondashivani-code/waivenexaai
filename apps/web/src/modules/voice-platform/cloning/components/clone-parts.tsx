@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Badge, cn } from "@wavenexa/ui-components";
+import { Badge, cn } from "@wavenexa/ui";
 import { motion, useReducedMotion } from "framer-motion";
 import { Check, Globe2, Lock, Users, X } from "lucide-react";
 import type { CloneJobStatus, VoiceClone } from "@/modules/voice-platform/shared/types";

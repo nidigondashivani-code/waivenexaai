@@ -1,4 +1,4 @@
-import { EmptyState } from "@wavenexa/ui-components";
+import { EmptyState } from "@wavenexa/ui";
 import { Construction } from "lucide-react";
 import { PageShell } from "./page-shell";
 

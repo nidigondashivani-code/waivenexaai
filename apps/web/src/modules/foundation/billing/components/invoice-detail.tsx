@@ -1,4 +1,4 @@
-import { Button, Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, Skeleton } from "@wavenexa/ui-components";
+import { Button, Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, Skeleton } from "@wavenexa/ui";
 import { CreditCard, Download, FileSpreadsheet } from "lucide-react";
 import { ErrorState, KeyValue, StatusBadge, formatDate, formatDateTime } from "@/shared";
 import { useInvoice, useInvoiceDownload } from "../api";

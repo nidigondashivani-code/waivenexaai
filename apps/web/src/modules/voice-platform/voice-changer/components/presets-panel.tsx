@@ -19,7 +19,7 @@ import {
   Skeleton,
   Textarea,
   cn,
-} from "@wavenexa/ui-components";
+} from "@wavenexa/ui";
 import { motion, useReducedMotion } from "framer-motion";
 import { Copy, MoreHorizontal, Plus, Save, Star, Trash2, Check } from "lucide-react";
 import { SectionCard } from "@/shared/components/display";

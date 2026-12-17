@@ -1,4 +1,4 @@
-import { AreaChart, BarChart, type ChartConfig } from "@wavenexa/ui-components/charts";
+import { AreaChart, BarChart, type ChartConfig } from "@wavenexa/ui/charts";
 import { formatCurrency } from "@/modules/voice-platform/shared";
 
 /** Recharts-backed charts for the voice dashboard, loaded with `dynamic()` (src/shared/router). */

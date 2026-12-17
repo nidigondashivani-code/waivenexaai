@@ -1,5 +1,5 @@
 import { ShieldCheck } from "lucide-react";
-import { Reveal, Stagger, StaggerItem } from "@wavenexa/ui-components";
+import { Reveal, Stagger, StaggerItem } from "@wavenexa/ui";
 import { Kicker, Section } from "@/modules/marketing/components/section";
 import { SiteIcon } from "@/shared/icons";
 import { complianceBadges, securityFeatures } from "@/config/site";

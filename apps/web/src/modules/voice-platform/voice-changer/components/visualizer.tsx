@@ -1,5 +1,5 @@
 import * as React from "react";
-import { cn } from "@wavenexa/ui-components";
+import { cn } from "@wavenexa/ui";
 import { useReducedMotion } from "framer-motion";
 
 /** Reads a CSS custom property as a color the canvas understands. */

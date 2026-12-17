@@ -19,7 +19,7 @@ import {
   TabsTrigger,
   Textarea,
   cn,
-} from "@wavenexa/ui-components";
+} from "@wavenexa/ui";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ArrowLeft, ArrowRight, Check, Globe2, Lock, Mic, ShieldCheck, Sparkles, UploadCloud, Users, Zap, Gem } from "lucide-react";
 import { ComboBox } from "@/shared/components/pickers";

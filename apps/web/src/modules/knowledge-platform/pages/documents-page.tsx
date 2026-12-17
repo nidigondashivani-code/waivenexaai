@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button } from "@wavenexa/ui-components";
+import { Button } from "@wavenexa/ui";
 import { useConfirm } from "@/shared/components/confirm-dialog";
 import { useOrg } from "@/shared/hooks/use-organization";
 import { DataTable, Destination, Field, Pager, QueryState, SelectField, TextField, fieldStyle, listValue, panel, showDate, textValue, useKnowledgeData, useKnowledgeWrite } from "../components/ui";

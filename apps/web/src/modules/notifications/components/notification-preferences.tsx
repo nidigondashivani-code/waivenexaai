@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Button, Card, SimpleTooltip, Skeleton, Switch, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@wavenexa/ui-components";
+import { Button, Card, SimpleTooltip, Skeleton, Switch, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@wavenexa/ui";
 import { Info, RotateCcw, Save } from "lucide-react";
 import { ErrorState, SectionCard } from "@/shared";
 import { useNotificationMutations, useNotificationPreferences } from "../api";

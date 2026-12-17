@@ -1,7 +1,7 @@
 import * as React from "react";
 import { useRouter, useSearchParams, Link, dynamic } from "@/shared/router";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { Avatar, Badge, Button, Card, PageHeader, Skeleton, Stagger, cn } from "@wavenexa/ui-components";
+import { Avatar, Badge, Button, Card, PageHeader, Skeleton, Stagger, cn } from "@wavenexa/ui";
 import {
   AudioLines,
   Building2,

@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Button, FormField, Input, Textarea, cn } from "@wavenexa/ui-components";
+import { Button, FormField, Input, Textarea, cn } from "@wavenexa/ui";
 import { ImageUp, Trash2 } from "lucide-react";
 import { ErrorState, PageSkeleton, SectionCard, useCan, useConfirm, useOrg } from "@/shared";
 import { useBranding, useOrganizationMutations } from "../api";

@@ -1,5 +1,5 @@
 import * as React from "react";
-import { SimpleTooltip, cn } from "@wavenexa/ui-components";
+import { SimpleTooltip, cn } from "@wavenexa/ui";
 import {
   BellRing,
   Bot,

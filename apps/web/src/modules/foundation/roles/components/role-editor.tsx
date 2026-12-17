@@ -1,5 +1,5 @@
 import * as React from "react";
-import { cn } from "@wavenexa/ui-components";
+import { cn } from "@wavenexa/ui";
 import { FormDrawer, type FieldConfig } from "@/shared";
 import { useRoleMutations } from "../api";
 import { ROLE_COLORS, roleSchema, type RoleInput } from "../schemas";

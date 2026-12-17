@@ -1,7 +1,7 @@
 import { AnimatePresence } from "framer-motion";
 import * as m from "framer-motion/m";
 import { AudioLines, Mic, PhoneOff, Smile, Zap } from "lucide-react";
-import { cn } from "@wavenexa/ui-components";
+import { cn } from "@wavenexa/ui";
 import { VisualFrame } from "@/modules/marketing/components/feature-split";
 import { useSequence } from "./use-sequence";
 

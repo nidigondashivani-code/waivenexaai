@@ -17,7 +17,7 @@ import {
   TabsContent,
   TabsList,
   TabsTrigger,
-} from "@wavenexa/ui-components";
+} from "@wavenexa/ui";
 import { Plus, Trash2, UserPlus, X } from "lucide-react";
 import { ErrorState, FormBuilder, KeyValue, MemberMultiPicker, StatusBadge, TimeAgo, UserCell, formatDateTime, useAppRole, useCan, useConfirm, type FieldConfig } from "@/shared";
 import { useReferenceOptions } from "@/modules/organization/hooks/use-reference-options";

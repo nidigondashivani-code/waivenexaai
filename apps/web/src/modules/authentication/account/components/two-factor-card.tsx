@@ -1,6 +1,6 @@
 import * as React from "react";
 import { dynamic } from "@/shared/router";
-import { Alert, Badge, Button } from "@wavenexa/ui-components";
+import { Alert, Badge, Button } from "@wavenexa/ui";
 import { RefreshCw, ShieldCheck, ShieldOff, Smartphone } from "lucide-react";
 import { MountOnOpen } from "@/shared/components/lazy";
 import { SectionCard, formatDate } from "@/shared";

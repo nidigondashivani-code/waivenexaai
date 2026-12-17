@@ -1,7 +1,7 @@
 import * as React from "react";
 import { Link } from "@/shared/router";
 import { motion, useReducedMotion } from "framer-motion";
-import { Badge, Button, EmptyState, FormField, Label, Skeleton, Textarea, cn } from "@wavenexa/ui-components";
+import { Badge, Button, EmptyState, FormField, Label, Skeleton, Textarea, cn } from "@wavenexa/ui";
 import { Check, Languages, Mic, Plus, Wand2 } from "lucide-react";
 import { routes } from "@/config/routes";
 import { ComboBox, MultiSelect, TagInput } from "@/shared/components/pickers";

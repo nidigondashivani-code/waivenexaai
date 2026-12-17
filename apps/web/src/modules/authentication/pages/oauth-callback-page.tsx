@@ -1,6 +1,6 @@
 import * as React from "react";
 import { useRouter, useSearchParams } from "@/shared/router";
-import { Spinner } from "@wavenexa/ui-components";
+import { Spinner } from "@wavenexa/ui";
 import { authApi } from "@/services/api/auth";
 import { refreshSession, tokenStore } from "@/services/api/client";
 import { useAuth } from "@/providers/auth-provider";

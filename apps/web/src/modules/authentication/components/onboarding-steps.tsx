@@ -1,5 +1,5 @@
 import { Check } from "lucide-react";
-import { cn } from "@wavenexa/ui-components";
+import { cn } from "@wavenexa/ui";
 
 export const ONBOARDING_STEPS = ["Account", "Organization", "Region", "Workspace", "Launch"] as const;
 

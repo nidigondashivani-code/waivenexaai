@@ -1,6 +1,6 @@
 import * as React from "react";
 import { z } from "zod";
-import { Alert, Badge } from "@wavenexa/ui-components";
+import { Alert, Badge } from "@wavenexa/ui";
 import { KeyRound } from "lucide-react";
 import { FormBuilder, SectionCard, TimeAgo, formatDate, type FieldConfig } from "@/shared";
 import { useAccountMutations } from "../api";

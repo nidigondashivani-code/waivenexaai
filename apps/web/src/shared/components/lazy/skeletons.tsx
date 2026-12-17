@@ -1,4 +1,4 @@
-import { cn, Skeleton } from "@wavenexa/ui-components";
+import { cn, Skeleton } from "@wavenexa/ui";
 
 /**
  * Suspense / route-loading fallbacks. Each one mirrors the layout it stands in for, so content

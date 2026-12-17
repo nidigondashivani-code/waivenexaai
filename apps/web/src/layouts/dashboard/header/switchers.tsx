@@ -9,7 +9,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
   Skeleton,
-} from "@wavenexa/ui-components";
+} from "@wavenexa/ui";
 import { Building2, Check, ChevronsUpDown, Layers, Plus, Settings2 } from "lucide-react";
 import { routes } from "@/config/routes";
 import { ROLE_LABELS, type SystemRole } from "@/shared/types";

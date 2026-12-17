@@ -10,7 +10,7 @@ instead of server-rendered templates.
 Each business module follows this shape:
 
 ```text
-src/<module>/
+src/modules/<module>/
   controllers/       HTTP transport and request mapping (Controller)
   dto/               input/output contracts and validation
   services/          application and domain use cases
@@ -40,31 +40,32 @@ model; response DTOs and `to*View` mappers are the API view model.
 
 Examples:
 
-- `apps/api/src/modules/organization/workspaces/controllers/`
-- `apps/api/src/modules/organization/workspaces/services/`
-- `apps/api/src/modules/organization/workspaces/repositories/`
-- `apps/api/src/modules/voice-platform/controllers/`
-- `apps/api/src/modules/voice-platform/services/`
-- `apps/api/src/modules/voice-platform/repositories/`
+- `apps/api/src/modules/organization/workspaces/{controllers,services,repositories}/`
+- `apps/api/src/modules/voice-platform/{controllers,services,repositories}/`
+
+Cross-cutting code lives outside `modules/`: `src/config` (validated env), `src/common` (guards, RBAC,
+cache, HTTP helpers, filters), `src/database` (PrismaService, unit of work, generated client) and
+`src/shared` (mail, member directory, shared entities and decorators). Imports that would climb two or
+more folders use the package.json subpath aliases `#common/*`, `#config/*`, `#database/*`, `#shared/*`
+and `#modules/*` (mapped to `src/` for TypeScript and Jest, to `dist/` at runtime).
 
 ## Frontend: React MVC layers
 
-The web application uses feature-first MVC because React does not have a
-server-side template layer:
+The web application is feature-first; the MVC roles map to folders inside each feature:
 
 ```text
-apps/web/
-  routes/             route controllers, guards, loaders, and composition
-  foundation/<area>/
-    models/           model facade (re-exports current types/schemas)
-    controllers/      controller facade (re-exports current API hooks)
-    views/            view facade (re-exports current React screens)
-    types.ts          existing model types
-    schemas.ts        existing model validation
-    api.ts            existing controller/data hooks and mutations
-    components/       existing views
-  modules/<area>/     same structure for product modules
-  lib/mock/           model-backed local API implementation
+apps/web/src/
+  routes/             route table, guards, lazy loading, page composition (Controller: navigation)
+  layouts/            layout routes and the dashboard shell
+  modules/<module>/[<feature>/]
+    types/ schemas/   Model: typed contracts and Zod validation
+    api/              Controller: React Query hooks, mutations, cache invalidation
+    pages/            View: route-level screens
+    components/       View: building blocks of those screens
+    hooks/ utils/ constants/
+    index.ts          the feature's public API (what routes and other modules import)
+  shared/             reusable views, hooks and helpers used by every module
+  services/           API client, auth adapters, mock API (model-backed local implementation)
 ```
 
 The frontend flow is:
@@ -82,21 +83,19 @@ hooks/controllers coordinate calls and cache invalidation. Components render
 state and emit user actions; they should not contain direct `fetch` calls or
 database assumptions.
 
-The models/, controllers/, and views/ directories are compatibility facades
-around the existing files. This makes the MVC boundary visible and allows
-imports to move to the explicit architecture without duplicating or rewriting
-working feature code.
+Other modules import a feature through its `index.ts` (for example
+`@/modules/organization/users`), not through its internal files.
 
 ## Rules for new modules
 
-1. Create a backend module with `controllers`, `services`, `repositories`,
-   `dto`, and a module wiring file.
+1. Create a backend module under `apps/api/src/modules/<module>` with `controllers`, `services`,
+   `repositories`, `dto` and a module wiring file; register it in `app.module.ts` (or in the
+   `FoundationModule` registry for foundation features). Add other layers only when needed.
 2. Keep Prisma access inside repositories or shared persistence services.
 3. Expose response DTOs/view mappers rather than Prisma rows.
-4. Create a frontend feature folder with `models`, `controllers`, and
-   `views` facades over its existing `types`, `schemas`, `api`, and
-   `components`; add route composition under `apps/web/routes`.
-5. Keep mock API routes and real API routes contract-compatible.
+4. Create a frontend feature under `apps/web/src/modules/<module>` with `types`, `schemas`, `api`,
+   `components`, `pages` and an `index.ts`; add its route to `apps/web/src/routes/index.tsx` and its
+   entry to `src/config/modules.ts`.
+5. Keep mock API routes (`src/services/mock`) and real API routes contract-compatible.
 6. Test controllers/routes, services/use cases, repositories, and views at
    their respective boundaries.
-

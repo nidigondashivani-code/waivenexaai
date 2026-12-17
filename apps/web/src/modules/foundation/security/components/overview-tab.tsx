@@ -1,6 +1,6 @@
 import * as React from "react";
 import { Link } from "@/shared/router";
-import { Badge, Button, Card, Skeleton, cn } from "@wavenexa/ui-components";
+import { Badge, Button, Card, Skeleton, cn } from "@wavenexa/ui";
 import { ArrowRight, CheckCircle2, CircleAlert } from "lucide-react";
 import { routes } from "@/config/routes";
 import { ErrorState } from "@/shared";

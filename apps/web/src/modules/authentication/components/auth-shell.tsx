@@ -1,6 +1,6 @@
 import * as React from "react";
 import { usePathname, Link } from "@/shared/router";
-import { Eyebrow, IconTile, Logo, cn } from "@wavenexa/ui-components";
+import { Eyebrow, IconTile, Logo, cn } from "@wavenexa/ui";
 import { matchesPrefix, routes } from "@/config/routes";
 
 /**

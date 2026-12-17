@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Alert, Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, FormField, Input, Skeleton, cn } from "@wavenexa/ui-components";
+import { Alert, Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, FormField, Input, Skeleton, cn } from "@wavenexa/ui";
 import { ApiError } from "@/services/api/client";
 import { ErrorState, formatDate } from "@/shared";
 import { useBillingMutations, useBillingOverview, usePlanPreview } from "../api";

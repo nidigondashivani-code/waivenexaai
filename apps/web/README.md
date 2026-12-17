@@ -3,7 +3,7 @@
 The WaveNexa AI platform as one React single-page application (React 19, Vite, React Router 7): the public marketing site, sign-up and
 sign-in, the organization setup wizard and the SaaS dashboard. It replaces the separate
 `authentication-portal` and `marketing-website` apps. Everything uses the shared design system,
-`@wavenexa/ui-components`: the same components, Manrope / DM Mono typography, blue accent, lucide icons and
+`@wavenexa/ui`: the same components, Manrope / DM Mono typography, blue accent, lucide icons and
 Framer Motion presets.
 
 ## Run locally
@@ -64,53 +64,59 @@ The API's `FRONTEND_URL` must be `http://localhost:3000`. CORS, OAuth callbacks 
 ## Structure
 
 ```
-index.html, src/main.tsx           Entry: default <head> tags (from src/config/seo.ts), fonts, global CSS, the router
-routes/
-  index.tsx                  The route tree: every URL, lazy layouts and pages, titles (handle.meta), guard
-  root-layout.tsx            <Providers> (theme, session, toasts), document metadata, scroll restoration
-  boundaries.tsx             Error boundaries (per layout) and the 404 page for unknown slugs/sections
-  marketing/                 Public · Marketing layout (navbar + footer, always light): home, features, features/:slug
-  auth/                      Public · Authentication layout (AuthShell, mounted once): login, register, verify-email,
-                             forgot-password, reset-password, auth/callback, invite; onboarding (protected)
-  dashboard/                 Protected · Dashboard layout (sidebar, top bar, client guard), voice layout,
-                             pages with URL params; the other dashboard pages are declared in src/routes/index.tsx
-src/config/seo.ts                   Default metadata, robots.txt and sitemap.xml (written to dist/ by vite.config.ts)
+index.html                   Entry HTML: default <head> tags (from src/config/seo.ts)
+src/
+  main.tsx                   Fonts, global CSS, the router
+  routes/
+    index.tsx                The route tree: every URL, lazy layouts and pages, titles (handle.meta), guard
+    boundaries.tsx           Error boundaries (per layout) and the 404 page for unknown slugs/sections
+    not-found.tsx
+    dashboard/               Thin route adapters for pages with URL params (knowledge, voice agent/conversation)
+  layouts/
+    root-layout.tsx          <AppProviders>, document metadata, scroll restoration
+    marketing-layout.tsx     Public · navbar + footer, always light
+    auth-layout.tsx          Public · AuthShell, mounted once
+    dashboard-layout.tsx     Protected · dashboard shell + client guard; voice-layout.tsx adds the voice player
+    dashboard/               Shell parts: sidebar, top bar, header (switchers, Ctrl K search, quick actions,
+                             notifications, Ctrl J assistant panel, menus)
+  providers/                 app-providers.tsx (theme, query client, toasts), auth-provider.tsx (useAuth)
+  contexts/                  Organization + workspace context
+  services/
+    api/                     Typed client (real API, or the mock API when DATA_SOURCE=mock)
+    auth/                    Session hint cookie, roles, landing, demo accounts; adapters/ (mock + JWT api)
+    mock/                    Mock API: router, core tables + seed, one module per feature, data/*.json
+  config/
+    routes.ts                Route map + access rules (public / guest-only / protected), safeNext, loginUrl
+    modules.ts               Module registry: feature slug <-> dashboard path, icons, groups
+    navigation.ts            Sidebar sections + breadcrumbs, derived from modules.ts
+    runtime.ts               VITE_AUTH_PROVIDER / VITE_DATA_SOURCE
+    site.ts, seo.ts          Marketing copy; default metadata, robots.txt and sitemap.xml (see vite.config.ts)
+  assets/styles/             globals.css, fonts.css
+  shared/                    Reused everywhere: DataTable, FormBuilder/FormDrawer, confirm modal, pickers, file
+                             upload, display + state components, lazy loading + skeletons, route errors,
+                             hooks (useOrg, useCan, useApiMutation...), router/ (Link, useRouter, dynamic, guards,
+                             metadata), icons/, utils/ (validation, chunk errors), types/, schemas/
+  modules/
+    authentication/          Sign-in flows: components/, pages/ (login, register, ...); account/ (profile, 2FA)
+    dashboard/               Home dashboard
+    organization/            Organization profile; departments/, teams/, users/, workspaces/
+    foundation/              activity/, audit/, billing/, integrations/, permissions/, roles/, security/, storage/
+    developer/               Developer portal; apikeys/, webhooks/
+    notifications/, settings/
+    voice-platform/          Voice Platform (see "Voice Platform" below); shared/ and providers/ are module-internal
+    knowledge-platform/      Knowledge Platform: pages/ per section, api/, types/, constants/, components/
+    marketing/               Landing + feature pages: components/, pages/, constants/feature-pages.ts
 public/                      favicon.svg, opengraph-image.png
-config/
-  routes.ts                  Route map + access rules (public / guest-only / protected), safeNext, loginUrl
-  modules.ts                 Module registry: feature slug ↔ dashboard path, icons, groups
-  navigation.ts              Sidebar sections + breadcrumbs, derived from modules.ts
-components/
-  providers.tsx              ThemeProvider (blue accent; marketing forced light) + AuthProvider + Toaster
-  marketing/                 Navbar, footer, landing sections, feature-page sections, animated visuals
-  auth/                      AuthShell, OAuth buttons, password field, onboarding steps
-  onboarding/                Wizard steps + draft persistence
-  dashboard/                 Shell + guard, sidebar, top bar (org/workspace switchers, Ctrl K search, quick actions,
-                             notifications, Ctrl J assistant panel, help, apps, profile), org + workspace context
-foundation/
-  shared/                    Reused by every module: DataTable, FormBuilder/FormDrawer, confirm modal, pickers,
-                             file upload, display + state components, useOrg/useCan, org-scoped API client, query keys
-  <module>/
-    models/                  MVC model facade over types.ts and schemas.ts (Zod)
-    controllers/             MVC controller facade over api.ts (React Query hooks and mutations)
-    views/                   MVC view facade over components/ (React screens)
-    types.ts, schemas.ts     Existing model contracts and validation
-    api.ts                   Existing data/controller hooks
-    components/              Existing view components (see departments/)
-modules/
-  voice-platform/            Voice Platform (see "Voice Platform" below)
-lib/
-  api/                       Typed client (real API, or the mock API when DATA_SOURCE=mock)
-  auth/                      AuthProvider, useAuth, useRequireAuth, session-hint cookie, roles, demo accounts
-  auth/adapters/             AuthAdapter interface + mock (dummy) and api (JWT) implementations
-  mock/                      Mock API: router, core tables + seed, one module per Foundation module, data/*.json
-src/config/runtime.ts            VITE_AUTH_PROVIDER / VITE_DATA_SOURCE
-  site.ts, feature-pages.ts  Marketing copy (sample figures, customers and testimonials: replace before launch)
-src/shared/router/                  Routing API (Link, useRouter, dynamic…), route guards, page metadata
+tests/                       Vitest (unit, mock API, smoke)
 ```
 
+Every feature folder uses the same layout: `api/` (React Query hooks and mutations), `types/`, `schemas/` (Zod),
+`constants/`, `components/`, `pages/` (route-level screens), `hooks/`, `utils/`, and an `index.ts` that is the
+feature's public API. Import with the `@/` alias (`@/shared/components`, `@/modules/organization/users`);
+relative imports are kept only for siblings or one level up inside a feature.
+
 To add a Foundation-based business module, build its screens from `src/shared` (copy the structure of
-`foundation/departments`), gate it with permissions from `useCan`, and never re-implement auth, users, roles or settings.
+`src/modules/organization/departments`), gate it with permissions from `useCan`, and never re-implement auth, users, roles or settings.
 
 To add a business module, add it to `src/config/modules.ts` and `src/modules/marketing/constants/feature-pages.ts` (its public feature page). Once its
 dashboard exists, set `dashboardPath`: the app launcher, search, breadcrumbs and the signed-in feature-page redirect then

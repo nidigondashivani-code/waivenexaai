@@ -1,6 +1,6 @@
 import * as React from "react";
 import { useRouter, useSearchParams, Link } from "@/shared/router";
-import { Alert, Button, OtpInput, toast } from "@wavenexa/ui-components";
+import { Alert, Button, OtpInput, toast } from "@wavenexa/ui";
 import { ChevronLeft, MailCheck } from "lucide-react";
 import { AuthHeading } from "@/modules/authentication/components/auth-shell";
 import { authApi } from "@/services/api/auth";

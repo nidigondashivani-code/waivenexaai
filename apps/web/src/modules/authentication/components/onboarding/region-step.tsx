@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Alert, Button, FormField, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Skeleton } from "@wavenexa/ui-components";
+import { Alert, Button, FormField, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Skeleton } from "@wavenexa/ui";
 import { ArrowLeft, ArrowRight, Globe } from "lucide-react";
 import { AuthHeading } from "@/modules/authentication/components/auth-shell";
 import { referenceApi } from "@/services/api/auth";

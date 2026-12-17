@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Button, Checkbox, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, cn } from "@wavenexa/ui-components";
+import { Button, Checkbox, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, cn } from "@wavenexa/ui";
 import { BookA, Plus, Trash2 } from "lucide-react";
 import type { PronunciationRule } from "@/modules/voice-platform/shared";
 

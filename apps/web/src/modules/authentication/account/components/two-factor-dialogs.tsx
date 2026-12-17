@@ -14,7 +14,7 @@ import {
   PasswordInput,
   Spinner,
   toast,
-} from "@wavenexa/ui-components";
+} from "@wavenexa/ui";
 import { Download, KeyRound } from "lucide-react";
 import { ApiError } from "@/services/api/client";
 import { CopyButton } from "@/shared";

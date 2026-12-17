@@ -1,5 +1,5 @@
 import * as React from "react";
-import { FormField, PasswordInput, PasswordStrength, type PasswordScore } from "@wavenexa/ui-components";
+import { FormField, PasswordInput, PasswordStrength, type PasswordScore } from "@wavenexa/ui";
 import { authApi } from "@/services/api/auth";
 import { PASSWORD_REQUIREMENTS, estimateScore, passwordChecks } from "@/shared/utils/validation";
 

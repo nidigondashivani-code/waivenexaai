@@ -19,7 +19,7 @@ import {
   Switch,
   cn,
   pageRange,
-} from "@wavenexa/ui-components";
+} from "@wavenexa/ui";
 import { Filter, Library, Server, Star, X } from "lucide-react";
 import { MountOnOpen } from "@/shared/components/lazy";
 import { routes } from "@/config/routes";

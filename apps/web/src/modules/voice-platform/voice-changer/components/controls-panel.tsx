@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Label, Switch } from "@wavenexa/ui-components";
+import { Label, Switch } from "@wavenexa/ui";
 import { ComboBox } from "@/shared/components/pickers";
 import { SectionCard } from "@/shared/components/display";
 import { ChoiceGroup, RangeField } from "@/modules/voice-platform/shared/components/controls";

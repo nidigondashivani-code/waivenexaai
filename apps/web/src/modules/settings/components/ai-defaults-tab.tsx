@@ -1,6 +1,6 @@
 import * as React from "react";
 import { z } from "zod";
-import { Alert, Button, Skeleton, Textarea, cn } from "@wavenexa/ui-components";
+import { Alert, Button, Skeleton, Textarea, cn } from "@wavenexa/ui";
 import { Check, RotateCcw } from "lucide-react";
 import { ErrorState, FormBuilder, SectionCard, humanize, useCan, useConfirm, type FieldConfig } from "@/shared";
 import { useReferenceOptions } from "@/modules/organization/hooks/use-reference-options";

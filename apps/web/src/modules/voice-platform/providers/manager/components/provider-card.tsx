@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Alert, Badge, Button, Card, Switch, cn } from "@wavenexa/ui-components";
+import { Alert, Badge, Button, Card, Switch, cn } from "@wavenexa/ui";
 import { motion, useReducedMotion } from "framer-motion";
 import { Activity, CheckCircle2, KeyRound, PlugZap, RefreshCw, Settings2, Star, Trash2 } from "lucide-react";
 import { TimeAgo, formatNumber, useConfirm } from "@/shared";

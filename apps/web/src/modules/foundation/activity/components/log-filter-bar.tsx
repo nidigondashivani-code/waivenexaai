@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Button, Input, Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@wavenexa/ui-components";
+import { Button, Input, Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@wavenexa/ui";
 import { RotateCcw } from "lucide-react";
 import { ComboBox, DebouncedSearch, useMemberOptions } from "@/shared";
 

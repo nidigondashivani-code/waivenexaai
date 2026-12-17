@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Alert } from "@wavenexa/ui-components";
+import { Alert } from "@wavenexa/ui";
 import { FormDialog, formatDate, type FieldConfig } from "@/shared";
 import type { ApiKeyBody } from "../api";
 import { EXPIRY_OPTIONS, expiryToIso, makeApiKeySchema, type ApiKeyInput } from "../schemas";

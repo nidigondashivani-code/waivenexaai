@@ -1,6 +1,6 @@
 import * as React from "react";
 import { dynamic } from "@/shared/router";
-import { Badge, Button, Card, Skeleton, Tabs, TabsList, TabsTrigger, cn } from "@wavenexa/ui-components";
+import { Badge, Button, Card, Skeleton, Tabs, TabsList, TabsTrigger, cn } from "@wavenexa/ui";
 import { Check } from "lucide-react";
 import { ErrorState, formatNumber, useCan } from "@/shared";
 import { usePlans } from "../api";

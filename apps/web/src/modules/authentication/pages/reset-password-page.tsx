@@ -1,6 +1,6 @@
 import * as React from "react";
 import { useRouter, useSearchParams, Link } from "@/shared/router";
-import { Alert, Button, FormField, PasswordInput, toast } from "@wavenexa/ui-components";
+import { Alert, Button, FormField, PasswordInput, toast } from "@wavenexa/ui";
 import { ShieldCheck } from "lucide-react";
 import { AuthHeading } from "@/modules/authentication/components/auth-shell";
 import { NewPasswordField } from "@/modules/authentication/components/password-field";

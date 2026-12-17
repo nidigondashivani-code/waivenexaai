@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button } from "@wavenexa/ui-components";
+import { Button } from "@wavenexa/ui";
 import { useOrg } from "@/shared/hooks/use-organization";
 import { useConfirm } from "@/shared/components/confirm-dialog";
 import { useUserFilterOptions, useUsers } from "@/modules/organization/users/api";

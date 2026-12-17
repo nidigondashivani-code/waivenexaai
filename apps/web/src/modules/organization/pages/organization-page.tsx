@@ -1,4 +1,4 @@
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@wavenexa/ui-components";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@wavenexa/ui";
 import { Building2, Clock, Globe2, MapPin, Palette } from "lucide-react";
 import { useSearchParams, useRouter, usePathname } from "@/shared/router";
 import { PageShell, lazySection } from "@/shared";

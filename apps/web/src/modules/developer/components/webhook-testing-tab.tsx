@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Alert, Button, FormField, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Skeleton, Textarea } from "@wavenexa/ui-components";
+import { Alert, Button, FormField, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Skeleton, Textarea } from "@wavenexa/ui";
 import { Send, Webhook as WebhookIcon } from "lucide-react";
 import { Link } from "@/shared/router";
 import { EmptyCard, ErrorState, SectionCard, StatusBadge, useCan } from "@/shared";

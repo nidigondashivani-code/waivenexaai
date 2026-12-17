@@ -1,7 +1,7 @@
 import * as React from "react";
 import { AnimatePresence } from "framer-motion";
 import * as m from "framer-motion/m";
-import { Alert, Button, Progress, Spinner, cn } from "@wavenexa/ui-components";
+import { Alert, Button, Progress, Spinner, cn } from "@wavenexa/ui";
 import { ArrowLeft, Check, CircleAlert, PencilLine, Rocket, TriangleAlert } from "lucide-react";
 import { AuthHeading } from "@/modules/authentication/components/auth-shell";
 import { orgApi } from "@/services/api/auth";

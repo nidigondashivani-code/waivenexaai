@@ -15,7 +15,7 @@ import {
   SheetHeader,
   SheetTitle,
   Skeleton,
-} from "@wavenexa/ui-components";
+} from "@wavenexa/ui";
 import { KeyRound, MailPlus, Pencil, ShieldCheck, Trash2, UserCheck, UserX, Users, XCircle } from "lucide-react";
 import { ErrorState, KeyValue, MultiSelect, StatusBadge, TimeAgo, formatDate, formatDateTime, useCan, useConfirm, useNeutralTone, useOrg } from "@/shared";
 import { ROLE_LABELS, type SystemRole } from "@/shared/types";

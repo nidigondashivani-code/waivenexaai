@@ -1,6 +1,6 @@
 import * as React from "react";
 import { usePathname, useRouter, useSearchParams } from "@/shared/router";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@wavenexa/ui-components";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@wavenexa/ui";
 import { BookKey, Grid3x3, KeyRound, UserCog } from "lucide-react";
 import { PageShell, useCan, lazySection } from "@/shared";
 import { PermissionMatrix } from "../components/permission-matrix";

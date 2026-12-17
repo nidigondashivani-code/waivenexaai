@@ -29,7 +29,7 @@ import {
   Switch,
   Textarea,
   cn,
-} from "@wavenexa/ui-components";
+} from "@wavenexa/ui";
 import { ApiError } from "@/services/api/client";
 import { ComboBox, MultiSelect, TagInput, type PickerOption } from "./pickers";
 import { MemberMultiPicker, MemberPicker } from "./member-picker";

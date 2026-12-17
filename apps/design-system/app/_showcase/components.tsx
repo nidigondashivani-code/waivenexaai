@@ -92,8 +92,8 @@ import {
   toast,
   type PasswordScore,
   type SortDirection,
-} from "@wavenexa/ui-components";
-import { Icon, IconTile, Logo } from "@wavenexa/ui-components/icons";
+} from "@wavenexa/ui";
+import { Icon, IconTile, Logo } from "@wavenexa/ui/icons";
 import {
   ArrowRight,
   Bot,
@@ -121,7 +121,7 @@ import {
   Workflow,
   Zap,
 } from "lucide-react";
-import { AreaChart, BarChart, DonutChart, LineChart, Sparkline, type ChartConfig } from "@wavenexa/ui-components/charts";
+import { AreaChart, BarChart, DonutChart, LineChart, Sparkline, type ChartConfig } from "@wavenexa/ui/charts";
 import { Demo, Section } from "./section";
 
 /* ── Buttons ─────────────────────────────────────────────────────────────── */
@@ -883,7 +883,7 @@ const iconSet = { Phone, Mic, MessageCircle, Mail, Users, Bot, Workflow, Sparkle
 
 export function IconSection() {
   return (
-    <Section id="icons" eyebrow="Components" title="Icons" description="Lucide icons, re-exported from @wavenexa/ui-components/icons. Use the Icon component for the size scale and IconTile for tinted containers.">
+    <Section id="icons" eyebrow="Components" title="Icons" description="Lucide icons, re-exported from @wavenexa/ui/icons. Use the Icon component for the size scale and IconTile for tinted containers.">
       <Demo title="Brand">
         <div className="flex flex-wrap items-center gap-8">
           <Logo size="sm" />

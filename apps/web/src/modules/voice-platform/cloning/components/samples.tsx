@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Button, cn, toast } from "@wavenexa/ui-components";
+import { Button, cn, toast } from "@wavenexa/ui";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { FileAudio, Mic, Pause, Play, Trash2, UploadCloud } from "lucide-react";
 import { formatBytes } from "@/shared/components/display";

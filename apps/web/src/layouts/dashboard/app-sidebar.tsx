@@ -12,7 +12,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   useSidebar,
-} from "@wavenexa/ui-components";
+} from "@wavenexa/ui";
 import { isNavItemActive, isVoicePath, secondaryNav, visibleNav, voiceNav, type NavItem } from "@/config/navigation";
 import { routes } from "@/config/routes";
 import { isKnowledgePath, knowledgeNav, knowledgePath } from "@/modules/knowledge-platform/constants/navigation";

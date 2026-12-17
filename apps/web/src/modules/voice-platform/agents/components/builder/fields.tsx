@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Switch, cn } from "@wavenexa/ui-components";
+import { Switch, cn } from "@wavenexa/ui";
 import type { AgentForm, FormErrors } from "./form";
 
 export interface StepProps {

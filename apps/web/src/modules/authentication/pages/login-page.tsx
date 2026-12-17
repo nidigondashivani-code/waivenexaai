@@ -1,6 +1,6 @@
 import * as React from "react";
 import { useRouter, Link, dynamic } from "@/shared/router";
-import { Alert, Button, Checkbox, FormField, Input, Label } from "@wavenexa/ui-components";
+import { Alert, Button, Checkbox, FormField, Input, Label } from "@wavenexa/ui";
 import { AuthHeading } from "@/modules/authentication/components/auth-shell";
 import { OAuthButtons } from "@/modules/authentication/components/oauth-buttons";
 import { PanelSkeleton } from "@/shared/components/lazy";

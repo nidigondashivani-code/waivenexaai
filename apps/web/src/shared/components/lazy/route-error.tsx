@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Button } from "@wavenexa/ui-components";
+import { Button } from "@wavenexa/ui";
 import { AlertTriangle, RotateCw } from "lucide-react";
 
 /** A lazily loaded chunk that failed to download, usually after a deploy or a dropped connection. */

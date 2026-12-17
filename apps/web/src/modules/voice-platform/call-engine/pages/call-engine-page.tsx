@@ -1,6 +1,6 @@
 import * as React from "react";
 import { usePathname, useRouter, useSearchParams, dynamic } from "@/shared/router";
-import { Button, Tabs, TabsContent, TabsList, TabsTrigger } from "@wavenexa/ui-components";
+import { Button, Tabs, TabsContent, TabsList, TabsTrigger } from "@wavenexa/ui";
 import { PhoneIncoming, PhoneOutgoing } from "lucide-react";
 import { MountOnOpen, PanelSkeleton } from "@/shared/components/lazy";
 import { ErrorState, PageSkeleton, useActionParam, useCan } from "@/shared";

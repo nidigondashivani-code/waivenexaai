@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, SearchInput, Skeleton } from "@wavenexa/ui-components";
+import { Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, SearchInput, Skeleton } from "@wavenexa/ui";
 import { motion, useReducedMotion } from "framer-motion";
 import { Gauge, SearchX } from "lucide-react";
 import { ApiError } from "@/services/api/client";

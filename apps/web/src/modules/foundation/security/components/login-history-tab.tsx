@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Badge } from "@wavenexa/ui-components";
+import { Badge } from "@wavenexa/ui";
 import { DataTable, MemberPicker, TimeAgo, UserCell, formatDateTime, humanize, useListState, type DataTableColumn } from "@/shared";
 import { useLoginHistory } from "../api";
 import type { LoginEvent } from "../types";

@@ -9,45 +9,55 @@ CRM, agents, workflows, analytics…) must build on it and never re-implement au
 | --- | --- |
 | `apps/web` (`@wavenexa/web`) | React + Vite SPA: marketing site, sign-in, and the Foundation dashboard ([README](apps/web/README.md)) |
 | `apps/api` | NestJS + Prisma + PostgreSQL + Redis REST API for the Foundation ([README](apps/api/README.md)) |
-| `packages/ui-components` | Design system (Tailwind, Radix, Framer Motion, charts) |
+| `packages/ui` | Design system (Tailwind, Radix, Framer Motion, charts) |
 
 The project uses a modular MVC-style architecture. Backend modules separate
 controllers, services, repositories, DTOs and persistence models. The React
 frontend separates route controllers, feature models/API hooks and view
-components. See the [MVC architecture guide](docs/architecture/mvc.md).
+components. See the [architecture guide](docs/architecture/mvc.md).
 
-## MVC folder structure
-
-Existing feature code remains in place; the MVC folders are connector facades
-that expose the same code through explicit module boundaries:
+## Folder structure
 
 ```text
-apps/api/src/
-  <module>/
-    controllers/       NestJS HTTP controllers
-    services/          application and domain use cases
-    repositories/      database and persistence access
-    dto/               request/response models
-    entities/          domain model projections
-
-apps/web/
-  routes/              route controllers, guards and page composition
-  foundation/<module>/
-    models/             types and schemas
-    controllers/        API hooks and mutations
-    views/               React page/view facades
-    components/          existing React view components
-    api.ts               existing data access hooks
-  modules/voice-platform/<module>/
-    models/             shared voice contracts
-    controllers/        voice API hooks
-    views/               voice page/view facades
+apps/
+  web/                 React SPA (Vite, React Router, React Query, Tailwind) - see apps/web/README.md
+    src/
+      main.tsx         entry
+      routes/          route table, guards, error boundaries, thin route adapters
+      layouts/         root, marketing, auth, dashboard and voice layouts (+ dashboard shell parts)
+      providers/       app providers (theme, query client, auth)
+      contexts/        organization and workspace context
+      services/        api client, auth adapters, mock backend
+      config/          routes, module registry, navigation, runtime flags, site copy, SEO
+      assets/styles/   global CSS and fonts
+      shared/          reusable components, hooks, router helpers, icons, utils, types, schemas
+      modules/         authentication, dashboard, organization, foundation, developer,
+                       notifications, settings, voice-platform, knowledge-platform, marketing
+  api/                 NestJS API (Prisma, PostgreSQL / Supabase) - see apps/api/README.md
+    prisma/            schema.prisma + migrations
+    src/
+      config/ common/ database/ shared/
+      modules/         auth, organization, foundation, developer, notifications, settings,
+                       dashboard, voice-platform, knowledge-platform, ai-core, health
+  design-system/       design-system showcase (Next.js)
+packages/
+  ui/                  @wavenexa/ui - component library + Tailwind theme
+  types/               @wavenexa/types - shared API types
+  config/              @wavenexa/config - shared TypeScript base config
+services/              devops-service, knowledge-ingestion (Python) and AI agent stubs
+infrastructure/        Docker, Compose, Kubernetes, nginx, monitoring
+docs/  scripts/
 ```
 
-The connector folders preserve the current implementation while making the
-Model–View–Controller boundaries visible and importable. See
-[docs/architecture/mvc.md](docs/architecture/mvc.md) for the full request flow
-and rules for new modules.
+Every feature uses the same layers. Frontend: `api/` (React Query hooks), `types/`, `schemas/` (Zod),
+`constants/`, `components/`, `pages/`, `hooks/`, `utils/`. Backend: `controllers/`, `dto/`, `services/`,
+`repositories/`, `entities/`, `interfaces/`, `providers/`, `guards/`, `events/`, `exceptions/`, `utils/`
+and a `<module>.module.ts`. Folders are created only when a feature has code for them.
+
+Imports: the web app uses `@/` for `apps/web/src` (for example `@/shared/components`,
+`@/modules/organization/users`). The API uses package.json subpath imports for anything more than one
+level away: `#common/*`, `#config/*`, `#database/*`, `#shared/*`, `#modules/*`. See
+[docs/architecture/mvc.md](docs/architecture/mvc.md) for the request flow and rules for new modules.
 
 ## Quick local start
 

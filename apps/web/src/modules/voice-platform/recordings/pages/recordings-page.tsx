@@ -1,6 +1,6 @@
 import * as React from "react";
 import { useRouter, Link } from "@/shared/router";
-import { Badge, Button, Card, Skeleton, Spinner, Stagger, StaggerItem, cn } from "@wavenexa/ui-components";
+import { Badge, Button, Card, Skeleton, Spinner, Stagger, StaggerItem, cn } from "@wavenexa/ui";
 import { Clock, Disc3, Download, ExternalLink, HardDrive, Play, ShieldCheck, Trash2 } from "lucide-react";
 import { routes } from "@/config/routes";
 import { DataTable, EmptyCard, TimeAgo, formatBytes, formatDate, useCan, useConfirm, useIdParam, useListState, type DataTableColumn, type RowAction } from "@/shared";

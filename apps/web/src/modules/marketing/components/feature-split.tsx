@@ -1,7 +1,7 @@
 import * as React from "react";
 import { Link } from "@/shared/router";
 import { ArrowRight } from "lucide-react";
-import { cn, Reveal, Stagger, StaggerItem } from "@wavenexa/ui-components";
+import { cn, Reveal, Stagger, StaggerItem } from "@wavenexa/ui";
 import { Kicker, Section } from "@/modules/marketing/components/section";
 import { SiteIcon, type IconName } from "@/shared/icons";
 

@@ -2,7 +2,7 @@ import * as React from "react";
 import { Link, dynamic } from "@/shared/router";
 import { MountOnOpen } from "@/shared/components/lazy";
 import { routes } from "@/config/routes";
-import { Alert, Button, Card, SearchInput, Skeleton, Tabs, TabsList, TabsTrigger } from "@wavenexa/ui-components";
+import { Alert, Button, Card, SearchInput, Skeleton, Tabs, TabsList, TabsTrigger } from "@wavenexa/ui";
 import { AnimatePresence } from "framer-motion";
 import { Gauge, Loader2, Mic, Plus, SearchX, Sparkles, CheckCircle2 } from "lucide-react";
 import { StatWidget } from "@/shared/components/display";

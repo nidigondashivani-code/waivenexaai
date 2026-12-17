@@ -1,7 +1,7 @@
 import * as m from "framer-motion/m";
 import { CalendarCheck, Check, Database, MessageCircle, UserCheck, Zap } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { cn } from "@wavenexa/ui-components";
+import { cn } from "@wavenexa/ui";
 import { VisualFrame } from "@/modules/marketing/components/feature-split";
 import { useSequence } from "./use-sequence";
 

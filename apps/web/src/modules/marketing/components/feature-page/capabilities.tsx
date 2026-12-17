@@ -1,4 +1,4 @@
-import { Stagger, StaggerItem } from "@wavenexa/ui-components";
+import { Stagger, StaggerItem } from "@wavenexa/ui";
 import { GlassCard, Section, SectionHeading } from "@/modules/marketing/components/section";
 import { SiteIcon } from "@/shared/icons";
 import type { FeaturePageContent } from "@/modules/marketing/constants/feature-pages";

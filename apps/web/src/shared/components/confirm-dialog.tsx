@@ -10,7 +10,7 @@ import {
   DialogTitle,
   Input,
   Label,
-} from "@wavenexa/ui-components";
+} from "@wavenexa/ui";
 import { AlertTriangle } from "lucide-react";
 
 export interface ConfirmOptions {

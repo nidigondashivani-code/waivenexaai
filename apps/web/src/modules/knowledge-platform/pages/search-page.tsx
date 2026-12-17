@@ -1,5 +1,5 @@
 import { useMutation } from "@tanstack/react-query";
-import { Button } from "@wavenexa/ui-components";
+import { Button } from "@wavenexa/ui";
 import { useOrg } from "@/shared/hooks/use-organization";
 import { retrieveKnowledgeContext, searchKnowledge, type KnowledgeQuery } from "../api";
 import type { Base, Collection, PageResult } from "../types";

@@ -1,4 +1,4 @@
-import { Button, Logo } from "@wavenexa/ui-components";
+import { Button, Logo } from "@wavenexa/ui";
 import { routes } from "@/config/routes";
 import { Link } from "@/shared/router";
 

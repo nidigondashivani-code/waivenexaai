@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Button, FormField, Input, Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle, Textarea, cn } from "@wavenexa/ui-components";
+import { Button, FormField, Input, Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle, Textarea, cn } from "@wavenexa/ui";
 import { Lock } from "lucide-react";
 import { type ApiError } from "@/services/api/client";
 import { AgentMultiPicker, KNOWLEDGE_TYPES, type KnowledgeSourceType } from "@/modules/voice-platform/shared";

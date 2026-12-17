@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Alert, Button, Input, Switch } from "@wavenexa/ui-components";
+import { Alert, Button, Input, Switch } from "@wavenexa/ui";
 import { Plus, X } from "lucide-react";
 import { FormDrawer, type FieldConfig } from "@/shared";
 import { ScopePicker } from "@/modules/developer/apikeys/components/scope-picker";

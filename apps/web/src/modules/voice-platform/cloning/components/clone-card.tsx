@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Card } from "@wavenexa/ui-components";
+import { Card } from "@wavenexa/ui";
 import { motion, useReducedMotion } from "framer-motion";
 import { AlertTriangle, Clock, FileAudio, Languages } from "lucide-react";
 import { relativeTime } from "@/shared/components/display";

@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Badge, Button, Tabs, TabsContent, TabsList, TabsTrigger } from "@wavenexa/ui-components";
+import { Badge, Button, Tabs, TabsContent, TabsList, TabsTrigger } from "@wavenexa/ui";
 import { Eye, KeyRound, Pause, Pencil, Play, Plus, Send, Trash2, Webhook as WebhookIcon } from "lucide-react";
 import { MountOnOpen } from "@/shared/components/lazy";
 import { DataTable, PageShell, StatusBadge, TimeAgo, useActionParam, useCan, useConfirm, useIdParam, useListState, type DataTableColumn, lazyOverlay, lazySection } from "@/shared";

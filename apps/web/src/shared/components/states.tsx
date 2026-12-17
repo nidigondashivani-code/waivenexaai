@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Button, Card, EmptyState, Skeleton, cn } from "@wavenexa/ui-components";
+import { Button, Card, EmptyState, Skeleton, cn } from "@wavenexa/ui";
 import { AlertTriangle, Lock, RefreshCw } from "lucide-react";
 import { ApiError } from "@/services/api/client";
 

@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Alert } from "@wavenexa/ui-components";
+import { Alert } from "@wavenexa/ui";
 import { FormDialog, FormDrawer, useCan, useOrg, type FieldConfig } from "@/shared";
 import { useUserFilterOptions, useUserMutations } from "../api";
 import { grantableRoles, roleOptions } from "../constants/roles";

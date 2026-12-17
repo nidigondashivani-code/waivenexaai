@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Badge, Button } from "@wavenexa/ui-components";
+import { Badge, Button } from "@wavenexa/ui";
 import { Eye, Pencil, Plus, Trash2, UsersRound } from "lucide-react";
 import { MountOnOpen } from "@/shared/components/lazy";
 import { DataTable, PageShell, TimeAgo, UserCell, useActionParam, useCan, useConfirm, useIdParam, useListState, type DataTableColumn, lazyOverlay } from "@/shared";

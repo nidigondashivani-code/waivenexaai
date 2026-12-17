@@ -2,7 +2,7 @@ import * as React from "react";
 import { AnimatePresence } from "framer-motion";
 import * as m from "framer-motion/m";
 import { ArrowRight, Check, Sparkles } from "lucide-react";
-import { Button, cn, Stagger, StaggerItem } from "@wavenexa/ui-components";
+import { Button, cn, Stagger, StaggerItem } from "@wavenexa/ui";
 import { Section, SectionHeading } from "@/modules/marketing/components/section";
 import { pricingTiers, type PricingTier } from "@/config/site";
 

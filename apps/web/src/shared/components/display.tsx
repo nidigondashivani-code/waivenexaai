@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Avatar, Badge, Button, Card, CardAction, CardDescription, CardHeader, CardTitle, IconTile, SimpleTooltip, cn, toast } from "@wavenexa/ui-components";
+import { Avatar, Badge, Button, Card, CardAction, CardDescription, CardHeader, CardTitle, IconTile, SimpleTooltip, cn, toast } from "@wavenexa/ui";
 import { Check, Copy } from "lucide-react";
 import type { UserSummary } from "../types";
 

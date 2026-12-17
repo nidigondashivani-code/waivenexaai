@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Badge, Button, Card, Skeleton, cn } from "@wavenexa/ui-components";
+import { Badge, Button, Card, Skeleton, cn } from "@wavenexa/ui";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ArrowRightLeft, CalendarClock, ListOrdered, PhoneCall, PhoneOff, Radio } from "lucide-react";
 import { ErrorState, useCan } from "@/shared";

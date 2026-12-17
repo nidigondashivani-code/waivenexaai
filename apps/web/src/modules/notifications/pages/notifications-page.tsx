@@ -1,6 +1,6 @@
 import * as React from "react";
 import { usePathname, useRouter, useSearchParams } from "@/shared/router";
-import { Badge, Button, Tabs, TabsContent, TabsList, TabsTrigger } from "@wavenexa/ui-components";
+import { Badge, Button, Tabs, TabsContent, TabsList, TabsTrigger } from "@wavenexa/ui";
 import { Bell, Inbox, Megaphone, SlidersHorizontal } from "lucide-react";
 import { PageShell, useActionParam, useCan, lazyOverlay, lazySection } from "@/shared";
 import { useUnreadCount } from "../api";

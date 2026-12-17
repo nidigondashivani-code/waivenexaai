@@ -1,6 +1,6 @@
 import * as React from "react";
 import { usePathname, useRouter, useSearchParams } from "@/shared/router";
-import { Alert, Tabs, TabsContent, TabsList, TabsTrigger } from "@wavenexa/ui-components";
+import { Alert, Tabs, TabsContent, TabsList, TabsTrigger } from "@wavenexa/ui";
 import { CreditCard } from "lucide-react";
 import { PageShell, useCan, lazySection } from "@/shared";
 import { useTabParam } from "@/modules/foundation/security/components/use-tab-param";

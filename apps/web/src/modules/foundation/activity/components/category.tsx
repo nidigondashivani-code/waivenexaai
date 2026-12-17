@@ -1,4 +1,4 @@
-import { Badge, cn } from "@wavenexa/ui-components";
+import { Badge, cn } from "@wavenexa/ui";
 import { Building2, Code2, Cpu, LogIn, ShieldCheck, Users } from "lucide-react";
 import type { ActivityCategory } from "../types";
 

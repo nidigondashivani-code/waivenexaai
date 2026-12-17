@@ -1,6 +1,6 @@
 import * as React from "react";
 import { AlertTriangle, RefreshCw } from "lucide-react";
-import { Button } from "@wavenexa/ui-components";
+import { Button } from "@wavenexa/ui";
 import { isChunkLoadError } from "@/shared/utils/chunk-error";
 
 /** Body of the top-level route error boundary (src/routes/boundaries.tsx): what happened and a way out, without technical detail. */

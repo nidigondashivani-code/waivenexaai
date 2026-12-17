@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Badge, IconTile, PageHeader, cn } from "@wavenexa/ui-components";
+import { Badge, IconTile, PageHeader, cn } from "@wavenexa/ui";
 import { ErrorState } from "./states";
 import { useNeutralTone } from "../hooks/use-app-role";
 import { useCan } from "../hooks/use-organization";

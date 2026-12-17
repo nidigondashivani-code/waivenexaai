@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Badge, Button, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Skeleton, Switch } from "@wavenexa/ui-components";
+import { Badge, Button, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Skeleton, Switch } from "@wavenexa/ui";
 import { CalendarDays, Pencil, Plus, Repeat, Trash2 } from "lucide-react";
 import { ErrorState, FormDialog, SectionCard, useCan, useConfirm, type FieldConfig } from "@/shared";
 import { useBusinessHours, useHolidays, useOrganizationMutations } from "../api";

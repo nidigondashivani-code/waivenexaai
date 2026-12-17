@@ -1,6 +1,6 @@
 import * as React from "react";
 import { Link } from "@/shared/router";
-import { Badge, Button, Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@wavenexa/ui-components";
+import { Badge, Button, Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@wavenexa/ui";
 import { SlidersHorizontal } from "lucide-react";
 import { routes } from "@/config/routes";
 import { KeyValue, formatDate, formatNumber, useCan } from "@/shared";

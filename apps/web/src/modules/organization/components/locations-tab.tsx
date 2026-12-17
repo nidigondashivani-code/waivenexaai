@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Badge, Button } from "@wavenexa/ui-components";
+import { Badge, Button } from "@wavenexa/ui";
 import { MapPin, Pencil, Plus, Star, Trash2 } from "lucide-react";
 import { DataTable, EmptyCard, FormDrawer, SectionCard, useCan, useConfirm, useListState, type DataTableColumn, type FieldConfig } from "@/shared";
 import { useLocations, useOrganizationMutations } from "../api";

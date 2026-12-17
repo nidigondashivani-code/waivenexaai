@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Alert, Button, FormField, Input, OtpInput } from "@wavenexa/ui-components";
+import { Alert, Button, FormField, Input, OtpInput } from "@wavenexa/ui";
 import { ArrowLeft, KeyRound } from "lucide-react";
 import { AuthHeading } from "@/modules/authentication/components/auth-shell";
 import { authApi } from "@/services/api/auth";

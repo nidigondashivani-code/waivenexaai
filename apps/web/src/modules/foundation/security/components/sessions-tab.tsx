@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Alert, Badge } from "@wavenexa/ui-components";
+import { Alert, Badge } from "@wavenexa/ui";
 import { LogOut, Monitor, Smartphone, Tablet, UserX } from "lucide-react";
 import { DataTable, MemberPicker, TimeAgo, UserCell, useCan, useConfirm, useListState, type DataTableColumn, type RowAction } from "@/shared";
 import { useMemberSessions, useSecurityMutations } from "../api";

@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Badge, Checkbox, SearchInput, Skeleton, SimpleTooltip, cn } from "@wavenexa/ui-components";
+import { Badge, Checkbox, SearchInput, Skeleton, SimpleTooltip, cn } from "@wavenexa/ui";
 import { Lock } from "lucide-react";
 import { ErrorState, useOrg } from "@/shared";
 import { usePermissionCatalog } from "@/modules/foundation/permissions/api";

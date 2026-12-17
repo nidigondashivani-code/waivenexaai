@@ -1,6 +1,6 @@
 import * as React from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import { Progress, cn } from "@wavenexa/ui-components";
+import { Progress, cn } from "@wavenexa/ui";
 import { Check } from "lucide-react";
 import { BUILDER_STEPS } from "@/modules/voice-platform/agents/constants";
 

@@ -1,6 +1,6 @@
 import * as React from "react";
 import { Link } from "@/shared/router";
-import { Badge, Button, Separator, Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, Skeleton, Spinner, cn } from "@wavenexa/ui-components";
+import { Badge, Button, Separator, Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, Skeleton, Spinner, cn } from "@wavenexa/ui";
 import { ArrowRightLeft, CalendarClock, CheckCircle2, Clock, Disc3, MessagesSquare, Phone, PhoneOff, PhoneIncoming, RotateCcw, Play, Voicemail, ArrowUpRight, Repeat } from "lucide-react";
 import { routes } from "@/config/routes";
 import { ErrorState, KeyValue, formatDateTime, useCan } from "@/shared";

@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Button, Card, Textarea, cn } from "@wavenexa/ui-components";
+import { Button, Card, Textarea, cn } from "@wavenexa/ui";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { CheckCircle2, Info, MinusCircle, Play, Timer, Volume2, XCircle } from "lucide-react";
 import { DemoPill, formatLatency, type VoiceWorkflow, type WorkflowRunTrace } from "@/modules/voice-platform/shared";

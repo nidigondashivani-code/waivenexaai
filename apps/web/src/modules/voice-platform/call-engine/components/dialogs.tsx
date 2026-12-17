@@ -14,7 +14,7 @@ import {
   Label,
   Switch,
   cn,
-} from "@wavenexa/ui-components";
+} from "@wavenexa/ui";
 import { motion, useReducedMotion } from "framer-motion";
 import { ArrowRightLeft, Bot, CheckCircle2, PhoneForwarded, PhoneIncoming, PhoneOutgoing, Voicemail, XCircle } from "lucide-react";
 import { ComboBox } from "@/shared/components/pickers";

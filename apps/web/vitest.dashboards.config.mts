@@ -11,6 +11,6 @@ export default defineConfig({
     include: ["tests/**/*.smoke.test.tsx"],
     css: false,
     testTimeout: 60_000,
-    server: { deps: { inline: ["@wavenexa/ui-components"] } },
+    server: { deps: { inline: ["@wavenexa/ui"] } },
   },
 });

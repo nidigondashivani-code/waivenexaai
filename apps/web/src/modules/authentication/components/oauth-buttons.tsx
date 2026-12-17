@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Button, Separator } from "@wavenexa/ui-components";
+import { Button, Separator } from "@wavenexa/ui";
 import { authApi } from "@/services/api/auth";
 import { oauthUrl } from "@/services/api/client";
 import type { OAuthProvider } from "@/services/api/types";

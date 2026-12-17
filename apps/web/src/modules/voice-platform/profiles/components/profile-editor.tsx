@@ -17,7 +17,7 @@ import {
   SheetTitle,
   Switch,
   Textarea,
-} from "@wavenexa/ui-components";
+} from "@wavenexa/ui";
 import { RotateCcw, Sparkles } from "lucide-react";
 import type { ApiError } from "@/services/api/client";
 import { ComboBox } from "@/shared";

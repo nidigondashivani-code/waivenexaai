@@ -1,4 +1,4 @@
-import { Reveal } from "@wavenexa/ui-components";
+import { Reveal } from "@wavenexa/ui";
 import type { FeaturePageContent } from "@/modules/marketing/constants/feature-pages";
 import { integrationGroups } from "@/config/site";
 

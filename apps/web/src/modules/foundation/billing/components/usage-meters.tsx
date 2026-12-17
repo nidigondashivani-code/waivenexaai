@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Badge, Progress, Skeleton, cn } from "@wavenexa/ui-components";
+import { Badge, Progress, Skeleton, cn } from "@wavenexa/ui";
 import { ErrorState, SectionCard, formatBytes, formatDate, formatNumber } from "@/shared";
 import { useUsage } from "../api";
 import type { UsageMetric } from "../types";

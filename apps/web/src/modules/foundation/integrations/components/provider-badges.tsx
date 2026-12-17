@@ -1,4 +1,4 @@
-import { Badge, cn } from "@wavenexa/ui-components";
+import { Badge, cn } from "@wavenexa/ui";
 import { StatusBadge } from "@/shared";
 import type { IntegrationProvider } from "../types";
 

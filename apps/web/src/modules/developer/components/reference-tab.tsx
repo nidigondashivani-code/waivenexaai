@@ -1,4 +1,4 @@
-import { Button } from "@wavenexa/ui-components";
+import { Button } from "@wavenexa/ui";
 import { BookOpen, FileJson } from "lucide-react";
 import { API_DOCS_URL } from "@/layouts/dashboard/header/menus";
 import { SectionCard } from "@/shared";

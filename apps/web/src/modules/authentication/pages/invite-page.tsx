@@ -1,7 +1,7 @@
 import * as React from "react";
 import { useRouter, useSearchParams, Link } from "@/shared/router";
 import { useQuery } from "@tanstack/react-query";
-import { Alert, Button, FormField, Input, Skeleton } from "@wavenexa/ui-components";
+import { Alert, Button, FormField, Input, Skeleton } from "@wavenexa/ui";
 import { ArrowRight, LogIn, MailCheck, UserPlus } from "lucide-react";
 import { AuthHeading } from "@/modules/authentication/components/auth-shell";
 import { NewPasswordField } from "@/modules/authentication/components/password-field";

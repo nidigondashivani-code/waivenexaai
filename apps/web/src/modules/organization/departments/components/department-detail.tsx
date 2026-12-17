@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Button, Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, Skeleton } from "@wavenexa/ui-components";
+import { Button, Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, Skeleton } from "@wavenexa/ui";
 import { Pencil, Users } from "lucide-react";
 import { Can, ErrorState, KeyValue, MemberMultiPicker, TimeAgo, UserCell, formatDateTime, useCan } from "@/shared";
 import { useDepartment, useDepartmentMutations } from "../api";

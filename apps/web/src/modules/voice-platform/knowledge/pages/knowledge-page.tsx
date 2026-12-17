@@ -15,7 +15,7 @@ import {
   Skeleton,
   Spinner,
   cn,
-} from "@wavenexa/ui-components";
+} from "@wavenexa/ui";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { AlertTriangle, BookOpen, Bot, Database, Layers, Link2, MoreHorizontal, Plus, RefreshCw, Search, Trash2 } from "lucide-react";
 import { MountOnOpen } from "@/shared/components/lazy";

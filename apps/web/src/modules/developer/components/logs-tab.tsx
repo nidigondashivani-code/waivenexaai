@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Badge, Button } from "@wavenexa/ui-components";
+import { Badge, Button } from "@wavenexa/ui";
 import { ScrollText, X } from "lucide-react";
 import { DataTable, TimeAgo, useListState, type DataTableColumn } from "@/shared";
 import { useApiLogs } from "../api";

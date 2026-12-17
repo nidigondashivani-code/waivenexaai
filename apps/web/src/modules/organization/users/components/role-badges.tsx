@@ -1,4 +1,4 @@
-import { Badge } from "@wavenexa/ui-components";
+import { Badge } from "@wavenexa/ui";
 import { useNeutralTone } from "@/shared";
 import { ROLE_BADGE } from "../constants/roles";
 import type { Member } from "../types";

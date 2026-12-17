@@ -29,7 +29,7 @@ ENV NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL} \
     KNOWLEDGE_API_ORIGIN=${KNOWLEDGE_API_ORIGIN}
 COPY . .
 RUN --mount=type=cache,target=/root/.npm \
-    npm ci --workspace @wavenexa/web --workspace @wavenexa/ui-components --include-workspace-root \
+    npm ci --workspace @wavenexa/web --workspace @wavenexa/ui --include-workspace-root \
            --no-audit --no-fund \
  && npm run build -w @wavenexa/web
 
@@ -38,7 +38,7 @@ FROM ${NODE_IMAGE} AS prod-deps
 WORKDIR /repo
 COPY . .
 RUN --mount=type=cache,target=/root/.npm \
-    npm ci --omit=dev --workspace @wavenexa/web --workspace @wavenexa/ui-components \
+    npm ci --omit=dev --workspace @wavenexa/web --workspace @wavenexa/ui \
            --include-workspace-root=false --ignore-scripts --no-audit --no-fund \
  && mkdir -p apps/web/node_modules
 
@@ -66,7 +66,7 @@ WORKDIR /repo
 COPY --from=prod-deps /repo/package.json ./
 COPY --from=prod-deps /repo/node_modules ./node_modules
 COPY --from=build /repo/node_modules/typescript ./node_modules/typescript
-COPY --from=prod-deps /repo/packages/ui-components ./packages/ui-components
+COPY --from=prod-deps /repo/packages/ui ./packages/ui
 COPY --from=prod-deps /repo/apps/web/package.json /repo/apps/web/next.config.ts apps/web/
 COPY --from=prod-deps /repo/apps/web/node_modules apps/web/node_modules
 COPY --from=build --chown=node:node /repo/apps/web/.next apps/web/.next

@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, cn } from "@wavenexa/ui-components";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, cn } from "@wavenexa/ui";
 import { Info, PhoneIncoming, PhoneOutgoing } from "lucide-react";
 import { DemoPill, type CallDirection } from "@/modules/voice-platform/shared";
 

@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Badge, cn } from "@wavenexa/ui-components";
+import { Badge, cn } from "@wavenexa/ui";
 import { Check, CircleAlert, Database, Gauge, HardDrive, Server, Timer, X } from "lucide-react";
 import { formatNumber } from "@/shared";
 import type { DashboardOverview } from "../types";

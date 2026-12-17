@@ -1,6 +1,6 @@
 import * as React from "react";
 import { usePathname, useRouter, useSearchParams } from "@/shared/router";
-import { Button, Card, SearchInput, Skeleton, cn, toast } from "@wavenexa/ui-components";
+import { Button, Card, SearchInput, Skeleton, cn, toast } from "@wavenexa/ui";
 import { AlertTriangle, Plug, PlugZap, Settings2 } from "lucide-react";
 import { MountOnOpen } from "@/shared/components/lazy";
 import { EmptyCard, ErrorState, PageShell, TimeAgo, humanize, useCan, useDebouncedValue, useIdParam, lazyOverlay } from "@/shared";

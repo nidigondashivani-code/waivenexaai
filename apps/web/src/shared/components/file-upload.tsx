@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Button, Progress, cn } from "@wavenexa/ui-components";
+import { Button, Progress, cn } from "@wavenexa/ui";
 import { CloudUpload, FileIcon, X } from "lucide-react";
 import { formatBytes } from "./display";
 

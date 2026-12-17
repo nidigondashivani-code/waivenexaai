@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Badge, Button, SearchInput, Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, Skeleton } from "@wavenexa/ui-components";
+import { Badge, Button, SearchInput, Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, Skeleton } from "@wavenexa/ui";
 import { ChevronLeft, ChevronRight, UserMinus, UserPlus, Users } from "lucide-react";
 import { ErrorState, MemberMultiPicker, ROLE_LABELS, StatusBadge, TimeAgo, UserCell, useCan, useConfirm, useDebouncedValue } from "@/shared";
 import { useRoleMembers, useRoleMutations } from "../api";

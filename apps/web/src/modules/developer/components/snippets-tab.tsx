@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Alert, Tabs, TabsContent, TabsList, TabsTrigger } from "@wavenexa/ui-components";
+import { Alert, Tabs, TabsContent, TabsList, TabsTrigger } from "@wavenexa/ui";
 import { SectionCard, useOrg } from "@/shared";
 import { CodeBlock } from "../webhooks/components/json-viewer";
 import { orgBaseUrl } from "./overview-tab";

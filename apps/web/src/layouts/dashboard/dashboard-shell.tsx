@@ -1,6 +1,6 @@
 import * as React from "react";
 import { useRouter } from "@/shared/router";
-import { Logo, MotionFeatures, SidebarInset, SidebarProvider, Skeleton, Spinner, TooltipProvider } from "@wavenexa/ui-components";
+import { Logo, MotionFeatures, SidebarInset, SidebarProvider, Skeleton, Spinner, TooltipProvider } from "@wavenexa/ui";
 import { routes } from "@/config/routes";
 import { useRequireAuth } from "@/providers/auth-provider";
 import { ConfirmProvider } from "@/shared/components/confirm-dialog";

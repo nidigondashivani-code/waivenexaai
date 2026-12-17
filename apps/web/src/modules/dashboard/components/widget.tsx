@@ -1,6 +1,6 @@
 import * as React from "react";
 import { Link } from "@/shared/router";
-import { Button, Card, CardAction, CardDescription, CardHeader, CardTitle, IconTile, Skeleton, StaggerItem, cn } from "@wavenexa/ui-components";
+import { Button, Card, CardAction, CardDescription, CardHeader, CardTitle, IconTile, Skeleton, StaggerItem, cn } from "@wavenexa/ui";
 import { AlertTriangle, ArrowUpRight, RefreshCw } from "lucide-react";
 
 export interface WidgetState {

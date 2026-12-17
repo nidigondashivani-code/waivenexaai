@@ -1,6 +1,6 @@
 import * as React from "react";
 import { z } from "zod";
-import { Alert, Badge, Button, Skeleton } from "@wavenexa/ui-components";
+import { Alert, Badge, Button, Skeleton } from "@wavenexa/ui";
 import { ArrowUpRight, RotateCcw, Ticket, XCircle } from "lucide-react";
 import { ErrorState, FormDialog, KeyValue, SectionCard, StatusBadge, formatDate, useCan, useConfirm } from "@/shared";
 import { useBillingMutations, useBillingOverview } from "../api";

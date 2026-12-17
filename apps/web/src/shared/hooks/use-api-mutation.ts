@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient, type QueryKey } from "@tanstack/react-query";
-import { toast } from "@wavenexa/ui-components";
+import { toast } from "@wavenexa/ui";
 import { ApiError } from "@/services/api/client";
 
 export interface ApiMutationOptions<TVars, TData> {

@@ -1,6 +1,6 @@
 import * as React from "react";
 import { dynamic } from "@/shared/router";
-import { Alert, Button, Card, Label, Switch, Tabs, TabsList, TabsTrigger, cn } from "@wavenexa/ui-components";
+import { Alert, Button, Card, Label, Switch, Tabs, TabsList, TabsTrigger, cn } from "@wavenexa/ui";
 import { motion, useReducedMotion } from "framer-motion";
 import { FileAudio, Headphones, Info, Mic, MicOff, Pause, Play, RotateCcw, Square, UploadCloud } from "lucide-react";
 import { BlockSkeleton } from "@/shared/components/lazy";

@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Button, Input, toast } from "@wavenexa/ui-components";
+import { Button, Input, toast } from "@wavenexa/ui";
 import { useState, type ReactNode } from "react";
 import { useOrg } from "@/shared/hooks/use-organization";
 import { knowledgeRequest } from "../api";

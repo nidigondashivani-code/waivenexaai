@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Button } from "@wavenexa/ui-components";
+import { Button } from "@wavenexa/ui";
 import { AppWindow, KeyRound, Pencil, Plus, Trash2 } from "lucide-react";
 import { CodeValue, DataTable, FormDialog, KeyValue, TimeAgo, useConfirm, type DataTableColumn, type FieldConfig } from "@/shared";
 import { useGrantableScopes } from "../apikeys/api";

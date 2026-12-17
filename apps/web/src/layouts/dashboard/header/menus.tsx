@@ -20,7 +20,7 @@ import {
   PopoverContent,
   PopoverTrigger,
   SimpleTooltip,
-} from "@wavenexa/ui-components";
+} from "@wavenexa/ui";
 import { BookOpen, Code2, Crown, DatabaseZap, ExternalLink, Grip, Keyboard, LifeBuoy, LogOut, MessageSquare, Settings, ShieldCheck, UserRound } from "lucide-react";
 import { liveModules } from "@/config/modules";
 import { routes } from "@/config/routes";

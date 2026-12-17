@@ -1,6 +1,6 @@
 import * as React from "react";
 import { z } from "zod";
-import { Alert, Badge, Button } from "@wavenexa/ui-components";
+import { Alert, Badge, Button } from "@wavenexa/ui";
 import { Ban, Plus, Trash2 } from "lucide-react";
 import {
   DataTable,

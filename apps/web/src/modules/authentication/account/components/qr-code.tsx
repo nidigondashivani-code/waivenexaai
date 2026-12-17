@@ -1,5 +1,5 @@
 import * as React from "react";
-import { cn } from "@wavenexa/ui-components";
+import { cn } from "@wavenexa/ui";
 import { qrSvgPath } from "../utils/qr";
 
 /** Crisp, scalable QR code rendered as a single SVG path (no external library, no network). */

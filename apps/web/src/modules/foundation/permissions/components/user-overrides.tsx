@@ -16,7 +16,7 @@ import {
   SelectValue,
   Skeleton,
   cn,
-} from "@wavenexa/ui-components";
+} from "@wavenexa/ui";
 import { Ban, Check, CircleCheck, CircleSlash, MoreHorizontal, ShieldPlus, Undo2, UserSearch, X } from "lucide-react";
 import { EmptyCard, ErrorState, MemberPicker, SectionCard, UserCell, useCan } from "@/shared";
 import { useCanGrant } from "@/modules/foundation/roles/components/permission-checklist";

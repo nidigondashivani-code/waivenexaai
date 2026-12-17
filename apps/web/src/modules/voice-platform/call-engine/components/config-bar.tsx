@@ -1,4 +1,4 @@
-import { Alert, Button, Card } from "@wavenexa/ui-components";
+import { Alert, Button, Card } from "@wavenexa/ui";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Lock, RotateCcw, Save } from "lucide-react";
 

@@ -16,7 +16,7 @@ import {
   SheetTitle,
   Switch,
   cn,
-} from "@wavenexa/ui-components";
+} from "@wavenexa/ui";
 import { motion, useReducedMotion } from "framer-motion";
 import { ArrowDown, ChevronDown, ChevronUp, Lock, Plus, Settings2, Trash2 } from "lucide-react";
 import { DemoPill, type WorkflowStep } from "@/modules/voice-platform/shared";

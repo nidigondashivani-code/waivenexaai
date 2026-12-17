@@ -1,7 +1,7 @@
 import * as React from "react";
 import { useRouter } from "@/shared/router";
 import { useQuery } from "@tanstack/react-query";
-import { Dialog, DialogContent, DialogTitle, Kbd, Spinner, cn } from "@wavenexa/ui-components";
+import { Dialog, DialogContent, DialogTitle, Kbd, Spinner, cn } from "@wavenexa/ui";
 import { ArrowRight, Building2, CornerDownLeft, FileText, KeyRound, Layers, Network, Search, ShieldCheck, User, UsersRound, Webhook, Plug } from "lucide-react";
 import { allNavItems } from "@/config/navigation";
 import { liveModules } from "@/config/modules";

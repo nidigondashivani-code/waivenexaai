@@ -1,0 +1,12 @@
+{
+  "extends": "../config/typescript/base.json",
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022"],
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "types": [],
+    "skipLibCheck": false
+  },
+  "include": ["src/**/*.d.ts"]
+}

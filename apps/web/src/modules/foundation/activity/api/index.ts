@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { toast } from "@wavenexa/ui-components";
+import { toast } from "@wavenexa/ui";
 import * as React from "react";
 import { ApiError } from "@/services/api/client";
 import { useOrg, qk, type ListQuery, type Paginated } from "@/shared";

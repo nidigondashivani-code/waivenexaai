@@ -1,6 +1,6 @@
 import * as React from "react";
-import { Button, Skeleton, toast } from "@wavenexa/ui-components";
-import type { AreaChart as AreaChartType, BarChart as BarChartType } from "@wavenexa/ui-components/charts";
+import { Button, Skeleton, toast } from "@wavenexa/ui";
+import type { AreaChart as AreaChartType, BarChart as BarChartType } from "@wavenexa/ui/charts";
 import { RefreshCw } from "lucide-react";
 import { isChunkLoadError } from "@/shared/utils/chunk-error";
 
@@ -133,5 +133,5 @@ function lazyChart<P extends { className?: string }>(load: Loader<P>) {
   };
 }
 
-export const AreaChart = lazyChart<React.ComponentProps<typeof AreaChartType>>(() => import("@wavenexa/ui-components/charts").then((m) => m.AreaChart));
-export const BarChart = lazyChart<React.ComponentProps<typeof BarChartType>>(() => import("@wavenexa/ui-components/charts").then((m) => m.BarChart));
+export const AreaChart = lazyChart<React.ComponentProps<typeof AreaChartType>>(() => import("@wavenexa/ui/charts").then((m) => m.AreaChart));
+export const BarChart = lazyChart<React.ComponentProps<typeof BarChartType>>(() => import("@wavenexa/ui/charts").then((m) => m.BarChart));

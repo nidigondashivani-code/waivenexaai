@@ -20,7 +20,7 @@ import {
   Switch,
   cn,
   pageRange,
-} from "@wavenexa/ui-components";
+} from "@wavenexa/ui";
 import { BellOff, CheckCheck, Mail, MailOpen, RotateCcw, Trash2 } from "lucide-react";
 import { SEVERITY_ICON } from "@/layouts/dashboard/header/notification-center";
 import { EmptyCard, ErrorState, TimeAgo, useDebouncedValue } from "@/shared";

@@ -1,6 +1,6 @@
 import * as React from "react";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
-import { toast } from "@wavenexa/ui-components";
+import { toast } from "@wavenexa/ui";
 import type { ListQuery, Paginated } from "@/shared/types";
 import { useVoicePlayer, type SpokenLine } from "@/modules/voice-platform/shared/hooks/use-voice-player";
 import { useVoiceApi, type VoiceApi } from "@/modules/voice-platform/shared/services/api";

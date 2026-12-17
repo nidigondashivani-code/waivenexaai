@@ -1,6 +1,6 @@
 import * as React from "react";
 import { dynamic } from "@/shared/router";
-import { Alert, Badge, Button, Card, Skeleton } from "@wavenexa/ui-components";
+import { Alert, Badge, Button, Card, Skeleton } from "@wavenexa/ui";
 import { MountOnOpen } from "@/shared/components/lazy";
 import { motion, useReducedMotion } from "framer-motion";
 import { Blocks, ExternalLink, KeyRound, Plus } from "lucide-react";

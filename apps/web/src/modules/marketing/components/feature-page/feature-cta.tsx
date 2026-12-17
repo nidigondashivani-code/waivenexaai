@@ -1,6 +1,6 @@
 import { Link } from "@/shared/router";
 import { ArrowRight, Check, LogIn } from "lucide-react";
-import { Button, Reveal } from "@wavenexa/ui-components";
+import { Button, Reveal } from "@wavenexa/ui";
 import type { PlatformModule } from "@/config/modules";
 import { loginUrl, routes } from "@/config/routes";
 

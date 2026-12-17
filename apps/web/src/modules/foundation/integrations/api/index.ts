@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { toast } from "@wavenexa/ui-components";
+import { toast } from "@wavenexa/ui";
 import { useApiMutation, useOrg, qk } from "@/shared";
 import type { ConnectIntegrationBody, IntegrationListQuery, IntegrationProvider, ReconnectResult } from "../types";
 

@@ -2,7 +2,7 @@ import * as React from "react";
 import { AnimatePresence } from "framer-motion";
 import * as m from "framer-motion/m";
 import { Plus } from "lucide-react";
-import { cn } from "@wavenexa/ui-components";
+import { cn } from "@wavenexa/ui";
 import { Section, SectionHeading } from "@/modules/marketing/components/section";
 import { appLinks } from "@/config/site";
 

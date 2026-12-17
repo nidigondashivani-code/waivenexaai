@@ -1,6 +1,6 @@
 import * as React from "react";
 import { Link, dynamic } from "@/shared/router";
-import { Alert, Badge, Button, Card, Skeleton, Stagger, StaggerItem, cn } from "@wavenexa/ui-components";
+import { Alert, Badge, Button, Card, Skeleton, Stagger, StaggerItem, cn } from "@wavenexa/ui";
 import { motion, useReducedMotion } from "framer-motion";
 import {
   ArrowUpRight,

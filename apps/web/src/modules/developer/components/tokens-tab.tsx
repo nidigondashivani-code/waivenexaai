@@ -1,6 +1,6 @@
 import * as React from "react";
 import { dynamic } from "@/shared/router";
-import { Alert, Button } from "@wavenexa/ui-components";
+import { Alert, Button } from "@wavenexa/ui";
 import { Ban, Plus, Trash2, UserRound } from "lucide-react";
 import { MountOnOpen } from "@/shared/components/lazy";
 import { DataTable, StatusBadge, TimeAgo, formatDate, formatNumber, useConfirm, useListState, type DataTableColumn } from "@/shared";
