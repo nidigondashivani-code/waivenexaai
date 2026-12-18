@@ -180,7 +180,7 @@ services:
   # Alpine variant + the secrets-env shim: REDIS_PASSWORD comes from the secret file, not the env.
   redis-exporter:
     <<: *obs
-    image: ${REDIS_EXPORTER_IMAGE:-oliver006/redis_exporter:v1.67.0-alpine}
+    image: ${REDIS_EXPORTER_IMAGE:-oliver006/redis_exporter:v1.100.0-alpine}
     entrypoint: ["/bin/sh", "/usr/local/bin/secrets-env", "/redis_exporter"]
     environment:
       REDIS_ADDR: redis://redis:6379
