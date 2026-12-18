@@ -38,8 +38,8 @@
     "lint": "npm run typecheck:web && npm run typecheck -w @wavenexa/api && npm run typecheck:ui && npm run typecheck:agents && npm run typecheck -w @wavenexa/design-system && npm run typecheck -w @wavenexa/types && npm run typecheck -w @wavenexa/devops-service"
   },
   "devDependencies": {
-    "@electric-sql/pglite": "0.4.3",
-    "@electric-sql/pglite-socket": "0.1.3",
+    "@electric-sql/pglite": "0.6.3",
+    "@electric-sql/pglite-socket": "0.3.3",
     "typescript": "^5.7.2"
   }
 }
