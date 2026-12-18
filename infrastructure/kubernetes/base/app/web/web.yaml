@@ -1,5 +1,4 @@
-# Next.js web app (apps/web). Reached only through the gateway; calls the API server side for
-# /api/knowledge/* rewrites and the voice provider routes (app/api/voice/*).
+# Vite SPA served through the gateway.
 apiVersion: v1
 kind: ServiceAccount
 metadata:
@@ -137,15 +136,9 @@ spec:
             capabilities:
               drop: [ALL]
           volumeMounts:
-            # Next.js writes its data/image cache here at runtime.
-            - name: next-cache
-              mountPath: /repo/apps/web/.next/cache
             - name: tmp
               mountPath: /tmp
       volumes:
-        - name: next-cache
-          emptyDir:
-            sizeLimit: 1Gi
         - name: tmp
           emptyDir:
             sizeLimit: 256Mi

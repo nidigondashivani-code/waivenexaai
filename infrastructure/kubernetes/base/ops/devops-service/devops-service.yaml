@@ -1,4 +1,4 @@
-# DevOps control plane (services/devops-service): deployments, pods, scaling, restarts, rollbacks,
+# DevOps control plane (backend/existing-services/devops-service): deployments, pods, scaling, restarts, rollbacks,
 # backups/restores, metrics, logs, alerts, pipelines. Only workload with a Kubernetes API token; its RBAC
 # (rbac.yaml) is limited to this namespace plus read-only node/metrics access. Reached via the gateway
 # at /devops/ (restricted by NGX_DEVOPS_ALLOW_CIDR) and authenticated with DEVOPS_API_TOKENS / JWT.

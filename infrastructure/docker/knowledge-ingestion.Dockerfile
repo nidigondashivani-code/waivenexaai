@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1.7
-# WaiveNexa AI — knowledge ingestion service (services/knowledge-ingestion, Python stdlib HTTP server).
+# WaiveNexa AI — knowledge ingestion service (backend/existing-services/knowledge-ingestion, Python stdlib HTTP server).
 # Extracts text from uploads (PDF/Office/images via Tesseract OCR) and crawls public websites.
 #   docker build -f infrastructure/docker/knowledge-ingestion.Dockerfile -t wavenexa/knowledge-ingestion .
 # The service listens on port 4101 (fixed in server.py); INGESTION_BIND selects the interface.
@@ -20,9 +20,9 @@ RUN apt-get update \
  && apt-get install -y --no-install-recommends tesseract-ocr tini \
  && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
-COPY services/knowledge-ingestion/requirements.txt .
+COPY backend/existing-services/knowledge-ingestion/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
-COPY services/knowledge-ingestion/server.py .
+COPY backend/existing-services/knowledge-ingestion/server.py .
 COPY --chmod=0755 infrastructure/docker/rootfs/usr/local/bin/secrets-env /usr/local/bin/secrets-env
 RUN sed -i 's/\r$//' /usr/local/bin/secrets-env
 ENV PYTHONDONTWRITEBYTECODE=1 \

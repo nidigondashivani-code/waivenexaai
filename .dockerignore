@@ -29,7 +29,7 @@
 **/*.pem
 **/*.key
 **/.local-data
-apps/api/storage
+backend/storage
 infrastructure/compose/secrets
 infrastructure/kubernetes/overlays/*/secrets.env
 

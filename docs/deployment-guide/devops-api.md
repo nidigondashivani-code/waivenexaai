@@ -1,11 +1,11 @@
 # DevOps API (backend)
 
-`services/devops-service` is the control-plane backend for a future DevOps dashboard: a backend only,
+`backend/existing-services/devops-service` is the control-plane backend for a future DevOps dashboard: a backend only,
 with no screens. It is a separate service with its own credentials, so the application API never holds
 orchestrator permissions. It has zero runtime dependencies: TypeScript runs directly on Node 24.
 
 - Base path: `/api/v1/devops` (through the gateway, which applies `NGX_DEVOPS_ALLOW_CIDR`).
-- Contract: [`services/devops-service/openapi.yaml`](../../services/devops-service/openapi.yaml).
+- Contract: [`backend/existing-services/devops-service/openapi.yaml`](../../services/devops-service/openapi.yaml).
 - Responses: `{ "data": … }` or `{ "error": { "code", "message", "requestId" } }`.
 
 ## Authentication and roles

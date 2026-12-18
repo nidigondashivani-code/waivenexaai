@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 if (process.env.NODE_ENV === "production") throw Error("Embedded storage is for development only");
 const check = process.argv.includes("--check");
 const temporary = check || process.argv.includes("--temporary");
-process.chdir(fileURLToPath(new URL("../apps/api/", import.meta.url)));
+process.chdir(fileURLToPath(new URL("../backend/", import.meta.url)));
 const dir = ".local-data";
 const secrets = () => Object.fromEntries(["JWT_ACCESS_SECRET", "TOKEN_HASH_SECRET", "DATA_ENCRYPTION_KEY"]
   .map(name => [name, randomBytes(32).toString("hex")]));
@@ -34,9 +34,9 @@ async function close() {
 }
 try {
   await db.exec("CREATE TABLE IF NOT EXISTS local_migrations (name text PRIMARY KEY, checksum text NOT NULL)");
-  for (const name of (await readdir("../../prisma/migrations")).sort()) {
+  for (const name of (await readdir("./prisma/migrations")).sort()) {
     if (!/^\d+_/.test(name)) continue;
-    const sql = (await readFile("../../prisma/migrations/" + name + "/migration.sql", "utf8")).replaceAll("\r\n", "\n");
+    const sql = (await readFile("./prisma/migrations/" + name + "/migration.sql", "utf8")).replaceAll("\r\n", "\n");
     const checksum = createHash("sha256").update(sql).digest("hex");
     const { rows } = await db.query("SELECT checksum FROM local_migrations WHERE name=$1", [name]);
     if (rows.length) {
@@ -54,11 +54,11 @@ try {
   Object.assign(process.env, keys, {
     NODE_ENV: "development", WAVENEXA_EMBEDDED: "1", DATABASE_URL: url, DIRECT_URL: url,
     DATABASE_SSL_CA: "", DATABASE_POOL_MAX: "1", ELEVENLABS_MOCK: "true", ELEVENLABS_API_KEY: "",
-    REDIS_URL: "", FRONTEND_URL: "http://localhost:3000",
+    REDIS_URL: "", COOKIE_SECURE: "false", FRONTEND_URL: "http://localhost:3000",
   });
   const { NestFactory } = await import("@nestjs/core");
-  const { AppModule } = await import("../apps/api/dist/app.module.js");
-  const { configureApp } = await import("../apps/api/dist/app.setup.js");
+  const { AppModule } = await import("../backend/dist/app.module.js");
+  const { configureApp } = await import("../backend/dist/app.setup.js");
   app = await NestFactory.create(AppModule, { abortOnError: false, logger: check ? ["warn", "error"] : ["log", "warn", "error"] });
   configureApp(app, { shutdownHooks: false });
   await app.listen(check ? 0 : Number(process.env.PORT || 4000), "localhost");

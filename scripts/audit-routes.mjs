@@ -17,12 +17,12 @@ export async function audit(url = "http://localhost:4000/docs/json") {
   const calls = new Set();
   // Organization-scoped client code: the foundation-era modules, the shared layer and the dashboard shell.
   const areas = [
-    "modules/authentication/account", "modules/dashboard", "modules/developer", "modules/foundation",
-    "modules/notifications", "modules/organization", "modules/settings", "shared", "views/layouts/dashboard",
-    "modules/voice-platform",
+    "features/authentication/account", "features/dashboard", "features/developer", "features/foundation",
+    "features/notifications", "features/organization", "features/settings", "shared", "layouts/dashboard",
+    "features/voice-platform",
   ];
   for (const area of areas) {
-    const root = fileURLToPath(new URL("../apps/web/src/" + area, import.meta.url));
+    const root = fileURLToPath(new URL("../frontend/src/" + area, import.meta.url));
     for (const file of readdirSync(root, { recursive: true }).filter(f => /\.tsx?$/.test(f))) {
       const code = readFileSync(root + "/" + file, "utf8");
       if (!code.includes("api.")) continue;
@@ -43,7 +43,7 @@ export async function audit(url = "http://localhost:4000/docs/json") {
             for (const path of candidates) {
               if (!path.startsWith("/")) continue;
               const method = ({ upload: "post", download: "get" })[name.text] ?? name.text;
-              const prefix = area === "modules/voice-platform" ? "/voice" : "";
+              const prefix = area === "features/voice-platform" ? "/voice" : "";
               calls.add(method + " /api/v1/organizations/:id" + prefix + normalize(path));
             }
           }

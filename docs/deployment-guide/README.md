@@ -48,7 +48,7 @@ bash scripts/deployment/deploy-k8s.sh development <image-tag>     # migrations �
 ```
 .
 ├── apps/ · services/ · packages/           application (unchanged)
-│   └── services/devops-service/            DevOps control-plane API + health monitor (new)
+│   └── backend/existing-services/devops-service/            DevOps control-plane API + health monitor (new)
 ├── infrastructure/
 │   ├── docker/                             Dockerfiles + secrets-env entrypoint shim
 │   ├── nginx/                              API gateway / AI gateway configuration (templated)

@@ -10,19 +10,19 @@ The application code is unchanged. The DevOps layer runs the existing code in a 
 | Service | Built from | Role | Tier |
 |---|---|---|---|
 | `gateway` | `infrastructure/nginx` (`NGX_ROLE=gateway`) | Single entry point: TLS (Compose), rate limits, path routing, JSON access logs | edge |
-| `web` | `apps/web` (Next.js) | Marketing site, dashboard UI, its own `/api/voice/*` and `/api/knowledge/*` route handlers | app |
-| `api` | `apps/api` (NestJS) | Backend API: auth, organizations, billing, webhooks, knowledge, settings | app |
+| `web` | `frontend` (Next.js) | Marketing site, dashboard UI, its own `/api/voice/*` and `/api/knowledge/*` route handlers | app |
+| `api` | `backend` (NestJS) | Backend API: auth, organizations, billing, webhooks, knowledge, settings | app |
 | `api-voice` | same image as `api` | The same API, receiving only voice and AI-agent traffic so it scales separately | app |
 | `worker` | same image as `api` | Background jobs: webhook delivery and retries (`WEBHOOK_WORKER_INTERVAL_MS`) | app |
 | `ai-worker` | same image as `api` | Inference worker: knowledge indexing and embeddings (`KNOWLEDGE_INDEXER_ENABLED`) | ai |
 | `migrate` | same image, `migrate` target | One-shot `prisma migrate deploy` before every rollout | app |
-| `knowledge-ingestion` | `services/knowledge-ingestion` (Python) | Text extraction (PDF/Office/OCR) and website crawling for the knowledge base | ai |
+| `knowledge-ingestion` | `backend/existing-services/knowledge-ingestion` (Python) | Text extraction (PDF/Office/OCR) and website crawling for the knowledge base | ai |
 | `ai-gateway` | `infrastructure/nginx` (`NGX_ROLE=ai-gateway`) | The only path to model servers; blocks model-management APIs | ai |
 | `ollama-qwen` | `ollama/ollama` | Model server for Qwen (`OLLAMA_MODEL`, default `qwen2.5:7b`) | ai |
 | `model-pull` | `ollama/ollama` | One-shot: downloads the model into the shared model store | ai |
 | `postgres` | `pgvector/pgvector` | PostgreSQL 17 with pgvector (application data and knowledge embeddings) | data |
 | `redis` | `redis:7.4` | Cache, distributed rate-limit counters, permission cache | data |
-| `devops-service` | `services/devops-service` | DevOps control-plane API (deployments, pods, metrics, logs, backups…) | ops |
+| `devops-service` | `backend/existing-services/devops-service` | DevOps control-plane API (deployments, pods, metrics, logs, backups…) | ops |
 | `health-monitor` | same image, `health-monitor` mode | Probes every service, exports `wavenexa_service_up`, optional auto-heal | ops |
 | `backup` | `infrastructure/backup` | Scheduled and on-demand backups/restores to any rclone remote | ops |
 | observability | Prometheus, Alertmanager, Loki, Alloy, Grafana, exporters | Metrics, logs, alerts, dashboards | observability |

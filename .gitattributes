@@ -6,6 +6,6 @@ Dockerfile                                    text eol=lf
 infrastructure/**                             text=auto eol=lf
 scripts/ci/**                                 text eol=lf
 scripts/deployment/**                         text eol=lf
-services/devops-service/**                    text=auto eol=lf
+backend/existing-services/devops-service/**                    text=auto eol=lf
 *.png                                         binary
 *.jpg                                         binary

@@ -6,11 +6,11 @@ run() { local name="$1"; shift; step "Test: $name"; "$@" || { warn "tests failed
 
 run "web" npm run test:web
 run "api (unit)" npm run test:unit -w @wavenexa/api
-if [[ -d services/devops-service ]]; then
-  if [[ -f services/devops-service/package.json ]] && grep -q '"test"' services/devops-service/package.json; then
-    run "devops-service" npm --prefix services/devops-service test
+if [[ -d backend/existing-services/devops-service ]]; then
+  if [[ -f backend/existing-services/devops-service/package.json ]] && grep -q '"test"' backend/existing-services/devops-service/package.json; then
+    run "devops-service" npm --prefix backend/existing-services/devops-service test
   else
-    run "devops-service" node --test services/devops-service/test/
+    run "devops-service" node --test backend/existing-services/devops-service/test/
   fi
 fi
 

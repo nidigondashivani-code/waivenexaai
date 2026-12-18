@@ -22,7 +22,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ["apps/web/**/*.{ts,tsx}", "apps/design-system/**/*.{ts,tsx}", "packages/ui/**/*.{ts,tsx}"],
+    files: ["frontend/**/*.{ts,tsx}", "frontend/design-system/**/*.{ts,tsx}", "frontend/ui/**/*.{ts,tsx}"],
     languageOptions: { globals: globals.browser },
     plugins: { "react-hooks": reactHooks },
     rules: {
@@ -31,14 +31,14 @@ export default tseslint.config(
     },
   },
   {
-    files: ["apps/web/**/*.{ts,tsx}", "apps/design-system/**/*.{ts,tsx}"],
+    files: ["frontend/**/*.{ts,tsx}", "frontend/design-system/**/*.{ts,tsx}"],
     plugins: { "@next/next": nextPlugin },
-    settings: { next: { rootDir: ["apps/web", "apps/design-system"] } },
+    settings: { next: { rootDir: ["frontend", "frontend/design-system"] } },
     rules: { ...nextPlugin.configs.recommended.rules, ...nextPlugin.configs["core-web-vitals"].rules },
   },
   {
     // Nest resolves constructor parameters from emitted metadata, so those imports must stay value imports.
-    files: ["apps/api/**/*.ts"],
+    files: ["backend/**/*.ts"],
     rules: { "@typescript-eslint/consistent-type-imports": "off" },
   },
   {
@@ -47,7 +47,7 @@ export default tseslint.config(
     rules: { "@typescript-eslint/no-explicit-any": "off" },
   },
   {
-    files: ["**/*.{js,mjs,cjs}", "apps/api/**/*.ts", "services/**/*.ts"],
+    files: ["**/*.{js,mjs,cjs}", "backend/**/*.ts", "services/**/*.ts"],
     languageOptions: { globals: globals.node },
   },
 );

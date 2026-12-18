@@ -13,30 +13,28 @@ Browser
   -> View         web: React components, layouts, UI kit             api: response mappers (to*View)
 ```
 
-## Frontend (`apps/web/src`)
+## Frontend (`frontend/src`)
 
 ```text
 main.tsx
 config/                       routes, module registry, navigation, runtime flags, site copy, SEO
-controllers/
-  routes/                     route table, error boundaries, thin route adapters
-  providers/                  app + auth providers (composition root)
+routes/                     route table, error boundaries, thin route adapters
+controllers/providers/                  app + auth providers (composition root)
 services/
   api/ auth/ mock/            API client, auth adapters, mock backend
   contexts/                   organization + workspace context
   hooks/ utils/
 models/
   types/ constants/
-views/
-  layouts/                    root, marketing, auth, dashboard, voice layouts + dashboard shell
-  assets/styles/              global CSS and fonts
+layouts/                    root, marketing, auth, dashboard, voice layouts + dashboard shell
+assets/styles/              global CSS and fonts
 shared/                       reusable across modules
   controllers/router/         Link, useRouter, dynamic, guards, page metadata
   services/                   org-scoped API client, hooks (useOrg, useCan, useApiMutation...), utils
   models/                     types, schemas
   views/                      components (DataTable, FormBuilder, pickers, lazy loading...), ui, icons
 app/marketing/                marketing site (same MVC split as a module)
-modules/<module>/[<feature>/]
+features/<module>/[<feature>/]
   controllers/pages/          route-level screens (page handlers)
   services/api/               React Query hooks and mutations (API client)
   services/hooks/ utils/      feature hooks and helpers (+ other service files)
@@ -53,7 +51,7 @@ developer. A module with several features (for example `foundation/`, `organizat
 The frontend flow is:
 
 ```text
-Route (controllers/routes) -> page (controllers/pages)
+Route (routes) -> page (controllers/pages)
   -> API hook / mutation (services/api) -> real REST client or mock API (src/services)
   -> typed model (models/types, models/schemas)
   -> React view (views/components)
@@ -61,9 +59,9 @@ Route (controllers/routes) -> page (controllers/pages)
 
 Pages decide what to show and which hooks to call; components render state and emit user actions
 and never call `fetch` directly. Other modules import a feature through its `index.ts`
-(`@/modules/organization/users`), never through its internal files.
+(`@/features/organization/users`), never through its internal files.
 
-## Backend (`apps/api/src`)
+## Backend (`backend/src`)
 
 ```text
 main.ts, app.module.ts, app.setup.ts
@@ -96,18 +94,17 @@ Controllers must not contain Prisma queries or business rules. Repositories must
 responses. Services own authorization-aware use cases, transactions, domain events and audit
 calls. Imports that climb two or more folders use the package.json subpath aliases `#common/*`,
 `#config/*`, `#database/*`, `#prisma/*`, `#shared/*` and `#modules/*` (mapped to `src/` for
-TypeScript and Jest, to `dist/` at runtime). The Prisma schema and migrations live in the repo-root
-`prisma/` folder.
+TypeScript and Jest, to `dist/` at runtime). The Prisma schema and migrations live in `backend/prisma/`.
 
 ## Rules for new modules
 
-1. Backend: create `apps/api/src/modules/<module>/{controllers,services,models,views}` and a
+1. Backend: create `backend/src/modules/<module>/{controllers,services,models,views}` and a
    `<module>.module.ts`; register it in `app.module.ts` (or in the `FoundationModule` registry for
    foundation features).
 2. Keep Prisma access inside `models/repositories` or shared persistence services.
 3. Return view mappers (`views/`) or response DTOs, never Prisma rows.
-4. Frontend: create `apps/web/src/modules/<module>/{controllers,services,models,views}` and an
-   `index.ts`; add its route in `src/controllers/routes/index.tsx` and its entry in
+4. Frontend: create `frontend/src/features/<module>/{controllers,services,models,views}` and an
+   `index.ts`; add its route in `src/routes/index.tsx` and its entry in
    `src/config/modules.ts`.
 5. Keep mock API routes (`src/services/mock`) and real API routes contract-compatible.
 6. Test controllers/routes, services/use cases, repositories and views at their boundaries.

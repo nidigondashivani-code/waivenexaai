@@ -21,8 +21,8 @@ ENV NODE_ENV=production \
 WORKDIR /app
 # Exports VAR from VAR_FILE (Docker/Kubernetes secret files) before exec'ing the command.
 COPY --chmod=0755 infrastructure/docker/rootfs/usr/local/bin/secrets-env /usr/local/bin/secrets-env
-COPY services/devops-service/package.json services/devops-service/tsconfig.json ./
-COPY services/devops-service/src ./src
+COPY backend/existing-services/devops-service/package.json backend/existing-services/devops-service/tsconfig.json ./
+COPY backend/existing-services/devops-service/src ./src
 RUN printf '#!/bin/sh\nexec node /app/src/health-monitor.ts "$@"\n' > /usr/local/bin/health-monitor \
  && chmod 0755 /usr/local/bin/health-monitor \
  && chmod -R a-w /app

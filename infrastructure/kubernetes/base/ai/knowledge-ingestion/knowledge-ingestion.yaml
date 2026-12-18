@@ -1,4 +1,4 @@
-# Knowledge ingestion (services/knowledge-ingestion): text extraction from uploads and public website
+# Knowledge ingestion (backend/existing-services/knowledge-ingestion): text extraction from uploads and public website
 # crawling. Only POST /extract and /crawl exist, so probes are TCP. Internet egress (crawls) excludes
 # private ranges (defence in depth on top of the service's own SSRF checks).
 apiVersion: v1
