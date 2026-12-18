@@ -1,9 +1,9 @@
 import { Global, Module } from '@nestjs/common';
-import { ConsoleMailService, MailService } from './mail.service.js';
+import { SmtpMailService, MailService } from './mail.service.js';
 
 @Global()
 @Module({
-  providers: [{ provide: MailService, useClass: ConsoleMailService }],
+  providers: [{ provide: MailService, useClass: SmtpMailService }],
   exports: [MailService],
 })
 export class MailModule {}

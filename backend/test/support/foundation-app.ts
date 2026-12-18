@@ -52,7 +52,7 @@ export async function createFoundationApp(): Promise<FoundationApp> {
   const as = (token: string) => ({ Authorization: `Bearer ${token}` });
 
   const signUp = async (email: string, name = 'Test User') => {
-    await http.post(`${API}/auth/register`).send({ name, email, password: STRONG_PASSWORD }).expect(201);
+    await http.post(`${API}/auth/register`).send({ organization: 'Initial organization', terms: true, confirmPassword: STRONG_PASSWORD, name, email, password: STRONG_PASSWORD }).expect(201);
     const res = await http.post(`${API}/auth/verify-email`).send({ email, code: mail.lastOtp(email) }).expect(200);
     return { token: res.body.accessToken as string, userId: res.body.user.id as string, email };
   };

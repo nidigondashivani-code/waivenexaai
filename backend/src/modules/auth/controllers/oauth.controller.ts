@@ -7,7 +7,7 @@ import { getRequestMeta } from '#common/controllers/http/request-meta.js';
 import { AppConfigService } from '#config/app-config.service.js';
 import { RefreshCookieService } from '../services/refresh-cookie.service.js';
 import { OAuthProvidersResponseDto } from '../models/dto/auth-responses.dto.js';
-import { OAUTH_ERROR_KEY, OAuthGuard } from './guards/oauth.guard.js';
+import { OAuthGuard } from './guards/oauth.guard.js';
 import { OAuthLoginError } from '../services/exceptions/oauth-login.error.js';
 import { OAuthService } from '../services/oauth.service.js';
 import type { OAuthProfile } from '../models/interfaces/oauth.types.js';
@@ -39,7 +39,7 @@ export class OAuthController {
   @ApiResponse({ status: 302, description: 'Redirect to provider consent screen' })
   @ApiResponse({ status: 404, description: 'OAUTH_PROVIDER_DISABLED' })
   start(): void {
-    // Passport performs the redirect inside OAuthGuard.
+    // The provider guard performs the redirect inside OAuthGuard.
   }
 
   @Get(':provider/callback')
@@ -59,8 +59,7 @@ export class OAuthController {
 
     const profile = req.user as OAuthProfile | null | undefined;
     if (!profile) {
-      const reason = (req as unknown as Record<string, unknown>)[OAUTH_ERROR_KEY];
-      this.logger.warn(`OAuth ${provider} failed: ${String(reason)}`);
+      this.logger.warn(`OAuth ${provider} callback rejected`);
       target.searchParams.set('status', 'error');
       target.searchParams.set('error', 'OAUTH_FAILED');
       return res.redirect(302, target.toString());
@@ -68,6 +67,12 @@ export class OAuthController {
 
     try {
       const issued = await this.oauth.login(profile, getRequestMeta(req));
+      if ('verificationEmail' in issued) {
+        const verify = new URL(this.config.frontendUrl + '/verify-email');
+        verify.searchParams.set('email', issued.verificationEmail);
+        verify.searchParams.set('provider', provider);
+        return res.redirect(302, verify.toString());
+      }
       if ('mfaRequired' in issued) {
         // Second factor pending: the login page completes it. The token is single-use, short-lived and
         // worthless without the person's authenticator code.
@@ -80,7 +85,7 @@ export class OAuthController {
       target.searchParams.set('status', 'success');
     } catch (err) {
       const code = err instanceof OAuthLoginError ? err.code : 'OAUTH_FAILED';
-      if (!(err instanceof OAuthLoginError)) this.logger.error(`OAuth ${provider} login error`, (err as Error).stack);
+      if (!(err instanceof OAuthLoginError)) this.logger.error(`OAuth ${provider} login failed: ${(err as Error).name}`);
       target.searchParams.set('status', 'error');
       target.searchParams.set('error', code);
     }

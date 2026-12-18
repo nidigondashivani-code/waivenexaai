@@ -14,6 +14,7 @@ import { MfaService, type MfaChallenge, type MfaCodeInput } from './mfa.service.
 import { UserAccountRepository } from '../models/repositories/user-account.repository.js';
 
 export interface RegisterInput {
+  organization?: string;
   name: string;
   email: string;
   password: string;
@@ -24,6 +25,9 @@ export interface LoginInput {
   password: string;
   rememberMe?: boolean;
 }
+
+/** How long an unverified sign-up is kept before the cleanup job removes it. */
+export const PENDING_SIGNUP_TTL_MS = 60 * 60_000;
 
 export const RESEND_OTP_MESSAGE =
   'If the account exists and is not yet verified, a new verification code has been sent.';
@@ -43,11 +47,16 @@ export class AuthService {
 
   async register(input: RegisterInput) {
     const existing = await this.users.findByEmail(input.email);
-    if (existing) throw emailTaken();
+    // An earlier sign-up that never proved the address is replaced, so nobody can squat an email they don't
+    // own. Its password, provider links and codes go with it; only the inbox owner can finish the new one.
+    if (existing && !(await this.users.discardPendingSignup(existing.id))) throw emailTaken();
 
     let user: User;
     try {
-      user = await this.users.create({ name: input.name, email: input.email, passwordHash: await hashPassword(input.password) });
+      user = await this.users.create({
+        name: input.name, email: input.email, passwordHash: await hashPassword(input.password),
+        pendingOrganization: input.organization, pendingUntil: new Date(Date.now() + PENDING_SIGNUP_TTL_MS),
+      });
     } catch (err) {
       if (isUniqueViolation(err)) throw emailTaken();
       throw err;

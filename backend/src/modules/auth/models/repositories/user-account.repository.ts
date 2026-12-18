@@ -23,6 +23,17 @@ export class UserAccountRepository {
     return this.prisma.user.create({ data });
   }
 
+  /**
+   * Deletes a sign-up that never proved its email (with its codes and any provider link), so the address
+   * can be registered again. Verified accounts, invited users and members are never touched.
+   */
+  async discardPendingSignup(id: string): Promise<boolean> {
+    const { count } = await this.prisma.user.deleteMany({
+      where: { id, emailVerifiedAt: null, pendingUntil: { not: null }, memberships: { none: {} } },
+    });
+    return count === 1;
+  }
+
   update(id: string, data: Prisma.UserUpdateInput): Promise<User> {
     return this.prisma.user.update({ where: { id }, data });
   }

@@ -6,54 +6,135 @@ import { ApiError } from "@/services/api/client";
 
 const router = { replace: vi.fn(), push: vi.fn() };
 vi.mock("@/shared/controllers/router/navigation", () => ({ useRouter: () => router }));
-const register = vi.hoisted(() => vi.fn());
-vi.mock("@/services/api/auth", () => ({
-  authApi: { register, oauthProviders: async () => ({ providers: [] }), passwordStrength: () => new Promise(() => {}) },
+const establish = vi.fn(async () => ({ user: {}, memberships: [] }));
+vi.mock("@/controllers/providers/auth-provider", () => ({
+  useAuth: () => ({ establish, routeAfterAuth: () => "/onboarding" }),
 }));
-import RegisterPage from "@/modules/authentication/pages/RegisterPage";
+const register = vi.hoisted(() => vi.fn());
+const verifyEmail = vi.hoisted(() => vi.fn());
+const resendOtp = vi.hoisted(() => vi.fn());
+vi.mock("@/services/api/auth", () => ({
+  authApi: { register, verifyEmail, resendOtp, oauthProviders: async () => ({ providers: [] }) },
+}));
+import { RegisterPanel } from "@/modules/authentication/components/RegisterForm";
 
 const PASSWORD = "Str0ng-Passphrase!";
-const draft = () => sessionStorage.getItem("wn_onboarding_draft");
+const OTP = { expiresInSeconds: 300, resendAvailableInSeconds: 60 };
+const field = (label: RegExp) => screen.getByLabelText<HTMLInputElement>(label, { selector: "input" });
+const type = (label: RegExp, value: string) => fireEvent.change(field(label), { target: { value } });
 
 beforeEach(() => {
   register.mockReset();
-  router.push.mockReset();
-  sessionStorage.clear();
+  verifyEmail.mockReset();
+  router.replace.mockClear();
   // jsdom has no layout; the Radix checkbox measures itself.
   vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
 });
 afterEach(cleanup);
 
-async function submit(confirmation = PASSWORD) {
-  render(<RegisterPage />, { wrapper: MemoryRouter });
-  const user = userEvent.setup();
-  fireEvent.change(screen.getByLabelText(/^Organization Name/), { target: { value: " Acme Inc " } });
-  fireEvent.change(screen.getByLabelText(/^Full Name/), { target: { value: "Asha Rao" } });
-  fireEvent.change(screen.getByLabelText(/^Work Email/), { target: { value: "Founder@Example.com" } });
-  fireEvent.change(screen.getByLabelText(/^Password/), { target: { value: PASSWORD } });
-  fireEvent.change(screen.getByLabelText(/^Confirm Password/), { target: { value: confirmation } });
-  await user.click(screen.getByRole("checkbox"));
-  await user.click(screen.getByRole("button", { name: "Create Workspace" }));
+function renderForm() {
+  render(<RegisterPanel autoFocus={false} />, { wrapper: MemoryRouter });
+  return userEvent.setup();
 }
 
-it("sends the API only the fields it accepts and hands the organization to the setup wizard", async () => {
-  register.mockResolvedValue({});
-  await submit();
-  await waitFor(() => expect(router.push).toHaveBeenCalledWith("/verify-email?email=founder%40example.com"));
-  expect(register).toHaveBeenCalledWith({ name: "Asha Rao", email: "founder@example.com", password: PASSWORD });
-  expect(JSON.parse(draft()!).organization.name).toBe("Acme Inc");
+async function fillValid(user: ReturnType<typeof userEvent.setup>) {
+  type(/^Full Name/, "Asha Rao");
+  type(/^Email Address/, "Founder@Example.com");
+  type(/^Password/, PASSWORD);
+  type(/^Confirm Password/, PASSWORD);
+  await user.click(screen.getByRole("checkbox"));
+}
+
+const createAccount = (user: ReturnType<typeof userEvent.setup>) => user.click(screen.getByRole("button", { name: "Create Account" }));
+
+it("has exactly four fields and no organization, strength meter or checklist", () => {
+  renderForm();
+  expect(screen.getAllByRole("textbox").length + document.querySelectorAll('input[type="password"]').length).toBe(4);
+  expect(screen.queryByLabelText(/Organization/)).toBeNull();
+  expect(screen.queryByText(/Strength|Minimum 8 characters|One uppercase/)).toBeNull();
+  // Both password fields keep their show/hide toggle.
+  expect(screen.getAllByRole("button", { name: /show password/i })).toHaveLength(2);
 });
 
-it("does not submit when the passwords differ", async () => {
-  await submit("something else");
-  await screen.findByText("Passwords don't match.");
+it("shows nothing while typing before the first attempt", () => {
+  renderForm();
+  type(/^Password/, "a");
+  type(/^Email Address/, "nope");
+  expect(screen.queryAllByRole("alert").map((a) => a.textContent).join("")).toBe("");
+  expect(field(/^Password/).getAttribute("aria-invalid")).toBeNull();
+});
+
+it("validates every field at once on submit, marks them invalid and calls no API", async () => {
+  const user = renderForm();
+  await createAccount(user);
+  for (const message of ["Full name is required.", "Email address is required.", "Password is required.", "Confirm password is required.", "You must accept the Terms and Conditions."]) {
+    expect(await screen.findByText(message)).toBeTruthy();
+  }
+  for (const label of [/^Full Name/, /^Email Address/, /^Password/, /^Confirm Password/]) {
+    expect(field(label).getAttribute("aria-invalid")).toBe("true");
+  }
   expect(register).not.toHaveBeenCalled();
 });
 
-it("keeps no organization when the sign-up is rejected", async () => {
+it("re-checks fields as they are corrected after the first attempt", async () => {
+  const user = renderForm();
+  await createAccount(user);
+  type(/^Password/, "abc");
+  expect(await screen.findByText("Password must contain at least 8 characters.")).toBeTruthy();
+  type(/^Password/, "abcdefgh");
+  expect(await screen.findByText("Password must contain at least one uppercase letter.")).toBeTruthy();
+  type(/^Password/, "Abcdefg1!");
+  await waitFor(() => expect(screen.queryByText(/^Password must/)).toBeNull());
+  type(/^Confirm Password/, "Abcdefg1?");
+  expect(await screen.findByText("Passwords do not match.")).toBeTruthy();
+  type(/^Email Address/, "bad");
+  expect(await screen.findByText("Enter a valid email address.")).toBeTruthy();
+});
+
+it("sends only the accepted fields once, then moves to the code step", async () => {
+  let resolve!: (v: unknown) => void;
+  register.mockReturnValue(new Promise((r) => (resolve = r)));
+  const user = renderForm();
+  await fillValid(user);
+  await createAccount(user);
+  await user.keyboard("{Enter}");
+  expect(register).toHaveBeenCalledTimes(1);
+  expect(register).toHaveBeenCalledWith({ name: "Asha Rao", email: "founder@example.com", password: PASSWORD, confirmPassword: PASSWORD, terms: true });
+  resolve({ verificationRequired: true, otp: OTP });
+  await screen.findByRole("heading", { name: "Verify Your Email" });
+  expect(screen.getByText("f*****r@example.com")).toBeTruthy();
+});
+
+it("verifies the 4-digit code and routes like any sign-in", async () => {
+  register.mockResolvedValue({ verificationRequired: true, otp: OTP });
+  verifyEmail.mockResolvedValue({ accessToken: "t" });
+  const user = renderForm();
+  await fillValid(user);
+  await createAccount(user);
+  await screen.findByRole("heading", { name: "Verify Your Email" });
+  await user.click(screen.getAllByRole("textbox", { name: /of 4/ })[0]!);
+  await user.paste("4821");
+  await waitFor(() => expect(verifyEmail).toHaveBeenCalledWith({ email: "founder@example.com", code: "4821" }));
+  await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/onboarding"));
+});
+
+it("shows API errors under their fields and keeps an email-taken error while other fields change", async () => {
   register.mockRejectedValue(new ApiError(409, { code: "EMAIL_TAKEN", message: "Taken" } as never));
-  await submit();
+  const user = renderForm();
+  await fillValid(user);
+  await createAccount(user);
   await screen.findByText(/already exists/);
-  expect(draft()).toBeNull();
-  expect(router.push).not.toHaveBeenCalled();
+  type(/^Full Name/, "Asha R");
+  expect(screen.getByText(/already exists/)).toBeTruthy();
+  type(/^Email Address/, "other@example.com");
+  await waitFor(() => expect(screen.queryByText(/already exists/)).toBeNull());
+});
+
+it("puts a server password rejection under the password field", async () => {
+  register.mockRejectedValue(new ApiError(400, { code: "WEAK_PASSWORD", message: "This password is too common. Choose a less predictable one." } as never));
+  const user = renderForm();
+  await fillValid(user);
+  await createAccount(user);
+  await screen.findByText("This password is too common. Choose a less predictable one.");
+  expect(field(/^Password/).getAttribute("aria-invalid")).toBe("true");
 });

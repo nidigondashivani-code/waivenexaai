@@ -24,7 +24,7 @@ describe('Organization management (e2e, in-memory Prisma)', () => {
   const as = (token: string) => ({ Authorization: `Bearer ${token}` });
 
   async function signUp(email: string): Promise<string> {
-    await http.post(`${API}/auth/register`).send({ name: 'Test User', email, password: STRONG_PASSWORD }).expect(201);
+    await http.post(`${API}/auth/register`).send({ organization: 'Initial organization', terms: true, confirmPassword: STRONG_PASSWORD, name: 'Test User', email, password: STRONG_PASSWORD }).expect(201);
     const res = await http.post(`${API}/auth/verify-email`).send({ email, code: mail.lastOtp(email) }).expect(200);
     return res.body.accessToken as string;
   }

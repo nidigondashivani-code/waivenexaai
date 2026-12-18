@@ -19,6 +19,7 @@ export const OAUTH_ERRORS: Record<string, string> = {
   OAUTH_EMAIL_REQUIRED: "Your account didn't share an email address. Allow email access and try again.",
   OAUTH_EMAIL_UNVERIFIED: "Your provider email isn't verified. Verify it with the provider, or sign up with email.",
   OAUTH_FAILED: "Social sign-in failed. Please try again.",
+  OAUTH_LINK_REQUIRED: "An account already uses this email. Sign in with your email and password instead.",
   SSO_NOT_AVAILABLE: "Single sign-on isn't set up for this organization.",
   SSO_NOT_A_MEMBER: "Your account isn't a member of this organization. Ask an admin to invite you.",
   SSO_ACCOUNT_SHARED: "This account belongs to more than one organization, so it can't use this organization's single sign-on. Sign in with your password instead.",

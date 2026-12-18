@@ -1,4 +1,5 @@
 import * as React from "react";
+import { toast } from "@wavenexa/ui";
 import { useAuth } from "@/controllers/providers/auth-provider";
 import { authApi } from "@/services/api/auth";
 import { ApiError } from "@/services/api/client";
@@ -6,6 +7,7 @@ import { oauthErrorMessage, signInErrorMessage } from "@/services/api/errors";
 import { useRouter } from "@/shared/controllers/router";
 import { useUrlParams } from "@/shared/services/hooks/use-url-params";
 import { validateEmail } from "@/shared/services/utils/validation";
+import { PROVIDER_NAMES, TOASTS } from "../constants";
 import type { LoginErrors } from "../types";
 
 /** Sign-in state and flow: password step, hand-over to two-step verification, and leaving the page. */
@@ -51,6 +53,13 @@ export function useLoginForm() {
     if (status === "authenticated" && user) router.replace(routeAfterAuth({ user, memberships }, next));
   }, [status, user, memberships, next, router, routeAfterAuth]);
 
+  // A failed provider sign-in comes back as /login?error=CODE&provider=google: say so once.
+  const oauthError = oauthErrorMessage(params.get("error"));
+  const oauthProvider = PROVIDER_NAMES[params.get("provider") ?? ""];
+  React.useEffect(() => {
+    if (oauthError) toast.error(oauthProvider ? TOASTS.providerFailed(oauthProvider) : oauthError, { id: "oauth-error", description: oauthProvider ? oauthError : undefined });
+  }, [oauthError, oauthProvider]);
+
   async function submit() {
     if (inFlight.current) return;
     const email = emailRef.current?.value ?? "";
@@ -65,7 +74,10 @@ export function useLoginForm() {
     try {
       const result = await signIn({ email: normalized, password, rememberMe });
       // Signed in: stay busy until the effect above has navigated away.
-      if (result.status === "signed-in") return;
+      if (result.status === "signed-in") {
+        toast.success(TOASTS.loginSuccess);
+        return;
+      }
       setMfaToken(result.challenge.mfaToken);
     } catch (err) {
       if (err instanceof ApiError && err.code === "EMAIL_NOT_VERIFIED") {
@@ -75,7 +87,9 @@ export function useLoginForm() {
       }
       if (!(err instanceof ApiError)) console.error("[sign-in]", err);
       // Keep what they typed, so a typo or a dropped connection doesn't mean starting over.
-      setErrors({ form: signInErrorMessage(err) });
+      const message = signInErrorMessage(err);
+      setErrors({ form: message });
+      toast.error(err instanceof ApiError && err.code === "INVALID_CREDENTIALS" ? TOASTS.invalidCredentials : message);
       passwordRef.current?.focus();
     }
     inFlight.current = false;
@@ -93,7 +107,7 @@ export function useLoginForm() {
     submitting,
     errors,
     notice: params.get("reset") === "1" ? "Password updated. Sign in with your new password." : null,
-    oauthError: oauthErrorMessage(params.get("error")),
+    oauthError,
     submit,
     mfaToken,
     establish,

@@ -1,3 +1,4 @@
+import { identity } from '../../services/providers/oidc.js';
 import { CanActivate, ExecutionContext, Injectable, NotFoundException } from '@nestjs/common';
 import { AuthGuard, type IAuthGuard } from '@nestjs/passport';
 import type { Request } from 'express';
@@ -42,6 +43,16 @@ export class OAuthGuard implements CanActivate {
         message: `OAuth provider "${provider}" is not enabled`,
         code: 'OAUTH_PROVIDER_DISABLED',
       });
+    }
+    if (provider !== 'github') {
+      const flow = identity(this.config, provider, req);
+      if (!req.path.endsWith('/callback') && !req.path.endsWith('/callback/')) {
+        flow.start();
+        return true;
+      }
+      try { req.user = await flow.finish(); }
+      catch { req.user = undefined; }
+      return true;
     }
     let guard = this.guards.get(provider);
     if (!guard) {

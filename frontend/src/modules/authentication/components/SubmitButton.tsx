@@ -5,9 +5,9 @@ export function SubmitButton(props: Omit<ButtonProps, "type" | "size" | "fullWid
   return (
     <Button
       type="submit"
-      size="lg"
+      size="md"
       fullWidth
-      className="auth-gradient shadow-lg shadow-primary/25 hover:shadow-xl hover:shadow-primary/30 motion-reduce:hover:translate-y-0"
+      className="auth-gradient h-11 shadow-md shadow-primary/15 hover:shadow-lg hover:shadow-primary/20 motion-reduce:hover:translate-y-0"
       {...props}
     />
   );

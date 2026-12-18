@@ -1,26 +1,7 @@
-import { dynamic } from "@/shared/controllers/router";
-import { PanelSkeleton } from "@/shared/views/components/lazy";
-import { LoginForm } from "../components/LoginForm";
-import { useLoginForm } from "../hooks/use-login-form";
-
-// Only accounts with 2FA see this step, so it is not part of the first download.
-const MfaStep = dynamic(() => import("@/features/authentication/views/components/mfa-step").then((m) => m.MfaStep), {
-  loading: () => <PanelSkeleton rows={2} label="Loading two-step verification" />,
-});
-
+/**
+ * /login. The sign-in form is the front face of the flip card that AuthLayout renders for /login and
+ * /register (see components/AuthFlipCard.tsx), so this route only provides the URL and page title.
+ */
 export default function LoginPage() {
-  const login = useLoginForm();
-
-  if (login.mfaToken) {
-    return (
-      <MfaStep
-        token={login.mfaToken}
-        onCancel={login.cancelMfa}
-        onSuccess={async (auth) => {
-          await login.establish(auth);
-        }}
-      />
-    );
-  }
-  return <LoginForm login={login} />;
+  return null;
 }

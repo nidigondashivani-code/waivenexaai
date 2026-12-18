@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { BadRequestException, HttpException, HttpStatus, Injectable } from '@nestjs/common';
 import { AppConfigService } from '#config/app-config.service.js';
 import { MailService } from '#shared/services/mail/mail.service.js';
@@ -20,14 +21,16 @@ export class EmailVerificationService {
     private readonly mail: MailService,
   ) {}
 
-  private hash(userId: string, code: string): string {
-    return hmacSha256(this.config.get('TOKEN_HASH_SECRET'), `${userId}:${code}`);
+  private hash(userId: string, email: string, id: string, code: string): string {
+    return hmacSha256(this.config.get('TOKEN_HASH_SECRET'), JSON.stringify([userId,email,id,code]));
   }
 
+  /** OTP_RESEND_COOLDOWN_SECONDS (default 60). */
   get cooldownSeconds(): number {
     return this.config.get('OTP_RESEND_COOLDOWN_SECONDS');
   }
 
+  /** OTP_TTL_MINUTES (default 5). */
   get ttlSeconds(): number {
     return this.config.get('OTP_TTL_MINUTES') * 60;
   }
@@ -53,14 +56,18 @@ export class EmailVerificationService {
       }
     }
 
-    const code = generateOtp();
-    await this.tokens.replace(user.id, this.hash(user.id, code), new Date(now + this.ttlSeconds * 1000));
-    await this.mail.sendVerificationOtp({
-      to: user.email,
-      name: user.name,
-      code,
-      expiresInMinutes: this.config.get('OTP_TTL_MINUTES'),
-    });
+    const id = randomUUID();
+    const previous = await this.tokens.latestUnconsumed(user.id);
+    let code = generateOtp();
+    while (previous && safeEqualHex(previous.codeHash, this.hash(user.id, user.email, previous.id, code))) code = generateOtp();
+    // Replacing the code deletes the previous one, so only the newest code can ever be verified.
+    await this.tokens.replace(user.id, user.email, id, this.hash(user.id, user.email, id, code), new Date(now + this.ttlSeconds * 1000), this.cooldownSeconds);
+    try {
+      await this.mail.sendVerificationOtp({ to: user.email, name: user.name, code, expiresInMinutes: this.config.get('OTP_TTL_MINUTES') });
+    } catch (error) {
+      await this.tokens.revoke(id);
+      throw error;
+    }
     return { expiresInSeconds: this.ttlSeconds, resendAvailableInSeconds: this.cooldownSeconds };
   }
 
@@ -83,14 +90,13 @@ export class EmailVerificationService {
     const counted = await this.tokens.countAttempt(token.id, maxAttempts);
     if (counted !== 1) throw attemptsExceeded();
 
-    if (!safeEqualHex(this.hash(user.id, code), token.codeHash)) {
+    if (!safeEqualHex(this.hash(user.id, email, token.id, code), token.codeHash)) {
       const remainingAttempts = Math.max(0, maxAttempts - (token.attempts + 1));
       if (remainingAttempts === 0) throw attemptsExceeded();
       throw otpError('Incorrect code', 'OTP_INVALID', { remainingAttempts });
     }
 
-    const now = new Date();
-    return this.tokens.consumeAndVerify(token.id, user.id, now);
+    return this.tokens.consumeAndVerify(token.id, user);
   }
 }
 

@@ -2,7 +2,7 @@ import { FEATURES } from "../constants";
 
 export function FeatureList() {
   return (
-    <ul aria-label="Platform features" className="grid grid-cols-2 gap-2 xl:grid-cols-4 xl:gap-2.5">
+    <ul aria-label="Platform features" className="grid grid-cols-2 gap-2 md:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4 xl:gap-2.5">
       {FEATURES.map(({ label, icon: Icon }) => (
         <li
           key={label}

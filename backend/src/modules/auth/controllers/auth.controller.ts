@@ -1,3 +1,7 @@
+import { BadRequestException as InvalidSignup, HttpException as RateLimitError } from '@nestjs/common';
+import { RedisThrottlerStorage } from '#common/services/cache/redis-throttler.storage.js';
+import { createHash } from 'node:crypto';
+import { checkPasswordPolicy } from '#common/services/password/password-policy.js';
 import { Body, Controller, Get, HttpCode, HttpStatus, Post, Req, Res } from '@nestjs/common';
 import {
   ApiBearerAuth,
@@ -47,9 +51,17 @@ import { UnauthorizedException } from '@nestjs/common';
 export class AuthController {
   constructor(
     private readonly auth: AuthService,
+    private readonly limits: RedisThrottlerStorage,
     private readonly passwordReset: PasswordResetService,
     private readonly cookie: RefreshCookieService,
   ) {}
+
+  private async limit(email: string, action: 'send' | 'verify') {
+    const key = createHash('sha256').update(email).digest('hex');
+    const window = 15 * 60_000;
+    const result = await this.limits.increment(action + ':' + key, window, action === 'send' ? 5 : 15, window, 'registration');
+    if (result.isBlocked) throw new RateLimitError({code: 'OTP_RATE_LIMIT', message: 'Too many attempts. Try again later.'}, 429);
+  }
 
   private send(res: Response, issued: IssuedAuth): AuthResponse {
     this.cookie.set(res, issued.refreshToken, issued.rememberMe, issued.refreshExpiresAt);
@@ -59,20 +71,29 @@ export class AuthController {
   @Public()
   @AuthThrottle()
   @Post('register')
-  @ApiOperation({ summary: 'Create an account (unverified) and email a 6-digit OTP' })
+  @ApiOperation({ summary: 'Create an account (unverified) and email a 4-digit OTP' })
   @ApiCreatedResponse({ type: RegisterResponseDto })
   @ApiResponse({ status: 409, type: ErrorResponseDto, description: 'EMAIL_TAKEN' })
-  register(@Body() dto: RegisterDto) {
+  async register(@Body() dto: RegisterDto) {
+    await this.limit(dto.email, 'send');
+    if (dto.password !== dto.confirmPassword) {
+      throw new InvalidSignup({ code: 'VALIDATION_FAILED', message: ['Passwords do not match.'] });
+    }
+    // Beyond the form's rules, the API also refuses passwords from the common-password list.
+    if (!checkPasswordPolicy(dto.password, { email: dto.email }).checks.notCommon) {
+      throw new InvalidSignup({ code: 'WEAK_PASSWORD', message: 'This password is too common. Choose a less predictable one.' });
+    }
     return this.auth.register(dto);
   }
 
   @Public()
   @AuthThrottle()
-  @Post('verify-email')
+  @Post(['verify-email', 'verify-otp'])
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Verify email with the OTP; signs the user in (sets refresh cookie)' })
   @ApiOkResponse({ type: AuthResponseDto })
   async verifyEmail(@Body() dto: VerifyEmailDto, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    await this.limit(dto.email, 'verify');
     return this.send(res, await this.auth.verifyEmail(dto.email, dto.code, getRequestMeta(req)));
   }
 
@@ -82,7 +103,8 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Send a new OTP (60s cooldown). Generic response to prevent enumeration.' })
   @ApiOkResponse({ type: ResendOtpResponseDto })
-  resendOtp(@Body() dto: EmailOnlyDto) {
+  async resendOtp(@Body() dto: EmailOnlyDto) {
+    await this.limit(dto.email, 'send');
     return this.auth.resendOtp(dto.email);
   }
 

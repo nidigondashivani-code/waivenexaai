@@ -12,7 +12,15 @@ vi.mock("@/shared/controllers/router/navigation", () => ({ useRouter: () => rout
 vi.mock("@/controllers/providers/auth-provider", () => ({
   useAuth: () => ({ status: "unauthenticated", user: null, memberships: [], signIn, establish: vi.fn(), routeAfterAuth: () => "/dashboard" }),
 }));
-import LoginPage from "@/modules/authentication/pages/LoginPage";
+const toastError = vi.hoisted(() => vi.fn());
+vi.mock("@wavenexa/ui", async (importOriginal) => {
+  const ui = await importOriginal<typeof import("@wavenexa/ui")>();
+  return { ...ui, toast: Object.assign(vi.fn(), { ...ui.toast, error: toastError, success: vi.fn() }) };
+});
+const oauthProviders = vi.hoisted(() => vi.fn(async () => ({ providers: [] as string[] })));
+vi.mock("@/services/api/auth", () => ({ authApi: { oauthProviders, resendOtp: vi.fn() } }));
+import { LoginPanel } from "@/modules/authentication/components/LoginForm";
+const LoginPage = () => <LoginPanel autoFocus={false} />;
 
 beforeEach(() => {
   signIn.mockReset();
@@ -54,11 +62,22 @@ it("shows no demo accounts or operational claims", () => {
   expect(container.textContent).not.toMatch(/demo|operational|teams/i);
 });
 
-it("offers the social buttons as placeholders when no provider is configured", async () => {
+it("offers Google and Microsoft only (no GitHub)", () => {
+  render(<LoginPage />, { wrapper: MemoryRouter });
+  expect(screen.getByRole("button", { name: "Continue with Google" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Continue with Microsoft" })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: /GitHub/ })).toBeNull();
+});
+
+it("re-checks the API and explains when a provider isn't configured, without moving the card", async () => {
   render(<LoginPage />, { wrapper: MemoryRouter });
   const user = userEvent.setup();
-  for (const name of ["Google", "Microsoft", "GitHub"]) {
+  for (const name of ["Google", "Microsoft"]) {
+    toastError.mockClear();
+    const calls = oauthProviders.mock.calls.length;
     await user.click(screen.getByRole("button", { name: `Continue with ${name}` }));
-    expect(screen.getByRole("status").textContent).toContain(`${name} sign-in isn't available yet`);
+    await waitFor(() => expect(toastError).toHaveBeenCalledWith(`${name} sign-in is not available`, expect.anything()));
+    expect(oauthProviders.mock.calls.length).toBeGreaterThan(calls);
   }
+  expect(screen.queryByRole("status")).toBeNull();
 });

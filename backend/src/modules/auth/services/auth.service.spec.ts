@@ -22,7 +22,7 @@ describe('AuthService', () => {
 
       expect(res.verificationRequired).toBe(true);
       expect(res.user).toMatchObject({ email: EMAIL, emailVerified: false, hasPassword: true });
-      expect(res.otp).toEqual({ expiresInSeconds: 600, resendAvailableInSeconds: 60 });
+      expect(res.otp).toEqual({ expiresInSeconds: 300, resendAvailableInSeconds: 60 });
 
       const [user] = h.db.tables.user;
       expect(user.passwordHash).toMatch(/^scrypt\$/);
@@ -31,13 +31,22 @@ describe('AuthService', () => {
 
       expect(h.mail.sendVerificationOtp).toHaveBeenCalledTimes(1);
       const code = h.mail.lastOtp(EMAIL);
-      expect(code).toMatch(/^\d{6}$/);
+      expect(code).toMatch(/^\d{4}$/);
       const [token] = h.db.tables.emailVerificationToken;
       expect(token.codeHash).not.toContain(code);
     });
 
-    it('rejects a duplicate email with 409 EMAIL_TAKEN', async () => {
+    it('replaces an unverified pending sign-up instead of letting it squat the address', async () => {
       await h.auth.register({ name: 'Ada', email: EMAIL, password: STRONG_PASSWORD });
+      const first = h.db.tables.user[0].id;
+      await h.auth.register({ name: 'Ada 2', email: EMAIL, password: STRONG_PASSWORD });
+      expect(h.db.tables.user).toHaveLength(1);
+      expect(h.db.tables.user[0]).toMatchObject({ name: 'Ada 2', emailVerifiedAt: null });
+      expect(h.db.tables.user[0].id).not.toBe(first);
+    });
+
+    it('rejects a duplicate of a verified account with 409 EMAIL_TAKEN', async () => {
+      await registerAndVerify();
       await expect(
         h.auth.register({ name: 'Ada 2', email: EMAIL, password: STRONG_PASSWORD }),
       ).rejects.toMatchObject({ status: 409, response: { code: 'EMAIL_TAKEN' } });

@@ -11,7 +11,7 @@ describe('EmailVerificationService (OTP)', () => {
     await h.auth.register({ name: 'Grace Hopper', email: EMAIL, password: STRONG_PASSWORD });
   });
 
-  const wrongCode = (code: string) => (code === '000000' ? '111111' : '000000');
+  const wrongCode = (code: string) => (code === '0000' ? '1111' : '0000');
 
   it('verifies a correct code, marks the user verified and consumes the code', async () => {
     const code = h.mail.lastOtp(EMAIL);
@@ -37,11 +37,11 @@ describe('EmailVerificationService (OTP)', () => {
     });
   });
 
-  it('expires after OTP_TTL_MINUTES (10 min)', () => {
+  it('expires after five minutes', () => {
     const { expiresAt, createdAt } = h.db.tables.emailVerificationToken[0];
     const minutes = (expiresAt.getTime() - createdAt.getTime()) / 60_000;
-    expect(minutes).toBeGreaterThan(9.9);
-    expect(minutes).toBeLessThanOrEqual(10.01);
+    expect(minutes).toBeGreaterThan(4.9);
+    expect(minutes).toBeLessThanOrEqual(5.01);
   });
 
   it('counts wrong attempts and locks the code after 5', async () => {

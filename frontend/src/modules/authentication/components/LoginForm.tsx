@@ -1,19 +1,40 @@
 import { Alert, Checkbox, FormField, Input, Label, PasswordInput } from "@wavenexa/ui";
 import { Lock, Mail } from "lucide-react";
-import { Link } from "@/shared/controllers/router";
+import { Link, dynamic } from "@/shared/controllers/router";
+import { PanelSkeleton } from "@/shared/views/components/lazy";
 import { BRAND_NAME } from "../constants";
-import { useAutoFocus } from "../hooks/use-auto-focus";
-import type { LoginFormState } from "../hooks/use-login-form";
+import { useLoginForm, type LoginFormState } from "../hooks/use-login-form";
 import { AuthCardHeader } from "./AuthCard";
 import { SocialLoginButtons } from "./SocialLoginButtons";
 import { SubmitButton } from "./SubmitButton";
 
+// Only accounts with 2FA see this step, so it is not part of the first download.
+const MfaStep = dynamic(() => import("@/features/authentication/views/components/mfa-step").then((m) => m.MfaStep), {
+  loading: () => <PanelSkeleton rows={2} label="Loading two-step verification" />,
+});
+
+/** Front face of the authentication card: password sign-in, then the 2FA step for accounts that use it. */
+export function LoginPanel({ autoFocus }: { autoFocus: boolean }) {
+  const login = useLoginForm();
+  if (login.mfaToken) {
+    return (
+      <MfaStep
+        token={login.mfaToken}
+        onCancel={login.cancelMfa}
+        onSuccess={async (auth) => {
+          await login.establish(auth);
+        }}
+      />
+    );
+  }
+  return <LoginForm login={login} autoFocus={autoFocus} />;
+}
+
 /** Password sign-in. State and submission live in useLoginForm. */
-export function LoginForm({ login }: { login: LoginFormState }) {
-  const autoFocus = useAutoFocus();
+export function LoginForm({ login, autoFocus }: { login: LoginFormState; autoFocus: boolean }) {
   const { email, errors, notice, oauthError } = login;
   return (
-    <div className="animate-in fade-in-0 duration-300">
+    <div>
       <AuthCardHeader title={`Welcome to ${BRAND_NAME}`} description="Sign in with your work email to continue." />
       <form
         noValidate
@@ -22,7 +43,7 @@ export function LoginForm({ login }: { login: LoginFormState }) {
           e.preventDefault();
           void login.submit();
         }}
-        className="grid gap-4"
+        className="grid gap-3.5"
       >
         {notice && <Alert variant="success" title={notice} />}
         {oauthError && <Alert variant="destructive" title={oauthError} />}
@@ -32,9 +53,11 @@ export function LoginForm({ login }: { login: LoginFormState }) {
             ref={login.emailRef}
             type="email"
             name="email"
+            inputMode="email"
+            maxLength={254}
             autoComplete="username"
             placeholder="you@company.com"
-            size="lg"
+            size="md"
             startAdornment={<Mail />}
             defaultValue={email || undefined}
             onChange={(e) => login.setEmail(e.target.value)}
@@ -47,7 +70,8 @@ export function LoginForm({ login }: { login: LoginFormState }) {
             name="password"
             autoComplete="current-password"
             placeholder="Enter your password"
-            size="lg"
+            maxLength={128}
+            size="md"
             startAdornment={<Lock />}
           />
         </FormField>
@@ -67,7 +91,7 @@ export function LoginForm({ login }: { login: LoginFormState }) {
         </SubmitButton>
       </form>
       <SocialLoginButtons />
-      <p className="mt-6 text-center text-sm text-ink-600">
+      <p className="mt-4 text-center text-sm text-ink-600">
         New to {BRAND_NAME}?{" "}
         <Link href="/register" className="font-semibold text-primary hover:underline">
           Create Account

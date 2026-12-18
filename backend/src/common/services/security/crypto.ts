@@ -71,7 +71,7 @@ export function safeEqualHex(a: string, b: string): boolean {
   return ab.length === bb.length && ab.length > 0 && timingSafeEqual(ab, bb);
 }
 
-/** Uniformly random 6-digit numeric code, zero padded. */
+/** Uniformly random 4-digit numeric code, zero padded. */
 export function generateOtp(): string {
-  return randomInt(0, 1_000_000).toString().padStart(6, '0');
+  return randomInt(0, 10_000).toString().padStart(4, '0');
 }

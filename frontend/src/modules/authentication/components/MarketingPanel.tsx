@@ -1,37 +1,33 @@
 import * as React from "react";
-import { cn, useMediaQuery } from "@wavenexa/ui";
+import { cn } from "@wavenexa/ui";
 import { BrandFooter } from "@/components/branding/BrandFooter";
 import { HEADLINE } from "../constants";
 import { BrandLogo } from "./BrandLogo";
 import { FeatureList } from "./FeatureList";
 import { StatsCards } from "./StatsCards";
 
-// Only shown on wide screens, so phones and tablets never download it.
-const DashboardPreview = React.lazy(() => import("./DashboardPreview"));
-
 /**
- * Brand side of the authentication screens. With `logoOnly`, phones get just the logo: used for the
- * steps in the middle of a task (entering a code, resetting a password), where the form comes first.
+ * Brand card of the authentication screens: centered logo, headline and description, then the feature
+ * grid and (verified) platform figures. Phones get a compact version above the form: the headline only on
+ * sign-in / sign-up, the logo only on the steps in the middle of a task (`logoOnly`).
  */
 export const MarketingPanel = React.memo(function MarketingPanel({ logoOnly = false }: { logoOnly?: boolean }) {
-  const showPreview = useMediaQuery("(min-width: 64rem)");
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 animate-in fade-in-0 duration-500 motion-safe:slide-in-from-left-4 lg:gap-7">
-      <BrandLogo />
-      <div className={cn("flex-col gap-6 lg:gap-7", logoOnly ? "hidden md:flex" : "flex")}>
-        <div>
-          <h2 className="text-3xl font-extrabold text-balance lg:text-4xl xl:text-5xl">
+    <div className="auth-glass flex w-full flex-col gap-5 rounded-3xl p-5 sm:p-7 lg:gap-7 lg:p-9 xl:p-10">
+      <div className="flex flex-col items-center text-center">
+        <BrandLogo />
+        <div className={cn(logoOnly ? "hidden md:block" : "block")}>
+          <h2 className="mt-4 text-2xl font-extrabold text-balance sm:text-3xl lg:mt-6 lg:text-4xl xl:text-[2.75rem] xl:leading-tight">
             {HEADLINE[0]} <span className="auth-gradient-text">{HEADLINE[1]}</span>
           </h2>
-          <BrandFooter />
+          <div className="[&_footer]:mx-auto [&_footer]:mt-2 [&_footer]:text-balance">
+            <BrandFooter />
+          </div>
         </div>
+      </div>
+      <div className="hidden flex-col gap-4 md:flex lg:gap-5">
         <FeatureList />
         <StatsCards />
-        {showPreview && (
-          <React.Suspense fallback={<div className="h-65" />}>
-            <DashboardPreview />
-          </React.Suspense>
-        )}
       </div>
     </div>
   );

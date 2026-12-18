@@ -27,7 +27,7 @@ export interface MfaChallenge {
 export const isMfaChallenge = (r: AuthResponse | MfaChallenge): r is MfaChallenge => "mfaRequired" in r && r.mfaRequired === true;
 
 export const authApi = {
-  register: (body: { name: string; email: string; password: string }) =>
+  register: (body: { name: string; email: string; password: string; confirmPassword: string; terms: true }) =>
     request<RegisterResponse>("/auth/register", { method: "POST", body, auth: false }),
 
   verifyEmail: (body: { email: string; code: string }) =>

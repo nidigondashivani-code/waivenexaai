@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Button, Separator, cn } from "@wavenexa/ui";
+import { Button, Separator, toast } from "@wavenexa/ui";
 import { authApi } from "@/services/api/auth";
 import { oauthUrl } from "@/services/api/client";
 import type { OAuthProvider } from "@/services/api/types";
@@ -26,64 +26,88 @@ function MicrosoftMark() {
   );
 }
 
-function GitHubMark() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden className="size-4 fill-current">
-      <path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.68-1.28-1.68-1.04-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.56-.29-5.25-1.28-5.25-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.42-2.7 5.39-5.27 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5z" />
-    </svg>
-  );
-}
-
 const PROVIDERS: { id: OAuthProvider; label: string; mark: React.ReactNode }[] = [
   { id: "google", label: "Google", mark: <GoogleMark /> },
   { id: "microsoft", label: "Microsoft", mark: <MicrosoftMark /> },
-  { id: "github", label: "GitHub", mark: <GitHubMark /> },
 ];
 
+// Both faces of the flip card show these buttons: ask the API once per page load.
+let providersRequest: Promise<OAuthProvider[]> | null = null;
+function loadProviders(): Promise<OAuthProvider[]> {
+  providersRequest ??= authApi
+    .oauthProviders()
+    .then((r) => r.providers)
+    .catch(() => {
+      providersRequest = null;
+      return [];
+    });
+  return providersRequest;
+}
+
 /**
- * Single sign-on buttons. Providers this deployment has configured start their sign-in; the others are
- * placeholders that say so when pressed. `compact` puts them in one row with short labels.
+ * "Continue with Google / Microsoft". Each button sends the browser to the API, which redirects to the
+ * provider's own sign-in page and back. A provider only works once its credentials are configured on the
+ * API (GOOGLE_CLIENT_ID/SECRET, MICROSOFT_CLIENT_ID/SECRET); until then pressing it explains that instead.
  */
-export function SocialLoginButtons({ label = "or continue with", compact = false }: { label?: string; compact?: boolean }) {
+export function SocialLoginButtons({ label = "or continue with" }: { label?: string }) {
   const [enabled, setEnabled] = React.useState<OAuthProvider[]>([]);
   const [pending, setPending] = React.useState<OAuthProvider | null>(null);
-  const [unavailable, setUnavailable] = React.useState<string | null>(null);
 
   React.useEffect(() => {
-    authApi
-      .oauthProviders()
-      .then((r) => setEnabled(r.providers))
-      .catch(() => setEnabled([]));
+    let active = true;
+    void loadProviders().then((providers) => active && setEnabled(providers));
+    // Coming back with the browser's Back button restores this page from cache: make the buttons usable again.
+    const reset = (e: PageTransitionEvent) => e.persisted && setPending(null);
+    window.addEventListener("pageshow", reset);
+    return () => {
+      active = false;
+      window.removeEventListener("pageshow", reset);
+    };
   }, []);
+
+  async function start(provider: (typeof PROVIDERS)[number]) {
+    if (pending) return;
+    setPending(provider.id);
+    let available = enabled.includes(provider.id);
+    if (!available) {
+      // The list may have been fetched before the API was ready: ask again before giving up.
+      providersRequest = null;
+      const providers = await loadProviders();
+      setEnabled(providers);
+      available = providers.includes(provider.id);
+    }
+    if (!available) {
+      setPending(null);
+      toast.error(`${provider.label} sign-in is not available`, {
+        id: "oauth-unavailable",
+        description: `${provider.label} sign-in hasn't been set up for this workspace yet. Please use your email instead.`,
+      });
+      return;
+    }
+    window.location.assign(oauthUrl(provider.id));
+  }
 
   return (
     <>
-      <Separator label={label} className="my-5" />
-      <div className={cn("grid gap-2.5", compact && "grid-cols-3 gap-2")}>
+      <Separator label={label} className="my-3.5" />
+      <div className="grid grid-cols-2 gap-2.5">
         {PROVIDERS.map((p) => (
           <Button
             key={p.id}
             type="button"
             variant="outline"
             fullWidth
-            className={cn("bg-white/80 hover:bg-white motion-safe:hover:-translate-y-px", compact && "px-2 text-xs")}
-            aria-label={compact ? `Continue with ${p.label}` : undefined}
-            disabled={pending !== null}
+            className="min-w-0 gap-2 bg-white/80 hover:bg-white motion-safe:hover:-translate-y-px"
+            aria-label={`Continue with ${p.label}`}
+            disabled={pending !== null && pending !== p.id}
             loading={pending === p.id}
             leftIcon={p.mark}
-            onClick={() => {
-              if (!enabled.includes(p.id)) return setUnavailable(p.label);
-              setPending(p.id);
-              window.location.assign(oauthUrl(p.id));
-            }}
+            onClick={() => void start(p)}
           >
-            {compact ? p.label : `Continue with ${p.label}`}
+            {p.label}
           </Button>
         ))}
       </div>
-      <p role="status" className={cn("text-center text-xs text-ink-600", unavailable && "mt-3")}>
-        {unavailable && `${unavailable} sign-in isn't available yet. Please use your email instead.`}
-      </p>
     </>
   );
 }

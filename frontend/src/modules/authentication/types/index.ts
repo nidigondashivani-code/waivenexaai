@@ -9,17 +9,20 @@ export interface Feature {
 export interface Stat {
   value: string;
   label: string;
+  /** Backed by real data and approved for publication. */
+  verified: boolean;
 }
 
 export type LoginErrors = Partial<Record<"email" | "password" | "form", string>>;
 
-/** The text fields of the sign-up form. */
+/** The text fields of the Create Account form. */
 export interface RegisterValues {
-  organization: string;
   name: string;
   email: string;
   password: string;
   confirmPassword: string;
 }
 
-export type RegisterErrors = Partial<Record<Exclude<keyof RegisterValues, "email"> | "terms" | "form", string>> & { email?: React.ReactNode };
+export type RegisterField = keyof RegisterValues | "terms";
+
+export type RegisterErrors = Partial<Record<Exclude<RegisterField, "email"> | "form", string>> & { email?: React.ReactNode };

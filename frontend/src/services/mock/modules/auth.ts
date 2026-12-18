@@ -1,6 +1,6 @@
 /**
  * Mock `/auth/*` (sign-in, sign-up, email verification, password reset), public reference data and
- * organization creation (the onboarding wizard). The dummy verification / reset code is 123456.
+ * organization creation (the onboarding wizard). The dummy email verification code is 1234.
  */
 import type { MeResponse, Organization, PasswordStrengthResponse } from "@/services/api/types";
 import { badRequest, conflict, daysAgo, MockHttpError, nowIso, slugify, uid, unauthorized } from "../http";
@@ -10,7 +10,7 @@ import { readSession } from "../session";
 import { DEFAULT_ROLE_PERMISSIONS } from "../core/rbac";
 import type { MockDb } from "../core/tables";
 
-export const DEMO_OTP = "123456";
+export const DEMO_OTP = "1234";
 
 const COUNTRY_CODES = (
   "AE AR AT AU BD BE BR CA CH CL CN CO CZ DE DK EG ES FI FR GB GR HK HU ID IE IL IN IT JP KE KR LK MX MY NG NL NO NP NZ PE PH PK PL PT QA RO SA SE SG TH TR TW UA US VN ZA"
@@ -104,7 +104,7 @@ function requireNewPassword(password: unknown, email?: string) {
 }
 
 /** Pending sign-ups: email → code (always DEMO_OTP in development). */
-const otpInfo = () => ({ expiresInSeconds: 600, resendAvailableInSeconds: 30 });
+const otpInfo = () => ({ expiresInSeconds: 300, resendAvailableInSeconds: 60 });
 
 /** Create an organization owned by `userId` (onboarding wizard, "New organization"). */
 export function createOrganization(db: MockDb, userId: string, body: { name?: string; slug?: string; size?: Organization["size"]; industry?: string }): Organization {

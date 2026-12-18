@@ -113,7 +113,7 @@ export class EnvironmentVariables {
 
   // --- OTP / reset --------------------------------------------------------
   @Transform(toInt) @IsInt() @Min(1)
-  OTP_TTL_MINUTES = 10;
+  OTP_TTL_MINUTES = 5;
 
   @Transform(toInt) @IsInt() @Min(1)
   OTP_MAX_ATTEMPTS = 5;

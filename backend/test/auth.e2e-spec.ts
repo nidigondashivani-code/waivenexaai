@@ -61,7 +61,7 @@ describe('Auth flow (e2e, in-memory Prisma)', () => {
       code: 'VALIDATION_FAILED',
     });
     expect(res.body.message).toEqual(
-      expect.arrayContaining(['property isAdmin should not exist', 'email must be an email']),
+      expect.arrayContaining(['property isAdmin should not exist', 'Enter a valid email address.']),
     );
     expect(res.headers['x-request-id']).toBe('test-req-1');
   });
@@ -69,14 +69,14 @@ describe('Auth flow (e2e, in-memory Prisma)', () => {
   it('POST /auth/register creates an unverified user and sends an OTP', async () => {
     const res = await http
       .post(`${API}/auth/register`)
-      .send({ name: 'E2E User', email: 'E2E.User@Example.com ', password: STRONG_PASSWORD });
+      .send({ organization: 'Initial organization', terms: true, confirmPassword: STRONG_PASSWORD, name: 'E2E User', email: 'E2E.User@Example.com ', password: STRONG_PASSWORD });
     expect(res.status).toBe(201);
     expect(res.body).toMatchObject({
       user: { email: EMAIL, emailVerified: false },
       verificationRequired: true,
-      otp: { expiresInSeconds: 600, resendAvailableInSeconds: 60 },
+      otp: { expiresInSeconds: 300, resendAvailableInSeconds: 60 },
     });
-    expect(mail.lastOtp(EMAIL)).toMatch(/^\d{6}$/);
+    expect(mail.lastOtp(EMAIL)).toMatch(/^\d{4}$/);
   });
 
   it('POST /auth/login is refused until the email is verified', async () => {

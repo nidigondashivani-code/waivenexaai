@@ -19,9 +19,37 @@ export const FEATURES: readonly Feature[] = [
   { label: "Enterprise AI Solutions", icon: Building2 },
 ];
 
-/** Example figures from the design brief: replace them with verified ones before launch. */
+/**
+ * Example figures from the design brief. Only entries marked `verified: true` are shown: set it once a figure
+ * is backed by real data (an availability figure needs a measured SLA), so nothing unverified is published.
+ */
 export const STATS: readonly Stat[] = [
-  { value: "100+", label: "AI Employees" },
-  { value: "20+", label: "Business Modules" },
-  { value: "99.9%", label: "Platform Availability" },
+  { value: "100+", label: "AI Employees", verified: false },
+  { value: "20+", label: "Business Modules", verified: false },
+  { value: "99.9%", label: "Platform Availability", verified: false },
 ];
+
+/** Length of the emailed verification code (must match the API). */
+export const OTP_LENGTH = 4;
+
+/** Toast copy for the authentication flows. Never includes account details beyond what the person typed. */
+export const TOASTS = {
+  loginSuccess: "Login successful",
+  invalidCredentials: "Invalid login credentials",
+  sending: "Sending verification code…",
+  codeSent: "Verification code sent to your email address.",
+  sendFailed: "Failed to send verification email",
+  registrationFailed: "Registration failed",
+  verifying: "Verifying your account…",
+  verified: "Email verified successfully. Your account has been created.",
+  verifyFailed: "Verification failed",
+  invalidOtp: "Invalid OTP",
+  expiredOtp: "Expired OTP",
+  tooManyAttempts: "Too many verification attempts",
+  resendCountdown: (seconds: number) => `Resend available in ${seconds}s`,
+  providerSuccess: (provider: string) => `${provider} login successful`,
+  providerFailed: (provider: string) => `${provider} authentication failed`,
+} as const;
+
+/** Display names of the sign-in providers, for messages. */
+export const PROVIDER_NAMES: Record<string, string> = { google: "Google", microsoft: "Microsoft", github: "GitHub" };

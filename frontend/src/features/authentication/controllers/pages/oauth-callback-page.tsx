@@ -1,6 +1,7 @@
 import * as React from "react";
 import { useRouter, useSearchParams } from "@/shared/controllers/router";
-import { Spinner } from "@wavenexa/ui";
+import { Spinner, toast } from "@wavenexa/ui";
+import { PROVIDER_NAMES, TOASTS } from "@/modules/authentication/constants";
 import { authApi } from "@/services/api/auth";
 import { refreshSession, tokenStore } from "@/services/api/client";
 import { useAuth } from "@/controllers/providers/auth-provider";
@@ -19,22 +20,23 @@ function Callback() {
   React.useEffect(() => {
     if (started.current) return;
     started.current = true;
-    if (params.get("status") !== "success") {
-      router.replace(`/login?error=${encodeURIComponent(params.get("error") ?? "OAUTH_FAILED")}`);
-      return;
-    }
+    const provider = PROVIDER_NAMES[params.get("provider") ?? ""] ? params.get("provider")! : "";
+    const fail = (code: string) =>
+      router.replace(`/login?error=${encodeURIComponent(code)}${provider ? `&provider=${provider}` : ""}`);
+    if (params.get("status") !== "success") return fail(params.get("error") ?? "OAUTH_FAILED");
     (async () => {
       const auth = tokenStore.get() ? null : await refreshSession();
-      if (!auth && !tokenStore.get()) return router.replace("/login?error=OAUTH_FAILED");
+      if (!auth && !tokenStore.get()) return fail("OAUTH_FAILED");
       const me = auth ? await establish(auth) : await authApi.me();
+      if (provider) toast.success(TOASTS.providerSuccess(PROVIDER_NAMES[provider]!));
       router.replace(routeAfterAuth(me));
-    })().catch(() => router.replace("/login?error=OAUTH_FAILED"));
+    })().catch(() => fail("OAUTH_FAILED"));
   }, [params, router, establish, routeAfterAuth]);
 
   return (
     <div className="flex flex-col items-center gap-4 py-10 text-center">
       <Spinner size="lg" className="text-primary" />
-      <p className="text-sm text-muted-foreground">Signing you in with {params.get("provider") ?? "your provider"}…</p>
+      <p className="text-sm text-muted-foreground">Signing you in with {PROVIDER_NAMES[params.get("provider") ?? ""] ?? "your provider"}…</p>
     </div>
   );
 }
