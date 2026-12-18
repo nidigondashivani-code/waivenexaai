@@ -4,7 +4,9 @@
   "private": true,
   "description": "GAVOX AI design system: tokens, theme and reusable React components (shadcn/ui + Tailwind CSS v4 + Framer Motion).",
   "type": "module",
-  "sideEffects": ["**/*.css"],
+  "sideEffects": [
+    "**/*.css"
+  ],
   "exports": {
     ".": "./src/index.ts",
     "./icons": "./src/icons/index.ts",
@@ -17,6 +19,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@types/node": "^26.6.12",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "lucide-react": "^1.89.0",
