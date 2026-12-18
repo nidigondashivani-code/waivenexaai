@@ -1,7 +1,0 @@
-# Backup/restore pods need no Kubernetes API access: the config target archives the mounted
-# ConfigMaps, cluster objects are versioned in git, and Secrets come from the secret manager.
-apiVersion: v1
-kind: ServiceAccount
-metadata:
-  name: backup
-automountServiceAccountToken: false

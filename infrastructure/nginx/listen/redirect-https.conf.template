@@ -1,6 +1,0 @@
-server {
-  listen ${NGX_PORT};
-  server_name ${NGX_SERVER_NAME};
-  location = /healthz { access_log off; default_type text/plain; return 200 "ok\n"; }
-  location / { return 301 https://$host$request_uri; }
-}

@@ -1,6 +1,0 @@
-apiVersion: kustomize.config.k8s.io/v1beta1
-kind: Kustomization
-resources:
-  - exporters.yaml
-  # ConfigMap postgres-exporter-queries, generated from the shared file (no copy kept here).
-  - ../../../../monitoring/postgres-exporter
