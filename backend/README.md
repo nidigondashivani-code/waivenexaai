@@ -1,6 +1,6 @@
 # @wavenexa/api
 
-Authentication & identity backend for WaveNexa AI: email/password with OTP verification, JWT access
+Authentication & identity backend for GAVOX AI: email/password with OTP verification, JWT access
 tokens + rotating refresh cookies, session management, password reset, OAuth (Google / Microsoft /
 GitHub), organizations, workspaces and RBAC.
 
@@ -674,7 +674,7 @@ Install Ollama locally and run `ollama pull qwen2.5:7b`. Another model backend
 | An agent's voice settings (voice, stability, similarity boost, style, speaking speed) | `voice_profiles.settings`, linked from `voice_agents.voiceProfileId` (single source of truth) |
 | Read-only, one row per agent with a voice | view `agent_voice_settings`: `id`, `organization_id`, `agent_id`, `profile_id`, `voice_id`, `voice_name`, `provider`, `provider_voice_id`, `language`, `stability`, `similarity_boost`, `style`, `speaking_speed`, `speaker_boost`, `updated_at` |
 
-**Adding a provider** (Azure, Google, Polly, OpenAI, Cartesia, Deepgram, a WaiveNexa engine):
+**Adding a provider** (Azure, Google, Polly, OpenAI, Cartesia, Deepgram, a GAVOX AI engine):
 
 1. Implement `VoiceProvider` (`src/modules/voice-platform/models/interfaces/voice-provider.interface.ts`) and export a `VoiceProviderFactory`.
 2. Add it to `BUILT_IN_PROVIDERS` in `src/modules/voice-platform/services/providers/voice-provider.registry.ts`.

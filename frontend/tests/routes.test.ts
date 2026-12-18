@@ -71,9 +71,9 @@ describe("dashboard navigation", () => {
   });
   it("builds breadcrumbs", () => {
     expect(breadcrumbFor("/dashboard")).toEqual([{ label: "Dashboard" }]);
-    expect(breadcrumbFor("/dashboard/voice")).toEqual([{ label: "Dashboard", href: "/dashboard" }, { label: "Voice Platform" }]);
+    expect(breadcrumbFor("/dashboard/voice")).toEqual([{ label: "Dashboard", href: "/dashboard" }, { label: "Voice Studio" }]);
     expect(breadcrumbFor("/dashboard/voice/library")).toEqual([
-      { label: "Voice Platform", href: "/dashboard/voice" },
+      { label: "Voice Studio", href: "/dashboard/voice" },
       { label: "Voice Library" },
     ]);
     expect(breadcrumbFor("/dashboard/voice/agents/new").at(-1)).toEqual({ label: "New" });

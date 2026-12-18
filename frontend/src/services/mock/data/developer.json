@@ -22,7 +22,7 @@
     },
     {
       "id": "oap_mobile",
-      "name": "WaiveNexa mobile companion",
+      "name": "GAVOX AI mobile companion",
       "description": null,
       "homepageUrl": null,
       "redirectUris": ["https://app.waivenexa.ai/mobile/oauth/callback"],

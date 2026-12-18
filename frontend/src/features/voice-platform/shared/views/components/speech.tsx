@@ -1,3 +1,4 @@
+import { branding } from "@/config/branding";
 import * as React from "react";
 import { Button, Spinner, Textarea, cn } from "@wavenexa/ui";
 import { Info, Play, Square } from "lucide-react";
@@ -56,7 +57,7 @@ export function PreviewButton({
 export function SpeechTester({
   id,
   request,
-  defaultText = "Hello! Thanks for calling WaiveNexa. How can I help you today?",
+  defaultText = `Hello! Thanks for calling ${branding.name}. How can I help you today?`,
   className,
   rows = 3,
 }: {

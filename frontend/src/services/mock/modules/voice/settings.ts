@@ -145,7 +145,7 @@ function routes(r: Router) {
       logActivity(ctx, { category: "ORGANIZATION", action: "voice.settings.updated", description: "updated the Voice Platform settings", target: { type: "voice_settings", id: ctx.organizationId } });
       const { updatedAt: _a, ...oldValue } = before;
       const { updatedAt: _b, ...newValue } = cur;
-      logAudit(ctx, { module: "Voice Platform", action: "UPDATE", entityType: "VoiceSettings", entityId: ctx.organizationId, oldValue, newValue });
+      logAudit(ctx, { module: "Voice Studio", action: "UPDATE", entityType: "VoiceSettings", entityId: ctx.organizationId, oldValue, newValue });
       return structuredClone(cur);
     },
     { permission: "voice:manage" },
@@ -172,7 +172,7 @@ function seed(db: MockDb) {
   s.fallbackProviderId = VOICE_SEED.provider.elevenlabs;
   s.cache.usedMb = 137;
   s.pronunciation = [
-    { id: "pr_g_brand", term: "WaiveNexa", replacement: "wave nexa", type: "alias", alphabet: null, caseSensitive: false },
+    { id: "pr_g_brand", term: "GAVOX AI", replacement: "gavox A I", type: "alias", alphabet: null, caseSensitive: false },
     { id: "pr_g_saas", term: "SaaS", replacement: "sass", type: "alias", alphabet: null, caseSensitive: true },
     { id: "pr_g_kyc", term: "KYC", replacement: "K Y C", type: "alias", alphabet: null, caseSensitive: true },
     { id: "pr_g_gif", term: "GIF", replacement: "ɡɪf", type: "phoneme", alphabet: "ipa", caseSensitive: true },

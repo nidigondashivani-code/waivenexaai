@@ -1,3 +1,4 @@
+import { branding } from "@/config/branding";
 import * as React from "react";
 import { useRouter, Link } from "@/shared/controllers/router";
 import {
@@ -48,7 +49,7 @@ export function AppsLauncher() {
         </PopoverTrigger>
       </SimpleTooltip>
       <PopoverContent align="end" className="w-80 p-3">
-        <p className="mb-2 px-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">WaiveNexa apps</p>
+        <p className="mb-2 px-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{branding.name} apps</p>
         <div className="grid grid-cols-3 gap-1">
           {liveModules().map((m) => (
             <Link

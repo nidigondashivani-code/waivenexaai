@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Button, Separator } from "@wavenexa/ui";
+import { Button, Separator, cn } from "@wavenexa/ui";
 import { authApi } from "@/services/api/auth";
 import { oauthUrl } from "@/services/api/client";
 import type { OAuthProvider } from "@/services/api/types";
@@ -40,10 +40,14 @@ const PROVIDERS: { id: OAuthProvider; label: string; mark: React.ReactNode }[] =
   { id: "github", label: "GitHub", mark: <GitHubMark /> },
 ];
 
-/** Single sign-on buttons, only for the providers this deployment has configured. Renders nothing otherwise. */
-export function OAuthButtons({ label = "or continue with" }: { label?: string }) {
+/**
+ * Single sign-on buttons. Providers this deployment has configured start their sign-in; the others are
+ * placeholders that say so when pressed. `compact` puts them in one row with short labels.
+ */
+export function SocialLoginButtons({ label = "or continue with", compact = false }: { label?: string; compact?: boolean }) {
   const [enabled, setEnabled] = React.useState<OAuthProvider[]>([]);
   const [pending, setPending] = React.useState<OAuthProvider | null>(null);
+  const [unavailable, setUnavailable] = React.useState<string | null>(null);
 
   React.useEffect(() => {
     authApi
@@ -52,31 +56,34 @@ export function OAuthButtons({ label = "or continue with" }: { label?: string })
       .catch(() => setEnabled([]));
   }, []);
 
-  const providers = PROVIDERS.filter((p) => enabled.includes(p.id));
-  if (providers.length === 0) return null;
-
   return (
     <>
-      <Separator label={label} className="my-6" />
-      <div className="grid gap-2.5">
-        {providers.map((p) => (
+      <Separator label={label} className="my-5" />
+      <div className={cn("grid gap-2.5", compact && "grid-cols-3 gap-2")}>
+        {PROVIDERS.map((p) => (
           <Button
             key={p.id}
             type="button"
             variant="outline"
             fullWidth
+            className={cn("bg-white/80 hover:bg-white motion-safe:hover:-translate-y-px", compact && "px-2 text-xs")}
+            aria-label={compact ? `Continue with ${p.label}` : undefined}
             disabled={pending !== null}
             loading={pending === p.id}
             leftIcon={p.mark}
             onClick={() => {
+              if (!enabled.includes(p.id)) return setUnavailable(p.label);
               setPending(p.id);
               window.location.assign(oauthUrl(p.id));
             }}
           >
-            Continue with {p.label}
+            {compact ? p.label : `Continue with ${p.label}`}
           </Button>
         ))}
       </div>
+      <p role="status" className={cn("text-center text-xs text-ink-600", unavailable && "mt-3")}>
+        {unavailable && `${unavailable} sign-in isn't available yet. Please use your email instead.`}
+      </p>
     </>
   );
 }

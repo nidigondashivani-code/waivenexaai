@@ -1,6 +1,6 @@
 # @wavenexa/web
 
-The WaveNexa AI platform as one React single-page application (React 19, Vite, React Router 7): the public marketing site, sign-up and
+The GAVOX AI platform as one React single-page application (React 19, Vite, React Router 7): the public marketing site, sign-up and
 sign-in, the organization setup wizard and the SaaS dashboard. It replaces the separate
 `authentication-portal` and `marketing-website` apps. Everything uses the shared design system,
 `@wavenexa/ui`: the same components, Manrope / DM Mono typography, blue accent, lucide icons and

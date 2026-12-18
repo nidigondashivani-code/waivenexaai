@@ -1,3 +1,4 @@
+import { branding } from "@/config/branding";
 import { ShieldCheck } from "lucide-react";
 import { Reveal, Stagger, StaggerItem } from "@wavenexa/ui";
 import { Kicker, Section } from "@/app/marketing/views/components/section";
@@ -22,7 +23,7 @@ export function Security() {
               Built for the most <span className="bg-gradient-to-r from-sky-brand-200 to-[#9dbcf6] bg-clip-text text-transparent">regulated industries.</span>
             </h2>
             <p className="mt-5 max-w-lg text-pretty text-base leading-relaxed text-white/70 sm:text-lg">
-              Banks, insurers and healthcare providers run WaveNexa AI in production. Your data stays yours: encrypted, isolated,
+              Banks, insurers and healthcare providers run {branding.name} in production. Your data stays yours: encrypted, isolated,
               auditable and never used to train shared models.
             </p>
             <ul className="mt-8 flex flex-wrap gap-2.5" aria-label="Certifications and frameworks">

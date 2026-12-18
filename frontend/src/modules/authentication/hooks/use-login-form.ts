@@ -1,22 +1,15 @@
 import * as React from "react";
-import { useRouter, Link, dynamic } from "@/shared/controllers/router";
-import { Alert, Button, Checkbox, FormField, Input, Label } from "@wavenexa/ui";
-import { AuthHeading } from "@/features/authentication/views/components/auth-shell";
-import { OAuthButtons } from "@/features/authentication/views/components/oauth-buttons";
-import { PanelSkeleton } from "@/shared/views/components/lazy";
+import { useAuth } from "@/controllers/providers/auth-provider";
 import { authApi } from "@/services/api/auth";
 import { ApiError } from "@/services/api/client";
-import { useAuth } from "@/controllers/providers/auth-provider";
+import { oauthErrorMessage, signInErrorMessage } from "@/services/api/errors";
+import { useRouter } from "@/shared/controllers/router";
 import { useUrlParams } from "@/shared/services/hooks/use-url-params";
 import { validateEmail } from "@/shared/services/utils/validation";
-import { oauthErrorMessage, signInErrorMessage } from "@/services/api/errors";
+import type { LoginErrors } from "../types";
 
-// Only accounts with 2FA see this step, so it is not part of the first download.
-const MfaStep = dynamic(() => import("@/features/authentication/views/components/mfa-step").then((m) => m.MfaStep), {
-  loading: () => <PanelSkeleton rows={2} label="Loading two-step verification" />,
-});
-
-export default function LoginPage() {
+/** Sign-in state and flow: password step, hand-over to two-step verification, and leaving the page. */
+export function useLoginForm() {
   const router = useRouter();
   // Reads the query string the page was opened with (see src/shared/services/hooks/use-url-params.ts).
   const params = useUrlParams();
@@ -28,7 +21,7 @@ export default function LoginPage() {
   // Until React is listening, submitting would be a native form post (a full page reload).
   const [ready, setReady] = React.useState(false);
   const [rememberMe, setRememberMe] = React.useState(true);
-  const [errors, setErrors] = React.useState<{ email?: string; password?: string; form?: string }>({});
+  const [errors, setErrors] = React.useState<LoginErrors>({});
   const [submitting, setSubmitting] = React.useState(false);
   // State updates are async; the ref stops a second submit (double click, Enter + click) right away.
   const inFlight = React.useRef(false);
@@ -57,9 +50,6 @@ export default function LoginPage() {
   React.useEffect(() => {
     if (status === "authenticated" && user) router.replace(routeAfterAuth({ user, memberships }, next));
   }, [status, user, memberships, next, router, routeAfterAuth]);
-
-  const notice = params.get("reset") === "1" ? "Password updated. Sign in with your new password." : null;
-  const oauthError = oauthErrorMessage(params.get("error"));
 
   async function submit() {
     if (inFlight.current) return;
@@ -92,80 +82,26 @@ export default function LoginPage() {
     setSubmitting(false);
   }
 
-  if (mfaToken) {
-    return (
-      <MfaStep
-        token={mfaToken}
-        onCancel={(message) => {
-          setMfaToken(null);
-          if (message) setErrors({ form: message });
-        }}
-        onSuccess={async (auth) => {
-          await establish(auth);
-        }}
-      />
-    );
-  }
-
-  return (
-    <>
-      <AuthHeading title="Sign in" description="Use your work email to continue to WaveNexa AI." />
-      <form
-        noValidate
-        method="post"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void submit();
-        }}
-        className="grid gap-5"
-      >
-        {notice && <Alert variant="success" title={notice} />}
-        {oauthError && <Alert variant="destructive" title={oauthError} />}
-        {errors.form && <Alert variant="destructive" title={errors.form} />}
-        <FormField label="Email" error={errors.email}>
-          <Input
-            ref={emailRef}
-            type="email"
-            name="email"
-            autoComplete="username"
-            placeholder="you@company.com"
-            size="lg"
-            defaultValue={email || undefined}
-            onChange={(e) => setEmail(e.target.value)}
-            autoFocus
-          />
-        </FormField>
-        <FormField label="Password" error={errors.password}>
-          <Input
-            ref={passwordRef}
-            type="password"
-            name="password"
-            autoComplete="current-password"
-            size="lg"
-          />
-        </FormField>
-        <div className="flex items-center justify-between gap-4">
-          <div className="flex items-center gap-2.5">
-            <Checkbox id="remember" checked={rememberMe} onCheckedChange={(v) => setRememberMe(v === true)} />
-            <Label htmlFor="remember" className="font-normal text-muted-foreground">
-              Remember me
-            </Label>
-          </div>
-          <Link href={`/forgot-password${email ? `?email=${encodeURIComponent(email.trim())}` : ""}`} className="text-sm font-semibold text-primary hover:underline">
-            Forgot password?
-          </Link>
-        </div>
-        <Button type="submit" size="lg" fullWidth disabled={!ready} loading={submitting}>
-          Sign in
-        </Button>
-      </form>
-      <OAuthButtons />
-      <p className="mt-8 text-center text-sm text-muted-foreground">
-        New to WaveNexa?{" "}
-        <Link href="/register" className="font-semibold text-primary hover:underline">
-          Create an account
-        </Link>
-      </p>
-    </>
-  );
+  return {
+    emailRef,
+    passwordRef,
+    email,
+    setEmail,
+    rememberMe,
+    setRememberMe,
+    ready,
+    submitting,
+    errors,
+    notice: params.get("reset") === "1" ? "Password updated. Sign in with your new password." : null,
+    oauthError: oauthErrorMessage(params.get("error")),
+    submit,
+    mfaToken,
+    establish,
+    cancelMfa(message?: string) {
+      setMfaToken(null);
+      if (message) setErrors({ form: message });
+    },
+  };
 }
+
+export type LoginFormState = ReturnType<typeof useLoginForm>;

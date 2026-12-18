@@ -1,3 +1,4 @@
+import { branding } from "@/config/branding";
 import * as React from "react";
 import { useRouter, useSearchParams, Link, dynamic } from "@/shared/controllers/router";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
@@ -132,7 +133,7 @@ export function DashboardPage() {
           </span>
         }
         title={`${greeting()}, ${firstName}`}
-        description={`Here's what's happening across ${organization.name}.`}
+        description={branding.welcome}
         actions={
           <>
             {dataUpdatedAt > 0 && <span className="text-xs text-muted-foreground" aria-live="polite">Updated {relativeTime(new Date(dataUpdatedAt))}</span>}
@@ -156,7 +157,7 @@ export function DashboardPage() {
               </Badge>
             </div>
             <p className="mt-0.5 truncate font-mono text-2xs text-muted-foreground">
-              {organization.slug}.wavenexa.ai{org ? ` · Since ${formatDate(org.createdAt)}` : ""}
+              {organization.slug}.gavox.ai{org ? ` · Since ${formatDate(org.createdAt)}` : ""}
             </p>
           </div>
           <div className="flex flex-wrap gap-2">

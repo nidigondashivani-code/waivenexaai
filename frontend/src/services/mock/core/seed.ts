@@ -1,5 +1,5 @@
 /**
- * Seed data for the core tables: one organization ("WaiveNexa Technologies"), the four demo
+ * Seed data for the core tables: one organization ("GAVOX AI Technologies"), the four demo
  * sign-in accounts and ~20 colleagues across departments and teams. Dates are relative to the
  * moment the database is seeded, so the data always looks recent.
  */
@@ -124,7 +124,7 @@ export function seedCore(): CoreTables {
 
   const organization: OrganizationRow = {
     id: DEMO_ORG_ID,
-    name: "WaiveNexa Technologies",
+    name: "GAVOX AI Technologies",
     slug: "waivenexa",
     size: "SIZE_51_200",
     industry: "Software & SaaS",

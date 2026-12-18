@@ -16,7 +16,7 @@ import { requireVoice } from "./shared";
 import { voiceTables, type VoiceChangerPresetRow } from "./tables";
 import data from "@/services/mock/data/voice/changer-presets.json";
 
-const MODULE = "Voice Platform";
+const MODULE = "Voice Studio";
 
 export function presetView(db: MockDb, row: VoiceChangerPresetRow): VoiceChangerPreset {
   return {

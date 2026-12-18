@@ -13,7 +13,7 @@ orchestrator permissions. It has zero runtime dependencies: TypeScript runs dire
 | Method | How |
 |---|---|
 | Operator token | `Authorization: Bearer <token>`. The service stores only `role:sha256(token)` in `DEVOPS_API_TOKENS` and compares in constant time. `generate-secrets.sh` creates the first admin token |
-| Platform JWT | The access token issued by the WaiveNexa API (HS256, issuer/audience checked). Roles come from `DEVOPS_ADMIN_EMAILS`, `DEVOPS_OPERATOR_EMAILS` and `DEVOPS_VIEWER_EMAILS`; authentication itself is unchanged |
+| Platform JWT | The access token issued by the GAVOX AI API (HS256, issuer/audience checked). Roles come from `DEVOPS_ADMIN_EMAILS`, `DEVOPS_OPERATOR_EMAILS` and `DEVOPS_VIEWER_EMAILS`; authentication itself is unchanged |
 
 | Role | Can |
 |---|---|

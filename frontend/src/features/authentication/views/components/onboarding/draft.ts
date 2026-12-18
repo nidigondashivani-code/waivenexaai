@@ -52,6 +52,17 @@ function readDraft(): OnboardingDraft {
   return emptyDraft();
 }
 
+/** Starts a fresh draft for a new sign-up, with the organization name they entered on the form. */
+export function seedOnboardingDraft(organizationName: string) {
+  const draft = emptyDraft();
+  draft.organization.name = organizationName;
+  try {
+    sessionStorage.setItem(STORAGE_KEY, JSON.stringify(draft));
+  } catch {
+    // Storage unavailable: the wizard asks for the name again.
+  }
+}
+
 /**
  * Wizard state, kept in sessionStorage so a reload mid-setup resumes where the user was
  * (including which resources were already created). Cleared once the workspace launches.

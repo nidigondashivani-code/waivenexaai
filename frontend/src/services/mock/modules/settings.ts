@@ -127,14 +127,14 @@ const mockModule: MockModule = {
       aiDataRetentionDays: 180,
       aiPiiRedaction: true,
       defaultSystemPrompt:
-        "You are a helpful assistant for WaiveNexa Technologies, an AI SaaS company based in Bengaluru. Answer clearly and politely, in the customer's language (English, Hindi, Kannada or Tamil). Quote prices in INR for Indian customers and USD otherwise. Never promise refunds or discounts; offer to connect the customer with the team instead.",
+        "You are a helpful assistant for GAVOX AI Technologies, an AI SaaS company based in Bengaluru. Answer clearly and politely, in the customer's language (English, Hindi, Kannada or Tamil). Quote prices in INR for Indian customers and USD otherwise. Never promise refunds or discounts; offer to connect the customer with the team instead.",
       promptGuardrails: [
         "Never share another customer's data or conversation history.",
         "Do not give legal, medical or financial advice.",
         "Mask Aadhaar, PAN and card numbers if a customer shares them.",
         "Escalate to a human when the customer asks to cancel or is upset.",
       ],
-      handoffMessage: "I'm connecting you with someone from the WaiveNexa team. They'll reply here within a few minutes.",
+      handoffMessage: "I'm connecting you with someone from the GAVOX AI team. They'll reply here within a few minutes.",
       updatedAt: daysAgo(9),
     } satisfies Stored);
   },

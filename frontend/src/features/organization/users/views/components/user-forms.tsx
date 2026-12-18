@@ -1,3 +1,4 @@
+import { branding } from "@/config/branding";
 import * as React from "react";
 import { Alert } from "@wavenexa/ui";
 import { FormDialog, FormDrawer, useCan, useOrg, type FieldConfig } from "@/shared";
@@ -90,7 +91,7 @@ export function CreateUserDrawer({ open, onOpenChange }: { open: boolean; onOpen
       description="Adds the person as an active member right away."
       intro={
         <Alert variant="info" title="Existing accounts">
-          If the email already has a WaveNexa AI account, the person is simply added to this organization and keeps their own profile and password.
+          If the email already has a {branding.name} account, the person is simply added to this organization and keeps their own profile and password.
         </Alert>
       }
       schema={createUserSchema}

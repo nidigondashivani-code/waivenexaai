@@ -161,7 +161,7 @@ export function LaunchStep({
   }
 
   const summary = [
-    { label: "Organization", value: organization.name, detail: `${organization.slug}.wavenexa.ai`, step: 1 as const },
+    { label: "Organization", value: organization.name, detail: `${organization.slug}.gavox.ai`, step: 1 as const },
     {
       label: "Profile",
       value: [SIZE_LABEL[organization.size], organization.industry].filter(Boolean).join(" · ") || "Not specified",

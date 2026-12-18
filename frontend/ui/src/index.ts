@@ -1,5 +1,5 @@
 /**
- * @wavenexa/ui — WaveNexa AI design system.
+ * @wavenexa/ui — GAVOX AI design system.
  *
  * Entry points:
  *   "@wavenexa/ui"            components, theme, motion, hooks, utils

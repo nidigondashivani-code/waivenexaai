@@ -26,13 +26,13 @@ export interface PlatformModule {
 }
 
 export const modules: readonly PlatformModule[] = [
-  { id: "agents", slug: "ai-agents", name: "AI Agents", icon: "Bot", group: "engage", summary: "Design, test and publish AI agents for every channel." },
-  { id: "voice", slug: "voice-ai", name: "Voice AI", icon: "AudioLines", group: "engage", summary: "Human-sounding inbound and outbound phone calls.", dashboardPath: "/dashboard/voice" },
+  { id: "agents", slug: "ai-agents", name: "Voice Agents", icon: "Bot", group: "engage", summary: "Design, test and publish AI agents for every channel." },
+  { id: "voice", slug: "voice-ai", name: "Voice Studio", icon: "AudioLines", group: "engage", summary: "Human-sounding inbound and outbound phone calls.", dashboardPath: "/dashboard/voice" },
   { id: "whatsapp", slug: "whatsapp-ai", name: "WhatsApp AI", icon: "MessageCircle", group: "engage", summary: "Conversational sales and support on WhatsApp." },
   { id: "crm", slug: "crm", name: "CRM", icon: "Contact", group: "engage", summary: "Contacts, deals and every conversation in one timeline." },
-  { id: "knowledge", slug: "knowledge-ai", name: "Knowledge Platform", icon: "BookOpen", group: "intelligence", summary: "Manage organizational knowledge and retrieve cited context for AI employees.", dashboardPath: "/dashboard/knowledge" },
+  { id: "knowledge", slug: "knowledge-ai", name: "Knowledge Intelligence", icon: "BookOpen", group: "intelligence", summary: "Manage organizational knowledge and retrieve cited context for AI employees.", dashboardPath: "/dashboard/knowledge" },
   { id: "analytics", slug: "analytics", name: "Analytics", icon: "ChartNoAxesCombined", group: "intelligence", summary: "Outcomes, quality and revenue across every channel." },
-  { id: "workflows", slug: "workflow-automation", name: "Workflow Automation", icon: "Workflow", group: "automate", summary: "Connect agents to the systems you already run." },
+  { id: "workflows", slug: "workflow-automation", name: "AI Workflow Automation", icon: "Workflow", group: "automate", summary: "Connect agents to the systems you already run." },
 ];
 
 export const moduleGroups: { id: ModuleGroup; label: string }[] = [

@@ -3,9 +3,17 @@
 /* Scan this app's own sources (the design-system package registers its own). */
 @source "../..";
 
-/* One platform, one look: white canvas and the blue accent preset (data-accent on <html>). */
+/* One platform, one look: light canvas and the blue accent preset (data-accent on <html>). */
 :root:not(.dark) {
-  --background: #ffffff;
+  --background: #F8FAFC;
+  --foreground: #0B2A6F;
+}
+:root[data-accent="blue"]:not(.dark) {
+  --primary: #0B2A6F;
+  --ring: #0066FF;
+  --primary-soft-foreground: #0B2A6F;
+  --color-brand-600: #0066FF;
+  --color-brand-400: #00D9FF;
 }
 :root {
   --nav-height: 4.5rem;

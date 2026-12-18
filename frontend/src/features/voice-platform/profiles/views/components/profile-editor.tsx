@@ -1,3 +1,4 @@
+import { branding } from "@/config/branding";
 import * as React from "react";
 import {
   Button,
@@ -280,7 +281,7 @@ export function ProfileEditor({
                 <SpeechTester
                   id={`profile-editor-${profile?.id ?? "new"}`}
                   request={{ voiceId: draft.voiceId ?? undefined, settings: draft.settings, language: draft.language }}
-                  defaultText={voice?.previewText ?? "Hello! Thanks for calling WaiveNexa. How can I help you today?"}
+                  defaultText={voice?.previewText ?? `Hello! Thanks for calling ${branding.name}. How can I help you today?`}
                   rows={4}
                   key={voice?.id ?? "none"}
                 />

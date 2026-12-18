@@ -1,7 +1,8 @@
+import { branding } from "@/config/branding";
+import { Logo } from "@/components/branding/Logo";
 import * as React from "react";
 import { usePathname, useRouter, Link } from "@/shared/controllers/router";
 import {
-  Logo,
   Sidebar,
   SidebarContent,
   SidebarFooter,
@@ -13,7 +14,7 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@wavenexa/ui";
-import { isNavItemActive, isVoicePath, secondaryNav, visibleNav, voiceNav, type NavItem } from "@/config/navigation";
+import { dashboardNav, isNavItemActive, isVoicePath, secondaryNav, visibleNav, voiceNav, type NavItem } from "@/config/navigation";
 import { routes } from "@/config/routes";
 import { isKnowledgePath, knowledgeNav, knowledgePath } from "@/features/knowledge-platform/models/constants/navigation";
 import { SiteIcon } from "@/shared/views/icons";
@@ -54,7 +55,7 @@ function LogoutItem() {
         className="text-muted-foreground hover:text-destructive"
         onClick={() =>
           confirm({
-            title: "Log out of WaiveNexa?",
+            title: `Log out of ${branding.name}?`,
             description: "You'll need to sign in again to open the dashboard.",
             confirmLabel: "Log out",
             onConfirm: async () => {
@@ -71,7 +72,31 @@ function LogoutItem() {
   );
 }
 
-/** Sticky sidebar: brand and the foundation modules this member may open (filtered by permission and dashboard). */
+// Reuse the existing item permissions when promoting voice tools to the dashboard.
+const featured = [
+  routes.dashboard, routes.voice.agents, routes.voice.root, routes.voice.conversations,
+  knowledgePath, routes.voice.workflow, routes.integrations, routes.voice.analytics, routes.settings,
+];
+const destinations: NavItem[] = [
+  ...dashboardNav.flatMap((section) => section.items),
+  ...voiceNav.flatMap((section) => section.items),
+  { label: "Knowledge Intelligence", href: knowledgePath, icon: "BookOpen", permission: "knowledge:read" },
+];
+const overview = featured.flatMap((href) => {
+  const item = destinations.find((entry) => entry.href === href);
+  if (!item) return [];
+  if (href === routes.voice.root) return [{ ...item, label: "Voice Studio", icon: "AudioLines" as const }];
+  if (href === routes.voice.analytics) return [{ ...item, label: "Analytics" }];
+  return [item];
+});
+const homeSections = [
+  { id: "overview", label: branding.platform, items: overview },
+  ...dashboardNav.map((section) => ({
+    ...section,
+    items: section.items.filter((item) => !featured.some((href) => href === item.href)),
+  })),
+];
+
 export function AppSidebar() {
   const pathname = usePathname();
   const router = useRouter();
@@ -84,21 +109,16 @@ export function AppSidebar() {
   const inKnowledge = isKnowledgePath(pathname);
   const inPlatform = inVoice || inKnowledge;
   const sections = visibleNav(permissions, role, inKnowledge
-    ? [{ id: "knowledge", label: "Knowledge Platform", items: knowledgeNav }]
-    : inVoice ? voiceNav : undefined);
-  // Business platforms open from here and swap the sidebar to their own navigation.
-  const apps: NavItem[] = inPlatform
-    ? [{ label: "Back to Foundation", href: routes.dashboard, icon: "ArrowLeft", exact: true }]
-    : [
-      ...(permissions.has("voice:read") ? [{ label: "Voice Platform", href: routes.voice.root, icon: "AudioLines" as const }] : []),
-      ...(permissions.has("knowledge:read") ? [{ label: "Knowledge Platform", href: knowledgePath, icon: "BookOpen" as const }] : []),
-    ];
+    ? [{ id: "knowledge", label: "Knowledge Intelligence", items: knowledgeNav }]
+    : inVoice ? voiceNav : homeSections);
+  const back: NavItem = { label: "Back to Dashboard", href: routes.dashboard, icon: "ArrowLeft", exact: true };
 
   return (
     <Sidebar label="Dashboard navigation">
       <SidebarHeader>
-        <Link href={routes.dashboard} aria-label="WaiveNexa AI dashboard" className="rounded-lg focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sidebar-ring/40">
+        <Link href={routes.dashboard} aria-label={`${branding.name} dashboard`} className="rounded-lg focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sidebar-ring/40">
           <Logo size="sm" showWordmark={!collapsed || isMobile} />
+          {(!collapsed || isMobile) && <span className="mt-1 block text-xs text-muted-foreground">{branding.platform}</span>}
         </Link>
       </SidebarHeader>
       {isMobile && (
@@ -107,12 +127,10 @@ export function AppSidebar() {
         </div>
       )}
       <SidebarContent>
-        {inPlatform && apps.length > 0 && (
+        {inPlatform && (
           <SidebarGroup>
             <SidebarMenu>
-              {apps.map((item) => (
-                <NavLink key={item.href} item={item} pathname={pathname} router={router} />
-              ))}
+              <NavLink item={back} pathname={pathname} router={router} />
             </SidebarMenu>
           </SidebarGroup>
         )}
@@ -126,16 +144,7 @@ export function AppSidebar() {
             </SidebarMenu>
           </SidebarGroup>
         ))}
-        {!inPlatform && apps.length > 0 && (
-          <SidebarGroup>
-            <SidebarGroupLabel>Apps</SidebarGroupLabel>
-            <SidebarMenu>
-              {apps.map((item) => (
-                <NavLink key={item.href} item={item} pathname={pathname} router={router} />
-              ))}
-            </SidebarMenu>
-          </SidebarGroup>
-        )}
+
       </SidebarContent>
       <SidebarFooter>
         <SidebarMenu>

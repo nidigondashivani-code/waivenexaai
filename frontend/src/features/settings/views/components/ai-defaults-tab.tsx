@@ -1,3 +1,4 @@
+import { branding } from "@/config/branding";
 import * as React from "react";
 import { z } from "zod";
 import { Alert, Button, Skeleton, Textarea, cn } from "@wavenexa/ui";
@@ -231,7 +232,7 @@ export function AiDefaultsTab() {
             onClick={() =>
               confirm({
                 title: "Restore the default AI settings?",
-                description: "The model, tone, limits, prompt, guardrails and hand-off message go back to WaveNexa's defaults.",
+                description: `The model, tone, limits, prompt, guardrails and hand-off message go back to ${branding.name}'s defaults.`,
                 confirmLabel: "Restore defaults",
                 destructive: true,
                 onConfirm: () => resetAi.mutateAsync(),

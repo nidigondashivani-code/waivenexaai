@@ -1,3 +1,4 @@
+import { branding } from "@/config/branding";
 import * as m from "framer-motion/m";
 import { BookOpen, Bot, CreditCard, PhoneIncoming, Sparkles, UserRound } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -30,7 +31,7 @@ export function AgentBuilderVisual() {
   const activeIndex = Math.min(step, order.length) - 1;
 
   return (
-    <VisualFrame title="studio.wavenexa.ai / agents / billing-assistant">
+    <VisualFrame title="studio.gavox.ai / agents / billing-assistant">
       <div ref={ref} className="grid sm:grid-cols-[1fr_190px]">
         <div className="bg-dot-grid relative h-[360px] sm:h-[400px]">
           <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 size-full">
@@ -98,7 +99,7 @@ export function AgentBuilderVisual() {
             <span className="text-xs font-bold text-foreground">Billing Assistant</span>
           </div>
           {[
-            ["Model", "WaveNexa Pro"],
+            ["Model", `${branding.name} Pro`],
             ["Voice", "Aria · warm"],
             ["Languages", "EN, HI, ES"],
             ["Guardrails", "PII redaction"],

@@ -1,6 +1,6 @@
 # MVC architecture
 
-WaveNexa is organized module-first, with a strict Model–View–Controller split inside every module,
+GAVOX AI is organized module-first, with a strict Model–View–Controller split inside every module,
 every sub-feature, and the app-wide folders of both applications. Each MVC folder keeps the
 familiar layer folders (pages, api, dto, repositories, ...) inside it, so you can tell both what a
 file is and which MVC role it plays from its path.
@@ -47,6 +47,10 @@ Modules: authentication, foundation, dashboard, organization, ai-core, voice-pla
 knowledge-platform, workflow, ai-agent-builder, crm, whatsapp, analytics, notifications, settings,
 developer. A module with several features (for example `foundation/`, `organization/`,
 `voice-platform/`) has one folder per feature, each with the same four MVC folders.
+
+The sign-in and sign-up screens, and the split-screen layout of every auth page, live in
+`src/modules/authentication/{components,pages,hooks,services,styles,types}`. The other auth pages and
+the setup wizard stay in `features/authentication`.
 
 The frontend flow is:
 

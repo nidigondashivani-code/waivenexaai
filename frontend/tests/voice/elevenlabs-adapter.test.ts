@@ -145,10 +145,10 @@ describe("ElevenLabs adapter", () => {
 describe("text preparation", () => {
   it("applies pronunciation aliases and phonemes", () => {
     const rules = [
-      { id: "1", term: "WaiveNexa", replacement: "wave nexa", type: "alias" as const, alphabet: null, caseSensitive: false },
+      { id: "1", term: "GAVOX AI", replacement: "gavox A I", type: "alias" as const, alphabet: null, caseSensitive: false },
       { id: "2", term: "Nguyen", replacement: "wɪn", type: "phoneme" as const, alphabet: "ipa" as const, caseSensitive: true },
     ];
-    expect(applyPronunciation("Welcome to waivenexa, Mr Nguyen", rules)).toBe("Welcome to wave nexa, Mr Nguyen");
+    expect(applyPronunciation("Welcome to gavox ai, Mr Nguyen", rules)).toBe("Welcome to gavox A I, Mr Nguyen");
     expect(applyPronunciation("Mr Nguyen", rules, { phonemes: true })).toBe('Mr <phoneme alphabet="ipa" ph="wɪn">Nguyen</phoneme>');
     expect(applySentencePauses("One. Two", 0)).toBe("One. Two");
   });

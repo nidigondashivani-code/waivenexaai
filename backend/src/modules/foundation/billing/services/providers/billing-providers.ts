@@ -100,7 +100,7 @@ class StripeProvider implements BillingProvider {
       'line_items[0][quantity]': '1',
       'line_items[0][price_data][currency]': req.currency.toLowerCase(),
       'line_items[0][price_data][unit_amount]': String(req.amount),
-      'line_items[0][price_data][product_data][name]': `WaveNexa ${req.planName} (${req.cycle === 'YEARLY' ? 'yearly' : 'monthly'})`,
+      'line_items[0][price_data][product_data][name]': `GAVOX AI ${req.planName} (${req.cycle === 'YEARLY' ? 'yearly' : 'monthly'})`,
       'metadata[organizationId]': req.organizationId,
       'metadata[planId]': req.planId,
       'metadata[cycle]': req.cycle,
@@ -165,7 +165,7 @@ class RazorpayProvider implements BillingProvider {
       body: JSON.stringify({
         amount: req.amount,
         currency: req.currency,
-        description: `WaveNexa ${req.planName} (${req.cycle === 'YEARLY' ? 'yearly' : 'monthly'})`,
+        description: `GAVOX AI ${req.planName} (${req.cycle === 'YEARLY' ? 'yearly' : 'monthly'})`,
         reference_id: `${req.organizationId.slice(0, 8)}-${Date.now()}`,
         expire_by: expireBy,
         callback_url: req.successUrl,

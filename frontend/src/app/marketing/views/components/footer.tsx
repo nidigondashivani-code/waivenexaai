@@ -1,20 +1,23 @@
+import { branding } from "@/config/branding";
+import { BrandName } from "@/components/branding/BrandName";
+import { Logo } from "@/components/branding/Logo";
 import { Link } from "@/shared/controllers/router";
-import { Logo } from "@wavenexa/ui";
-import { footerColumns, siteConfig } from "@/config/site";
+
+import { footerColumns } from "@/config/site";
 
 const social = [
   {
-    label: "WaveNexa AI on LinkedIn",
+    label: `${branding.name} on LinkedIn`,
     href: "#",
     path: "M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM3 9h4v12H3zM9 9h3.8v1.7h.05c.53-1 1.83-2.05 3.77-2.05C20.6 8.65 21 11.2 21 14.5V21h-4v-5.8c0-1.4-.03-3.2-1.95-3.2-1.96 0-2.25 1.52-2.25 3.1V21H9z",
   },
   {
-    label: "WaveNexa AI on X",
+    label: `${branding.name} on X`,
     href: "#",
     path: "M17.75 3h3.07l-6.7 7.66L22 21h-6.17l-4.83-6.32L5.47 21H2.4l7.17-8.2L2 3h6.33l4.37 5.78zm-1.08 16.2h1.7L7.4 4.73H5.58z",
   },
   {
-    label: "WaveNexa AI on YouTube",
+    label: `${branding.name} on YouTube`,
     href: "#",
     path: "M23 7.2a3 3 0 0 0-2.1-2.1C19 4.6 12 4.6 12 4.6s-7 0-8.9.5A3 3 0 0 0 1 7.2 31 31 0 0 0 .5 12a31 31 0 0 0 .5 4.8 3 3 0 0 0 2.1 2.1c1.9.5 8.9.5 8.9.5s7 0 8.9-.5a3 3 0 0 0 2.1-2.1 31 31 0 0 0 .5-4.8 31 31 0 0 0-.5-4.8zM9.75 15.02V8.98L15.5 12z",
   },
@@ -27,11 +30,11 @@ export function Footer() {
       <div className="container-site py-16">
         <div className="grid gap-12 lg:grid-cols-[1.3fr_2fr]">
           <div className="flex max-w-sm flex-col gap-5">
-            <Link href="/" aria-label="WaveNexa AI home" className="w-fit">
+            <Link href="/" aria-label={`${branding.name} home`} className="w-fit">
               <Logo />
             </Link>
             <p className="text-sm leading-relaxed text-muted-foreground">
-              The AI customer engagement platform. Voice agents, WhatsApp automation, knowledge AI and workflows, in one secure place.
+              {branding.product}
             </p>
             <ul className="flex gap-2">
               {social.map((s) => (
@@ -70,7 +73,7 @@ export function Footer() {
 
         <div className="mt-14 flex flex-col items-center justify-between gap-4 border-t border-primary/10 pt-8 text-sm text-muted-foreground sm:flex-row">
           <p>
-            © {year} {siteConfig.name}. All rights reserved.
+            © {year} <BrandName />. All rights reserved.
           </p>
           <p className="flex items-center gap-2">
             <span className="relative flex size-2">

@@ -507,7 +507,7 @@ function routes(r: Router) {
         createdAt: nowIso(),
         organizationId: ctx.organizationId,
         actor: { type: ctx.actor.type, id: ctx.actor.user?.id ?? null, label: ctx.actor.label },
-        data: { ...custom, webhookId: w.id, url: w.url, message: "This is a test event sent from WaiveNexa AI." },
+        data: { ...custom, webhookId: w.id, url: w.url, message: "This is a test event sent from GAVOX AI." },
       };
       const d = newDelivery(w, envelope);
       attempt(ctx.db, w, d, { manual: true });

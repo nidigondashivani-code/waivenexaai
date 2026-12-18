@@ -28,7 +28,7 @@ export function CrmVisual() {
   const won = stage === stages.length - 1;
 
   return (
-    <VisualFrame title="crm.wavenexa.ai / contacts / arjun-mehta">
+    <VisualFrame title="crm.gavox.ai / contacts / arjun-mehta">
       <div ref={ref} className="flex flex-col gap-5 p-5 sm:p-6">
         {/* contact */}
         <div className="flex items-center justify-between gap-3">

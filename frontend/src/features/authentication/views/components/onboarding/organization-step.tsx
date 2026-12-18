@@ -79,7 +79,7 @@ export function OrganizationStep({
               set({ slugEdited: true, slug: slugify(e.target.value) });
               setErrors((er) => ({ ...er, slug: undefined }));
             }}
-            endAdornment={<span className="pr-1 font-mono text-2xs">.wavenexa.ai</span>}
+            endAdornment={<span className="pr-1 font-mono text-2xs">.gavox.ai</span>}
           />
         </FormField>
         <div className="grid gap-5 sm:grid-cols-2">

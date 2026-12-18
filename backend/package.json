@@ -2,7 +2,7 @@
   "name": "@wavenexa/api",
   "version": "0.1.0",
   "private": true,
-  "description": "WaveNexa AI backend API: auth, organizations, foundation, voice, knowledge, AI (NestJS + Prisma)",
+  "description": "GAVOX AI backend API: auth, organizations, foundation, voice, knowledge, AI (NestJS + Prisma)",
   "type": "module",
   "imports": {
     "#common/*": {

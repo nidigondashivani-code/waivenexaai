@@ -107,8 +107,8 @@ describe("mock organization", () => {
 
   it("reads and updates the profile", async () => {
     const p = await call<OrganizationProfile>("GET", ORG);
-    expect(p).toMatchObject({ name: "WaiveNexa Technologies", country: "IN", timezone: "Asia/Kolkata", currency: "INR", role: "ADMIN" });
-    const after = await call<OrganizationProfile>("PATCH", ORG, { name: "WaiveNexa Technologies", slug: "waivenexa", website: "https://www.waivenexa.ai", legalName: null });
+    expect(p).toMatchObject({ name: "GAVOX AI Technologies", country: "IN", timezone: "Asia/Kolkata", currency: "INR", role: "ADMIN" });
+    const after = await call<OrganizationProfile>("PATCH", ORG, { name: "GAVOX AI Technologies", slug: "waivenexa", website: "https://www.waivenexa.ai", legalName: null });
     expect(after.website).toBe("https://www.waivenexa.ai");
     expect(after.legalName).toBeNull();
     const me = await call<MeResponse>("GET", "/auth/me");
@@ -314,8 +314,8 @@ describe("mock billing", () => {
     await call("DELETE", `${ORG}/billing/payment-methods/pm_mc5454`);
     expect((await call<{ items: PaymentMethod[] }>("GET", `${ORG}/billing/payment-methods`)).items.filter((m) => m.isDefault)).toHaveLength(1);
 
-    const acc = await call<BillingAccount>("PUT", `${ORG}/billing/account`, { billingEmail: "Accounts@WaiveNexa.ai", currency: "USD" });
-    expect(acc).toMatchObject({ billingEmail: "accounts@waivenexa.ai", currency: "USD" });
+    const acc = await call<BillingAccount>("PUT", `${ORG}/billing/account`, { billingEmail: "Accounts@Gavox.ai", currency: "USD" });
+    expect(acc).toMatchObject({ billingEmail: "accounts@gavox.ai", currency: "USD" });
     expect((await call<BillingOverview>("GET", `${ORG}/billing`)).subscription.price).toBe(9900);
   });
 
@@ -342,7 +342,7 @@ describe("mock downloads", () => {
   it("renders invoices as HTML and CSV", async () => {
     const html = await download(`${ORG}/billing/invoices/inv_seed_01/download?format=html`);
     expect(html.type).toBe("text/html");
-    expect(html.content).toContain("WaiveNexa Technologies Private Limited");
+    expect(html.content).toContain("GAVOX AI Technologies Private Limited");
     const csv = await download(`${ORG}/billing/invoices/inv_seed_01/download?format=csv`);
     expect(csv.name).toMatch(/^WN-\d{4}-\d{6}\.csv$/);
     expect(csv.content.split("\n")[0]).toBe("Description,Quantity,Unit price (INR),Amount (INR)");
@@ -350,7 +350,7 @@ describe("mock downloads", () => {
 
   it("downloads stored files and image previews", async () => {
     const doc = await download(`${ORG}/storage/files/file_001/download`);
-    expect(doc.name).toBe("WaiveNexa Master Services Agreement v4.pdf.txt");
+    expect(doc.name).toBe("GAVOX AI Master Services Agreement v4.pdf.txt");
     const img = await download(`${ORG}/storage/files/file_009/download?inline=true`);
     expect(img.type).toBe("image/svg+xml");
   });

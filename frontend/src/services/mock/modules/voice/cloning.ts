@@ -29,7 +29,7 @@ import { voiceTables, type VoiceCloneRow, type VoiceRow } from "./tables";
 import { VOICE_SEED } from "./ids";
 import data from "@/services/mock/data/voice/clones.json";
 
-const MODULE = "Voice Platform";
+const MODULE = "Voice Studio";
 const MB = 1024 * 1024;
 
 /** Attributes requested for the cloned voice (applied to its library entry). */
@@ -597,7 +597,7 @@ function seed(db: MockDb) {
           cloneStatus: "ready",
           quality: s.type === "professional" ? "studio" : "high",
           tags: ["cloned", s.type],
-          previewText: "Welcome to WaiveNexa. Let me show you what we've built this quarter.",
+          previewText: "Welcome to GAVOX AI. Let me show you what we've built this quarter.",
           previewUrl: null,
           favoritedBy: [],
           synced: false,

@@ -1,3 +1,4 @@
+import { branding } from "@/config/branding";
 import * as React from "react";
 import {
   Alert,
@@ -29,8 +30,8 @@ const errorText = (err: unknown) => (err instanceof ApiError ? err.message : "So
 function RecoveryCodes({ codes }: { codes: string[] }) {
   const text = codes.join("\n");
   const download = () => {
-    const url = URL.createObjectURL(new Blob([`WaveNexa recovery codes\nEach code works once.\n\n${text}\n`], { type: "text/plain" }));
-    const a = Object.assign(document.createElement("a"), { href: url, download: "wavenexa-recovery-codes.txt" });
+    const url = URL.createObjectURL(new Blob([`${branding.name} recovery codes\nEach code works once.\n\n${text}\n`], { type: "text/plain" }));
+    const a = Object.assign(document.createElement("a"), { href: url, download: "gavox-recovery-codes.txt" });
     document.body.appendChild(a);
     a.click();
     a.remove();

@@ -1,3 +1,4 @@
+import { branding } from "@/config/branding";
 import * as React from "react";
 import { useRouter, useSearchParams, Link } from "@/shared/controllers/router";
 import { Alert, Button, OtpInput, toast } from "@wavenexa/ui";
@@ -37,7 +38,7 @@ function VerifyEmail() {
     try {
       const auth = await authApi.verifyEmail({ email, code: value });
       const me = await establish(auth);
-      toast.success("Email verified", { description: "Welcome to WaveNexa AI." });
+      toast.success("Email verified", { description: `Welcome to ${branding.name}.` });
       router.replace(routeAfterAuth(me));
     } catch (err) {
       const e = err instanceof ApiError ? err : null;

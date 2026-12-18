@@ -1,4 +1,4 @@
-# WaveNexa AI Multi-Agent Architecture
+# GAVOX AI Multi-Agent Architecture
 
 ## 1. Architecture Diagram
 

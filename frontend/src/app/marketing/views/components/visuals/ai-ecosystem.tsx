@@ -1,3 +1,4 @@
+import { Logo } from "@/components/branding/Logo";
 import type { CSSProperties } from "react";
 import { AudioLines, BookOpen, Bot, ChartNoAxesCombined, CheckCheck, MessageCircle, PhoneCall, Sparkles, Workflow } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -5,12 +6,12 @@ import type { LucideIcon } from "lucide-react";
 type Node = { label: string; icon: LucideIcon; angle: number; ring: "inner" | "outer" };
 
 const nodes: Node[] = [
-  { label: "Voice AI", icon: AudioLines, angle: -90, ring: "outer" },
+  { label: "Voice Studio", icon: AudioLines, angle: -90, ring: "outer" },
   { label: "WhatsApp", icon: MessageCircle, angle: -18, ring: "outer" },
   { label: "Workflows", icon: Workflow, angle: 54, ring: "outer" },
   { label: "Analytics", icon: ChartNoAxesCombined, angle: 126, ring: "outer" },
   { label: "Knowledge", icon: BookOpen, angle: 198, ring: "outer" },
-  { label: "Agents", icon: Bot, angle: 30, ring: "inner" },
+  { label: "Voice Agents", icon: Bot, angle: 30, ring: "inner" },
 ];
 
 /** Ring radii as a percentage of the square stage. */
@@ -22,7 +23,7 @@ function polar(angle: number, r: number) {
 }
 
 /**
- * Hero illustration: the WaveNexa core with its product "planets" orbiting slowly,
+ * Hero illustration: the GAVOX AI core with its product "planets" orbiting slowly,
  * data pulses travelling along the connections and live event toasts.
  * Purely decorative, so it is hidden from assistive technology. Every loop is a CSS animation ("Hero
  * illustration" in globals.css): no JavaScript ships for it, and reduced motion shows the still picture.
@@ -94,17 +95,9 @@ export function AiEcosystem() {
         <span className="eco-ripple absolute inset-0 rounded-[28px] border border-primary/40" />
         <span className="eco-ripple absolute inset-0 rounded-[28px] border border-primary/30" style={{ animationDelay: "1.4s" }} />
         <div
-          className="eco-pop relative grid size-20 place-items-center rounded-[28px] bg-brand-gradient shadow-glow-lg sm:size-24"
+          className="eco-pop relative grid size-20 place-items-center rounded-[28px] bg-white shadow-glow-lg sm:size-24"
         >
-          <span className="flex h-9 items-end gap-[5px] sm:h-10">
-            {[0.45, 0.85, 1, 0.65, 0.4].map((h, i) => (
-              <span
-                key={i}
-                className="eco-bar w-[5px] origin-bottom rounded-full bg-white"
-                style={{ height: `${h * 100}%`, opacity: 0.6 + h * 0.4, animationDelay: `${i * 0.12}s` }}
-              />
-            ))}
-          </span>
+          <Logo size="lg" showWordmark={false} />
         </div>
       </div>
 

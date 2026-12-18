@@ -1,3 +1,4 @@
+import { branding } from "@/config/branding";
 import * as React from "react";
 import {
   Alert,
@@ -69,7 +70,7 @@ function OAuthConnectDialog({ provider, open, onOpenChange }: { provider: Integr
             <p className="flex items-start gap-2">
               <ShieldCheck className="mt-0.5 size-4 shrink-0 text-success" aria-hidden />
               <span>
-                You&apos;ll be sent to {provider.name} to approve access, then brought back here. WaiveNexa never sees your {provider.name} password.
+                You&apos;ll be sent to {provider.name} to approve access, then brought back here. {branding.name} never sees your {provider.name} password.
               </span>
             </p>
             {provider.scopes.length > 0 && (

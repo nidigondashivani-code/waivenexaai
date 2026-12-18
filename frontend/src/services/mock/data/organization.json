@@ -1,8 +1,8 @@
 {
   "profile": {
-    "legalName": "WaiveNexa Technologies Private Limited",
+    "legalName": "GAVOX AI Technologies Private Limited",
     "website": "https://waivenexa.ai",
-    "description": "WaiveNexa builds AI employees for customer-facing teams: voice agents, WhatsApp assistants and support copilots that work in English and 10 Indian languages.",
+    "description": "GAVOX AI builds AI employees for customer-facing teams: voice agents, WhatsApp assistants and support copilots that work in English and 10 Indian languages.",
     "country": "IN",
     "timezone": "Asia/Kolkata",
     "currency": "INR",
@@ -14,7 +14,7 @@
     "secondaryColor": "#0EA5E9",
     "accentColor": "#F59E0B",
     "fontFamily": "Inter",
-    "emailFooter": "WaiveNexa Technologies Pvt. Ltd. · 4th Floor, Prestige Tech Park, Outer Ring Road, Bengaluru 560103 · support@waivenexa.ai",
+    "emailFooter": "GAVOX AI Technologies Pvt. Ltd. · 4th Floor, Prestige Tech Park, Outer Ring Road, Bengaluru 560103 · support@waivenexa.ai",
     "updatedDaysAgo": 41
   },
   "settings": {

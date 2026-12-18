@@ -144,14 +144,14 @@ export class InvitationsService {
     }
     await this.safeSend({
       to: user.email,
-      subject: `You've been added to ${org.name} on WaveNexa AI`,
+      subject: `You've been added to ${org.name} on GAVOX AI`,
       text: [
         `Hi ${user.name},`,
         '',
         `You now have access to ${org.name} as ${roleName(role)}.`,
         createdAccount && !dto.password
           ? 'We sent you a separate email with a link to choose your password.'
-          : 'Sign in with your WaveNexa AI account to get started.',
+          : 'Sign in with your GAVOX AI account to get started.',
         '',
         `${this.config.frontendUrl}/login`,
       ].join('\n'),
@@ -397,7 +397,7 @@ export class InvitationsService {
     const who = inviter?.name ?? org.name;
     await this.safeSend({
       to: email,
-      subject: `${who} invited you to join ${org.name} on WaveNexa AI`,
+      subject: `${who} invited you to join ${org.name} on GAVOX AI`,
       text: [
         `${who} invited you to join ${org.name} as ${roleName(role)}.`,
         ...(note ? ['', `"${note}"`] : []),

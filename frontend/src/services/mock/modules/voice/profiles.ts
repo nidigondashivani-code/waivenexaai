@@ -14,7 +14,7 @@ import data from "@/services/mock/data/voice/profiles.json";
 import { defaultProvider, voiceRef } from "./shared";
 import { ofOrg, voiceTables, type VoiceProfileRow } from "./tables";
 
-const MODULE = "Voice Platform";
+const MODULE = "Voice Studio";
 
 /* --------------------------------------------------------------- validation */
 

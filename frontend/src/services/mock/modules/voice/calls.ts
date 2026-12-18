@@ -38,7 +38,7 @@ import { VOICE_SEED } from "./ids";
 import { platformSettings, recordVoiceUsage } from "./shared";
 import { ofOrg, voiceSingletons, voiceTables, type VoiceCallRow, type VoiceConversationRow, type VoiceRecordingRow, type VoiceUsageRow } from "./tables";
 
-const MODULE = "Voice Platform";
+const MODULE = "Voice Studio";
 const MIN = 60_000;
 const DAY = 86_400_000;
 

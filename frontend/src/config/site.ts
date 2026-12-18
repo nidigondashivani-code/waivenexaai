@@ -1,3 +1,4 @@
+import { branding } from "@/config/branding";
 /**
  * Site-wide configuration and marketing copy.
  *
@@ -9,13 +10,12 @@ import { featurePath, getModule, modules, type ModuleId } from "@/config/modules
 import { routes } from "@/config/routes";
 
 export const siteConfig = {
-  name: "WaveNexa AI",
+  name: branding.name,
   url: import.meta.env.VITE_SITE_URL ?? "http://localhost:3000",
   /** Sales inbox used by "Talk to sales" (confirm before launch). */
   salesEmail: "sales@wavenexa.ai",
-  title: "WaveNexa AI · The AI customer engagement platform for enterprise teams",
-  description:
-    "Build AI agents that talk, chat and act. WaveNexa AI unifies voice agents, WhatsApp automation, knowledge-grounded answers and workflow automation in one secure, enterprise-ready platform.",
+  title: branding.title,
+  description: branding.description,
   keywords: [
     "AI agents",
     "voice AI",
@@ -34,7 +34,7 @@ export const appLinks = {
   signUp: routes.register,
   dashboard: routes.dashboard,
   demo: "/#contact",
-  sales: "mailto:sales@wavenexa.ai?subject=WaveNexa%20AI%20demo%20request",
+  sales: "mailto:sales@wavenexa.ai?subject=GAVOX%20AI%20demo%20request",
 };
 
 export const navLinks = [
@@ -105,17 +105,17 @@ export const products = [
   {
     id: "agents",
     icon: "Bot",
-    name: "Agent Builder",
-    tagline: "Design agents visually, ship them in hours.",
-    tags: ["Visual canvas", "Prompt versioning", "Simulation", "One-click publish"],
+    name: "Voice Agents",
+    tagline: "Build AI receptionists, sales and support agents, appointment schedulers, HR interviewers and trainers.",
+    tags: ["AI Receptionist", "AI Sales Agent", "AI Customer Support Agent", "AI Appointment Agent", "AI HR Interview Agent", "AI Training Agent"],
     href: featurePath(getModule("agents")),
   },
   {
     id: "voice",
     icon: "AudioLines",
-    name: "Voice AI",
-    tagline: "Human-sounding calls, inbound and outbound.",
-    tags: ["Inbound", "Outbound", "70+ languages"],
+    name: "Voice Studio",
+    tagline: "Customize, clone and test voices for your AI employees.",
+    tags: ["Voice Library", "Voice Profiles", "Voice Cloning", "Voice Customization", "Voice Testing", "Voice Analytics"],
     href: featurePath(getModule("voice")),
   },
   {
@@ -129,15 +129,15 @@ export const products = [
   {
     id: "knowledge",
     icon: "BookOpen",
-    name: "Knowledge AI",
-    tagline: "Answers grounded in your own documents.",
+    name: "Knowledge Intelligence",
+    tagline: "Give AI voice employees access to documents, FAQs, websites and policies with RAG search.",
     tags: ["Citations", "Hybrid search", "Auto-sync"],
     href: featurePath(getModule("knowledge")),
   },
   {
     id: "workflows",
     icon: "Workflow",
-    name: "Workflow Automation",
+    name: "AI Workflow Automation",
     tagline: "Connect agents to every system you run.",
     tags: ["Triggers", "Approvals", "Any API"],
     href: featurePath(getModule("workflows")),
@@ -164,7 +164,7 @@ export const products = [
 
 export const featureSections = {
   agentBuilder: {
-    eyebrow: "AI Agent Builder",
+    eyebrow: "Voice Agents",
     title: "Design production agents",
     highlight: "without writing code.",
     body: "Compose goals, knowledge, tools and guardrails on a visual canvas. Test against real transcripts, then publish to any channel with one click.",
@@ -176,7 +176,7 @@ export const featureSections = {
     ],
   },
   voice: {
-    eyebrow: "Voice AI",
+    eyebrow: "Voice Studio",
     title: "Phone calls that sound",
     highlight: "genuinely human.",
     body: "Ultra-low-latency voice agents that listen, interrupt naturally and resolve the request, across inbound support and outbound campaigns.",
@@ -200,7 +200,7 @@ export const featureSections = {
     ],
   },
   knowledge: {
-    eyebrow: "Knowledge AI (RAG)",
+    eyebrow: "Knowledge Intelligence (RAG)",
     title: "Answers you can trust,",
     highlight: "with sources attached.",
     body: "Connect your help centre, PDFs, Notion, Confluence and databases. Retrieval-augmented generation keeps every answer grounded and cited.",
@@ -212,7 +212,7 @@ export const featureSections = {
     ],
   },
   workflows: {
-    eyebrow: "Workflow Automation",
+    eyebrow: "AI Workflow Automation",
     title: "From conversation",
     highlight: "to completed task.",
     body: "Trigger multi-step workflows from any conversation: create tickets, update deals, schedule visits or call any API, with human approval steps where you need them.",
@@ -246,7 +246,7 @@ export const analyticsKpis = [
 ] as const;
 
 export const analyticsHighlights = [
-  "Conversation intelligence: sentiment, intent and topic trends",
+  "AI Conversation Intelligence with real-time transcription, summaries, sentiment analysis and intent detection",
   "Agent scorecards with QA auto-review of every interaction",
   "Funnel and revenue attribution across voice and WhatsApp",
   "Export to Snowflake, BigQuery or your BI tool",
@@ -326,7 +326,7 @@ export const pricingTiers: PricingTier[] = [
     monthly: null,
     annual: null,
     cta: "Talk to sales",
-    href: "mailto:sales@wavenexa.ai?subject=WaveNexa%20AI%20Enterprise",
+    href: "mailto:sales@wavenexa.ai?subject=GAVOX%20AI%20Enterprise",
     features: [
       "Custom volumes & committed-use pricing",
       "SSO, SCIM & audit log export",

@@ -63,7 +63,7 @@ describe("app router", { timeout: 60_000 }, () => {
   it("shows the not-found page for an unknown URL, with its title", async () => {
     await open("/no-such-page");
     expect(await screen.findByText("This page doesn't exist")).toBeTruthy();
-    await vi.waitFor(() => expect(document.title).toBe("Page not found · WaveNexa AI"));
+    await vi.waitFor(() => expect(document.title).toBe("Page not found · GAVOX AI"));
     expect(document.head.querySelector('meta[name="robots"]')?.getAttribute("content")).toBe("noindex, nofollow");
   });
 
@@ -75,7 +75,7 @@ describe("app router", { timeout: 60_000 }, () => {
   it("sends signed-out visitors from the dashboard to sign in, keeping the destination", async () => {
     const router = await open("/dashboard/users?status=active");
     expect(router.state.location.pathname + router.state.location.search).toBe("/login?next=%2Fdashboard%2Fusers%3Fstatus%3Dactive");
-    await vi.waitFor(() => expect(document.title).toBe("Sign in · WaveNexa AI"));
+    await vi.waitFor(() => expect(document.title).toBe("Sign in · GAVOX AI"));
     expect(document.head.querySelector('link[rel="canonical"]')?.getAttribute("href")).toBe("http://localhost:3000/login");
   });
 

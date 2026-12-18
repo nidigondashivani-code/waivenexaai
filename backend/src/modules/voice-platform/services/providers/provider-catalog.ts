@@ -36,5 +36,5 @@ export const UPCOMING_PROVIDERS: readonly ProviderDefinition[] = [
   upcoming('openai', 'OpenAI Voice', 'Realtime speech-to-speech and TTS voices.', ['tts', 'streaming', 'stt'], 'https://platform.openai.com/docs/guides/text-to-speech'),
   upcoming('cartesia', 'Cartesia', 'Sonic: real-time, low-latency streaming voices and cloning.', ['tts', 'streaming', 'cloning'], 'https://docs.cartesia.ai/'),
   upcoming('deepgram', 'Deepgram', 'Fast speech-to-text and Aura text-to-speech.', ['stt', 'tts', 'streaming'], 'https://developers.deepgram.com/'),
-  upcoming('waivenexa', 'WaiveNexa Voice Engine', "WaiveNexa's own voice engine for regulated workloads.", ['tts', 'streaming', 'stt', 'cloning', 'voice_changer'], 'https://docs.waivenexa.ai/voice-engine'),
+  upcoming('waivenexa', 'GAVOX AI Voice Engine', "GAVOX AI's own voice engine for regulated workloads.", ['tts', 'streaming', 'stt', 'cloning', 'voice_changer'], 'https://docs.waivenexa.ai/voice-engine'),
 ];

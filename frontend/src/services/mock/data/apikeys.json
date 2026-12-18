@@ -17,7 +17,7 @@
     {
       "id": "key_crm_sync",
       "name": "CRM sync (HubSpot)",
-      "description": "Nightly and on-demand contact sync between WaiveNexa and HubSpot.",
+      "description": "Nightly and on-demand contact sync between GAVOX AI and HubSpot.",
       "scopes": ["member:read", "member:export", "integration:read"],
       "createdBy": "usr_arjun",
       "createdDaysAgo": 92,

@@ -76,7 +76,7 @@ First warm run of each scenario. ✗ marks a failed check.
 > Book me a demo for Thursday at 3pm.
 
 - **qwen2.5:3b** (1.8 s): Sure thing. I'll book that for you. When should I connect you with the sales team? ✗ does not confirm a booking
-- **qwen2.5:7b** (7.3 s): Hi, this is Ava from WaiveNexa AI. I'd be happy to book that demo for you. Could you please provide me with your name and the name of your company?
+- **qwen2.5:7b** (7.3 s): Hi, this is Ava from GAVOX AI. I'd be happy to book that demo for you. Could you please provide me with your name and the name of your company?
 
 ### language: Spanish
 

@@ -1,3 +1,4 @@
+import { branding } from "@/config/branding";
 import * as React from "react";
 import { Alert, Badge } from "@wavenexa/ui";
 import { LogOut, Monitor, Smartphone, Tablet, UserX } from "lucide-react";
@@ -87,7 +88,7 @@ export function SessionsTab() {
   return (
     <div className="grid gap-4">
       <Alert variant="neutral" title="Sessions belong to the person, not the organization">
-        A WaveNexa session covers every organization its owner belongs to, so signing a member out here signs them out everywhere.
+        A {branding.name} session covers every organization its owner belongs to, so signing a member out here signs them out everywhere.
         You can only manage members whose role is not higher than yours.
       </Alert>
       <DataTable

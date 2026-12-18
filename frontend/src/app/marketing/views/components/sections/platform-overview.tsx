@@ -1,3 +1,4 @@
+import { branding } from "@/config/branding";
 import { Stagger, StaggerItem } from "@wavenexa/ui";
 import { GlassCard, Section, SectionHeading } from "@/app/marketing/views/components/section";
 import { SiteIcon } from "@/shared/views/icons";
@@ -11,7 +12,7 @@ export function PlatformOverview() {
         kicker="Platform overview"
         title="One platform for every"
         highlight="customer conversation."
-        lead="Stop stitching together bots, dialers and helpdesk plugins. WaveNexa AI gives every channel the same brain, the same data and the same guardrails."
+        lead={`Stop stitching together bots, dialers and helpdesk plugins. ${branding.name} gives every channel the same brain, the same data and the same guardrails.`}
       />
 
       <Stagger inView className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">

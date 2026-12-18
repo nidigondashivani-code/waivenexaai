@@ -1,4 +1,4 @@
-# devops-service — WaiveNexa AI DevOps control plane
+# devops-service — GAVOX AI DevOps control plane
 
 Backend API for operating the platform: deployments, servers, containers, pods, metrics, logs, alerts,
 autoscaling, CI/CD pipelines, backups and security events. There is no UI; the dashboard (or `curl`, CI jobs,
@@ -30,7 +30,7 @@ Container image: [`infrastructure/docker/devops-service.Dockerfile`](../../infra
 
 | | |
 |---|---|
-| Authentication | `Authorization: Bearer <token>`. An **operator token**: only its sha256 is configured, in `DEVOPS_API_TOKENS=role:label:sha256`. Or an **access token from the WaiveNexa API**: HS256 with `DEVOPS_JWT_SECRET` = the API's `JWT_ACCESS_SECRET`, with issuer, audience and expiry checked. |
+| Authentication | `Authorization: Bearer <token>`. An **operator token**: only its sha256 is configured, in `DEVOPS_API_TOKENS=role:label:sha256`. Or an **access token from the GAVOX AI API**: HS256 with `DEVOPS_JWT_SECRET` = the API's `JWT_ACCESS_SECRET`, with issuer, audience and expiry checked. |
 | Authorization | `viewer` reads. `operator` also restarts, scales, rolls back, backs up and restores. `admin` also silences alerts and reads `/audit`. Users get a role only if their email is in `DEVOPS_{ADMIN,OPERATOR,VIEWER}_EMAILS`. |
 | Audit | Every mutation, including denied and failed attempts, writes a JSON line `{"msg":"audit", actor, role, action, target, result, requestId}`, which Loki collects. 401/403 responses also log `auth_denied`. |
 | Abuse limits | Per-actor rate limit on mutations, a 16 KiB JSON body limit, and path parameters validated by pattern. Clients pick metric presets and log filters: they never send PromQL or LogQL. |

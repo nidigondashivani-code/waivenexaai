@@ -150,7 +150,7 @@ export function VoiceChangerPage() {
 
   return (
     <VoicePage
-      title="Voice Changer"
+      title="Voice Customization"
       icon="WandSparkles"
       description="Shape pitch, tone, gender, age and clarity, and hear the result in real time. Save the settings as presets your team can reuse."
     >

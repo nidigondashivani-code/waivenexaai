@@ -206,9 +206,9 @@ describe("speech", () => {
   beforeEach(() => signInAs("superadmin"));
 
   it("is simulated in demo mode", async () => {
-    const r = await call<SpeechResult>("POST", `${V}/speech`, { text: "Welcome to WaiveNexa", voiceId: VOICE_SEED.voices.aria });
+    const r = await call<SpeechResult>("POST", `${V}/speech`, { text: "Welcome to GAVOX AI", voiceId: VOICE_SEED.voices.aria });
     expect(r).toMatchObject({ mode: "simulated", audioUrl: null, providerKey: "elevenlabs" });
-    expect(r.text).toContain("wave nexa"); // global pronunciation rule
+    expect(r.text).toContain("gavox A I"); // global pronunciation rule
     expect(r.note).toMatch(/demo mode/);
     expect((await failure(call("POST", `${V}/speech`, { text: "", voiceId: VOICE_SEED.voices.aria }))).code).toBe("TEXT_REQUIRED");
   });
@@ -279,7 +279,7 @@ describe("voice profiles", () => {
     const fd = await call<VoiceProfile>("GET", `${V}/profiles/${VOICE_SEED.profiles.frontDesk}`);
     expect(fd).toMatchObject({ isDefault: true, voiceId: VOICE_SEED.voices.aria, providerKey: "elevenlabs", providerId: EL });
     expect(fd.voice?.name).toBe("Aria");
-    expect(fd.pronunciation.some((r) => r.term === "WaiveNexa")).toBe(true);
+    expect(fd.pronunciation.some((r) => r.term === "GAVOX AI")).toBe(true);
     expect((await call<Paginated<VoiceProfile>>("GET", `${V}/profiles?language=hi-IN`)).items.map((p) => p.id)).toEqual([VOICE_SEED.profiles.hindi]);
     expect((await call<Paginated<VoiceProfile>>("GET", `${V}/profiles?voiceId=${VOICE_SEED.voices.marcus}`)).items[0]!.id).toBe(VOICE_SEED.profiles.sales);
   });

@@ -302,9 +302,9 @@ export function VoiceWorkflowPage() {
 
   return (
     <VoicePage
-      title="Workflow"
+      title="AI Workflow Automation"
       icon="Workflow"
-      description="Design what happens on every call: from the caller's words through knowledge, tools and integrations to the spoken answer."
+      description="Use business rules to trigger CRM actions, notifications and integrations during calls."
       actions={
         canCreate && (
           <Button leftIcon={<Plus />} onClick={() => setCreating(true)}>

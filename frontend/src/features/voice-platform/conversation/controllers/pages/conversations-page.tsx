@@ -99,7 +99,7 @@ export function ConversationsPage() {
   ];
 
   return (
-    <VoicePage title="Conversations" icon="MessagesSquare" description="Transcripts, sentiment, intents and AI decisions from every voice conversation.">
+    <VoicePage title="AI Conversation Intelligence" icon="MessagesSquare" description="Review transcripts and summaries to understand customer intent, sentiment and agent performance.">
       <DataTable
         label="Conversations"
         columns={columns}

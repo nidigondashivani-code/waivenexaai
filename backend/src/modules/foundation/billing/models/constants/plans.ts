@@ -66,7 +66,7 @@ export const PLANS: readonly PlanDefinition[] = [
   {
     id: 'growth',
     name: 'Growth',
-    description: 'For established teams running their business on WaveNexa.',
+    description: 'For established teams running their business on GAVOX AI.',
     rank: 2,
     prices: { USD: { monthly: 9_900, yearly: 99_000 }, INR: { monthly: 699_900, yearly: 6_999_000 } },
     limits: { seats: 50, storageGb: 100, aiCredits: 100_000, voiceMinutes: 3_000, whatsappMessages: 10_000, apiCalls: 1_000_000 },

@@ -1,3 +1,5 @@
+import { branding } from "@/config/branding";
+import { routes } from "@/config/routes";
 import { Link } from "@/shared/controllers/router";
 import { ArrowRight, PlayCircle, ShieldCheck } from "lucide-react";
 import { Button, Reveal } from "@wavenexa/ui";
@@ -16,7 +18,7 @@ export function Hero() {
           <Reveal>
             <a href="#products" className="group inline-flex">
               <Kicker className="transition-colors group-hover:border-primary/35">
-                <span className="hidden sm:inline">New ·</span> Voice agents in 70+ languages
+                {branding.platform}
                 <ArrowRight aria-hidden className="size-3 transition-transform group-hover:translate-x-0.5" />
               </Kicker>
             </a>
@@ -27,23 +29,22 @@ export function Hero() {
               id="hero-title"
               className="mt-6 text-balance text-[2.6rem] font-extrabold leading-[1.04] tracking-[-0.04em] text-foreground sm:text-6xl lg:text-[4.1rem]"
             >
-              AI agents that talk, chat and <span className="text-gradient">get work done.</span>
+              {branding.hero}
             </h1>
           </Reveal>
 
           <Reveal preset="rise">
             <p className="mt-6 max-w-xl text-pretty text-base leading-relaxed text-muted-foreground sm:text-lg">
-              WaveNexa AI unifies voice agents, WhatsApp automation, knowledge-grounded answers and workflows in one
-              secure platform, so every customer gets an instant, accurate, human-quality experience.
+              {branding.subheading}
             </p>
           </Reveal>
 
           <Reveal delay={0.18} className="mt-9 flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
             <Button asChild size="lg" rightIcon={<ArrowRight />}>
-              <Link href={appLinks.signUp}>Start free trial</Link>
+              <Link href={appLinks.signUp}>{branding.create}</Link>
             </Button>
             <Button asChild size="lg" variant="outline" leftIcon={<PlayCircle className="text-primary" />}>
-              <Link href={appLinks.demo}>Book a demo</Link>
+              <Link href={routes.voice.library}>{branding.explore}</Link>
             </Button>
           </Reveal>
 

@@ -1,10 +1,11 @@
+import { branding } from "@/config/branding";
 /**
  * Every URL of the platform. Layouts and pages are lazy route modules, so each page ships as its own
  * chunk and the dashboard shell, the auth card and the marketing chrome are only downloaded where used.
  *
  *   /                                   marketing layout (navbar + footer)
  *   /features, /features/:slug
- *   /login, /register, /verify-email,   auth layout (AuthShell)
+ *   /login, /register, /verify-email,   auth layout (AuthLayout)
  *   /forgot-password, /reset-password,
  *   /auth/callback, /invite, /onboarding
  *   /dashboard/**                       dashboard layout (DashboardShell); /dashboard/voice/** adds the voice player
@@ -75,7 +76,7 @@ const featureMetadata = (slug: string | undefined): Metadata => {
 
 const featuresTitle = "Products: AI agents, voice, WhatsApp, CRM and more";
 const featuresDescription =
-  "Explore the seven WaveNexa AI products: AI Agents, Voice AI, WhatsApp AI, CRM, Knowledge AI, Analytics and Workflow Automation, all on one secure platform.";
+  `Explore ${branding.name} Voice Agents, Voice Studio, Knowledge Intelligence, AI Workflows and conversation analytics.`;
 
 const marketing: RouteObject = {
   lazy: route(() => import("@/layouts/marketing-layout")),
@@ -115,8 +116,8 @@ const auth: RouteObject = {
     {
       errorElement: <AuthError />,
       children: [
-        { path: "login", handle: meta({ title: "Sign in", canonical: "/login" }), lazy: route(() => import("@/features/authentication/controllers/pages/login-page")) },
-        { path: "register", handle: meta({ title: "Create your account", canonical: "/register" }), lazy: route(() => import("@/features/authentication/controllers/pages/register-page")) },
+        { path: "login", handle: meta({ title: "Sign in", canonical: "/login" }), lazy: route(() => import("@/modules/authentication/pages/LoginPage")) },
+        { path: "register", handle: meta({ title: "Create your account", canonical: "/register" }), lazy: route(() => import("@/modules/authentication/pages/RegisterPage")) },
         { path: "verify-email", handle: meta({ title: "Verify your email", robots: { index: false } }), lazy: route(() => import("@/features/authentication/controllers/pages/verify-email-page")) },
         { path: "forgot-password", handle: meta({ title: "Reset your password", robots: { index: false } }), lazy: route(() => import("@/features/authentication/controllers/pages/forgot-password-page")) },
         { path: "reset-password", handle: meta({ title: "Choose a new password", robots: { index: false } }), lazy: route(() => import("@/features/authentication/controllers/pages/reset-password-page")) },
@@ -132,7 +133,7 @@ const voice: RouteObject = {
   path: "voice",
   lazy: route(() => import("@/layouts/voice-layout")),
   children: [
-    { index: true, handle: titled("Voice Platform"), lazy: page(() => import("@/features/voice-platform/dashboard").then((m) => m.VoiceDashboardPage)) },
+    { index: true, handle: titled("Voice Studio"), lazy: page(() => import("@/features/voice-platform/dashboard").then((m) => m.VoiceDashboardPage)) },
     { path: "providers", handle: titled("Voice Providers"), lazy: page(() => import("@/features/voice-platform/providers/manager").then((m) => m.VoiceProvidersPage)) },
     { path: "library", handle: titled("Voice Library"), lazy: page(() => import("@/features/voice-platform/library").then((m) => m.VoiceLibraryPage)) },
     { path: "profiles", handle: titled("Voice Profiles"), lazy: page(() => import("@/features/voice-platform/profiles").then((m) => m.VoiceProfilesPage)) },
@@ -140,14 +141,14 @@ const voice: RouteObject = {
     { path: "agents/new", handle: titled("New voice agent"), lazy: page(() => import("@/features/voice-platform/agents").then((m) => m.AgentBuilderPage)) },
     { path: "agents/:agentId", handle: titled("Voice agent"), lazy: route(() => import("./dashboard/voice-agent")) },
     { path: "cloning", handle: titled("Voice Cloning"), lazy: page(() => import("@/features/voice-platform/cloning").then((m) => m.VoiceCloningPage)) },
-    { path: "changer", handle: titled("Voice Changer"), lazy: page(() => import("@/features/voice-platform/voice-changer").then((m) => m.VoiceChangerPage)) },
+    { path: "changer", handle: titled("Voice Customization"), lazy: page(() => import("@/features/voice-platform/voice-changer").then((m) => m.VoiceChangerPage)) },
     { path: "calls", handle: titled("Call Engine"), lazy: page(() => import("@/features/voice-platform/call-engine").then((m) => m.CallEnginePage)) },
-    { path: "conversations", handle: titled("Conversations"), lazy: page(() => import("@/features/voice-platform/conversation/controllers/pages/conversations-page").then((m) => m.ConversationsPage)) },
+    { path: "conversations", handle: titled("Conversation Intelligence"), lazy: page(() => import("@/features/voice-platform/conversation/controllers/pages/conversations-page").then((m) => m.ConversationsPage)) },
     { path: "conversations/:conversationId", handle: titled("Conversation"), lazy: route(() => import("./dashboard/voice-conversation")) },
     { path: "recordings", handle: titled("Recordings"), lazy: page(() => import("@/features/voice-platform/recordings").then((m) => m.RecordingsPage)) },
     { path: "analytics", handle: titled("Voice Analytics"), lazy: page(() => import("@/features/voice-platform/analytics").then((m) => m.VoiceAnalyticsPage)) },
     { path: "knowledge", handle: titled("Knowledge"), lazy: route(() => import("./dashboard/voice-knowledge")) },
-    { path: "workflow", handle: titled("Workflow"), lazy: page(() => import("@/features/voice-platform/workflow").then((m) => m.VoiceWorkflowPage)) },
+    { path: "workflow", handle: titled("AI Workflow Automation"), lazy: page(() => import("@/features/voice-platform/workflow").then((m) => m.VoiceWorkflowPage)) },
     { path: "settings", handle: titled("Voice Settings"), lazy: page(() => import("@/features/voice-platform/settings").then((m) => m.VoiceSettingsPage)) },
   ],
 };
@@ -155,7 +156,7 @@ const voice: RouteObject = {
 const dashboard: RouteObject = {
   path: "dashboard",
   // Titles below are put into this template; the default covers any page without its own.
-  handle: meta({ title: { default: "Dashboard", template: "%s · WaveNexa AI" }, robots: { index: false, follow: false } }),
+  handle: meta({ title: { default: "Dashboard", template: `%s · ${branding.name}` }, robots: { index: false, follow: false } }),
   lazy: route(() => import("@/layouts/dashboard-layout")),
   children: [
     {
@@ -181,7 +182,7 @@ const dashboard: RouteObject = {
         { path: "users", handle: titled("Users"), lazy: page(() => import("@/features/organization/users").then((m) => m.UsersPage)) },
         { path: "webhooks", handle: titled("Webhooks"), lazy: page(() => import("@/features/developer/webhooks").then((m) => m.WebhooksPage)) },
         { path: "workspaces", handle: titled("Workspaces"), lazy: page(() => import("@/features/organization/workspaces").then((m) => m.WorkspacesPage)) },
-        { path: "knowledge", handle: titled("Knowledge Platform"), lazy: route(() => import("./dashboard/knowledge")) },
+        { path: "knowledge", handle: titled("Knowledge Intelligence"), lazy: route(() => import("./dashboard/knowledge")) },
         {
           path: "knowledge/:section",
           loader: ({ params }) => {

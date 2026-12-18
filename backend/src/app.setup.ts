@@ -52,7 +52,7 @@ export function configureApp(app: NestExpressApplication, opts: { swagger?: bool
 
   if (opts.swagger !== false) {
     const doc = new DocumentBuilder()
-      .setTitle('WaiveNexa AI — Foundation Platform API')
+      .setTitle('GAVOX AI — Foundation Platform API')
       .setDescription(
         'Identity, organizations, workspaces, users, departments, teams, RBAC, API keys, webhooks, integrations, ' +
           'notifications, activity & audit logs, storage, billing, security and settings. ' +

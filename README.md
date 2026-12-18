@@ -1,6 +1,6 @@
-# WaiveNexa AI
+# GAVOX AI
 
-Monorepo for the WaiveNexa AI platform. The **Foundation Platform** is the enterprise core every module reuses:
+Monorepo for the GAVOX AI platform. The **Foundation Platform** is the enterprise core every module reuses:
 organizations, workspaces, users, departments, teams, roles and permissions, API keys, webhooks, integrations,
 notifications, activity and audit logs, storage, billing, security and settings. Business modules (Voice AI, WhatsApp AI,
 CRM, agents, workflows, analytics…) must build on it and never re-implement auth, users, permissions, settings or organizations.

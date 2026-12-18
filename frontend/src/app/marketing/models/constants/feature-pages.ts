@@ -1,3 +1,4 @@
+import { branding } from "@/config/branding";
 /**
  * Copy for the public product detail pages (`/features/<slug>`), one entry per platform module.
  *
@@ -104,7 +105,7 @@ export const featurePages: Record<ModuleId, FeaturePageContent> = {
       "Natural, low-latency AI voice agents that answer inbound calls, run outbound campaigns and resolve requests in 70+ languages on your existing telephony.",
     hero: headline(
       featureSections.voice,
-      "WaveNexa voice agents answer on the first ring, handle interruptions and accents, and complete the task: rebooking, refunds, payments, verification. When a person is needed, the call transfers warm with the full context on screen.",
+      `${branding.name} voice agents answer on the first ring, handle interruptions and accents, and complete the task: rebooking, refunds, payments, verification. When a person is needed, the call transfers warm with the full context on screen.`,
     ),
     stats: [
       { value: "<600ms", label: "average response latency" },
@@ -216,7 +217,7 @@ export const featurePages: Record<ModuleId, FeaturePageContent> = {
       eyebrow: "AI CRM",
       title: "Every customer and every conversation,",
       highlight: "in one timeline.",
-      lead: "WaveNexa CRM is the shared memory behind every agent. Calls, WhatsApp threads, emails and agent actions are logged against the right contact and deal automatically, so your team and your AI always pick up where the last conversation ended.",
+      lead: `${branding.name} CRM is the shared memory behind every agent. Calls, WhatsApp threads, emails and agent actions are logged against the right contact and deal automatically, so your team and your AI always pick up where the last conversation ended.`,
     },
     stats: [
       { value: "100%", label: "of AI conversations logged automatically" },
@@ -247,7 +248,7 @@ export const featurePages: Record<ModuleId, FeaturePageContent> = {
     faqs: [
       {
         q: "Do we have to replace our current CRM?",
-        a: "No. Use WaveNexa CRM as your system of record, or keep Salesforce, HubSpot, Dynamics 365, Zoho CRM or Pipedrive and sync contacts, deals and activities both ways.",
+        a: `No. Use ${branding.name} CRM as your system of record, or keep Salesforce, HubSpot, Dynamics 365, Zoho CRM or Pipedrive and sync contacts, deals and activities both ways.`,
       },
       {
         q: "What do agents log automatically?",
@@ -271,7 +272,7 @@ export const featurePages: Record<ModuleId, FeaturePageContent> = {
       "Connect help centres, documents and databases. Retrieval-augmented generation keeps every AI answer grounded in your content, permission-aware and cited.",
     hero: headline(
       featureSections.knowledge,
-      "Knowledge AI turns the content you already maintain into answers your agents and employees can trust. Every response is retrieved from approved sources, respects document permissions and shows exactly where it came from.",
+      "Knowledge Intelligence turns the content you already maintain into answers your agents and employees can trust. Every response is retrieved from approved sources, respects document permissions and shows exactly where it came from.",
     ),
     stats: [
       { value: "96%", label: "answer accuracy on evaluation sets" },
@@ -344,7 +345,7 @@ export const featurePages: Record<ModuleId, FeaturePageContent> = {
       { icon: "Upload", title: "Export to your warehouse", body: "Stream conversations and metrics to Snowflake, BigQuery or your BI tool on a schedule or in real time." },
     ],
     steps: [
-      { title: "Channels connect themselves", body: "Every conversation handled on WaveNexa is captured, transcribed and tagged with no extra setup." },
+      { title: "Channels connect themselves", body: `Every conversation handled on ${branding.name} is captured, transcribed and tagged with no extra setup.` },
       { title: "Define what good looks like", body: "Set QA rubrics, resolution goals and revenue events so every conversation is measured the same way." },
       { title: "Act on what you find", body: "Share dashboards, subscribe to alerts and send insights straight back into agent and content improvements." },
     ],

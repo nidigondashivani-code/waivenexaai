@@ -1,3 +1,4 @@
+import { branding } from "@/config/branding";
 import * as React from "react";
 import { Link, dynamic } from "@/shared/controllers/router";
 import { Alert, Badge, Button, Card, Skeleton, Stagger, StaggerItem, cn } from "@wavenexa/ui";
@@ -247,9 +248,9 @@ export function VoiceDashboardPage() {
 
   return (
     <VoicePage
-      title="Voice Platform"
+      title={`${branding.name} Dashboard`}
       icon="AudioLines"
-      description="AI voice agents, calls, conversations and providers in one place."
+      description={branding.welcome}
       actions={
         <>
           {dataUpdatedAt > 0 && (

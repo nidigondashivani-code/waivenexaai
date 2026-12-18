@@ -13,7 +13,7 @@ import { advanceCalls, agentInfo, callTable, orgTimeZone, zoned } from "./calls"
 import { platformSettings } from "./shared";
 import { voiceTables, type VoiceConversationRow, type VoiceRecordingRow } from "./tables";
 
-const MODULE = "Voice Platform";
+const MODULE = "Voice Studio";
 
 const agentRef = (db: MockDb, organizationId: string, id: string | null) => {
   if (!id) return null;

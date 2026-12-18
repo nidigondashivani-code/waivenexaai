@@ -228,9 +228,9 @@ export const DEFAULT_VOICE_SETTINGS: VoiceSettings = {
 
 export interface PronunciationRule {
   id: string;
-  /** Text as written, e.g. "WaiveNexa" */
+  /** Text as written, e.g. "GAVOX AI" */
   term: string;
-  /** How to say it: an alias ("wave nexa") or a phoneme string. */
+  /** How to say it: an alias ("gavox A I") or a phoneme string. */
   replacement: string;
   type: "alias" | "phoneme";
   alphabet: "ipa" | "cmu" | null;

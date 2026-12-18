@@ -12,7 +12,7 @@ vi.mock("@/shared/controllers/router/navigation", () => ({ useRouter: () => rout
 vi.mock("@/controllers/providers/auth-provider", () => ({
   useAuth: () => ({ status: "unauthenticated", user: null, memberships: [], signIn, establish: vi.fn(), routeAfterAuth: () => "/dashboard" }),
 }));
-import LoginPage from "@/features/authentication/controllers/pages/login-page";
+import LoginPage from "@/modules/authentication/pages/LoginPage";
 
 beforeEach(() => {
   signIn.mockReset();
@@ -32,7 +32,7 @@ it("keeps the password masked and intact after a failed sign-in", async () => {
   signIn.mockRejectedValue(new ApiError(0, null));
   render(<LoginPage />, { wrapper: MemoryRouter });
   const user = await fill();
-  await user.click(screen.getByRole("button", { name: "Sign in" }));
+  await user.click(screen.getByRole("button", { name: "Sign In" }));
   await screen.findByText(/can't reach the server/i);
   const password = screen.getByLabelText<HTMLInputElement>("Password");
   expect(password.value).toBe("s3cret-Pass");
@@ -49,7 +49,16 @@ it("sends one request however often the form is submitted", async () => {
   expect(signIn).toHaveBeenCalledWith({ email: "asha@example.com", password: "s3cret-Pass", rememberMe: true });
 });
 
-it("shows no demo accounts, claims or unconfigured SSO", () => {
+it("shows no demo accounts or operational claims", () => {
   const { container } = render(<LoginPage />, { wrapper: MemoryRouter });
-  expect(container.textContent).not.toMatch(/demo|operational|teams|continue with/i);
+  expect(container.textContent).not.toMatch(/demo|operational|teams/i);
+});
+
+it("offers the social buttons as placeholders when no provider is configured", async () => {
+  render(<LoginPage />, { wrapper: MemoryRouter });
+  const user = userEvent.setup();
+  for (const name of ["Google", "Microsoft", "GitHub"]) {
+    await user.click(screen.getByRole("button", { name: `Continue with ${name}` }));
+    expect(screen.getByRole("status").textContent).toContain(`${name} sign-in isn't available yet`);
+  }
 });

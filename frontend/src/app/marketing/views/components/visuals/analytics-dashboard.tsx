@@ -12,7 +12,7 @@ const compact = (v: number | string) => new Intl.NumberFormat("en", { notation: 
 
 export function AnalyticsDashboard() {
   return (
-    <VisualFrame title="analytics.wavenexa.ai / overview · last 8 months">
+    <VisualFrame title="analytics.gavox.ai / overview · last 8 months">
       <div className="flex flex-col gap-5 p-4 sm:p-6">
         <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {analyticsKpis.map((k) => (

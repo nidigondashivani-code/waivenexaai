@@ -16,7 +16,7 @@ export function RagVisual() {
   const { ref, step } = useSequence<HTMLDivElement>(5, { interval: 850, hold: 3600 });
 
   return (
-    <VisualFrame title="knowledge.wavenexa.ai / playground">
+    <VisualFrame title="knowledge.gavox.ai / playground">
       <div ref={ref} className="flex flex-col gap-4 p-5 sm:p-6">
         <div className="flex items-center gap-2.5 rounded-xl border border-primary/15 bg-white px-3.5 py-3 shadow-xs">
           <Search className="size-4 text-primary" />

@@ -25,7 +25,7 @@ import { VOICE_SEED } from "./ids";
 import { gatewayError, gatewayFor, maskKey, newProviderRow, orgProviders, platformSettings, requireProvider } from "./shared";
 import { ofOrg, voiceTables, type VoiceProviderRow, type VoiceRow } from "./tables";
 
-const MODULE = "Voice Platform";
+const MODULE = "Voice Studio";
 
 /* -------------------------------------------------------------------- views */
 

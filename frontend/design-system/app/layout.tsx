@@ -4,8 +4,8 @@ import { ThemeProvider, Toaster } from "@wavenexa/ui";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "WaveNexa Design System",
-  description: "Tokens, theme and components for WaveNexa AI.",
+  title: "GAVOX AI Design System",
+  description: "Tokens, theme and components for GAVOX AI.",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

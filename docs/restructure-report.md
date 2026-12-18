@@ -1,4 +1,4 @@
-# WaiveNexa AI restructuring and verification
+# GAVOX AI restructuring and verification
 
 The working tree was clean before the move. The [file inventory](restructure-files.csv) lists the original and current paths of the project files, including files modified during a move. The report and inventory are the two additional review artifacts.
 

@@ -1,6 +1,6 @@
-# WaiveNexa AI — Deployment & DevOps guide
+# GAVOX AI — Deployment & DevOps guide
 
-The DevOps layer runs WaiveNexa AI on a laptop, a single VM (Docker Compose) or any Kubernetes cluster
+The DevOps layer runs GAVOX AI on a laptop, a single VM (Docker Compose) or any Kubernetes cluster
 (AWS, Azure, Google Cloud, DigitalOcean, self-hosted). It covers four environments: development,
 testing, staging and production.
 

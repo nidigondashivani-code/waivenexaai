@@ -1,6 +1,7 @@
+import { Logo } from "@/components/branding/Logo";
 import * as React from "react";
 import { usePathname, useRouter } from "@/shared/controllers/router";
-import { Logo, MotionFeatures, SidebarInset, SidebarProvider, Skeleton, Spinner, TooltipProvider } from "@wavenexa/ui";
+import { MotionFeatures, SidebarInset, SidebarProvider, Skeleton, Spinner, TooltipProvider } from "@wavenexa/ui";
 import { routes } from "@/config/routes";
 import { useRequireAuth } from "@/controllers/providers/auth-provider";
 import { ConfirmProvider } from "@/shared/views/components/confirm-dialog";

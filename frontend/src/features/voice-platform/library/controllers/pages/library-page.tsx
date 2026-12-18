@@ -153,7 +153,7 @@ export function VoiceLibraryPage() {
     <VoicePage
       title="Voice Library"
       icon="Library"
-      description="Browse, preview and favorite voices from every connected provider."
+      description="Use Voice Testing to preview voices from connected providers and save your favorites."
       actions={
         <Button asChild variant="outline" leftIcon={<Server />}>
           <Link href={routes.voice.providers}>Providers</Link>

@@ -1,13 +1,13 @@
 openapi: 3.1.0
 info:
-  title: WaiveNexa AI — DevOps API
+  title: GAVOX AI — DevOps API
   version: 1.0.0
   description: |
-    Control plane for the WaiveNexa AI platform: deployments, servers, containers, pods, metrics, logs,
+    Control plane for the GAVOX AI platform: deployments, servers, containers, pods, metrics, logs,
     alerts, autoscaling, CI/CD pipelines, backups and security events. Backend only (no UI).
 
     **Authentication.** `Authorization: Bearer <token>` with either an operator token (configured as a
-    sha256 hash in `DEVOPS_API_TOKENS`) or an access token issued by the WaiveNexa API (HS256, role from the
+    sha256 hash in `DEVOPS_API_TOKENS`) or an access token issued by the GAVOX AI API (HS256, role from the
     `DEVOPS_*_EMAILS` allowlists).
 
     **Roles.** `viewer` reads; `operator` also restarts, scales, rolls back, backs up and restores; `admin`

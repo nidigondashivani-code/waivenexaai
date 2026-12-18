@@ -127,7 +127,7 @@ const isTextual = (mime: string, name: string) => /^text\//.test(mime) || /json|
 
 /** A believable stand-in for a seeded file's content. */
 function placeholderContent(db: MockDb, f: FileRow): { name: string; content: string; type: string } {
-  const by = userSummary(db, f.uploadedById)?.name ?? "WaiveNexa";
+  const by = userSummary(db, f.uploadedById)?.name ?? "GAVOX AI";
   if (f.content && !f.content.startsWith("data:")) return { name: f.name, content: f.content, type: f.mimeType };
   if (/csv/.test(f.mimeType) || f.name.endsWith(".csv")) {
     return {
@@ -137,7 +137,7 @@ function placeholderContent(db: MockDb, f: FileRow): { name: string; content: st
     };
   }
   if (/markdown|text\/plain/.test(f.mimeType)) {
-    return { name: f.name, type: f.mimeType, content: `# ${f.name.replace(/\.[^.]+$/, "")}\n\nUploaded by ${by}.\n\nThis is sample content from the WaiveNexa demo workspace.\n` };
+    return { name: f.name, type: f.mimeType, content: `# ${f.name.replace(/\.[^.]+$/, "")}\n\nUploaded by ${by}.\n\nThis is sample content from the GAVOX AI demo workspace.\n` };
   }
   return {
     name: `${f.name}.txt`,
@@ -152,7 +152,7 @@ function previewSvg(f: FileRow): string {
   if (f.content?.startsWith("data:image/")) {
     return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800"><image href="${f.content}" x="0" y="0" width="1200" height="800" preserveAspectRatio="xMidYMid meet"/></svg>`;
   }
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2563eb"/><stop offset="1" stop-color="#0ea5e9"/></linearGradient></defs><rect width="1200" height="675" fill="url(#g)"/><text x="600" y="320" font-family="system-ui,sans-serif" font-size="44" font-weight="700" fill="#fff" text-anchor="middle">${esc(f.name)}</text><text x="600" y="380" font-family="system-ui,sans-serif" font-size="24" fill="#e0f2fe" text-anchor="middle">Preview placeholder · WaiveNexa demo data</text></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2563eb"/><stop offset="1" stop-color="#0ea5e9"/></linearGradient></defs><rect width="1200" height="675" fill="url(#g)"/><text x="600" y="320" font-family="system-ui,sans-serif" font-size="44" font-weight="700" fill="#fff" text-anchor="middle">${esc(f.name)}</text><text x="600" y="380" font-family="system-ui,sans-serif" font-size="24" fill="#e0f2fe" text-anchor="middle">Preview placeholder · GAVOX AI demo data</text></svg>`;
 }
 
 function requireFile(ctx: OrgContext): FileRow {

@@ -1,4 +1,4 @@
-# WaiveNexa AI on Kubernetes
+# GAVOX AI on Kubernetes
 
 These manifests are plain Kustomize, built with `kubectl kustomize` / `kubectl apply -k`. No Helm is required, and every directory is independently buildable. The full architecture and operations guide is in `docs/deployment-guide/`.
 

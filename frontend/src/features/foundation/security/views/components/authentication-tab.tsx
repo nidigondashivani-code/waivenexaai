@@ -1,3 +1,4 @@
+import { branding } from "@/config/branding";
 import * as React from "react";
 import { z } from "zod";
 import { Alert } from "@wavenexa/ui";
@@ -97,7 +98,7 @@ export function AuthenticationTab({ settings }: { settings: SecuritySettings }) 
       description="Rules for how members sign in. Account-wide rules (password length, expiry, session limits) apply the strictest policy of every organization a person belongs to."
     >
       <Alert variant="info" title="Character requirements">
-        Every WaveNexa account already needs upper- and lower-case letters, a number and a symbol. The switches below record your
+        Every {branding.name} account already needs upper- and lower-case letters, a number and a symbol. The switches below record your
         organization&apos;s policy and count towards its security score.
       </Alert>
       <FormBuilder

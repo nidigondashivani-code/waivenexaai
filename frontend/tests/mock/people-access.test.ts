@@ -101,7 +101,7 @@ describe("mock users", () => {
     localStorage.clear(); // signed out
     const preview = await mockRequest<InvitationPreview>("GET", `/invitations/preview?token=${token}`);
     expect(preview).toMatchObject({ email: "new.hire@waivenexa.ai", role: "MANAGER", accountExists: false });
-    expect(preview.organization.name).toBe("WaiveNexa Technologies");
+    expect(preview.organization.name).toBe("GAVOX AI Technologies");
     expect((await failure(mockRequest("POST", "/invitations/accept-new", { token, name: "New Hire", password: "weak" }))).code).toBe("WEAK_PASSWORD");
     const auth = await mockRequest<AuthResponse & { organization: { id: string } }>("POST", "/invitations/accept-new", { token, name: "Nova Hire", password: "Str0ng!Passw0rd" });
     expect(auth.user.email).toBe("new.hire@waivenexa.ai");

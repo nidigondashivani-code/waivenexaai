@@ -192,7 +192,7 @@ export class WebhooksService {
     const event = this.events.publish(
       'webhook.test',
       organizationId,
-      { ...(dto.data ?? {}), webhookId: w.id, url: w.url, message: 'This is a test event sent from WaiveNexa AI.' },
+      { ...(dto.data ?? {}), webhookId: w.id, url: w.url, message: 'This is a test event sent from GAVOX AI.' },
       { target: { type: 'webhook', id: w.id } },
     );
     const [created] = await this.delivery.enqueue([w], toEnvelope(event));

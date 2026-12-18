@@ -1,0 +1,15 @@
+{
+  "name": "GAVOX AI - Voice Intelligence",
+  "short_name": "GAVOX AI",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F8FAFC",
+  "theme_color": "#0B2A6F",
+  "icons": [
+    {
+      "src": "/gavox-icon.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

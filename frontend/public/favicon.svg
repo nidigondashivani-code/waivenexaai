@@ -1,1 +1,18 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5bb8e6"/><stop offset="1" stop-color="#2f6fe4"/></linearGradient></defs><rect width="32" height="32" rx="9" fill="url(#g)"/><rect x="9.5" y="15" width="3" height="9" rx="1.5" fill="#fff" fill-opacity=".65"/><rect x="14.5" y="8" width="3" height="16" rx="1.5" fill="#fff"/><rect x="19.5" y="12" width="3" height="12" rx="1.5" fill="#fff" fill-opacity=".8"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="339 161 576 576" role="img" aria-label="GAVOX AI">
+<defs>
+  <linearGradient id="navy" x2="0.25" y2="1"><stop stop-color="#002462"/><stop offset="1" stop-color="#000e36"/></linearGradient>
+  <linearGradient id="blue" x2="0" y2="1"><stop stop-color="#00baff"/><stop offset=".52" stop-color="#0066ff"/><stop offset="1" stop-color="#0031d8"/></linearGradient>
+  <linearGradient id="arc" x2=".95" y2=".35"><stop stop-color="#0028de"/><stop offset=".52" stop-color="#008aff"/><stop offset="1" stop-color="#00d9ff"/></linearGradient>
+  <linearGradient id="cup" x2=".32" y2="1"><stop stop-color="#0066ff"/><stop offset=".17" stop-color="#0046ac"/><stop offset="1" stop-color="#00103e"/></linearGradient>
+</defs>
+<g fill="none" stroke-linecap="round">
+  <path stroke="url(#navy)" stroke-width="27" d="M406 419a222 218 0 0 1 444 0M841 531Q790 682 661 679"/>
+  <path stroke="url(#cup)" stroke-width="44" d="M478 273Q627 142 778 271"/>
+  <path fill="url(#cup)" d="M443 421C443 370 352 393 352 451V500C352 564 443 584 443 534Z M812 421C812 370 903 393 903 451V500C903 564 812 584 812 534Z"/>
+  <rect x="574" y="647" width="117" height="63" rx="31" fill="url(#cup)"/>
+  <path fill="url(#arc)" d="M768 339A178 178 0 1 0 630 630L630 571A122 122 0 1 1 727 378Z"/>
+  <path fill="url(#blue)" d="M450 451C455 586 682 625 751 491H725V437H801V552Q781 592 751 613V575C643 684 450 622 450 451Z"/>
+  <path stroke="#001b54" stroke-width="21" d="M560 429V477M592 409V498M661 409V498M694 429V477"/>
+  <path stroke="#00d9ff" stroke-width="23" d="M627 381V521"/>
+</g>
+</svg>

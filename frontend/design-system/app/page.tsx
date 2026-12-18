@@ -184,10 +184,10 @@ export default function DesignSystemPage() {
             className="border-b border-border pb-10"
             title={
               <>
-                WaveNexa <span className="text-gradient">Design System</span>
+                GAVOX AI <span className="text-gradient">Design System</span>
               </>
             }
-            description="Tokens, theme and reusable components for every WaveNexa AI surface. Built on shadcn/ui patterns with Tailwind CSS v4, Radix primitives and Framer Motion."
+            description="Tokens, theme and reusable components for every GAVOX AI surface. Built on shadcn/ui patterns with Tailwind CSS v4, Radix primitives and Framer Motion."
             actions={
               <>
                 <Badge variant="soft" size="lg">

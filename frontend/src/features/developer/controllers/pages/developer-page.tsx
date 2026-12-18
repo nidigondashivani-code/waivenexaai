@@ -1,3 +1,4 @@
+import { branding } from "@/config/branding";
 import * as React from "react";
 import { usePathname, useRouter, useSearchParams } from "@/shared/controllers/router";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@wavenexa/ui";
@@ -47,7 +48,7 @@ export function DeveloperPage() {
   return (
     <PageShell
       title="Developer"
-      description="Build on WaiveNexa AI: API reference, code samples, OAuth apps, personal access tokens, webhook testing and request logs."
+      description={`Build on ${branding.name}: API reference, code samples, OAuth apps, personal access tokens, webhook testing and request logs.`}
       icon={<Terminal />}
       permission="developer:access"
     >

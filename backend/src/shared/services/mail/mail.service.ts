@@ -44,7 +44,7 @@ export class ConsoleMailService extends MailService {
 
   async sendVerificationOtp({ to, name, code, expiresInMinutes }: VerificationOtpMail): Promise<void> {
     this.logger.log(
-      `\n──── EMAIL → ${to} ────\nSubject: Your WaveNexa verification code\n\n` +
+      `\n──── EMAIL → ${to} ────\nSubject: Your GAVOX AI verification code\n\n` +
         `Hi ${name},\nYour verification code is: ${code}\nIt expires in ${expiresInMinutes} minutes.\n` +
         `──────────────────────────────`,
     );
@@ -52,7 +52,7 @@ export class ConsoleMailService extends MailService {
 
   async sendPasswordReset({ to, name, resetUrl, expiresInMinutes }: PasswordResetMail): Promise<void> {
     this.logger.log(
-      `\n──── EMAIL → ${to} ────\nSubject: Reset your WaveNexa password\n\n` +
+      `\n──── EMAIL → ${to} ────\nSubject: Reset your GAVOX AI password\n\n` +
         `Hi ${name},\nReset your password: ${resetUrl}\nThis link expires in ${expiresInMinutes} minutes ` +
         `and can be used once.\n──────────────────────────────`,
     );

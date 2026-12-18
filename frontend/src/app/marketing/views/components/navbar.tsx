@@ -1,9 +1,11 @@
+import { branding } from "@/config/branding";
+import { Logo } from "@/components/branding/Logo";
 import * as React from "react";
 import { Link } from "@/shared/controllers/router";
 import * as m from "framer-motion/m";
 import { ArrowRight, Menu } from "lucide-react";
 import {
-  Button, cn, Logo, Sheet, SheetClose, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger,
+  Button, cn, Sheet, SheetClose, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger,
 } from "@wavenexa/ui";
 import { appLinks, navLinks } from "@/config/site";
 
@@ -72,7 +74,7 @@ export function Navbar() {
       )}
     >
       <nav aria-label="Main" className="container-site flex h-[var(--nav-height)] items-center justify-between gap-6">
-        <Link href="/" aria-label="WaveNexa AI home" className="rounded-lg focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40">
+        <Link href="/" aria-label={`${branding.name} home`} className="rounded-lg focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40">
           <Logo />
         </Link>
 

@@ -97,10 +97,10 @@ export const secondaryNav: NavItem[] = [
  */
 const V = routes.voice;
 export const voiceNav: NavSection[] = [
-  { id: "voice-overview", label: "Voice Platform", items: [{ label: "Dashboard", href: V.root, icon: "LayoutDashboard", exact: true, permission: "voice:read", description: "Voice agents, calls, usage and provider health", keywords: ["voice", "voice ai", "voice platform"] }] },
+  { id: "voice-overview", label: "Voice Studio", items: [{ label: "Dashboard", href: V.root, icon: "LayoutDashboard", exact: true, permission: "voice:read", description: "Voice agents, calls, usage and provider health", keywords: ["voice", "voice ai", "voice platform"] }] },
   {
     id: "voice-voices",
-    label: "Voices",
+    label: "Voice Studio",
     items: [
       { label: "Voice Providers", href: V.providers, icon: "Server", permission: "voice:read", description: "ElevenLabs and future providers: keys, health, latency, cost", keywords: ["elevenlabs", "provider", "tts", "api key"] },
       { label: "Voice Library", href: V.library, icon: "Library", permission: "voice:read", description: "Browse, filter, preview and favorite voices", keywords: ["voices", "tts", "preview"] },
@@ -113,7 +113,7 @@ export const voiceNav: NavSection[] = [
     items: [
       { label: "Voice Agents", href: V.agents, icon: "Bot", permission: "voice:read", description: "AI voice employees: build, test and publish", keywords: ["receptionist", "sales agent", "support agent", "ai employee"] },
       { label: "Voice Cloning", href: V.cloning, icon: "Mic", permission: "voice:read", description: "Clone voices from uploaded or recorded audio", keywords: ["clone", "record"] },
-      { label: "Voice Changer", href: V.changer, icon: "WandSparkles", permission: "voice:read", description: "Voice transformation presets", keywords: ["transform", "pitch", "accent", "noise"] },
+      { label: "Voice Customization", href: V.changer, icon: "WandSparkles", permission: "voice:read", description: "Voice transformation presets", keywords: ["transform", "pitch", "accent", "noise"] },
     ],
   },
   {
@@ -121,7 +121,7 @@ export const voiceNav: NavSection[] = [
     label: "Operations",
     items: [
       { label: "Call Engine", href: V.calls, icon: "PhoneCall", permission: "voice:read", description: "Calls, queue, routing, voicemail and retries", keywords: ["calls", "queue", "routing", "voicemail", "outbound"] },
-      { label: "Conversations", href: V.conversations, icon: "MessagesSquare", permission: "voice:read", description: "Transcripts, sentiment, intents and AI decisions", keywords: ["transcripts", "sentiment"] },
+      { label: "Conversation Intelligence", href: V.conversations, icon: "MessagesSquare", permission: "voice:read", description: "Transcripts, sentiment, intents and AI decisions", keywords: ["transcripts", "sentiment"] },
       { label: "Recordings", href: V.recordings, icon: "Disc3", permission: "voice:read", description: "Call recordings and retention", keywords: ["audio", "recordings"] },
       { label: "Voice Analytics", href: V.analytics, icon: "ChartNoAxesCombined", permission: "voice:read", description: "Calls, success, CSAT, usage, cost and latency", keywords: ["reports", "metrics"] },
     ],
@@ -131,7 +131,7 @@ export const voiceNav: NavSection[] = [
     label: "Intelligence",
     items: [
       { label: "Agent knowledge sources", href: V.knowledge, icon: "BookOpen", permission: "voice:read", description: "Knowledge sources connected to voice agents", keywords: ["rag", "faq", "documents", "policies"] },
-      { label: "Workflow", href: V.workflow, icon: "Workflow", permission: "voice:read", description: "Voice agent pipelines: knowledge, tools, APIs, output", keywords: ["pipeline", "automation", "tools"] },
+      { label: "AI Workflows", href: V.workflow, icon: "Workflow", permission: "voice:read", description: "Voice agent pipelines: knowledge, tools, APIs, output", keywords: ["pipeline", "automation", "tools"] },
     ],
   },
   { id: "voice-config", label: "Configuration", items: [{ label: "Voice Settings", href: V.settings, icon: "Settings", permission: "voice:read", description: "Defaults, fallback, recording, streaming, cache, policies", keywords: ["voice settings", "pronunciation", "policies"] }] },
@@ -142,10 +142,10 @@ export const isVoicePath = (pathname: string) => matchesPrefix(pathname, routes.
 /** @deprecated kept for older imports — settings now lives in the Administration group. */
 export const dashboardFooterNav: NavItem[] = [];
 
-const voiceItems = () => voiceNav.flatMap((s) => s.items).map((i) => (i.href === routes.voice.root ? { ...i, label: "Voice Platform" } : i));
+const voiceItems = () => voiceNav.flatMap((s) => s.items).map((i) => (i.href === routes.voice.root ? { ...i, label: "Voice Studio" } : i));
 
 export const allNavItems = (): NavItem[] => [...dashboardNav.flatMap((s) => s.items), ...secondaryNav, ...voiceItems(),
-  ...knowledgeNav.map((item) => item.href === knowledgePath ? { ...item, label: "Knowledge Platform" } : item)];
+  ...knowledgeNav.map((item) => item.href === knowledgePath ? { ...item, label: "Knowledge Intelligence" } : item)];
 
 /**
  * Left out of the Organization Dashboard's sidebar to keep it focused. The pages themselves and their
@@ -184,13 +184,13 @@ export function breadcrumbFor(pathname: string): { label: string; href?: string 
   const home = { label: "Dashboard", href: routes.dashboard };
   if (pathname === routes.dashboard) return [{ label: "Dashboard" }];
   if (isKnowledgePath(pathname)) {
-    const root = { label: "Knowledge Platform", href: knowledgePath };
+    const root = { label: "Knowledge Intelligence", href: knowledgePath };
     const item = knowledgeNav.find((entry) => entry.href === pathname && entry.href !== knowledgePath);
     return item ? [root, { label: item.label }] : [home, { label: root.label }];
   }
   if (isVoicePath(pathname)) {
     // The voice sidebar has "Back to Foundation", so the trail starts at the platform (it must fit the top bar).
-    const root = { label: "Voice Platform", href: routes.voice.root };
+    const root = { label: "Voice Studio", href: routes.voice.root };
     if (pathname === routes.voice.root) return [home, { label: root.label }];
     const item = voiceItems().find((i) => i.href !== routes.voice.root && matchesPrefix(pathname, i.href));
     if (!item) return [home, root];

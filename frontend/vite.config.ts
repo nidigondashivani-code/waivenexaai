@@ -22,7 +22,7 @@ function seo(): Plugin {
   const files = (s: Seo) => ({ "robots.txt": { type: "text/plain", body: s.robotsTxt() }, "sitemap.xml": { type: "application/xml", body: s.sitemapXml() } });
 
   return {
-    name: "wavenexa:seo",
+    name: "gavox:seo",
     configResolved(config) {
       mode = config.mode;
     },
@@ -30,6 +30,9 @@ function seo(): Plugin {
       return html.replace("<!--app-head-->", (await load()).defaultHeadHtml());
     },
     configureServer(server) {
+      server.watcher.on("change", (file) => {
+        if (/[\\/]config[\\/](branding|site|seo)\.ts$/.test(file)) seoModule = undefined;
+      });
       server.middlewares.use((req, res, next) => {
         const name = req.url?.split("?")[0]?.slice(1);
         if (name !== "robots.txt" && name !== "sitemap.xml") return next();

@@ -1,6 +1,6 @@
 # Platform architecture
 
-How WaiveNexa AI runs as containers: what each service is, how requests travel, and how the tiers are
+How GAVOX AI runs as containers: what each service is, how requests travel, and how the tiers are
 isolated. The same design is used on Docker Compose and on Kubernetes; only the orchestration differs.
 
 ## Services

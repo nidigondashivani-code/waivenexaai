@@ -1,3 +1,4 @@
+import { branding } from "@/config/branding";
 import { Alert, Badge, Button, Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, Skeleton } from "@wavenexa/ui";
 import { ExternalLink, KeyRound, PlugZap, RefreshCw, ShieldCheck, Unplug } from "lucide-react";
 import { ErrorState, KeyValue, TimeAgo, UserCell, formatDateTime, useCan, useConfirm } from "@/shared";
@@ -93,7 +94,7 @@ function DetailBody({ provider, canManage, onConnect }: { provider: IntegrationP
         />
       ) : (
         <div className="rounded-xl border border-dashed border-border p-4 text-sm text-muted-foreground">
-          Not connected yet.{canManage ? " Connect it to let WaiveNexa use this service on your organization's behalf." : " Ask an organization admin to connect it."}
+          Not connected yet.{canManage ? ` Connect it to let ${branding.name} use this service on your organization's behalf.` : " Ask an organization admin to connect it."}
         </div>
       )}
 
@@ -142,7 +143,7 @@ function DetailBody({ provider, canManage, onConnect }: { provider: IntegrationP
                 onClick={() =>
                   confirm({
                     title: `Disconnect ${provider.name}?`,
-                    description: "Stored credentials and tokens are deleted. Anything in WaiveNexa that relies on this connection stops working until it's connected again.",
+                    description: `Stored credentials and tokens are deleted. Anything in ${branding.name} that relies on this connection stops working until it's connected again.`,
                     confirmLabel: "Disconnect",
                     destructive: true,
                     onConfirm: () => disconnect.mutateAsync(provider),

@@ -1,6 +1,6 @@
 # @wavenexa/ui
 
-The WaveNexa AI design system: design tokens, theming, and a reusable component library built with
+The GAVOX AI design system: design tokens, theming, and a reusable component library built with
 **shadcn/ui patterns**, **Tailwind CSS v4**, **Radix UI** primitives and **Framer Motion**.
 Presentational only: there is no business logic, data fetching or validation rules in this package.
 

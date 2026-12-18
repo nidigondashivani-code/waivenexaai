@@ -6,7 +6,7 @@ vi.mock("@/shared/controllers/router/navigation", () => ({ useRouter: () => ({ r
 vi.mock("@/controllers/providers/auth-provider", () => ({
   useAuth: () => ({ status: "loading", user: null, memberships: [], signIn: vi.fn(), establish: vi.fn(), routeAfterAuth: () => "/dashboard" }),
 }));
-import LoginPage from "@/features/authentication/controllers/pages/login-page";
+import LoginPage from "@/modules/authentication/pages/LoginPage";
 
 /*
  * There is no server rendering any more; this checks the same property on the first render: the form

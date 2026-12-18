@@ -1,3 +1,4 @@
+import { branding } from "@/config/branding";
 import * as React from "react";
 import { usePathname, useRouter, useSearchParams, dynamic } from "@/shared/controllers/router";
 import {
@@ -99,7 +100,7 @@ function ProfileCard({
             </p>
           </div>
           <div className="relative z-10 flex shrink-0 items-center gap-0.5">
-            <PreviewButton id={`profile-${p.id}`} request={{ profileId: p.id, text: "Hello! Thanks for calling WaiveNexa. How can I help you today?" }} label={`Preview ${p.name}`} variant="ghost" iconOnly />
+            <PreviewButton id={`profile-${p.id}`} request={{ profileId: p.id, text: `Hello! Thanks for calling ${branding.name}. How can I help you today?` }} label={`Preview ${p.name}`} variant="ghost" iconOnly />
             {(canEdit || canDelete) && (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>

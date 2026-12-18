@@ -61,7 +61,7 @@ export function IconTile({ tone, size, className, ...props }: IconTileProps) {
   return <span className={cn(iconTileVariants({ tone, size }), className)} {...props} />;
 }
 
-/** WaveNexa brand mark (sound-wave bars on a gradient tile) with optional wordmark. */
+/** GAVOX AI brand mark (sound-wave bars on a gradient tile) with optional wordmark. */
 export function Logo({
   size = "md",
   showWordmark = true,
@@ -82,7 +82,7 @@ export function Logo({
       </span>
       {showWordmark && (
         <span className={cn("leading-none", text)}>
-          WaveNexa <span className="ml-0.5 align-top font-mono text-[0.55em] font-medium tracking-wider text-primary">AI</span>
+          GAVOX <span className="ml-0.5 align-top font-mono text-[0.55em] font-medium tracking-wider text-primary">AI</span>
         </span>
       )}
     </span>

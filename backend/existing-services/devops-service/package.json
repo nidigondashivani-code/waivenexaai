@@ -2,7 +2,7 @@
   "name": "@wavenexa/devops-service",
   "version": "1.0.0",
   "private": true,
-  "description": "WaiveNexa AI DevOps control plane: deployments, pods, containers, metrics, logs, alerts, scaling, pipelines, backups.",
+  "description": "GAVOX AI DevOps control plane: deployments, pods, containers, metrics, logs, alerts, scaling, pipelines, backups.",
   "type": "module",
   "engines": {
     "node": ">=24"

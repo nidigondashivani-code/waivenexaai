@@ -446,13 +446,13 @@
     {
       "provider": "slack",
       "status": "CONNECTED",
-      "accountLabel": "WaiveNexa",
+      "accountLabel": "GAVOX AI",
       "connectedBy": "usr_vikram",
       "connectedDaysAgo": 150,
       "lastCheckedMinutesAgo": 60,
       "tokenExpiresInMinutes": null,
       "config": {
-        "teamName": "WaiveNexa",
+        "teamName": "GAVOX AI",
         "teamId": "T04WNXA2K"
       },
       "credentialHints": {},
@@ -461,7 +461,7 @@
     {
       "provider": "twilio",
       "status": "CONNECTED",
-      "accountLabel": "WaiveNexa Voice (Prod)",
+      "accountLabel": "GAVOX AI Voice (Prod)",
       "connectedBy": "usr_vikram",
       "connectedDaysAgo": 130,
       "lastCheckedMinutesAgo": 720,
@@ -521,7 +521,7 @@
     {
       "provider": "whatsapp",
       "status": "DISCONNECTED",
-      "accountLabel": "WaiveNexa Support · +91 80 4718 2290",
+      "accountLabel": "GAVOX AI Support · +91 80 4718 2290",
       "connectedBy": "usr_rohan",
       "connectedDaysAgo": 140,
       "lastCheckedMinutesAgo": 30240,

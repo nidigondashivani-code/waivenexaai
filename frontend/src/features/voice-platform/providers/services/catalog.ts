@@ -53,7 +53,7 @@ export const PROVIDER_DEFINITIONS: readonly ProviderDefinition[] = [
   future("openai", "OpenAI Voice", "Realtime speech-to-speech and TTS voices.", ["tts", "streaming", "stt"], "https://platform.openai.com/docs/guides/text-to-speech"),
   future("cartesia", "Cartesia", "Sonic: real-time, low-latency streaming voices and cloning.", ["tts", "streaming", "cloning"], "https://docs.cartesia.ai/"),
   future("deepgram", "Deepgram", "Fast speech-to-text and Aura text-to-speech.", ["stt", "tts", "streaming"], "https://developers.deepgram.com/"),
-  future("waivenexa", "WaiveNexa Voice Engine", "WaiveNexa's own on-premise voice engine for regulated workloads.", ["tts", "streaming", "stt", "cloning", "voice_changer"], "https://docs.waivenexa.ai/voice-engine"),
+  future("waivenexa", "GAVOX AI Voice Engine", "GAVOX AI's own on-premise voice engine for regulated workloads.", ["tts", "streaming", "stt", "cloning", "voice_changer"], "https://docs.waivenexa.ai/voice-engine"),
 ];
 
 function future(key: VoiceProviderKey, name: string, description: string, capabilities: ProviderCapability[], docsUrl: string): ProviderDefinition {

@@ -1,3 +1,4 @@
+import { branding } from "@/config/branding";
 import * as React from "react";
 import { Button, Checkbox, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, cn } from "@wavenexa/ui";
 import { BookA, Plus, Trash2 } from "lucide-react";
@@ -13,7 +14,7 @@ const newRule = (): PronunciationRule => ({
 });
 
 /**
- * Pronunciation rules: term → replacement, as an alias ("wave nexa") or a phoneme string (IPA /
+ * Pronunciation rules: term → replacement, as an alias ("gavox A I") or a phoneme string (IPA /
  * CMU). Used by voice profiles and the global dictionary in Voice Settings.
  */
 export function PronunciationEditor({
@@ -56,7 +57,7 @@ export function PronunciationEditor({
                     <label htmlFor={`${id}-term`} className="text-2xs font-semibold uppercase tracking-wide text-muted-foreground">
                       Written as
                     </label>
-                    <Input id={`${id}-term`} size="sm" value={r.term} disabled={disabled} placeholder="WaiveNexa" aria-invalid={!!termErr} onChange={(e) => update(i, { term: e.target.value })} />
+                    <Input id={`${id}-term`} size="sm" value={r.term} disabled={disabled} placeholder={branding.name} aria-invalid={!!termErr} onChange={(e) => update(i, { term: e.target.value })} />
                     {termErr && <p className="text-2xs text-destructive">{termErr}</p>}
                   </div>
                   <div className="grid gap-1">
@@ -68,7 +69,7 @@ export function PronunciationEditor({
                       size="sm"
                       value={r.replacement}
                       disabled={disabled}
-                      placeholder={r.type === "phoneme" ? "ˈweɪv ˈnɛksə" : "wave nexa"}
+                      placeholder={r.type === "phoneme" ? "ˈweɪv ˈnɛksə" : "gavox A I"}
                       aria-invalid={!!replErr}
                       className={cn(r.type === "phoneme" && "font-mono")}
                       onChange={(e) => update(i, { replacement: e.target.value })}
