@@ -3,7 +3,7 @@
  *
  *   Application → Voice Platform (controllers/services) → VoiceProviderManager → VoiceProvider → vendor API
  *
- * Adding a vendor (Azure, Google, Polly, OpenAI, Cartesia, Deepgram, the WaiveNexa engine) means
+ * Adding a vendor (Azure, Google, Polly, OpenAI, Cartesia, Deepgram, the GAVOX AI engine) means
  * implementing this interface and registering a factory in voice-provider.registry.ts. Nothing in the
  * platform imports an adapter directly, and no business module calls a vendor.
  */

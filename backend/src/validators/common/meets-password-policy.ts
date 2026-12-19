@@ -33,7 +33,7 @@ export class MeetsPasswordPolicyConstraint implements ValidatorConstraintInterfa
 }
 
 /**
- * Enforces the WaveNexa password policy: >= 10 chars, upper + lower + digit + symbol,
+ * Enforces the GAVOX AI password policy: >= 10 chars, upper + lower + digit + symbol,
  * not a common password, and not containing the email local part (when `emailField` is given).
  *
  * @example
