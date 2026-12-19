@@ -17,22 +17,31 @@ export function useLoginForm() {
   const params = useUrlParams();
   const next = params.get("next");
   const { status, user, memberships, signIn, establish, routeAfterAuth } = useAuth();
-  // The fields are uncontrolled: hydrating a controlled input resets it, wiping whatever was typed or
-  // autofilled while the page loaded. `email` only mirrors the field for the forgot-password link.
+  // Mirror the email only for the forgot-password link.
   const [email, setEmail] = React.useState("");
   // Until React is listening, submitting would be a native form post (a full page reload).
   const [ready, setReady] = React.useState(false);
-  const [rememberMe, setRememberMe] = React.useState(true);
+  const [rememberMe, setRememberMe] = React.useState(false);
   const [errors, setErrors] = React.useState<LoginErrors>({});
   const [submitting, setSubmitting] = React.useState(false);
   // State updates are async; the ref stops a second submit (double click, Enter + click) right away.
   const inFlight = React.useRef(false);
   const emailRef = React.useRef<HTMLInputElement>(null);
   const passwordRef = React.useRef<HTMLInputElement>(null);
+  // Remount both inputs to discard browser-restored values and reset password visibility.
+  const [formVersion, resetFields] = React.useReducer((version: number) => version + 1, 0);
+  const clearCredentials = React.useCallback(() => {
+    setEmail("");
+    resetFields();
+  }, []);
   React.useEffect(() => {
     setReady(true);
-    setEmail(emailRef.current?.value ?? "");
-  }, []);
+    function onPageShow(event: PageTransitionEvent) {
+      if (event.persisted) clearCredentials();
+    }
+    window.addEventListener("pageshow", onPageShow);
+    return () => window.removeEventListener("pageshow", onPageShow);
+  }, [clearCredentials]);
   // Second step for accounts with two-factor authentication (password or OAuth already verified).
   const [mfaToken, setMfaToken] = React.useState<string | null>(null);
 
@@ -86,17 +95,17 @@ export function useLoginForm() {
         return;
       }
       if (!(err instanceof ApiError)) console.error("[sign-in]", err);
-      // Keep what they typed, so a typo or a dropped connection doesn't mean starting over.
+      clearCredentials();
       const message = signInErrorMessage(err);
       setErrors({ form: message });
       toast.error(err instanceof ApiError && err.code === "INVALID_CREDENTIALS" ? TOASTS.invalidCredentials : message);
-      passwordRef.current?.focus();
     }
     inFlight.current = false;
     setSubmitting(false);
   }
 
   return {
+    formVersion,
     emailRef,
     passwordRef,
     email,
@@ -112,6 +121,7 @@ export function useLoginForm() {
     mfaToken,
     establish,
     cancelMfa(message?: string) {
+      clearCredentials();
       setMfaToken(null);
       if (message) setErrors({ form: message });
     },

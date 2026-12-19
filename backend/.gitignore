@@ -5,3 +5,4 @@ coverage/
 .env.local
 # Prisma client is generated (npm run prisma:generate / prebuild)
 src/prisma/generated/
+.local-data/

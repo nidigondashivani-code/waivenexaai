@@ -14,7 +14,7 @@ const MfaStep = dynamic(() => import("@/features/authentication/views/components
 });
 
 /** Front face of the authentication card: password sign-in, then the 2FA step for accounts that use it. */
-export function LoginPanel({ autoFocus }: { autoFocus: boolean }) {
+export function LoginPanel() {
   const login = useLoginForm();
   if (login.mfaToken) {
     return (
@@ -27,18 +27,20 @@ export function LoginPanel({ autoFocus }: { autoFocus: boolean }) {
       />
     );
   }
-  return <LoginForm login={login} autoFocus={autoFocus} />;
+  return <LoginForm login={login} />;
 }
 
 /** Password sign-in. State and submission live in useLoginForm. */
-export function LoginForm({ login, autoFocus }: { login: LoginFormState; autoFocus: boolean }) {
+export function LoginForm({ login }: { login: LoginFormState }) {
   const { email, errors, notice, oauthError } = login;
   return (
     <div>
       <AuthCardHeader title={`Welcome to ${BRAND_NAME}`} description="Sign in with your work email to continue." />
       <form
+        key={login.formVersion}
         noValidate
         method="post"
+        autoComplete="off"
         onSubmit={(e) => {
           e.preventDefault();
           void login.submit();
@@ -52,23 +54,23 @@ export function LoginForm({ login, autoFocus }: { login: LoginFormState; autoFoc
           <Input
             ref={login.emailRef}
             type="email"
-            name="email"
+            readOnly
+            onFocus={(event) => { event.currentTarget.readOnly = false; }}
             inputMode="email"
             maxLength={254}
-            autoComplete="username"
+            autoComplete="off"
             placeholder="you@company.com"
             size="md"
             startAdornment={<Mail />}
-            defaultValue={email || undefined}
             onChange={(e) => login.setEmail(e.target.value)}
-            autoFocus={autoFocus}
           />
         </FormField>
         <FormField label="Password" error={errors.password}>
           <PasswordInput
             ref={login.passwordRef}
-            name="password"
-            autoComplete="current-password"
+            readOnly
+            onFocus={(event) => { event.currentTarget.readOnly = false; }}
+            autoComplete="new-password"
             placeholder="Enter your password"
             maxLength={128}
             size="md"

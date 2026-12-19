@@ -1,6 +1,6 @@
 import { Logo } from "@/components/branding/Logo";
 import type { CSSProperties } from "react";
-import { AudioLines, BookOpen, Bot, ChartNoAxesCombined, CheckCheck, MessageCircle, PhoneCall, Sparkles, Workflow } from "lucide-react";
+import { AudioLines, BookOpen, Bot, ChartNoAxesCombined, MessageCircle, PhoneCall, Sparkles, Workflow } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
 type Node = { label: string; icon: LucideIcon; angle: number; ring: "inner" | "outer" };
@@ -103,7 +103,6 @@ export function AiEcosystem() {
 
       {/* live event toasts */}
       <EventToast className="left-0 top-[1%] sm:left-[-4%]" delay={1.1} icon={PhoneCall} title="Call resolved" meta="Billing · 1m 12s" />
-      <EventToast className="bottom-[1%] right-0 sm:right-[-4%]" delay={1.6} icon={CheckCheck} title="Order #4821 paid" meta="via WhatsApp" />
       <EventToast className="bottom-[1%] left-[-4%] hidden sm:flex" delay={2.1} icon={Sparkles} title="Answer cited" meta="Refund policy v3" />
     </div>
   );

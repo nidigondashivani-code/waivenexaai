@@ -1,3 +1,4 @@
+import { CountUp } from "../count-up";
 import { branding } from "@/config/branding";
 import { routes } from "@/config/routes";
 import { Link } from "@/shared/controllers/router";
@@ -60,7 +61,7 @@ export function Hero() {
               {heroStats.map((s) => (
                 <div key={s.label} className="flex flex-col-reverse items-center gap-1 px-2 text-center">
                   <dt className="text-[11px] leading-tight text-muted-foreground sm:text-xs">{s.label}</dt>
-                  <dd className="text-lg font-extrabold tracking-tight text-foreground sm:text-2xl">{s.value}</dd>
+                  <dd className="text-lg font-extrabold tracking-tight text-foreground sm:text-2xl"><CountUp value={s.value} /></dd>
                 </div>
               ))}
             </dl>

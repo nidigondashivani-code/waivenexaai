@@ -37,7 +37,7 @@ export const TOASTS = {
   loginSuccess: "Login successful",
   invalidCredentials: "Invalid login credentials",
   sending: "Sending verification code…",
-  codeSent: "Verification code sent to your email address.",
+  codeSent: "Check your inbox and spam folder for a verification code.",
   sendFailed: "Failed to send verification email",
   registrationFailed: "Registration failed",
   verifying: "Verifying your account…",

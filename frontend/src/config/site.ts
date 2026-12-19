@@ -54,19 +54,6 @@ export const heroStats = [
   { value: "<600ms", label: "voice response latency" },
 ] as const;
 
-/* ------------------------------------------------------------- Trusted by */
-
-export const customers = [
-  "Northwind",
-  "Helios Bank",
-  "Lumen Health",
-  "Atlas Logistics",
-  "Vertex Retail",
-  "Orbit Telecom",
-  "Kestrel Insurance",
-  "Meridian Travel",
-] as const;
-
 /* ------------------------------------------------------- Platform overview */
 
 export const platformPillars = [

@@ -22,8 +22,7 @@ const HIDDEN_FACE_CLASS = "pointer-events-none max-lg:absolute max-lg:inset-x-0 
 /**
  * The sign-in / sign-up card. Sign-in is the front face and sign-up the back: following "Create Account"
  * or "Sign In" (or the browser's back and forward buttons) changes the URL and turns the card over, with
- * no page load. Only the rotation (a transform) is animated; no size is measured or animated. Both faces
- * stay mounted so nothing typed is lost; the hidden one is `inert`, so it can't be focused or read by
+ * no page load. Only the rotation (a transform) is animated; no size is measured or animated. The sign-in panel resets on each turn; the hidden one is `inert`, so it can't be focused or read by
  * assistive technology. With reduced motion the faces cross-fade instead.
  */
 export function AuthFlipCard({ side }: { side: AuthSide }) {
@@ -44,6 +43,7 @@ export function AuthFlipCard({ side }: { side: AuthSide }) {
       const face = flipped ? backRef.current : frontRef.current;
       const active = document.activeElement;
       if (active && active !== document.body && !active.closest("[data-auth-flip]")) return;
+      if (!flipped) return face?.focus({ preventScroll: true });
       face?.querySelector<HTMLElement>("input:not([type=hidden]):not([disabled]), button:not([disabled])")?.focus({ preventScroll: true });
     }, reduce ? 50 : FLIP.duration * 1000);
     return () => clearTimeout(timer);
@@ -60,13 +60,14 @@ export function AuthFlipCard({ side }: { side: AuthSide }) {
       >
         <section
           ref={frontRef}
+          tabIndex={-1}
           aria-label="Sign in"
           aria-hidden={flipped || undefined}
           inert={flipped}
           className={cn(FACE_CLASS, flipped && HIDDEN_FACE_CLASS, reduce && flipped && "opacity-0")}
           style={FACE_STYLE}
         >
-          <LoginPanel autoFocus={autoFocus && initialSide === "login"} />
+          <LoginPanel key={side} />
         </section>
         <section
           ref={backRef}

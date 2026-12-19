@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 
 const require = createRequire(import.meta.url);
 const vite = join(dirname(require.resolve("vite/package.json")), "bin", "vite.js");
-const api = spawn(process.execPath, ["scripts/local-api.mjs", "--temporary"], { stdio: "inherit" });
+const api = spawn(process.execPath, ["scripts/local-api.mjs"], { stdio: "inherit" });
 const web = spawn(process.execPath, [vite], {
   cwd: fileURLToPath(new URL("../frontend/", import.meta.url)),
   stdio: "inherit",
