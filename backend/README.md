@@ -4,10 +4,12 @@ Authentication & identity backend for GAVOX AI: email/password with OTP verifica
 tokens + rotating refresh cookies, session management, password reset, OAuth (Google / Microsoft /
 GitHub), organizations, workspaces and RBAC.
 
-**Stack:** NestJS 12 (ESM) · Prisma 7 + PostgreSQL (`@prisma/adapter-pg`) · Passport (JWT + OAuth) ·
-class-validator · Swagger · @nestjs/throttler · helmet · Jest 30 (ts-jest, ESM) · TypeScript 6 strict.
+**Stack:** Express 5 (ESM) · Prisma 7 + PostgreSQL (`@prisma/adapter-pg`) · jsonwebtoken · bcrypt ·
+express-validator and class-validator · helmet, cors, morgan, multer · OpenAPI (swagger-ui-express) ·
+Jest 30 (ts-jest, ESM) · TypeScript 6 strict. Layers and folders: [docs/architecture/mvc.md](../docs/architecture/mvc.md).
 
-- Base URL: `http://localhost:4000/api/v1`
+- Base URL: `http://localhost:4000/api/v1` (the web app uses this)
+- Accounts and organizations in a `{ success, message, data }` format: `http://localhost:4000/api` ([below](#api-envelope-endpoints))
 - Swagger UI: `http://localhost:4000/docs` (OpenAPI JSON at `/docs/json`)
 - Health: `GET /api/v1/health`
 
@@ -26,7 +28,7 @@ cd backend
 cp .env.example .env          # then set JWT_ACCESS_SECRET and TOKEN_HASH_SECRET
 npm run prisma:generate       # generates src/prisma/generated/prisma (gitignored)
 npm run prisma:deploy         # applies backend/prisma/migrations (or `npm run prisma:migrate` while developing)
-npm run dev                   # nest start --watch on :4000
+npm run dev                   # compiles, then restarts on every change, on :4000
 ```
 
 ### Supabase PostgreSQL
@@ -41,7 +43,7 @@ Put the connection settings in `.env.local` (gitignored; loaded before `.env` by
 | `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_JWKS_URL` | server only | Project Settings → API. Never sent to the web app |
 
 Prisma 7 no longer reads `url`/`directUrl` from `schema.prisma`: `prisma.config.ts` gives the CLI `DIRECT_URL`
-(falling back to `DATABASE_URL`, and refusing a transaction-pooler URL for migrations), and `src/database/prisma.service.ts`
+(falling back to `DATABASE_URL`, and refusing a transaction-pooler URL for migrations), and `src/prisma/prisma.service.ts`
 gives the API `DATABASE_URL`. URL-encode special characters in the password (`@` → `%40`, `#` → `%23`).
 
 ```bash
@@ -63,17 +65,18 @@ refuses to start without a database. In development it starts and logs the reaso
 
 | Script | What it does |
 | --- | --- |
-| `npm run dev` | Watch mode (`nest start --watch`) |
-| `npm run build` | `prisma generate`, then `nest build` into `dist/` |
-| `npm start` / `npm run start:prod` | `node dist/main.js` (`start:prod` runs `prisma migrate deploy` first) |
+| `npm run dev` | Watch mode (`tsc --watch` + `node --watch`) |
+| `npm run build` | `prisma generate`, then `tsc` into `dist/` |
+| `npm start` / `npm run start:prod` | `node dist/server.js` (`start:prod` runs `prisma migrate deploy` first) |
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm test` | All Jest suites (unit + e2e) |
 | `npm run test:unit` / `test:e2e` / `test:cov` | Subsets and coverage |
 | `npm run prisma:migrate` | `prisma migrate dev` (create or apply migrations against a running DB) |
 | `npm run prisma:deploy` | `prisma migrate deploy` |
+| `npm run db:seed` | Adds the AI Developer role to organizations that lack it; makes `SUPER_ADMIN_EMAIL` a Super Admin. Safe to repeat |
 | `npm run prisma:validate` / `prisma:studio` | Validate schema / open Studio |
 
-Tests do **not** need a database. They use an in-memory Prisma fake (`test/support/fake-prisma.ts`) and a
+Tests do **not** need a database. They use an in-memory Prisma fake (`src/tests/support/fake-prisma.ts`) and a
 mocked `MailService`.
 
 ---
@@ -87,20 +90,21 @@ They are validated at boot (`src/config/env.validation.ts`). The app refuses to 
 | `NODE_ENV` | `development` | `development` \| `test` \| `production` |
 | `PORT` | `4000` | |
 | `API_PUBLIC_URL` | `http://localhost:4000/api/v1` | Used to build OAuth callback URLs |
-| `FRONTEND_URL` | `http://localhost:3000` | CORS origin (credentials enabled), OAuth redirect target, reset links |
+| `FRONTEND_URL` (or `CLIENT_URL`) | `http://localhost:3000` | CORS origin (credentials enabled), OAuth redirect target, reset links |
 | `TRUST_PROXY` | `false` | Set `true` behind a proxy so IPs and rate limits use `X-Forwarded-For` |
 | `DATABASE_URL` | **required** | `postgresql://wavenexa:wavenexa@localhost:5432/wavenexa_auth?schema=public` |
-| `JWT_ACCESS_SECRET` | **required** (>= 32 chars) | HS256 signing key |
+| `JWT_ACCESS_SECRET` (or `JWT_SECRET`) | **required** (>= 32 chars) | HS256 signing key |
+| `BCRYPT_ROUNDS` | `12` | bcrypt cost; at least 10 in production |
 | `JWT_ACCESS_TTL_SECONDS` | `900` | Access-token lifetime (15 min) |
 | `JWT_ISSUER` / `JWT_AUDIENCE` | `wavenexa-auth` / `wavenexa-api` | |
-| `TOKEN_HASH_SECRET` | **required** (>= 32 chars) | Pepper for HMAC-hashing OTP codes |
+| `TOKEN_HASH_SECRET` (or `JWT_REFRESH_SECRET`) | **required** (>= 32 chars) | Pepper for HMAC-hashing OTP codes |
 | `REFRESH_TTL_REMEMBER_DAYS` | `30` | Session/refresh lifetime with `rememberMe: true` |
 | `REFRESH_TTL_SESSION_HOURS` | `24` | Lifetime without `rememberMe` |
 | `REFRESH_COOKIE_NAME` | `wn_refresh` | |
 | `COOKIE_SECURE` | `true` | Browsers allow Secure cookies on `http://localhost` |
 | `COOKIE_SAMESITE` | `lax` | `lax` \| `strict` \| `none` (`none` forces Secure) |
 | `COOKIE_DOMAIN` | *(unset)* | Set it only to share the cookie across subdomains |
-| `OTP_TTL_MINUTES` / `OTP_MAX_ATTEMPTS` / `OTP_RESEND_COOLDOWN_SECONDS` | `10` / `5` / `60` | |
+| `OTP_TTL_MINUTES` / `OTP_MAX_ATTEMPTS` / `OTP_RESEND_COOLDOWN_SECONDS` | `5` / `5` / `60` | |
 | `PASSWORD_RESET_TTL_MINUTES` | `30` | |
 | `THROTTLE_TTL_MS` / `THROTTLE_LIMIT` | `60000` / `100` | Global rate limit per IP |
 | `THROTTLE_AUTH_LIMIT` | `10` | Per `THROTTLE_TTL_MS` on register, login, verify-email, resend-otp, forgot/reset-password, OAuth start |
@@ -130,7 +134,7 @@ OAuth redirect URI to register with each provider: `${API_PUBLIC_URL}/auth/oauth
   in-flight promise across tabs and requests, or the second call will look like reuse.
 - **All `fetch` calls** to this API should use `credentials: 'include'`. CORS allows only `FRONTEND_URL`.
 
-### Error shape (every error)
+### Error shape (every `/api/v1` error)
 
 ```json
 {
@@ -178,6 +182,36 @@ type AuthResponse = {
 };
 // AuthResponse endpoints also send:  Set-Cookie: wn_refresh=…; Path=/api/v1/auth/refresh; HttpOnly; Secure; SameSite=Lax[; Expires=…]
 ```
+
+---
+
+## /api envelope endpoints
+
+The same accounts, sessions and organizations as `/api/v1`, with one response format. Both share rate limits.
+
+```jsonc
+{ "success": true, "message": "Signed in.", "data": { … }, "token": "<jwt>", "refreshToken": "<opaque>" }
+{ "success": false, "message": "Validation failed", "errors": [{ "field": "email", "message": "…" }], "code": "VALIDATION_FAILED", "requestId": "…" }
+```
+
+| Method | Path | Notes |
+| --- | --- | --- |
+| POST | `/api/auth/register` | The form's fields plus optional `organizationName`; emails a 4-digit code |
+| POST | `/api/auth/verify-email`, `/api/auth/resend-otp` | Verifying signs in and creates `organizationName` |
+| POST | `/api/auth/login`, `/api/auth/login/mfa` | Tokens, user, organization, role, permissions |
+| POST | `/api/auth/refresh` | Token from the httpOnly cookie, or `{ refreshToken }` |
+| POST | `/api/auth/logout`, `/api/auth/change-password` | Bearer |
+| POST | `/api/auth/forgot-password`, `/api/auth/reset-password` | |
+| GET | `/api/auth/me` | Bearer |
+| POST | `/api/organizations` | Bearer; `409 ORGANIZATION_TAKEN` for a name in use |
+| GET, PUT | `/api/organizations/:id` | Members; `org:update` to change |
+| GET, PUT | `/api/users/me` | Bearer |
+
+### Roles
+
+Organization roles are OWNER > ADMIN > MANAGER > MEMBER (Employee) > VIEWER. **AI Developer** is a custom role
+(key `ai-developer`) assigned on top of one of them. **Super Admin** is an account-wide flag
+(`users.platformRole`), shown by the web app; it grants no access to other organizations.
 
 ---
 

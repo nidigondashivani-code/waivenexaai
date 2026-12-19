@@ -1,9 +1,9 @@
-import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import { Logger } from '#app/logs/logger.js';
 import { fileURLToPath } from 'node:url';
 import { PrismaPg } from '@prisma/adapter-pg';
-import { PrismaClient } from './generated/prisma/client.js';
-import { AppConfigService } from '../config/app-config.service.js';
-import { buildPoolConfig, describeDatabaseError, describeTarget, type DatabaseErrorInfo } from '../database/database-config.js';
+import { PrismaClient } from '#app/prisma/generated/prisma/client.js';
+import { AppConfigService } from '#app/config/app-config.service.js';
+import { buildPoolConfig, describeDatabaseError, describeTarget, type DatabaseErrorInfo } from '#app/database/database-config.js';
 
 /** Service root (…/backend) for both src/ and dist/ layouts. */
 const SERVICE_ROOT = fileURLToPath(new URL('../..', import.meta.url));
@@ -14,8 +14,7 @@ export type DatabaseHealth = { status: 'up'; latencyMs: number } | ({ status: 'd
  * Prisma Client over node-postgres (driver adapter) with a bounded pool, strict TLS and readable connection errors.
  * Supabase: DATABASE_URL is the transaction pooler; migrations use DIRECT_URL via prisma.config.ts.
  */
-@Injectable()
-export class PrismaService extends PrismaClient implements OnModuleInit, OnModuleDestroy {
+export class PrismaService extends PrismaClient {
   private readonly logger = new Logger(PrismaService.name);
   private readonly target: string;
 
@@ -33,7 +32,7 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
     this.target = describeTarget(config.get('DATABASE_URL'));
   }
 
-  async onModuleInit(): Promise<void> {
+  async start(): Promise<void> {
     const health = await this.check();
     if (health.status === 'up') {
       this.logger.log(`Connected to PostgreSQL at ${this.target} (${health.latencyMs} ms)`);
@@ -45,7 +44,7 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
     this.logger.error(msg);
   }
 
-  async onModuleDestroy(): Promise<void> {
+  async stop(): Promise<void> {
     await this.$disconnect();
   }
 

@@ -104,7 +104,7 @@ spec:
             failureThreshold: 3
           lifecycle:
             preStop:
-              # Let endpoints and the gateway stop routing here before SIGTERM starts the Nest shutdown hooks.
+              # Let endpoints and the gateway stop routing here before SIGTERM starts the graceful shutdown.
               sleep:
                 seconds: 10
           securityContext:

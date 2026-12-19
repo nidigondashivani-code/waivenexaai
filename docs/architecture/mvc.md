@@ -67,46 +67,44 @@ and never call `fetch` directly. Other modules import a feature through its `ind
 
 ## Backend (`backend/src`)
 
+Express 5, organized by layer. Each layer has one folder per module (`controllers/departments/`,
+`services/departments/`, `repositories/departments/` and so on).
+
 ```text
-main.ts, app.module.ts, app.setup.ts
-config/                       validated env + AppConfigService
-database/                     connection config (URLs, TLS)
-prisma/                       PrismaService, unit of work, Prisma errors, generated client
-common/                       cross-cutting, same MVC split
-  controllers/                decorators, filters, guards, middleware, http helpers
-  services/                   cache, context, events, json, locale, password, rbac, security
-  models/                     interfaces, repositories
-  health/                     health check feature
-shared/
-  controllers/decorators/  models/{entities,repositories,types}/  services/{mail, member directory}
-modules/<module>/[<feature>/]
-  controllers/                *.controller.ts + guards/ middlewares/ validators/ decorators/ interceptors/
-  services/                   *.service.ts + providers/ events/ exceptions/ utils/ strategies/ adapters
-  models/                     entities/ dto/ repositories/ interfaces/ constants/
-  views/                      response mappers (to*View) and serializers
-  <module>.module.ts          NestJS wiring
+server.ts                     startup and graceful shutdown
+app.ts                        the Express pipeline, shared by the server and the e2e tests
+container/                    composition root: creates every repository and service once
+config/  database/  prisma/   validated env, connection settings, Prisma client and unit of work
+routes/                       paths with their middleware; routes/index.ts mounts /api/v1, routes/api/ mounts /api
+middleware/                   request id, logging, security headers, rate limits, authentication, roles and permissions, validation, uploads, errors
+validators/  dto/             request rules and the shapes they produce
+controllers/                  read the request, call one service, send the result
+services/                     business rules, transactions, domain events, audit calls
+repositories/                 the only code that queries Prisma
+models/                       rows and mappers to public views
+interfaces/ types/ constants/ utils/ helpers/ events/ logs/ seed/
+tests/                        unit/ e2e/ support/
 ```
 
 The request flow is:
 
 ```text
-HTTP request -> Controller -> DTO validation (models/dto) -> Service (use case)
-  -> Repository (models/repositories) -> Prisma -> View mapper (views/) -> Controller response
+HTTP request -> rate limit -> authenticate -> role / permission -> validation
+  -> Controller -> Service -> Repository -> Prisma -> view mapper -> Controller response
 ```
 
 Controllers must not contain Prisma queries or business rules. Repositories must not format HTTP
-responses. Services own authorization-aware use cases, transactions, domain events and audit
-calls. Imports that climb two or more folders use the package.json subpath aliases `#common/*`,
-`#config/*`, `#database/*`, `#prisma/*`, `#shared/*` and `#modules/*` (mapped to `src/` for
-TypeScript and Jest, to `dist/` at runtime). The Prisma schema and migrations live in `backend/prisma/`.
+responses. Imports use one alias, `#app/*` (mapped to `src/` for TypeScript and Jest, to `dist/` at
+runtime). The Prisma schema and migrations live in `backend/prisma/`, the API contract in
+`backend/docs/openapi.json`.
 
 ## Rules for new modules
 
-1. Backend: create `backend/src/modules/<module>/{controllers,services,models,views}` and a
-   `<module>.module.ts`; register it in `app.module.ts` (or in the `FoundationModule` registry for
-   foundation features).
-2. Keep Prisma access inside `models/repositories` or shared persistence services.
-3. Return view mappers (`views/`) or response DTOs, never Prisma rows.
+1. Backend: add `<module>` folders under `repositories`, `services`, `controllers`, `routes` and `dto`.
+   Register the classes in `container/`, mount the routes in `routes/index.ts` and describe them in
+   `docs/openapi.json` (a test fails when a route is missing there).
+2. Keep Prisma access inside `repositories`.
+3. Return view mappers (`models/`), never Prisma rows.
 4. Frontend: create `frontend/src/features/<module>/{controllers,services,models,views}` and an
    `index.ts`; add its route in `src/routes/index.tsx` and its entry in
    `src/config/modules.ts`.

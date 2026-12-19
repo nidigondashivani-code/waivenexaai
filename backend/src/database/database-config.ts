@@ -9,7 +9,7 @@
  *   DATABASE_POOL_MAX          max pooled connections per API instance (default 10)
  *   DATABASE_CONNECT_TIMEOUT_MS  connection timeout (default 10000)
  *
- * Kept free of Nest/Prisma imports (and of non-erasable TypeScript) so plain Node can run it directly.
+ * Kept free of Prisma imports (and of non-erasable TypeScript) so plain Node can run it directly.
  */
 import { readFileSync } from 'node:fs';
 import { isAbsolute, resolve } from 'node:path';

@@ -1,4 +1,4 @@
-// Compare literal and templated organization API calls against the running Nest app.
+// Compare literal and templated organization API calls against the API reference of the running server.
 import { readFileSync, readdirSync } from "node:fs";
 import ts from "typescript";
 import { fileURLToPath, pathToFileURL } from "node:url";

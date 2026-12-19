@@ -8,7 +8,7 @@ CRM, agents, workflows, analytics…) must build on it and never re-implement au
 | Package | What |
 | --- | --- |
 | `frontend` (`@wavenexa/web`) | React + Vite SPA: marketing site, sign-in, and the Foundation dashboard ([README](frontend/README.md)) |
-| `backend` | NestJS + Prisma + PostgreSQL + Redis REST API for the Foundation ([README](backend/README.md)) |
+| `backend` | Express + Prisma + PostgreSQL + Redis REST API for the Foundation ([README](backend/README.md)) |
 | `frontend/ui` | Design system (Tailwind, Radix, Framer Motion, charts) |
 
 The project uses a modular MVC-style architecture. Backend modules separate
@@ -33,12 +33,13 @@ frontend/src/             React SPA (Vite, React Router, React Query, Tailwind) 
     features/<module>/[<feature>/]
       controllers/pages/   services/{api,hooks,utils}/   models/{types,schemas,constants}/
       views/{components,assets}/   index.ts
-backend/src/             NestJS API (Prisma, PostgreSQL / Supabase) - see backend/README.md
-    config/ database/ prisma/
-    common/ shared/    {controllers, services, models, views}
-    modules/<module>/[<feature>/]
-      controllers/ (+ guards, middlewares, validators)   services/ (+ providers, events, exceptions, utils)
-      models/{entities,dto,repositories,interfaces,constants}/   views/ (response mappers)   <module>.module.ts
+backend/src/             Express API (Prisma, PostgreSQL / Supabase) - see backend/README.md
+    app.ts server.ts         pipeline and startup
+    config/ database/ prisma/ container/
+    routes/ middleware/ validators/ dto/ controllers/   HTTP layer, one folder per module
+    services/                business logic, one folder per module
+    repositories/            the only code that queries Prisma
+    models/ interfaces/ types/ constants/ utils/ helpers/ events/ logs/ seed/ tests/
 frontend/design-system/       design-system showcase (Next.js)
 frontend/ui/           @wavenexa/ui
 shared/                types/ (@wavenexa/types)  config/ (@wavenexa/config)  utils/

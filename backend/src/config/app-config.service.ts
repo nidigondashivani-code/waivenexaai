@@ -1,16 +1,13 @@
-import { Injectable } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
-import type { EnvironmentVariables } from './env.validation.js';
+import { type EnvironmentVariables, validateEnv } from './env.validation.js';
 
 export type OAuthProviderName = 'google' | 'microsoft' | 'github';
 
 /** Typed, read-only access to validated configuration. */
-@Injectable()
 export class AppConfigService {
-  constructor(private readonly config: ConfigService<EnvironmentVariables, true>) {}
+  constructor(private readonly env: EnvironmentVariables = validateEnv(process.env)) {}
 
   get<K extends keyof EnvironmentVariables>(key: K): EnvironmentVariables[K] {
-    return this.config.get(key, { infer: true });
+    return this.env[key];
   }
 
   get isProduction(): boolean {
@@ -42,7 +39,7 @@ export class AppConfigService {
    * integration credentials (INTEGRATION_SLACK_CLIENT_ID …) whose set grows with the catalog.
    */
   optional(name: string): string | undefined {
-    const value = this.config.get<string>(name as never) ?? process.env[name];
+    const value = (this.env as unknown as Record<string, unknown>)[name] ?? process.env[name];
     return typeof value === 'string' && value.trim() !== '' ? value : undefined;
   }
 

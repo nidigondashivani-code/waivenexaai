@@ -3,6 +3,7 @@ import { PGlite } from "@electric-sql/pglite";
 import { vector } from "@electric-sql/pglite/vector";
 import { PGLiteSocketServer } from "@electric-sql/pglite-socket";
 import { createHash, randomBytes } from "node:crypto";
+import { once } from "node:events";
 import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 
@@ -56,13 +57,21 @@ try {
     DATABASE_SSL_CA: "", DATABASE_POOL_MAX: "1", ELEVENLABS_MOCK: "true", ELEVENLABS_API_KEY: "",
     REDIS_URL: "", COOKIE_SECURE: "false", FRONTEND_URL: "http://localhost:3000",
   });
-  const { NestFactory } = await import("@nestjs/core");
-  const { AppModule } = await import("../backend/dist/app.module.js");
-  const { configureApp } = await import("../backend/dist/app.setup.js");
-  app = await NestFactory.create(AppModule, { abortOnError: false, logger: check ? ["warn", "error"] : ["log", "warn", "error"] });
-  configureApp(app, { shutdownHooks: false });
-  await app.listen(check ? 0 : Number(process.env.PORT || 4000), "localhost");
-  console.log("Embedded development API ready on", await app.getUrl());
+  const { createContainer } = await import("../backend/dist/container/index.js");
+  const { createApp } = await import("../backend/dist/app.js");
+  const container = createContainer();
+  await container.start();
+  const server = createApp(container).listen(check ? 0 : Number(process.env.PORT || 4000), "localhost");
+  app = {
+    container,
+    close: async () => {
+      await new Promise(resolve => { server.close(resolve); server.closeAllConnections(); });
+      await container.stop();
+    },
+  };
+  await once(server, "listening");
+  app.url = "http://localhost:" + server.address().port;
+  console.log("Embedded development API ready on", app.url);
   if (check) {
     const { checkLocal } = await import("./check-local.mjs");
     await checkLocal(app);

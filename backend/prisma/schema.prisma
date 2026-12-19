@@ -44,12 +44,19 @@ enum OrganizationSize {
   SIZE_1001_PLUS
 }
 
+/// Account-wide role. Roles inside an organization are on Membership.
+enum PlatformRole {
+  USER
+  SUPER_ADMIN
+}
+
 model User {
   id                String    @id @default(uuid()) @db.Uuid
   /// Always stored lower-cased and trimmed.
   email             String    @unique
   name              String
-  /// Null for OAuth-only accounts.
+  platformRole      PlatformRole @default(USER)
+  /// bcrypt (see utils/password/password-hash.ts). Null for OAuth-only accounts.
   passwordHash      String?
   emailVerifiedAt   DateTime?
   pendingOrganization String?

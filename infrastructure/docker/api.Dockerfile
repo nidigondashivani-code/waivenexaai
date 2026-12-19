@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1.7
-# WaiveNexa AI — backend API image (backend, NestJS).
+# WaiveNexa AI — backend API image (backend, Express).
 #
 # One image, several roles chosen at runtime by environment only (no code differences):
 #   api / api-voice  HTTP API        WEBHOOK_WORKER_INTERVAL_MS=0     KNOWLEDGE_INDEXER_ENABLED=false
@@ -69,6 +69,8 @@ COPY --from=prod-deps /repo/node_modules ./node_modules
 COPY --from=prod-deps /repo/backend/package.json backend/
 COPY --from=prod-deps /repo/backend/node_modules backend/node_modules
 COPY --from=build /repo/backend/dist backend/dist
+# OpenAPI document served at /docs.
+COPY backend/docs backend/docs
 # Public CA certificates referenced by DATABASE_SSL_CA (not secrets).
 COPY backend/certs backend/certs
 RUN mkdir -p /data/storage && chown -R node:node /data
@@ -78,4 +80,4 @@ EXPOSE 4000
 HEALTHCHECK --interval=15s --timeout=5s --start-period=30s --retries=5 \
   CMD wget -qO- "http://127.0.0.1:${PORT}/api/v1/health" >/dev/null || exit 1
 ENTRYPOINT ["/sbin/tini", "--", "/usr/local/bin/secrets-env"]
-CMD ["node", "dist/main.js"]
+CMD ["node", "dist/server.js"]

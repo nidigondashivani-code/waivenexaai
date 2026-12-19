@@ -79,6 +79,10 @@ export class EnvironmentVariables {
   @IsString() @MinLength(32)
   JWT_ACCESS_SECRET!: string;
 
+  /** bcrypt cost: each step doubles the time one password check takes. */
+  @Transform(toInt) @IsInt() @Min(4) @Max(16)
+  BCRYPT_ROUNDS = 12;
+
   @Transform(toInt) @IsInt() @Min(60) @Max(3600)
   JWT_ACCESS_TTL_SECONDS = 900;
 
@@ -289,14 +293,26 @@ export class EnvironmentVariables {
   TWILIO_WHATSAPP_FROM?: string;
 }
 
+/** Shorter names accepted for the same settings. The name on the right wins when both are set. */
+const ALIASES = { JWT_SECRET: 'JWT_ACCESS_SECRET', JWT_REFRESH_SECRET: 'TOKEN_HASH_SECRET', CLIENT_URL: 'FRONTEND_URL' } as const;
+
+function applyAliases(raw: Record<string, unknown>): Record<string, unknown> {
+  const env = { ...raw };
+  for (const [alias, name] of Object.entries(ALIASES)) if (!env[name] && env[alias]) env[name] = env[alias];
+  return env;
+}
+
 export function validateEnv(raw: Record<string, unknown>): EnvironmentVariables {
-  const env = plainToInstance(EnvironmentVariables, raw, { exposeDefaultValues: true });
+  const env = plainToInstance(EnvironmentVariables, applyAliases(raw), { exposeDefaultValues: true });
   const errors = validateSync(env, { skipMissingProperties: false, whitelist: false });
   if (errors.length > 0) {
     const details = errors
       .map((e) => `  - ${e.property}: ${Object.values(e.constraints ?? {}).join(', ')}`)
       .join('\n');
     throw new Error(`Invalid environment configuration:\n${details}`);
+  }
+  if (env.BCRYPT_ROUNDS < 10 && env.NODE_ENV === 'production') {
+    throw new Error('Invalid environment configuration:\n  - BCRYPT_ROUNDS: use at least 10 in production.');
   }
   if (env.ELEVENLABS_MOCK && env.NODE_ENV === 'production') {
     throw new Error('Invalid environment configuration:\n  - ELEVENLABS_MOCK: the ElevenLabs mock cannot run in production (it fakes speech).');

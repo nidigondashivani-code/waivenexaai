@@ -1,36 +1,31 @@
 import assert from "node:assert/strict";
-import { PrismaService } from "../backend/dist/prisma/prisma.service.js";
-import { VoiceDashboardService } from "../backend/dist/modules/voice-platform/services/voice-dashboard.service.js";
-import { VoiceCallsService } from "../backend/dist/modules/voice-platform/services/voice-calls.service.js";
 
 export async function checkLocal(app) {
-  const base = await app.getUrl();
+  const { prisma: db, services } = app.container;
+  const base = app.url;
   const res = await fetch(base + "/api/v1/health/db");
   assert.equal(res.status, 200);
-  const db = app.get(PrismaService);
   const { id } = await db.organization.create({ data: { name: "Smoke", slug: "smoke", timezone: "Asia/Kolkata" } });
   const path = "/api/v1/organizations/" + id + "/voice/dashboard";
   assert.equal((await fetch(base + path)).status, 401);
-  const dashboard = app.get(VoiceDashboardService);
+  const dashboard = services.voiceDashboardService;
   assert.equal((await dashboard.load(id)).callsToday, 0);
   const call = await db.voiceCall.create({ data: {
     organizationId: id, direction: "INBOUND", status: "COMPLETED", durationSec: 60,
     fromNumber: "test", toNumber: "test", language: "en", providerKey: "ELEVENLABS", cost: 0.25,
   } });
-  const { CacheService } = await import("../backend/dist/common/services/cache/cache.service.js");
-  await app.get(CacheService).del("voice:dashboard:" + id);
+  await services.cacheService.del("voice:dashboard:" + id);
   const summary = await dashboard.load(id);
   assert.equal(summary.callsToday, 1);
   assert.equal(summary.cost.today, 0.25);
   assert.equal(summary.voiceMinutes.used, 1);
-  const calls = app.get(VoiceCallsService);
+  const calls = services.voiceCallsService;
   assert.equal((await calls.detail(id, call.id)).direction, "inbound");
   assert.equal((await calls.list(id, { page: 1, pageSize: 10, order: "desc" })).total, 1);
-  const service = async (file, key) => app.get((await import("../backend/dist/modules/voice-platform/services/" + file + ".service.js"))[key]);
-  const history = await service("voice-history", "VoiceHistoryService");
-  const options = await service("voice-options", "VoiceOptionsService");
-  const catalog = await service("voice-catalog", "VoiceCatalogService");
-  const drafts = await service("agent-drafts", "AgentDraftsService");
+  const history = services.voiceHistoryService;
+  const options = services.voiceOptionsService;
+  const catalog = services.voiceCatalogService;
+  const drafts = services.agentDraftsService;
   const caller = { organizationId: id, userId: null };
   const agent = await drafts.save(caller, { name: "Demo" });
   const page = { page: 1, pageSize: 10, order: "desc" };
@@ -62,14 +57,14 @@ export async function checkLocal(app) {
   assert.equal((await history.recordings(id, page)).total, 1);
   assert.match(await history.transcript(id, recording.id, true), /\[email\]/);
   await history.remove(id, recording.id);
-  const metrics = await service("voice-metrics", "VoiceMetricsService");
+  const metrics = services.voiceMetricsService;
   const report = await metrics.report(id, "7d");
   assert.equal(report.totals.calls, 1);
   assert.equal(report.series.length, 7);
-  const providers = await service("voice-providers", "VoiceProvidersService");
+  const providers = services.voiceProvidersService;
   const provider = (await providers.list(id)).items[0];
   assert.ok(provider);
-  const usage = await service("voice-usage", "VoiceUsageService");
+  const usage = services.voiceUsageService;
   await db.voiceGeneration.createMany({ data: Array.from({ length: 2001 }, () => ({
     organizationId: id, providerKey: "ELEVENLABS", providerId: provider.id, providerVoiceId: "local",
     kind: "TTS", characters: 2, createdAt: call.createdAt,
@@ -78,7 +73,7 @@ export async function checkLocal(app) {
   assert.equal(summaryUsage.totals.requests, 2001);
   assert.equal(summaryUsage.byVoice[0].characters, 4002);
   assert.equal((await usage.providerUsage([provider.id])).get(provider.id).requestsThisMonth, 2001);
-  const presets = await service("voice-presets", "VoicePresetsService");
+  const presets = services.voicePresetsService;
   const preset = await presets.save(id, { name: "Default", settings: {
     pitch: 0, speed: 1, tone: "neutral", gender: "none", age: "none", emotion: "neutral",
     accent: null, noiseReduction: 0, echoRemoval: false, enhancement: 0,

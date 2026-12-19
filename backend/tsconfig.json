@@ -13,10 +13,11 @@
     "sourceMap": true,
     "declaration": false,
     "removeComments": false,
-    "incremental": false,
+    "incremental": true,
+    "tsBuildInfoFile": "./dist/.tsbuildinfo",
     "strictPropertyInitialization": false,
     "useDefineForClassFields": false
   },
   "include": ["src/**/*.ts"],
-  "exclude": ["node_modules", "dist", "test", "src/**/*.spec.ts"]
+  "exclude": ["node_modules", "dist", "src/tests"]
 }

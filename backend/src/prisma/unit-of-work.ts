@@ -1,5 +1,4 @@
-import { Injectable } from '@nestjs/common';
-import type { Prisma } from './generated/prisma/client.js';
+import type { Prisma } from '#app/prisma/generated/prisma/client.js';
 import { PrismaService } from './prisma.service.js';
 
 /**
@@ -26,7 +25,6 @@ export interface TransactionOptions {
  *     await this.memberships.add(user.id, orgId, tx);
  *   });
  */
-@Injectable()
 export class UnitOfWork {
   constructor(private readonly prisma: PrismaService) {}
 

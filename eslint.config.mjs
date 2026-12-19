@@ -37,7 +37,7 @@ export default tseslint.config(
     rules: { ...nextPlugin.configs.recommended.rules, ...nextPlugin.configs["core-web-vitals"].rules },
   },
   {
-    // Nest resolves constructor parameters from emitted metadata, so those imports must stay value imports.
+    // DTO classes are used as values by the validation middleware; type-only imports elsewhere are optional.
     files: ["backend/**/*.ts"],
     rules: { "@typescript-eslint/consistent-type-imports": "off" },
   },
