@@ -6,12 +6,18 @@ import { createHash, randomBytes } from "node:crypto";
 import { once } from "node:events";
 import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
+import { parseEnv } from "node:util";
 
 if (process.env.NODE_ENV === "production") throw Error("Embedded storage is for development only");
 const check = process.argv.includes("--check");
 const temporary = check || process.argv.includes("--temporary");
 process.chdir(fileURLToPath(new URL("../backend/", import.meta.url)));
 const dir = ".local-data";
+// Sign-in and email settings only: a database URL or key in these files must never reach embedded mode.
+if (!check) for (const file of [".env.local", ".env"]) {
+  const values = parseEnv(await readFile(file, "utf8").catch(error => { if (error.code === "ENOENT") return ""; throw error; }));
+  for (const [name, value] of Object.entries(values)) if (/^(GOOGLE|MICROSOFT|GITHUB|SMTP)_/.test(name)) process.env[name] ??= value;
+}
 const secrets = () => Object.fromEntries(["JWT_ACCESS_SECRET", "TOKEN_HASH_SECRET", "DATA_ENCRYPTION_KEY"]
   .map(name => [name, randomBytes(32).toString("hex")]));
 let keys = secrets();
