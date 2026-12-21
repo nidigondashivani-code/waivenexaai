@@ -15,6 +15,13 @@ describe('PasswordResetService', () => {
     await h.auth.verifyEmail(EMAIL, h.mail.lastOtp(EMAIL), META);
   });
 
+  it('invalidates a failed submission without revealing account existence', async () => {
+    h.mail.sendPasswordReset.mockRejectedValueOnce(new Error('submission failed'));
+    const response = await h.passwordReset.request(EMAIL);
+    expect(response).toEqual(await h.passwordReset.request('absent@example.com'));
+    expect(h.db.tables.passwordResetToken[0].usedAt).toBeTruthy();
+  });
+
   it('emails a single-use link, stores only the hash, expires in 30 minutes', async () => {
     const res = await h.passwordReset.request(EMAIL);
     expect(res.message).toBe(FORGOT_PASSWORD_MESSAGE);

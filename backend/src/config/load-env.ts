@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import { config as loadDotenv } from 'dotenv';
 
 /**
@@ -6,5 +7,5 @@ import { config as loadDotenv } from 'dotenv';
  */
 export function loadEnvFiles(): void {
   if (process.env.NODE_ENV === 'test' || process.env.WAVENEXA_EMBEDDED === '1') return;
-  loadDotenv({ path: ['.env.local', '.env'], quiet: true });
+  loadDotenv({ path: ['.env.local', '.env'].map(file => fileURLToPath(new URL('../../' + file, import.meta.url))), quiet: true });
 }

@@ -11,7 +11,7 @@ import { PasswordResetRepository } from '#app/repositories/auth/password-reset.r
 import { UserAccountRepository } from '#app/repositories/auth/user-account.repository.js';
 
 export const FORGOT_PASSWORD_MESSAGE =
-  'If an account exists for that email, a password reset link has been sent.';
+  'Request received. If you have an account, check your inbox and spam folder for a reset link.';
 
 export class PasswordResetService {
   private readonly logger = new Logger(PasswordResetService.name);
@@ -27,8 +27,13 @@ export class PasswordResetService {
 
   /** Always resolves with the same message so callers cannot enumerate accounts. */
   async request(email: string): Promise<{ message: string }> {
+    // Check transport availability before account lookup to avoid disclosing membership.
+    await this.mail.verify?.();
     const user = await this.users.findByEmail(email);
-    if (!user) return { message: FORGOT_PASSWORD_MESSAGE };
+    if (!user) {
+      if (process.env.WAVENEXA_EMBEDDED === '1') this.logger.debug('Recovery skipped: no local account.');
+      return { message: FORGOT_PASSWORD_MESSAGE };
+    }
 
     const ttlMinutes = this.config.get('PASSWORD_RESET_TTL_MINUTES');
     const raw = generateOpaqueToken();
@@ -39,8 +44,10 @@ export class PasswordResetService {
     const resetUrl = `${this.config.frontendUrl}/reset-password?token=${encodeURIComponent(raw)}`;
     try {
       await this.mail.sendPasswordReset({ to: user.email, name: user.name, resetUrl, expiresInMinutes: ttlMinutes });
-    } catch (err) {
-      this.logger.error(`Failed to send reset email: ${(err as Error).message}`);
+    } catch {
+      const failed = await this.tokens.findByHash(sha256(raw));
+      if (failed) await this.tokens.claim(failed.id, new Date());
+      this.logger.warn('Reset mail submission failed. Link invalidated.');
     }
     return { message: FORGOT_PASSWORD_MESSAGE };
   }

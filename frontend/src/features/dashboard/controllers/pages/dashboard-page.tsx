@@ -1,6 +1,6 @@
 import { branding } from "@/config/branding";
 import * as React from "react";
-import { useRouter, useSearchParams, Link, dynamic } from "@/shared/controllers/router";
+import { useRouter, useSearchParams, Link } from "@/shared/controllers/router";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Avatar, Badge, Button, Card, PageHeader, Skeleton, Stagger, cn } from "@wavenexa/ui";
 import {
@@ -21,7 +21,6 @@ import {
   X,
 } from "lucide-react";
 import { routes } from "@/config/routes";
-import { ChartSkeleton } from "@/shared/views/components/lazy";
 import { useAuth } from "@/controllers/providers/auth-provider";
 import { ROLE_LABELS, formatBytes, formatDate, formatNumber, relativeTime, useCan, useOrg } from "@/shared";
 import { ActivityTimeline } from "@/features/foundation/activity/views/components/activity-timeline";
@@ -29,16 +28,6 @@ import { useDashboardOverview } from "@/features/dashboard/services/api";
 import { SecurityScore, SystemHealth } from "@/features/dashboard/views/components/panels";
 import { NotificationsCard, QuickActionsCard } from "@/features/dashboard/views/components/home-cards";
 import { KpiWidget, PanelWidget, percentOf, type WidgetState } from "@/features/dashboard/views/components/widget";
-
-// Recharts is client-only and heavy: load each chart in its own chunk, behind a same-size skeleton.
-const ApiUsageChart = dynamic(() => import("@/features/dashboard/views/components/charts").then((m) => m.ApiUsageChart), {
-  ssr: false,
-  loading: () => <ChartSkeleton className="h-52" label="Loading API usage chart" />,
-});
-const WebhookChart = dynamic(() => import("@/features/dashboard/views/components/charts").then((m) => m.WebhookChart), {
-  ssr: false,
-  loading: () => <ChartSkeleton className="h-48" label="Loading webhook chart" />,
-});
 
 function greeting(date = new Date()) {
   const h = date.getHours();
@@ -109,8 +98,6 @@ export function DashboardPage() {
     departments: useCan("department:read"),
     teams: useCan("team:read"),
     roles: useCan("role:read"),
-    apiKeys: useCan("apikey:read"),
-    webhooks: useCan("webhook:read"),
     integrations: useCan("integration:read"),
     security: useCan("security:read"),
     activity: useCan("activity:read"),
@@ -261,49 +248,6 @@ export function DashboardPage() {
           />
         )}
       </Stagger>
-
-      {/* Developer platform */}
-      {(can.apiKeys || can.webhooks) && (
-        <Stagger className="grid gap-4 lg:grid-cols-3" interval={0.06}>
-          {can.apiKeys && (
-            <PanelWidget
-              className={can.webhooks ? "lg:col-span-2" : "lg:col-span-3"}
-              title="API usage"
-              description={
-                data?.apiUsage ? (
-                  <span>
-                    <span className="font-semibold text-foreground">{formatNumber(data.apiUsage.callsThisMonth)}</span> calls this month · {data.apiUsage.activeKeys} active{" "}
-                    {data.apiUsage.activeKeys === 1 ? "key" : "keys"}
-                  </span>
-                ) : (
-                  "Requests over the last 14 days"
-                )
-              }
-              href={routes.apiKeys}
-              hrefLabel="API keys"
-              state={state}
-              skeleton={<Skeleton className="h-52 w-full" />}
-            >
-              <ApiUsageChart data={data?.apiUsage?.last14Days ?? []} />
-            </PanelWidget>
-          )}
-          {can.webhooks && (
-            <PanelWidget
-              title="Webhook events"
-              description={
-                data?.webhooks
-                  ? `${formatNumber(data.webhooks.last7Days.total)} deliveries in 7 days${data.webhooks.successRate !== null ? ` · ${data.webhooks.successRate}% success` : ""}`
-                  : "Deliveries in the last 7 days"
-              }
-              href={routes.webhooks}
-              hrefLabel="Webhooks"
-              state={state}
-            >
-              {data?.webhooks && <WebhookChart data={data.webhooks} />}
-            </PanelWidget>
-          )}
-        </Stagger>
-      )}
 
       {/* Consumption this billing period */}
       {can.billing && (

@@ -1,6 +1,6 @@
 import { Logger } from '#app/logs/logger.js';
 import { ServiceUnavailableException } from '#app/utils/http-exceptions.js';
-import nodemailer, { type Transporter } from 'nodemailer';
+import { smtpClient, smtpSettings, smtpReason } from './smtp.js';
 import { AppConfigService } from '#app/config/app-config.service.js';
 import { verificationOtpEmail } from '#app/services/mail/templates/verification-otp.js';
 
@@ -36,6 +36,7 @@ export interface GenericMail {
  * (e.g. SES/Resend/SMTP implementation) without touching callers.
  */
 export abstract class MailService {
+  verify?(): Promise<void>;
   abstract sendVerificationOtp(mail: VerificationOtpMail): Promise<void>;
   abstract sendPasswordReset(mail: PasswordResetMail): Promise<void>;
   abstract send(mail: GenericMail): Promise<void>;
@@ -49,62 +50,51 @@ export abstract class MailService {
  */
 export class SmtpMailService extends MailService {
   private readonly logger = new Logger('Mail');
-  private transport?: { key: string; transporter: Transporter };
+  private client?: ReturnType<typeof smtpClient>;
 
   constructor(private readonly config: AppConfigService) {
     super();
   }
 
-  private transporter(): { transporter: Transporter; from: string } {
-    const env = (key: string) => this.config.optional(key);
-    const host = env('SMTP_HOST'), from = env('SMTP_FROM'), user = env('SMTP_USER'), pass = env('SMTP_PASS');
-    const port = Number(env('SMTP_PORT') ?? 587);
-    if (!host || !from || !user || !pass || !Number.isInteger(port) || port < 1 || port > 65535) {
-      throw new Error('SMTP is not configured');
-    }
-    // 465 = implicit TLS; anything else must upgrade with STARTTLS (never plaintext credentials).
-    const secure = (env('SMTP_SECURE') ?? String(port === 465)).toLowerCase() === 'true';
-    const key = [host, port, secure, user, pass].join('\u0000');
-    if (this.transport?.key !== key) {
-      this.transport = {
-        key,
-        transporter: nodemailer.createTransport({
-          host, port, secure, requireTLS: !secure, auth: { user, pass },
-          pool: true, maxConnections: 3,
-          connectionTimeout: 10_000, greetingTimeout: 10_000, socketTimeout: 15_000,
-          disableFileAccess: true, disableUrlAccess: true,
-        }),
-      };
-    }
-    return { transporter: this.transport.transporter, from };
+  private smtp() {
+    return this.client ??= smtpClient(smtpSettings(key => this.config.optional(key)));
   }
 
-  private async deliver(kind: string, to: string, subject: string, text: string, html?: string): Promise<void> {
+  private unavailable(error: unknown): never {
+    this.logger.warn('Mail unavailable: ' + smtpReason(error));
+    throw new ServiceUnavailableException({ code: 'MAIL_UNAVAILABLE', message: 'Email could not be sent. Please try again.' });
+  }
+
+  override async verify(): Promise<void> {
     try {
-      const { transporter, from } = this.transporter();
-      const result = await transporter.sendMail({ from, to, subject, text, html });
-      if (!result.accepted?.length || result.rejected?.length) throw new Error('Recipient rejected');
-    } catch (err) {
-      // The reason only (e.g. "SMTP is not configured", "Invalid login"), never the message or address.
-      this.logger.warn(`Could not send ${kind} email: ${(err as Error).message.split('\n')[0]}`);
-      throw new ServiceUnavailableException({ code: 'MAIL_UNAVAILABLE', message: 'Email could not be sent. Please try again.' });
+      await this.smtp().verify();
+    } catch (error) {
+      this.unavailable(error);
+    }
+  }
+
+  private async deliver(to: string, subject: string, text: string, html?: string): Promise<void> {
+    try {
+      await this.smtp().submit(to, subject, text, html);
+    } catch (error) {
+      this.unavailable(error);
     }
   }
 
   async sendVerificationOtp({ to, code, expiresInMinutes }: VerificationOtpMail): Promise<void> {
     const logoUrl = new URL('/gavox-icon.png', this.config.frontendUrl).href;
     const { subject, text, html } = verificationOtpEmail({ code, expiresInMinutes, logoUrl });
-    await this.deliver('verification', to, subject, text, html);
+    await this.deliver(to, subject, text, html);
   }
 
   sendPasswordReset({ to, resetUrl, expiresInMinutes }: PasswordResetMail): Promise<void> {
     const text = `Reset your GAVOX AI password with this link (valid for ${expiresInMinutes} minutes, single use):\n\n${resetUrl}\n\nIf you did not request this, you can ignore this email.`;
-    return this.deliver('password reset', to, 'Reset your GAVOX AI password', text);
+    return this.deliver(to, 'Reset your GAVOX AI password', text);
   }
 
-  send({ to, subject, text, html, kind, actionUrl }: GenericMail): Promise<void> {
+  send({ to, subject, text, html, actionUrl }: GenericMail): Promise<void> {
     // Some callers pass the link only as actionUrl: make sure the plain-text body carries it.
     const body = actionUrl && !text.includes(actionUrl) ? `${text}\n\n${actionUrl}` : text;
-    return this.deliver(kind, to, subject, body, html);
+    return this.deliver(to, subject, body, html);
   }
 }

@@ -1,5 +1,5 @@
 /**
- * Which backends the app talks to. Both default to "mock" so the platform runs with no server.
+ * Which backends the app talks to. Mock mode requires explicit opt-in.
  *
  *   VITE_AUTH_PROVIDER = mock | api      who signs people in (src/services/auth/adapters)
  *   VITE_DATA_SOURCE   = mock | api      who answers data requests (src/services/api/client → src/services/mock)
@@ -14,8 +14,8 @@ export type DataSourceKind = "mock" | "api";
 const pick = <T extends string>(value: string | undefined, allowed: readonly T[], fallback: T): T =>
   allowed.includes(value as T) ? (value as T) : fallback;
 
-export const AUTH_PROVIDER: AuthProviderKind = pick(import.meta.env.VITE_AUTH_PROVIDER, ["mock", "api"], "mock");
-export const DATA_SOURCE: DataSourceKind = pick(import.meta.env.VITE_DATA_SOURCE, ["mock", "api"], "mock");
+export const AUTH_PROVIDER: AuthProviderKind = pick(import.meta.env.VITE_AUTH_PROVIDER, ["mock", "api"], "api");
+export const DATA_SOURCE: DataSourceKind = pick(import.meta.env.VITE_DATA_SOURCE, ["mock", "api"], "api");
 
 export const isMockAuth = AUTH_PROVIDER === "mock";
 export const isMockData = DATA_SOURCE === "mock";

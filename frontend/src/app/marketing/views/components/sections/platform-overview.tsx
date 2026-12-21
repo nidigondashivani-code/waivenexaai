@@ -1,3 +1,4 @@
+import { CountUp } from "../count-up";
 import { branding } from "@/config/branding";
 import { Stagger, StaggerItem } from "@wavenexa/ui";
 import { GlassCard, Section, SectionHeading } from "@/app/marketing/views/components/section";
@@ -33,7 +34,7 @@ export function PlatformOverview() {
         {platformMetrics.map((m) => (
           <div key={m.label} className="flex flex-col-reverse gap-1 bg-white px-6 py-6 text-center">
             <dt className="text-sm text-muted-foreground">{m.label}</dt>
-            <dd className="text-gradient text-3xl font-extrabold tracking-tight sm:text-4xl">{m.value}</dd>
+            <dd className="text-gradient text-3xl font-extrabold tracking-tight sm:text-4xl"><CountUp value={m.value} /></dd>
           </div>
         ))}
       </dl>

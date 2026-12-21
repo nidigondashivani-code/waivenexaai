@@ -104,8 +104,15 @@ export interface MountedRoutes {
 }
 
 /** Every route of the API, relative to /api/v1. Order matters where paths overlap: the first match answers. */
-export function apiRoutes({ config, services: s }: Container, guards: RouteGuards): MountedRoutes[] {
+export function apiRoutes({ config, prisma, services: s }: Container, guards: RouteGuards): MountedRoutes[] {
   return [
+    {
+      path: '/public',
+      router: Router().get('/platform', guards.rateLimit('public.platform'), async (_req, res) => {
+        const organizations = await prisma.organization.count();
+        res.set('Cache-Control', 'public, max-age=10').json({ organizations });
+      }),
+    },
     { path: '/health', router: healthRoutes(new HealthController(s.healthService)) },
     { path: '/auth', router: authRoutes(new AuthController(s.authService, s.signupGuardService, s.passwordResetService, s.refreshCookieService), guards) },
     { path: '/auth/sessions', router: sessionsRoutes(new SessionsController(s.sessionService, s.refreshCookieService), guards) },

@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { MemoryRouter } from "react-router";
@@ -20,7 +20,7 @@ vi.mock("@wavenexa/ui", async (importOriginal) => {
 const oauthProviders = vi.hoisted(() => vi.fn(async () => ({ providers: [] as string[] })));
 vi.mock("@/services/api/auth", () => ({ authApi: { oauthProviders, resendOtp: vi.fn() } }));
 import { LoginPanel } from "@/modules/authentication/components/LoginForm";
-const LoginPage = () => <LoginPanel autoFocus={false} />;
+const LoginPage = () => <LoginPanel />;
 
 beforeEach(() => {
   signIn.mockReset();
@@ -36,16 +36,17 @@ async function fill() {
   return user;
 }
 
-it("keeps the password masked and intact after a failed sign-in", async () => {
+it("clears both fields and masks the password after a failed sign-in", async () => {
   signIn.mockRejectedValue(new ApiError(0, null));
   render(<LoginPage />, { wrapper: MemoryRouter });
   const user = await fill();
   await user.click(screen.getByRole("button", { name: "Sign In" }));
   await screen.findByText(/can't reach the server/i);
   const password = screen.getByLabelText<HTMLInputElement>("Password");
-  expect(password.value).toBe("s3cret-Pass");
+  expect(password.value).toBe("");
+  expect(screen.getByLabelText<HTMLInputElement>("Email").value).toBe("");
   expect(password.type).toBe("password");
-  expect(password.autocomplete).toBe("current-password");
+  expect(password.autocomplete).toBe("new-password");
 });
 
 it("sends one request however often the form is submitted", async () => {
@@ -54,7 +55,7 @@ it("sends one request however often the form is submitted", async () => {
   const user = await fill();
   await user.keyboard("{Enter}{Enter}");
   await waitFor(() => expect(signIn).toHaveBeenCalledTimes(1));
-  expect(signIn).toHaveBeenCalledWith({ email: "asha@example.com", password: "s3cret-Pass", rememberMe: true });
+  expect(signIn).toHaveBeenCalledWith({ email: "asha@example.com", password: "s3cret-Pass", rememberMe: false });
 });
 
 it("shows no demo accounts or operational claims", () => {
@@ -80,4 +81,19 @@ it("re-checks the API and explains when a provider isn't configured, without mov
     expect(oauthProviders.mock.calls.length).toBeGreaterThan(calls);
   }
   expect(screen.queryByRole("status")).toBeNull();
+});
+
+it("starts empty and clears both fields on history restore", async () => {
+  render(<LoginPage />, { wrapper: MemoryRouter });
+  function checkBlank() {
+    for (const label of ["Email", "Password"]) {
+      const input = screen.getByLabelText<HTMLInputElement>(label);
+      expect(input.value).toBe("");
+      expect(input.readOnly).toBe(true);
+    }
+  }
+  checkBlank();
+  await fill();
+  fireEvent(window, new PageTransitionEvent("pageshow", { persisted: true }));
+  checkBlank();
 });

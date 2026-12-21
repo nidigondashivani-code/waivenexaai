@@ -49,9 +49,9 @@ export function OtpVerificationCard({
         </span>
         <h1 className="text-[1.375rem] leading-tight font-bold tracking-tight">Verify Your Email</h1>
         <p id={descriptionId} className="mt-1.5 text-sm text-ink-600">
-          Enter the {OTP_LENGTH}-digit verification code sent to your email.
+          Enter the {OTP_LENGTH}-digit verification code from your email.
         </p>
-        <p className="mt-2 rounded-full bg-primary-soft px-3 py-1 text-sm font-semibold text-primary" aria-label={`Code sent to ${maskEmail(otp.email)}`}>
+        <p className="mt-2 rounded-full bg-primary-soft px-3 py-1 text-sm font-semibold text-primary" aria-label={`Verification email for ${maskEmail(otp.email)}`}>
           {maskEmail(otp.email)}
         </p>
       </div>

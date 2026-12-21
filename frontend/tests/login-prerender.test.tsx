@@ -7,7 +7,7 @@ vi.mock("@/controllers/providers/auth-provider", () => ({
   useAuth: () => ({ status: "loading", user: null, memberships: [], signIn: vi.fn(), establish: vi.fn(), routeAfterAuth: () => "/dashboard" }),
 }));
 import { LoginPanel } from "@/modules/authentication/components/LoginForm";
-const LoginPage = () => <LoginPanel autoFocus={false} />;
+const LoginPage = () => <LoginPanel />;
 
 /*
  * There is no server rendering any more; this checks the same property on the first render: the form

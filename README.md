@@ -16,6 +16,12 @@ controllers, services, repositories, DTOs and persistence models. The React
 frontend separates route controllers, feature models/API hooks and view
 components. See the [architecture guide](docs/architecture/mvc.md).
 
+## Authentication email
+
+With Node 24, run `node scripts/smtp-check.mjs` from the project root to verify SMTP without sending mail. Add `--send-self` only for an approved test to the configured sender. SMTP acceptance does not prove inbox delivery.
+
+Configure SMTP_HOST=smtp.gmail.com, SMTP_PORT=587 and SMTP_SECURE=false for STARTTLS. Use the same bare Gmail address for SMTP_USER and SMTP_FROM and an app password for SMTP_PASS. Restart the API after changing credentials. Never commit real values. Local accounts persist between development sessions. Register once before requesting a reset.
+
 ## Folder structure (MVC)
 
 Module-first, with a strict Model–View–Controller split inside every module, sub-feature and
@@ -58,11 +64,11 @@ level away: `#common/*`, `#config/*`, `#database/*`, `#prisma/*`, `#shared/*`, `
 
 ## Quick local start
 
-Run `npm ci`, then `npm run dev` for Vite and the local API with a temporary in-memory database. Data disappears on exit. For configured PostgreSQL, use `npm run dev:backend` with backend/.env and `npm run dev:frontend` with frontend/.env.local (both providers set to api). See each workspace’s .env.example. Run `npm run build`, `npm test`, `npm run test:dashboards`, `npm run lint` (TypeScript checks), `npm run prisma:validate` and `npm run prisma:generate` from the root.
+Run `npm ci`, then `npm run dev` for Vite and the local API with a persistent local database under `backend/.local-data/`. For configured PostgreSQL, use `npm run dev:backend` with backend/.env and `npm run dev:frontend` with frontend/.env.local (both providers set to api). See each workspace’s .env.example. Run `npm run build`, `npm test`, `npm run test:dashboards`, `npm run lint` (TypeScript checks), `npm run prisma:validate` and `npm run prisma:generate` from the root.
 
 ### Persistent local development
 
-With Node 22.12+ run `npm install` and `npm run dev:local-api` from the root. In a second terminal run `npm run dev:web` with both public provider flags set to `api` as shown in `frontend/.env.example`. Register a local account. Read the verification code in the API terminal. The development API uses its own database, automatically applies migrations and ignores service env files. It simulates ElevenLabs to conserve credits. Install Ollama separately for local AI replies.
+With Node 22.12+ run `npm install` and `npm run dev:local-api` from the root. In a second terminal run `npm run dev:web` with both public provider flags set to `api` as shown in `frontend/.env.example`. Register a local account. Check your email for the verification code. The development API uses its own database, automatically applies migrations and reads only SMTP and OAuth provider settings from backend/.env.local and backend/.env. Shell values take precedence. It simulates ElevenLabs to conserve credits. Install Ollama separately for local AI replies.
 
 This single-user mode uses PGlite with pgvector on a loopback socket. Use it only on a trusted machine. Data and local signing keys persist under `backend/.local-data/`. Run one instance per directory. For a disposable database after building, run `node scripts/local-api.mjs --temporary`. Run `npm run audit:routes` with the API online to compare organization requests against OpenAPI.
 

@@ -31,7 +31,7 @@ export interface LoginInput {
 export const PENDING_SIGNUP_TTL_MS = 60 * 60_000;
 
 export const RESEND_OTP_MESSAGE =
-  'If the account exists and is not yet verified, a new verification code has been sent.';
+  'If the account exists and is unverified, check your inbox for a verification code.';
 
 export class AuthService {
   constructor(
