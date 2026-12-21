@@ -35,7 +35,7 @@ export const MODEL_NAMES = [
   'role', 'permission', 'userRole', 'userPermission', 'apiKey', 'apiKeyUsage', 'apiRequestLog', 'oAuthApp', 'webhook',
   'webhookDelivery', 'integration', 'notification', 'notificationPreference', 'activityLog', 'auditLog', 'storedFile',
   'subscription', 'billingAccount', 'invoice', 'payment', 'paymentMethod', 'coupon', 'usageRecord', 'securitySettings',
-  'blockedIp',
+  'blockedIp', 'creditWallet',
   // Voice Platform
   'voiceProvider', 'voice', 'voiceFavorite', 'voiceProfile', 'voiceClone', 'voiceAgent', 'voiceSettings', 'voiceAnalytics',
   'voiceGeneration', 'voiceCall', 'voiceAgentKnowledge', 'voiceKnowledgeSource', 'voiceWorkflow', 'knowledgeBase',
@@ -173,13 +173,14 @@ const DEFAULTS: Record<ModelName, Row> = {
   },
   voiceWorkflow: { departmentId: null, createdById: null, description: '', status: 'ACTIVE', steps: [] },
   knowledgeBase: { archivedAt: null, departmentId: null },
+  creditWallet: { allocatedCredits: 0, purchasedCredits: 0, usedCredits: 0, expiresAt: null },
 };
 const HAS_UPDATED_AT = new Set<ModelName>([
   'user', 'oAuthAccount', 'organization', 'workspace', 'membership',
   'organizationBranding', 'organizationBusinessHour', 'holiday', 'organizationSettings',
   'organizationLocation', 'workspaceSettings', 'department', 'team', 'role', 'permission', 'apiKey', 'oAuthApp', 'webhook',
   'webhookDelivery', 'integration', 'notificationPreference', 'storedFile', 'subscription', 'billingAccount', 'invoice',
-  'usageRecord', 'securitySettings',
+  'usageRecord', 'securitySettings', 'creditWallet',
   'voiceProvider', 'voice', 'voiceProfile', 'voiceClone', 'voiceAgent', 'voiceSettings', 'voiceKnowledgeSource', 'voiceWorkflow',
 ]);
 
@@ -213,6 +214,7 @@ const UNIQUES: Partial<Record<ModelName, string[][]>> = {
   notificationPreference: [['organizationId', 'userId', 'category']],
   storedFile: [['storageKey']],
   subscription: [['organizationId']],
+  creditWallet: [['organizationId']],
   billingAccount: [['organizationId']],
   invoice: [['number']],
   coupon: [['code']],
@@ -551,7 +553,7 @@ export class FakePrisma {
   declare integration: any; declare notification: any; declare notificationPreference: any; declare activityLog: any;
   declare auditLog: any; declare storedFile: any; declare subscription: any; declare billingAccount: any;
   declare invoice: any; declare payment: any; declare paymentMethod: any; declare coupon: any; declare usageRecord: any;
-  declare securitySettings: any; declare blockedIp: any;
+  declare securitySettings: any; declare blockedIp: any; declare creditWallet: any;
   declare voiceProvider: any; declare voice: any; declare voiceFavorite: any; declare voiceProfile: any; declare voiceClone: any;
   declare voiceAgent: any; declare voiceSettings: any; declare voiceAnalytics: any; declare voiceGeneration: any;
   declare voiceCall: any; declare voiceAgentKnowledge: any;

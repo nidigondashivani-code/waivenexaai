@@ -4,7 +4,7 @@ import type { RegisterWithOrganizationDto } from '#app/dto/auth/auth.dto.js';
 import type { UserAccountRepository } from '#app/repositories/auth/user-account.repository.js';
 import type { OrganizationsService } from '#app/services/organizations/organizations.service.js';
 import type { AuthService } from './auth.service.js';
-import { CreditService } from '#app/services/billing/credit.service.js';
+import type { CreditService } from '#app/services/billing/credit.service.js';
 
 /**
  * Sign-up that names its organization up front (POST /api/auth/register). The organization is created

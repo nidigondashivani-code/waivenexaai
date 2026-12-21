@@ -81,9 +81,6 @@ model User {
   emailVerificationTokens EmailVerificationToken[]
   passwordResetTokens     PasswordResetToken[]
   memberships             Membership[]
-  employees               Employee[]
-  leads                   Lead[]
-  tasks                   Task[]
   headOfDepartments       Department[]             @relation("DepartmentHead")
   managedTeams            Team[]                   @relation("TeamManager")
   teamMemberships         TeamMember[]
@@ -242,6 +239,9 @@ model Organization {
   auditLogs               AuditLog[]
   files                   StoredFile[]
   subscription            Subscription?
+  employees               Employee[]
+  leads                   Lead[]
+  tasks                   Task[]
   creditWallet            CreditWallet?
   creditTransactions      CreditTransaction[]
   billingAccount          BillingAccount?

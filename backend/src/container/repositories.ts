@@ -11,6 +11,7 @@ import { SessionRepository } from '#app/repositories/auth/session.repository.js'
 import { UserAccountRepository } from '#app/repositories/auth/user-account.repository.js';
 import { BillingRepository } from '#app/repositories/billing/billing.repository.js';
 import { CouponsRepository } from '#app/repositories/billing/coupons.repository.js';
+import { CreditsRepository } from '#app/repositories/billing/credits.repository.js';
 import { InvoicesRepository } from '#app/repositories/billing/invoices.repository.js';
 import { PaymentMethodsRepository } from '#app/repositories/billing/payment-methods.repository.js';
 import { UsageRepository } from '#app/repositories/billing/usage.repository.js';
@@ -82,6 +83,7 @@ export function createRepositories(prisma: PrismaService) {
     userAccountRepository: new UserAccountRepository(prisma),
     billingRepository: new BillingRepository(prisma),
     couponsRepository: new CouponsRepository(prisma),
+    creditsRepository: new CreditsRepository(prisma),
     invoicesRepository: new InvoicesRepository(prisma),
     paymentMethodsRepository: new PaymentMethodsRepository(prisma),
     usageRepository: new UsageRepository(prisma),

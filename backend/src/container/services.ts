@@ -34,6 +34,7 @@ import { CouponsService } from '#app/services/billing/coupons.service.js';
 import { InvoicesService } from '#app/services/billing/invoices.service.js';
 import { PaymentMethodsService } from '#app/services/billing/payment-methods.service.js';
 import { BillingProviderFactory } from '#app/services/billing/providers/billing-providers.js';
+import { CreditService } from '#app/services/billing/credit.service.js';
 import { UsageService } from '#app/services/billing/usage.service.js';
 import { CacheService } from '#app/services/cache/cache.service.js';
 import { RateLimitStorage } from '#app/services/cache/rate-limit.storage.js';
@@ -311,7 +312,7 @@ export function createServices({ config, prisma, mail, repositories: r }: Servic
   const workspacesService = new WorkspacesService(r.workspacesRepository, memberDirectoryService, auditService, domainEventsService);
 
   // composed from the services above
-  const organizationSignupService = new OrganizationSignupService(authService, organizationsService, r.userAccountRepository);
+  const organizationSignupService = new OrganizationSignupService(authService, organizationsService, r.userAccountRepository, new CreditService(r.creditsRepository));
   const profileService = new ProfileService(r.userAccountRepository, authService, auditService);
 
   return {
