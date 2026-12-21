@@ -216,7 +216,9 @@ describe('Integrations (e2e, in-memory Prisma)', () => {
     await f.http.post(`${f.base}/integrations/stripe/connect`).set(f.as(member.token)).send({ fields: { secretKey: STRIPE_KEY } }).expect(403);
     await f.http.post(`${f.base}/integrations/stripe/test`).set(f.as(member.token)).expect(403);
     await f.http.delete(`${f.base}/integrations/stripe`).set(f.as(member.token)).expect(403);
-    const viewer = await f.member('viewer@example.com', 'VIEWER');
+    // Every base role may read integrations now; integration:read is still enforced for someone it was taken from.
+    const viewer = await f.member('viewer@example.com', 'MEMBER');
+    await f.http.put(`${f.base}/permissions/users/${viewer.userId}/overrides`).set(f.as(f.owner.token)).send({ permission: 'integration:read', effect: 'DENY' }).expect(200);
     await f.http.get(`${f.base}/integrations`).set(f.as(viewer.token)).expect(403);
   });
 

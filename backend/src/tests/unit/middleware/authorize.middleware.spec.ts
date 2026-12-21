@@ -35,7 +35,11 @@ describe('RBAC middleware', () => {
   beforeEach(() => {
     findUnique = jest.fn<(args: unknown) => Promise<unknown>>();
     assertPolicy = jest.fn<(...args: unknown[]) => Promise<void>>().mockResolvedValue(undefined);
-    const prisma = { membership: { findUnique } } as unknown as PrismaService;
+    const prisma = {
+      membership: { findUnique },
+      organization: { findUnique: async () => ({ status: 'ACTIVE' }) },
+      teamMember: { findMany: async () => [] },
+    } as unknown as PrismaService;
     const permissionResolver = {
       forMember: async (_org: string, _user: string, role: Role) => computeEffectivePermissions(role),
     } as unknown as PermissionResolver;
@@ -56,9 +60,7 @@ describe('RBAC middleware', () => {
     it.each<[Role, boolean]>([
       ['OWNER', true],
       ['ADMIN', true],
-      ['MANAGER', false],
       ['MEMBER', false],
-      ['VIEWER', false],
     ])('requireRoles(ADMIN) with %s -> %s', async (role, allowed) => {
       memberAs(role);
       const result = check('adminOnly', orgReq());
@@ -110,9 +112,7 @@ describe('RBAC middleware', () => {
     it.each<[Role, boolean]>([
       ['OWNER', true],
       ['ADMIN', true],
-      ['MANAGER', false],
       ['MEMBER', false],
-      ['VIEWER', false],
     ])('workspace:create with %s -> %s', async (role, allowed) => {
       memberAs(role);
       const result = check('createWorkspace', orgReq());
@@ -191,23 +191,29 @@ describe('RBAC middleware', () => {
 
   describe('effective permissions', () => {
     it('adds custom-role and ALLOW permissions, removes DENY ones, never strips OWNER', () => {
-      const viewer = computeEffectivePermissions('VIEWER', {
+      const member = computeEffectivePermissions('MEMBER', {
         rolePermissions: ['reports:approve'],
-        allow: ['member:invite'],
+        allow: ['member:invite', 'team:update'],
         deny: ['org:read'],
       });
-      expect(viewer.has('reports:approve')).toBe(true);
-      expect(viewer.has('member:invite')).toBe(true);
-      expect(viewer.has('org:read')).toBe(false);
+      expect(member.has('reports:approve')).toBe(true);
+      expect(member.has('team:update')).toBe(true);
+      expect(member.has('member:invite')).toBe(false);
+      expect(member.has('org:read')).toBe(false);
       expect(computeEffectivePermissions('OWNER', { deny: ['org:delete'] }).has('org:delete')).toBe(true);
     });
   });
 
+  it.each(['ADMIN', 'MEMBER'] as const)('keeps membership creation owner-only for %s', (role) => {
+    const permissions = computeEffectivePermissions(role, { rolePermissions: ['member:invite'], allow: ['member:import'] });
+    expect(permissions.has('member:invite')).toBe(false);
+    expect(permissions.has('member:import')).toBe(false);
+    expect(hasPermission('OWNER', 'member:invite')).toBe(true);
+  });
+
   describe('permission map', () => {
     it('is hierarchical', () => {
-      expect(roleSatisfies('OWNER', 'VIEWER')).toBe(true);
-      expect(roleSatisfies('VIEWER', 'MEMBER')).toBe(false);
-      const order: Role[] = ['VIEWER', 'MEMBER', 'MANAGER', 'ADMIN', 'OWNER'];
+      const order: Role[] = ['MEMBER', 'ADMIN', 'OWNER'];
       for (let i = 1; i < order.length; i++) {
         for (const p of permissionsFor(order[i - 1])) expect(hasPermission(order[i], p)).toBe(true);
       }

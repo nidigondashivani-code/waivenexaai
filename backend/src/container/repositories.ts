@@ -10,9 +10,16 @@ import { PasswordResetRepository } from '#app/repositories/auth/password-reset.r
 import { SessionRepository } from '#app/repositories/auth/session.repository.js';
 import { UserAccountRepository } from '#app/repositories/auth/user-account.repository.js';
 import { BillingRepository } from '#app/repositories/billing/billing.repository.js';
+import { AnalyticsRepository } from '#app/repositories/analytics/analytics.repository.js';
+import { LeadsRepository } from '#app/repositories/leads/leads.repository.js';
+import { PlatformRepository } from '#app/repositories/platform/platform.repository.js';
+import { SuperAdminRepository } from '#app/repositories/platform/super-admin.repository.js';
+import { WebsiteRepository } from '#app/repositories/platform/website.repository.js';
 import { CouponsRepository } from '#app/repositories/billing/coupons.repository.js';
+import { CreditsRepository } from '#app/repositories/billing/credits.repository.js';
 import { InvoicesRepository } from '#app/repositories/billing/invoices.repository.js';
 import { PaymentMethodsRepository } from '#app/repositories/billing/payment-methods.repository.js';
+import { PaymentTransactionsRepository } from '#app/repositories/billing/payment-transactions.repository.js';
 import { UsageRepository } from '#app/repositories/billing/usage.repository.js';
 import { AccessPolicyRepository } from '#app/repositories/common/access-policy.repository.js';
 import { MembershipRepository } from '#app/repositories/common/membership.repository.js';
@@ -57,6 +64,7 @@ import { VoiceHistoryRepository } from '#app/repositories/voice/voice-history.re
 import { VoiceLibraryRepository } from '#app/repositories/voice/voice-library.repository.js';
 import { VoiceOptionsRepository } from '#app/repositories/voice/voice-options.repository.js';
 import { VoicePresetsRepository } from '#app/repositories/voice/voice-presets.repository.js';
+import { VoiceSectorsRepository } from '#app/repositories/voice/voice-sectors.repository.js';
 import { VoiceProfilesRepository } from '#app/repositories/voice/voice-profiles.repository.js';
 import { VoiceProvidersRepository } from '#app/repositories/voice/voice-providers.repository.js';
 import { VoiceReportsRepository } from '#app/repositories/voice/voice-reports.repository.js';
@@ -81,8 +89,15 @@ export function createRepositories(prisma: PrismaService) {
     userAccountRepository: new UserAccountRepository(prisma),
     billingRepository: new BillingRepository(prisma),
     couponsRepository: new CouponsRepository(prisma),
+    creditsRepository: new CreditsRepository(prisma),
+    analyticsRepository: new AnalyticsRepository(prisma),
+    leadsRepository: new LeadsRepository(prisma),
+    platformRepository: new PlatformRepository(prisma),
+    superAdminRepository: new SuperAdminRepository(prisma),
+    websiteRepository: new WebsiteRepository(prisma),
     invoicesRepository: new InvoicesRepository(prisma),
     paymentMethodsRepository: new PaymentMethodsRepository(prisma),
+    paymentTransactionsRepository: new PaymentTransactionsRepository(prisma),
     usageRepository: new UsageRepository(prisma),
     accessPolicyRepository: new AccessPolicyRepository(prisma),
     membershipRepository: new MembershipRepository(prisma),
@@ -128,6 +143,7 @@ export function createRepositories(prisma: PrismaService) {
     voiceOptionsRepository: new VoiceOptionsRepository(prisma),
     voicePresetsRepository: new VoicePresetsRepository(prisma),
     voiceProfilesRepository: new VoiceProfilesRepository(prisma),
+    voiceSectorsRepository: new VoiceSectorsRepository(prisma),
     voiceProvidersRepository: new VoiceProvidersRepository(prisma),
     voiceReportsRepository: new VoiceReportsRepository(prisma),
     voiceSpeechRepository: new VoiceSpeechRepository(prisma),

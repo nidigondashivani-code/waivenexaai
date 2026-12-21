@@ -81,6 +81,7 @@ export interface InvitationPreview {
   role: SystemRole;
   roleName: string;
   organization: { id: string; name: string; slug: string; logoUrl: string | null; primaryColor: string | null };
+  departmentName?: string | null;
   invitedBy: { name: string } | null;
   expiresAt: string;
   accountExists: boolean;

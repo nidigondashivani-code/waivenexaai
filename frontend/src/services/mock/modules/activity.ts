@@ -199,7 +199,7 @@ function namedRows(db: MockDb, tableName: string, fallback: string[], prefix: st
   return real.length ? real : fallback.map((name) => ({ id: `${prefix}_${slug(name)}`, name }));
 }
 
-const ROLE_NAMES = { OWNER: "Owner", ADMIN: "Organization Admin", MANAGER: "Manager", MEMBER: "Employee", VIEWER: "Viewer" } as const;
+const ROLE_NAMES = { OWNER: "Owner", ADMIN: "Organization Admin", MEMBER: "Employee" } as const;
 
 function scenarios(): Scenario[] {
   const person = (g: Gen, actor: AccountRow | null) => {
@@ -247,7 +247,7 @@ function scenarios(): Scenario[] {
     { action: "auth.mfa_enabled", weight: 4, actor: "member", build: self },
     { action: "auth.mfa_disabled", weight: 1, actor: "member", build: self },
     // Users, departments, teams
-    { action: "user.invited", weight: 7, actor: "manager", build: (g) => ({ meta: { email: `${g.r.pick(["rhea", "aditya", "sam", "nora", "kabir", "lena", "omar"])}.${g.r.pick(["sharma", "patel", "lee", "iyer", "silva"])}@waivenexa.ai`, roleName: g.r.pick(["Employee", "Employee", "Manager", "Viewer"]) }, target: { type: "invitation", id: `inv_${g.r.int(1000, 9999)}` } }) },
+    { action: "user.invited", weight: 7, actor: "admin", build: (g) => ({ meta: { email: `${g.r.pick(["rhea", "aditya", "sam", "nora", "kabir", "lena", "omar"])}.${g.r.pick(["sharma", "patel", "lee", "iyer", "silva"])}@waivenexa.ai`, roleName: g.r.pick(["Employee", "Employee"]) }, target: { type: "invitation", id: `inv_${g.r.int(1000, 9999)}` } }) },
     { action: "user.invitation_accepted", weight: 3, actor: "member", build: (_g, a) => ({ meta: { email: a?.email ?? "" }, target: a ? { type: "user", id: a.id } : null }) },
     { action: "user.invitation_revoked", weight: 1, actor: "admin", build: (g) => ({ meta: { email: `contractor${g.r.int(1, 9)}@freelance.dev` }, target: { type: "invitation", id: `inv_${g.r.int(1000, 9999)}` } }) },
     { action: "user.created", weight: 2, actor: "admin", build: person },
@@ -323,7 +323,7 @@ function seedActivity(db: MockDb) {
   const accountOf = (id: string) => db.accounts.find((a) => a.id === id);
   const active = members.filter((m) => m.status === "ACTIVE").flatMap((m) => accountOf(m.userId) ?? []);
   const admins = members.filter((m) => m.status === "ACTIVE" && (m.role === "OWNER" || m.role === "ADMIN")).flatMap((m) => accountOf(m.userId) ?? []);
-  const managers = members.filter((m) => m.status === "ACTIVE" && (m.role === "OWNER" || m.role === "ADMIN" || m.role === "MANAGER")).flatMap((m) => accountOf(m.userId) ?? []);
+  const managers = members.filter((m) => m.status === "ACTIVE" && (m.role === "OWNER" || m.role === "ADMIN")).flatMap((m) => accountOf(m.userId) ?? []);
   const deactivated = members.filter((m) => m.status === "DEACTIVATED").flatMap((m) => accountOf(m.userId) ?? []);
   if (!active.length) return;
 
@@ -395,7 +395,7 @@ function seedActivity(db: MockDb) {
   // A few guaranteed recent entries for the demo accounts so every screen has something fresh.
   const recent: [string, string, number][] = [
     [SEED_USERS.admin, "security.settings_updated", 42],
-    [SEED_USERS.manager, "team.members_changed", 95],
+    [SEED_USERS.employeeLead, "team.members_changed", 95],
     [SEED_USERS.superAdmin, "billing.invoice_paid", 180],
     [SEED_USERS.employee, "file.uploaded", 240],
   ];

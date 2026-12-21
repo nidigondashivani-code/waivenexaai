@@ -46,8 +46,8 @@ describe('Webhooks (e2e, in-memory Prisma, stubbed fetch)', () => {
     // Configuration is validated when the application is first imported, so import it after setting env.
     const { createFoundationApp } = await import('../support/foundation-app.js');
     f = await createFoundationApp();
-    manager = await f.member('manager@example.com', 'MANAGER');
-    viewer = await f.member('viewer@example.com', 'VIEWER');
+    manager = await f.member('manager@example.com', 'ADMIN');
+    viewer = await f.member('viewer@example.com', 'MEMBER');
   });
 
   afterEach(() => {
@@ -126,9 +126,9 @@ describe('Webhooks (e2e, in-memory Prisma, stubbed fetch)', () => {
   it('enforces permissions', async () => {
     await f.http.get(`${f.base}/webhooks`).set(f.as(manager.token)).expect(200);
     await f.http.get(`${f.base}/webhooks`).set(f.as(viewer.token)).expect(403);
-    await f.http.post(`${f.base}/webhooks`).set(f.as(manager.token)).send({ url: 'https://example.com/x', events: ['*'] }).expect(403);
-    await f.http.post(`${f.base}/webhooks/${webhookId}/test`).set(f.as(manager.token)).send({}).expect(403);
-    await f.http.delete(`${f.base}/webhooks/${webhookId}`).set(f.as(manager.token)).expect(403);
+    await f.http.post(`${f.base}/webhooks`).set(f.as(viewer.token)).send({ url: 'https://example.com/x', events: ['*'] }).expect(403);
+    await f.http.post(`${f.base}/webhooks/${webhookId}/test`).set(f.as(viewer.token)).send({}).expect(403);
+    await f.http.delete(`${f.base}/webhooks/${webhookId}`).set(f.as(viewer.token)).expect(403);
   });
 
   it('delivers subscribed domain events, signed, with event and delivery headers', async () => {
@@ -260,7 +260,7 @@ describe('Webhooks (e2e, in-memory Prisma, stubbed fetch)', () => {
     expect(res.body).toMatchObject({ status: 'SUCCEEDED', eventId: original.eventId, event: 'department.created' });
     expect(res.body.id).not.toBe(original.id);
     expect(JSON.parse(sent[0]!.body).id).toBe(original.eventId);
-    await f.http.post(`${f.base}/webhooks/deliveries/${original.id}/redeliver`).set(f.as(manager.token)).expect(403);
+    await f.http.post(`${f.base}/webhooks/deliveries/${original.id}/redeliver`).set(f.as(viewer.token)).expect(403);
   });
 
   it('rotates the secret: new signatures use the new secret only', async () => {

@@ -14,21 +14,17 @@ import { MembershipRole } from '#app/prisma/generated/prisma/enums.js';
 export { MembershipRole };
 export type Role = (typeof MembershipRole)[keyof typeof MembershipRole];
 
-/** Higher number = more privileged. OWNER > ADMIN > MANAGER > MEMBER > VIEWER. */
+/** Higher number = more privileged. OWNER > ADMIN > MEMBER. */
 export const ROLE_RANK: Record<Role, number> = {
   OWNER: 50,
   ADMIN: 40,
-  MANAGER: 30,
   MEMBER: 20,
-  VIEWER: 10,
 };
 
 export const ROLE_LABELS: Record<Role, { name: string; description: string }> = {
-  OWNER: { name: 'Owner', description: 'Full control, including billing and deleting the organization.' },
+  OWNER: { name: 'Organization Owner', description: 'Full control, including billing and deleting the organization.' },
   ADMIN: { name: 'Organization Admin', description: 'Manages people, security, integrations and developer settings.' },
-  MANAGER: { name: 'Manager', description: 'Runs departments and teams, invites people and sees activity.' },
-  MEMBER: { name: 'Employee', description: 'Uses the platform and AI modules day to day.' },
-  VIEWER: { name: 'Viewer', description: 'Read-only access to organization data.' },
+  MEMBER: { name: 'Employee', description: 'Builds, tests and publishes AI agents, voices and knowledge for their department.' },
 };
 
 /** Matrix columns. Permissions not matching one of these (e.g. `developer:access`) show as "Special". */
@@ -110,7 +106,19 @@ export const PERMISSION_CATALOG = [
   def('settings:update', 'Settings', 'Edit settings', 'Change organization, workspace and AI default settings.'),
   // Capabilities consumed by business modules
   def('ai:access', 'AI', 'AI access', 'Use AI employees, agents and AI features in every module.'),
-  def('analytics:read', 'Analytics', 'View analytics', 'See dashboards and reports.'),
+  def('analytics:read', 'Analytics', 'View analytics', 'See dashboards and reports, and your own analytics.'),
+  def('analytics:organization', 'Analytics', 'View organization analytics', 'See organization-wide analytics and how each employee is doing.'),
+  def('credits:read', 'Credits', 'View credits', 'See the credit wallet, every credit transaction and usage across the organization.'),
+  // CRM
+  def('lead:read', 'Leads', 'View leads', 'See leads: your own, or every lead with "Assign leads".'),
+  def('lead:create', 'Leads', 'Create leads', 'Add leads.'),
+  def('lead:update', 'Leads', 'Edit leads', 'Change lead details and status, add notes and close leads.'),
+  def('lead:assign', 'Leads', 'Assign leads', 'Assign leads to employees and work with every lead in the organization.'),
+  def('lead:delete', 'Leads', 'Delete leads', 'Delete leads and their history.'),
+  def('task:read', 'Tasks', 'View tasks', 'See tasks: your own, or every task with "Create tasks".'),
+  def('task:create', 'Tasks', 'Create tasks', 'Create and assign tasks and work with every task in the organization.'),
+  def('task:update', 'Tasks', 'Update tasks', 'Change tasks: employees change the status of their own.'),
+  def('task:delete', 'Tasks', 'Delete tasks', 'Delete tasks.'),
   // Voice Platform
   def('knowledge:read', 'Knowledge Platform', 'Read knowledge', 'Read and retrieve accessible organizational knowledge.'),
   def('knowledge:manage', 'Knowledge Platform', 'Manage knowledge', 'Manage knowledge sources, processing and configuration.'),
@@ -132,7 +140,7 @@ export const isSystemPermission = (key: string): key is Permission => SYSTEM_PER
 /** "<resource>:<action>" with lower-case letters, digits and dashes. */
 export const PERMISSION_KEY_PATTERN = /^[a-z][a-z0-9-]{1,39}:[a-z][a-z0-9-]{1,39}$/;
 
-const VIEWER: Permission[] = [
+const MEMBER_READ: Permission[] = [
   'org:read',
   'workspace:read',
   'member:read',
@@ -146,37 +154,29 @@ const VIEWER: Permission[] = [
   'voice:read',
   'knowledge:read',
 ];
-const MEMBER: Permission[] = [...VIEWER, 'storage:create', 'integration:read', 'ai:access', 'voice:create'];
-const MANAGER: Permission[] = [
-  ...MEMBER,
-  'member:invite',
-  'member:update',
-  'member:export',
-  'department:update',
-  'team:create',
-  'team:update',
-  'activity:read',
-  'storage:delete',
-  'webhook:read',
-  'apikey:read',
-  'billing:read',
-  'voice:delete',
-  'voice:publish',
-  'voice:clone',
+/**
+ * Employees build and run AI agents without approval. These permissions say what kind of thing they
+ * may do; *which* agents, voices and knowledge they may do it to is decided by their sector
+ * (utils/sector-scope.ts).
+ */
+const MEMBER: Permission[] = [
+  ...MEMBER_READ, 'storage:create', 'integration:read', 'ai:access',
+  'voice:create', 'voice:delete', 'voice:publish', 'voice:clone', 'knowledge:manage',
+  // CRM: employees work their own leads and tasks; assigning work stays with the owner.
+  'lead:read', 'lead:create', 'lead:update', 'task:read', 'task:update',
 ];
-/** Everything except deleting the organization and changing billing. */
-const ADMIN: Permission[] = PERMISSIONS.filter((p) => p !== 'org:delete' && p !== 'billing:manage');
+/** Legacy access excludes owner-only membership operations. */
+const ADMIN: Permission[] = PERMISSIONS.filter((p) => p !== 'org:delete' && p !== 'billing:manage' && p !== 'member:invite' && p !== 'member:import');
 const OWNER: Permission[] = [...PERMISSIONS];
 
 export const ROLE_PERMISSIONS: Record<Role, ReadonlySet<Permission>> = {
   OWNER: new Set(OWNER),
   ADMIN: new Set(ADMIN),
-  MANAGER: new Set(MANAGER),
   MEMBER: new Set(MEMBER),
-  VIEWER: new Set(VIEWER),
 };
 
-export const SYSTEM_ROLES: readonly Role[] = ['OWNER', 'ADMIN', 'MANAGER', 'MEMBER', 'VIEWER'];
+/** Roles an owner can hand out. */
+export const SYSTEM_ROLES: readonly Role[] = ['OWNER', 'MEMBER'];
 
 /** True when `actual` is at least as privileged as `required`. */
 export function roleSatisfies(actual: Role, required: Role): boolean {
@@ -222,6 +222,10 @@ export function computeEffectivePermissions(role: Role, overrides: PermissionOve
   const set = new Set<string>(ROLE_PERMISSIONS[role]);
   for (const p of overrides.rolePermissions ?? []) set.add(p);
   for (const p of overrides.allow ?? []) set.add(p);
-  if (role !== 'OWNER') for (const p of overrides.deny ?? []) set.delete(p);
+  if (role !== 'OWNER') {
+    for (const p of overrides.deny ?? []) set.delete(p);
+    set.delete('member:invite');
+    set.delete('member:import');
+  }
   return set;
 }

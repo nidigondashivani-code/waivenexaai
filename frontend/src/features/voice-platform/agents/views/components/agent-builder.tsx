@@ -1,14 +1,16 @@
 import * as React from "react";
 import { usePathname, useRouter, useSearchParams, Link, dynamic } from "@/shared/controllers/router";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { Badge, Button, Card, Progress, toast } from "@wavenexa/ui";
+import { Alert, Badge, Button, Card, Progress, toast } from "@wavenexa/ui";
 import { ArrowLeft, ArrowRight, Check, Save } from "lucide-react";
 import { PanelSkeleton } from "@/shared/views/components/lazy";
 import { routes } from "@/config/routes";
 import { ErrorState, PageSkeleton } from "@/shared/views/components/states";
 import { useCan } from "@/shared/services/hooks/use-organization";
 import type { ApiError } from "@/services/api/client";
-import { AGENT_TEMPLATES, AgentAvatarTile, AgentStatusBadge, VoicePage, type AgentTemplate, type VoiceAgent } from "@/features/voice-platform/shared";
+import { AGENT_TEMPLATES, AgentAvatarTile, AgentStatusBadge, VoicePage, type AgentTemplate, type VoiceAgent, type VoiceSectors } from "@/features/voice-platform/shared";
+import { useSectors } from "@/features/voice-platform/sectors/services/api";
+import { useToggleEnabled } from "@/features/voice-platform/sectors/views/components/enabled-control";
 import { useAgent, useAgentMutations } from "@/features/voice-platform/agents/services/api";
 import { BUILDER_STEPS } from "@/features/voice-platform/agents/models/constants";
 import { fromAgent, isDirty, newForm, sliceOf, validateStep, type AgentForm, type FormErrors } from "./builder/form";
@@ -49,8 +51,10 @@ function fieldErrors(e: ApiError): FormErrors {
 export function AgentBuilderPage({ agentId }: { agentId?: string }) {
   const { data: agent, isLoading, error, refetch } = useAgent(agentId);
   const canCreate = useCan("voice:create");
+  // A new agent starts in the department it was opened from, or the person's own.
+  const sectors = useSectors();
 
-  if (agentId && isLoading) {
+  if ((agentId && isLoading) || (!agentId && sectors.isLoading)) {
     return (
       <VoicePage title="Voice agent" icon="Bot">
         <PageSkeleton cards={2} />
@@ -64,17 +68,23 @@ export function AgentBuilderPage({ agentId }: { agentId?: string }) {
       </VoicePage>
     );
   }
-  return <Builder key={agent?.id ?? "new"} agent={agent} canEdit={canCreate} />;
+  return <Builder key={agent?.id ?? "new"} agent={agent} canEdit={canCreate && agent?.canEdit !== false} sectors={sectors.data} />;
 }
 
-function Builder({ agent, canEdit }: { agent: VoiceAgent | undefined; canEdit: boolean }) {
+function Builder({ agent, canEdit, sectors }: { agent: VoiceAgent | undefined; canEdit: boolean; sectors: VoiceSectors | undefined }) {
   const reduce = useReducedMotion();
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
   const topRef = React.useRef<HTMLDivElement>(null);
 
-  const [form, setForm] = React.useState<AgentForm>(() => (agent ? fromAgent(agent) : newForm(validTemplate(params.get("template")))));
+  const [form, setForm] = React.useState<AgentForm>(() => {
+    if (agent) return fromAgent(agent);
+    const requested = params.get("department");
+    const department = sectors?.items.some((s) => s.id === requested) ? requested : (sectors?.defaultSectorId ?? null);
+    return newForm(validTemplate(params.get("template")), department);
+  });
+  const toggle = useToggleEnabled("agents");
   const [saved, setSaved] = React.useState<AgentForm | null>(() => (agent ? fromAgent(agent) : null));
   const [errors, setErrors] = React.useState<FormErrors>({});
   const [reachedLocal, setReachedLocal] = React.useState(agent?.wizardStep ?? 1);
@@ -194,7 +204,9 @@ function Builder({ agent, canEdit }: { agent: VoiceAgent | undefined; canEdit: b
 
   const back = () => (step === 1 ? router.push(routes.voice.agents) : void goTo(step - 1));
 
-  const stepProps = { form, set, errors, agentId: agent?.id };
+  const department = sectors?.items.find((s) => s.id === form.departmentId) ?? (agent?.department?.id === form.departmentId ? agent?.department : null);
+  const stepProps = { form, set, errors, agentId: agent?.id, sector: department ? { id: department.id, name: department.name } : null };
+  const unassigned = !agent && !!sectors && !sectors.everySector && !sectors.items.length;
   const content = (() => {
     switch (step) {
       case 1:
@@ -214,9 +226,9 @@ function Builder({ agent, canEdit }: { agent: VoiceAgent | undefined; canEdit: b
       case 8:
         return <DeploymentStep {...stepProps} />;
       case 9:
-        return agent ? <TestingStep agent={agent} /> : null;
+        return agent ? <TestingStep agent={agent} canEdit={canEdit} /> : null;
       default:
-        return agent ? <PublishStep agent={agent} goTo={(n) => void goTo(n)} /> : null;
+        return agent ? <PublishStep agent={agent} canEdit={canEdit} goTo={(n) => void goTo(n)} /> : null;
     }
   })();
 
@@ -232,6 +244,26 @@ function Builder({ agent, canEdit }: { agent: VoiceAgent | undefined; canEdit: b
         </Button>
       }
     >
+      {unassigned && (
+        <Alert variant="warning" title="You are not assigned to a department yet">
+          Ask your organization owner to assign you to one. Agents are always created for a department.
+        </Alert>
+      )}
+      {agent?.enabled === false && (
+        <Alert variant="warning" title="This agent is disabled">
+          <p>{sectors?.everySector ? "It doesn't answer on any channel and can't be published." : "The organization owner switched it off. It doesn't answer on any channel and can't be published."}</p>
+          {sectors?.everySector && (
+            <Button size="sm" variant="outline" className="mt-2" loading={toggle.pending} onClick={() => toggle.toggle(agent)}>
+              Enable agent
+            </Button>
+          )}
+        </Alert>
+      )}
+      {agent?.canEdit === false && (
+        <Alert variant="info" title="View only">
+          This agent is shared with the whole organization. Only its creator or an organization owner can change it. Duplicate it to make your own.
+        </Alert>
+      )}
       <div ref={topRef} className="grid scroll-mt-24 grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[17rem_minmax(0,1fr)] lg:items-start">
         <aside className="hidden lg:sticky lg:top-24 lg:block">
           <Card padding="sm" className="gap-4">

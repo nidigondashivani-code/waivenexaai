@@ -99,26 +99,20 @@ export const PERMISSIONS: string[] = PERMISSION_CATALOG.map((p) => p.key);
 export const PERMISSION_ACTIONS = ["read", "create", "update", "delete", "export", "import", "manage"] as const;
 export const isSystemPermission = (key: string) => PERMISSIONS.includes(key);
 
-export const ROLE_RANK: Record<SystemRole, number> = { OWNER: 50, ADMIN: 40, MANAGER: 30, MEMBER: 20, VIEWER: 10 };
-export const ROLE_ORDER: SystemRole[] = ["OWNER", "ADMIN", "MANAGER", "MEMBER", "VIEWER"];
+export const ROLE_RANK: Record<SystemRole, number> = { OWNER: 50, ADMIN: 40, MEMBER: 20 };
+export const ROLE_ORDER: SystemRole[] = ["OWNER", "MEMBER"];
 export const ROLE_INFO: Record<SystemRole, { name: string; description: string }> = {
-  OWNER: { name: "Owner", description: "Full control, including billing and deleting the organization." },
+  OWNER: { name: "Organization Owner", description: "Full control, including billing and deleting the organization." },
   ADMIN: { name: "Organization Admin", description: "Manages people, security, integrations and developer settings." },
-  MANAGER: { name: "Manager", description: "Runs departments and teams, invites people and sees activity." },
-  MEMBER: { name: "Employee", description: "Uses the platform and AI modules day to day." },
-  VIEWER: { name: "Viewer", description: "Read-only access to organization data." },
+  MEMBER: { name: "Employee", description: "Builds, tests and publishes AI agents, voices and knowledge for their department." },
 };
 
-const VIEWER = ["org:read", "workspace:read", "member:read", "department:read", "team:read", "role:read", "notification:read", "storage:read", "settings:read", "analytics:read", "voice:read", "knowledge:read"];
-const MEMBER = [...VIEWER, "storage:create", "integration:read", "ai:access", "voice:create"];
-const MANAGER = [...MEMBER, "member:invite", "member:update", "member:export", "department:update", "team:create", "team:update", "activity:read", "storage:delete", "webhook:read", "apikey:read", "billing:read", "voice:delete", "voice:publish", "voice:clone"];
-const ADMIN = PERMISSIONS.filter((p) => p !== "org:delete" && p !== "billing:manage");
+const MEMBER = ["org:read", "workspace:read", "member:read", "department:read", "team:read", "role:read", "notification:read", "storage:read", "settings:read", "analytics:read", "voice:read", "knowledge:read", "storage:create", "integration:read", "ai:access", "voice:create", "voice:delete", "voice:publish", "voice:clone", "knowledge:manage"];
+const ADMIN = PERMISSIONS.filter((p) => p !== "org:delete" && p !== "billing:manage" && p !== "member:invite" && p !== "member:import");
 
 /** Base permissions of each system role. Organizations may edit these via the permission matrix (stored per organization). */
 export const DEFAULT_ROLE_PERMISSIONS: Record<SystemRole, string[]> = {
   OWNER: [...PERMISSIONS],
   ADMIN,
-  MANAGER,
   MEMBER,
-  VIEWER,
 };

@@ -19,7 +19,7 @@ describe('Developer portal (e2e, in-memory Prisma)', () => {
   beforeAll(async () => {
     f = await createFoundationApp();
     admin = await f.member('admin@example.com', 'ADMIN');
-    manager = await f.member('manager@example.com', 'MANAGER');
+    manager = await f.member('manager@example.com', 'MEMBER');
   });
 
   afterAll(async () => {

@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import { VoiceOptionsService } from './voice-options.service.js';
 import { AuditService } from '#app/services/audit/audit.service.js';
+import type { CreditService } from '#app/services/billing/credit.service.js';
+import type { PrismaService } from '#app/prisma/prisma.service.js';
 import { paginated } from '#app/dto/common/pagination.js';
 import type { CallQueryDto } from '#app/dto/voice/call-query.dto.js';
 import { voiceError } from '#app/services/voice/exceptions/voice-http.exception.js';
@@ -20,7 +22,13 @@ function view(c: Call) {
 }
 
 export class VoiceCallsService {
-  constructor(private readonly repo: VoiceCallsRepository, private readonly settings: VoiceOptionsService, private readonly audit: AuditService) {}
+  constructor(
+    private readonly repo: VoiceCallsRepository,
+    private readonly settings: VoiceOptionsService,
+    private readonly audit: AuditService,
+    private readonly credits?: CreditService,
+    private readonly prisma?: PrismaService,
+  ) {}
 
   private async provider(organizationId: string) {
     const row = await this.repo.preferredProvider(organizationId);
@@ -37,11 +45,13 @@ export class VoiceCallsService {
       to: z.string().trim().regex(/^[+][0-9][0-9 ().-]{6,18}[0-9]$/), scheduledAt: z.iso.datetime({ offset: true }).nullish() }).safeParse(raw);
     if (!parsed.success) throw voiceError(400, 'VALIDATION_FAILED', 'Check the number, name, agent and scheduled time.');
     const { agentId, customerName, to } = parsed.data;
+    await this.credits?.assertAvailable(organizationId, 'voice_call', 1);
     const scheduledAt = parsed.data.scheduledAt ? new Date(parsed.data.scheduledAt) : null;
     if (scheduledAt && (scheduledAt.getTime() < Date.now() - 60000 || scheduledAt.getTime() > Date.now() + 30 * 86400000))
       throw voiceError(400, 'INVALID_SCHEDULE', 'Schedule within the next 30 days.');
     const a = await this.repo.findAgent(organizationId, agentId);
     if (!a) throw voiceError(404, 'AGENT_NOT_FOUND', 'Agent not found.');
+    if (a.enabled === false) throw voiceError(409, 'AGENT_DISABLED', 'The organization owner switched this agent off.');
     const phone = (a.deployment as { phoneNumber?: string } | null)?.phoneNumber;
     const row = await this.repo.create(organizationId, {
       agentId, customerName, customerPhone: to, toNumber: to, fromNumber: phone ?? 'Simulation',
@@ -58,6 +68,7 @@ export class VoiceCallsService {
       intent: z.string().max(100).optional(), customerName: z.string().max(80).optional(), vip: z.boolean().optional() }).safeParse(raw);
     if (!parsed.success) throw voiceError(400, 'VALIDATION_FAILED', 'Invalid inbound simulation.');
     const { from = 'Simulation', language, intent, vip, customerName = 'Caller' } = parsed.data;
+    await this.credits?.assertAvailable(organizationId, 'voice_call', 1);
     const cfg = await this.settings.config(organizationId);
     const decision: string[] = ['Simulated inbound call'];
     const routes = [...cfg.routing].filter(rule => rule.enabled).sort((a,b) => a.priority - b.priority);
@@ -110,6 +121,35 @@ export class VoiceCallsService {
     );
     if (!result.count) throw voiceError(409, 'INVALID_CALL_STATE', 'Call status has changed.');
     const detail = await this.detail(organizationId, id);
+    if (action === 'end' && active) {
+      const durationMinutes = Math.max(1, Math.ceil((detail.durationSec ?? 0) / 60));
+      const creditsToDeduct = durationMinutes * 15;
+      try {
+        await this.credits?.deduct({
+          organizationId,
+          userId: null,
+          credits: creditsToDeduct,
+          feature: 'voice_call',
+          referenceId: id,
+          description: `Voice agent call - ${durationMinutes} minute${durationMinutes === 1 ? '' : 's'}`,
+        });
+      } catch {
+        // Call already ended; save call history even if credits hit zero during the call.
+      }
+      await this.prisma?.voiceCallUsage
+        .create({
+          data: {
+            organizationId,
+            agentId: row.agentId ?? null,
+            callId: id,
+            durationMinutes,
+            creditsUsed: creditsToDeduct,
+            startTime: row.startedAt ?? now,
+            endTime: now,
+          },
+        })
+        .catch(() => undefined);
+    }
     await this.record(organizationId, id, 'UPDATE', detail.status);
     return detail;
   }

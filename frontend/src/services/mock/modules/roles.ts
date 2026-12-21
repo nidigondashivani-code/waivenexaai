@@ -21,7 +21,7 @@ const MODULE = "Roles";
 const ROLE_KEY_PATTERN = /^[a-z][a-z0-9-]{1,49}$/;
 const PERMISSION_KEY_PATTERN = /^[a-z][a-z0-9-]{1,39}:[a-z][a-z0-9-]{1,39}$/;
 const HEX = /^#[0-9a-fA-F]{6}$/;
-const RESERVED_KEYS = new Set([...ROLE_ORDER.map((r) => r.toLowerCase()), "employee", "organization-admin", "super-admin", "system"]);
+const RESERVED_KEYS = new Set([...Object.keys(ROLE_INFO).map((r) => r.toLowerCase()), "employee", "organization-admin", "super-admin", "system"]);
 
 /** Base permissions of a system role in this organization (owners always hold every permission). */
 export function systemRolePermissions(db: MockDb, organizationId: string, role: SystemRole): string[] {
@@ -78,7 +78,7 @@ const roleExists = (message: string, field: string) => new MockHttpError(409, "R
 
 function assertNameFree(ctx: OrgContext, name: string, exceptId?: string) {
   const lower = name.toLowerCase();
-  if (ROLE_ORDER.some((r) => ROLE_INFO[r].name.toLowerCase() === lower)) throw roleExists(`"${name}" is a system role name`, "name");
+  if (["owner", "admin", "super admin"].includes(lower) || Object.values(ROLE_INFO).some((r) => r.name.toLowerCase() === lower)) throw roleExists(`"${name}" is a system role name`, "name");
   if (ctx.db.customRoles.some((r) => r.organizationId === ctx.organizationId && r.id !== exceptId && r.name.toLowerCase() === lower)) {
     throw roleExists(`A role named "${name}" already exists`, "name");
   }

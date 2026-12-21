@@ -1,4 +1,3 @@
-import { SubscriptionGuard } from '#app/services/billing/subscription-guard.js';
 import { Logger } from '#app/logs/logger.js';
 import { DomainEventsService } from '#app/events/domain-events.service.js';
 import { EncryptionService } from '#app/services/security/encryption.service.js';
@@ -85,7 +84,6 @@ export class WebhookDeliveryService {
     private readonly config: AppConfigService,
     private readonly events: DomainEventsService,
     private readonly audit: AuditService,
-    private readonly subscriptions?: SubscriptionGuard,
   ) {}
 
   urlPolicy(): UrlPolicy {
@@ -119,11 +117,6 @@ export class WebhookDeliveryService {
     const webhook = await this.repo.findWebhook(delivery.webhookId);
     if (!webhook) throw new Error(`Webhook ${delivery.webhookId} not found`);
 
-    try {
-      await this.subscriptions?.operation(webhook.organizationId, true);
-    } catch {
-      return this.repo.updateDelivery(delivery.id, { status: 'FAILED', nextAttemptAt: null, error: 'Subscription check failed' });
-    }
     if (!opts.manual && webhook.status !== 'ACTIVE') {
       return this.repo.updateDelivery(delivery.id, {
         status: 'FAILED',

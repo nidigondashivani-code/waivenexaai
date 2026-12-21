@@ -207,7 +207,7 @@ export function UserDetailSheet({ id, onClose, onEdit }: { id: string | null; on
               />
 
               <Section title="Role" icon={<ShieldCheck />}>
-                {canRole && manageable && !isSelf ? (
+                {myRole === "OWNER" && canRole && manageable && !isSelf ? (
                   <Select value={data.role} onValueChange={(v) => v !== data.role && changeRole(data, v as SystemRole)}>
                     <SelectTrigger aria-label="Base role">
                       <SelectValue />

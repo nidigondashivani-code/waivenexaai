@@ -29,6 +29,8 @@ import { MountOnOpen } from "@/shared/views/components/lazy";
 import { ApiError } from "@/services/api/client";
 import { EmptyCard, ErrorState, TimeAgo, useCan, useConfirm, useDebouncedValue } from "@/shared";
 import { PreviewButton, VoiceAvatar, VoicePage, languageName, languageOptions, type VoiceProfile } from "@/features/voice-platform/shared";
+import { useIsOwner } from "@/features/voice-platform/sectors/services/api";
+import { DisabledBadge, EnabledMenuItem } from "@/features/voice-platform/sectors/views/components/enabled-control";
 import { useProfileMutations, useProfiles } from "@/features/voice-platform/profiles/services/api";
 
 // Downloaded the first time the editor opens.
@@ -59,6 +61,8 @@ function ProfileCard({
   onDefault,
   onDelete,
   canEdit,
+  canCreate,
+  canMakeDefault,
   canDelete,
 }: {
   profile: VoiceProfile;
@@ -68,6 +72,8 @@ function ProfileCard({
   onDefault: () => void;
   onDelete: () => void;
   canEdit: boolean;
+  canCreate: boolean;
+  canMakeDefault: boolean;
   canDelete: boolean;
 }) {
   const reduce = useReducedMotion();
@@ -97,11 +103,13 @@ function ProfileCard({
             <p className="mt-0.5 truncate text-xs text-muted-foreground">
               {p.voice?.name ?? "Voice removed"} · {languageName(p.language)}
               {p.accent ? ` · ${p.accent}` : ""}
+              {p.department ? ` · ${p.department.name}` : ""}
             </p>
+            <DisabledBadge enabled={p.enabled} />
           </div>
           <div className="relative z-10 flex shrink-0 items-center gap-0.5">
             <PreviewButton id={`profile-${p.id}`} request={{ profileId: p.id, text: `Hello! Thanks for calling ${branding.name}. How can I help you today?` }} label={`Preview ${p.name}`} variant="ghost" iconOnly />
-            {(canEdit || canDelete) && (
+            {(canCreate || canDelete) && (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button size="icon-sm" variant="ghost" aria-label={`Actions for ${p.name}`}>
@@ -110,20 +118,21 @@ function ProfileCard({
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
                   {canEdit && (
-                    <>
-                      <DropdownMenuItem onSelect={onEdit}>
-                        <Pencil /> Edit
-                      </DropdownMenuItem>
-                      <DropdownMenuItem onSelect={onDuplicate}>
-                        <Copy /> Duplicate
-                      </DropdownMenuItem>
-                      {!p.isDefault && (
-                        <DropdownMenuItem onSelect={onDefault}>
-                          <Star /> Set as default
-                        </DropdownMenuItem>
-                      )}
-                    </>
+                    <DropdownMenuItem onSelect={onEdit}>
+                      <Pencil /> Edit
+                    </DropdownMenuItem>
                   )}
+                  {canCreate && (
+                    <DropdownMenuItem onSelect={onDuplicate}>
+                      <Copy /> Duplicate
+                    </DropdownMenuItem>
+                  )}
+                  {canMakeDefault && !p.isDefault && (
+                    <DropdownMenuItem onSelect={onDefault}>
+                      <Star /> Set as default
+                    </DropdownMenuItem>
+                  )}
+                  <EnabledMenuItem kind="profiles" item={p} />
                   {canDelete && (
                     <>
                       <DropdownMenuSeparator />
@@ -172,6 +181,7 @@ export function VoiceProfilesPage() {
   const confirm = useConfirm();
   const canCreate = useCan("voice:create");
   const canDelete = useCan("voice:delete");
+  const isOwner = useIsOwner();
   const [editor, setEditor] = React.useState<{ open: boolean; profile: VoiceProfile | null; voiceId?: string | null }>({ open: false, profile: null });
 
   React.useEffect(() => setPage(1), [debounced, language]);
@@ -283,8 +293,10 @@ export function VoiceProfilesPage() {
               key={p.id}
               profile={p}
               index={i}
-              canEdit={canCreate}
-              canDelete={canDelete}
+              canEdit={canCreate && p.canEdit !== false}
+              canCreate={canCreate}
+              canMakeDefault={isOwner}
+              canDelete={canDelete && p.canEdit !== false}
               onEdit={() => setEditor({ open: true, profile: p })}
               onDuplicate={() => m.duplicate.mutate(p)}
               onDefault={() => m.makeDefault.mutate(p)}

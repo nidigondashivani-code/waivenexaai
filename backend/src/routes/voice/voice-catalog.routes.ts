@@ -2,7 +2,7 @@ import { Router } from 'express';
 import type { RouteGuards } from '#app/middleware/index.js';
 import { uuidParams, validateQuery } from '#app/middleware/validate.middleware.js';
 import type { VoiceCatalogController } from '#app/controllers/voice/voice-catalog.controller.js';
-import { VoiceListQueryDto } from '#app/dto/voice/list.dto.js';
+import { CatalogListQueryDto } from '#app/dto/voice/list.dto.js';
 
 /** Mounted at `/organizations/:organizationId/voice`. */
 export function voiceCatalogRoutes(controller: VoiceCatalogController, { rateLimit, authenticate, requirePermissions }: RouteGuards): Router {
@@ -13,7 +13,7 @@ export function voiceCatalogRoutes(controller: VoiceCatalogController, { rateLim
     authenticate,
     requirePermissions('voice:read'),
     uuidParams('organizationId'),
-    validateQuery(VoiceListQueryDto),
+    validateQuery(CatalogListQueryDto),
     controller.sources,
   );
   router.post(
@@ -23,6 +23,14 @@ export function voiceCatalogRoutes(controller: VoiceCatalogController, { rateLim
     requirePermissions('voice:create'),
     uuidParams('organizationId'),
     controller.createSource,
+  );
+  router.patch(
+    '/knowledge/:id',
+    rateLimit('voiceCatalog.updateSource'),
+    authenticate,
+    requirePermissions('voice:create'),
+    uuidParams('organizationId', 'id'),
+    controller.updateSource,
   );
   router.put(
     '/knowledge/:id/agents',
@@ -62,7 +70,7 @@ export function voiceCatalogRoutes(controller: VoiceCatalogController, { rateLim
     authenticate,
     requirePermissions('voice:read'),
     uuidParams('organizationId'),
-    validateQuery(VoiceListQueryDto),
+    validateQuery(CatalogListQueryDto),
     controller.workflows,
   );
   router.post(

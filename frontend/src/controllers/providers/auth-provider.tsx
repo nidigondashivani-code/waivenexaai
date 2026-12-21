@@ -4,6 +4,8 @@ import { useRouter } from "@/shared/controllers/router";
 import type { AuthResponse, MeResponse, Membership, PublicUser } from "@/services/api/types";
 import { loginUrl, routes, safeNext } from "@/config/routes";
 import { clearSessionHint, hasSessionHint, setSessionHint } from "@/services/auth/session-hint";
+import { readActiveOrganizationId } from "@/services/auth/active-organization";
+import { landingPath } from "@/services/auth/landing";
 import { authAdapter, type SignInInput, type SignInResult } from "@/services/auth/adapters";
 import type { AppRole } from "@/services/auth/roles";
 
@@ -47,7 +49,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (!data || owner.current !== data.user.id) {
       // Public pricing can still be loading when session restoration finishes.
       client.removeQueries({ predicate: ({ queryKey }) =>
-        queryKey.length !== 1 || (queryKey[0] !== "display-pricing" && queryKey[0] !== "display-rates")
+        queryKey.length !== 1 || (queryKey[0] !== "display-pricing" && queryKey[0] !== "display-rates" && queryKey[0] !== "public-plans")
       });
       client.getMutationCache().clear();
     }
@@ -97,9 +99,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [apply]);
 
   const routeAfterAuth = React.useCallback((data: MeResponse | null, next?: string | null) => {
-    // New accounts set up their organization first; the wizard ends on the dashboard.
-    if (data && data.memberships.length === 0) return routes.onboarding;
-    return safeNext(next, routes.dashboard);
+    // Each role has its own starting page: employees open their department's workspace.
+    return data ? landingPath(data, next, readActiveOrganizationId()) : safeNext(next, routes.dashboard);
   }, []);
 
   const value = React.useMemo<AuthContextValue>(

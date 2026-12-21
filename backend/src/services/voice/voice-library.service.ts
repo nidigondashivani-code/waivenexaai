@@ -183,7 +183,12 @@ export class VoiceLibraryService {
   async findRow(organizationId: string, idOrProviderVoiceId: string): Promise<VoiceRow & { provider: ProviderRow }> {
     const row = await this.voices.findWithProvider(organizationId, UUID.test(idOrProviderVoiceId) ? { id: idOrProviderVoiceId } : { providerVoiceId: idOrProviderVoiceId });
     if (!row) throw voiceError(404, 'VOICE_NOT_FOUND', 'Voice not found in the library.');
-    return row;
+    const { clone, ...voice } = row;
+    // A different code on purpose: callers fall back to the provider for VOICE_NOT_FOUND, which would
+    // let anyone who knows the provider's voice id speak with a colleague's private clone.
+    if (clone && !(await this.voices.isVisible(row.id))) throw voiceError(404, 'VOICE_NOT_AVAILABLE', 'This voice is not available to you.');
+    if (clone && !clone.enabled) throw voiceError(409, 'VOICE_CLONE_DISABLED', 'The organization owner switched this voice off.');
+    return voice;
   }
 
   /** One voice; `live` re-reads it from the provider and updates the stored metadata. */

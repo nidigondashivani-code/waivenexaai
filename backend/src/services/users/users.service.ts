@@ -9,6 +9,7 @@ import { AuditService } from '#app/services/audit/audit.service.js';
 import { toUserSummary } from '#app/models/user-summary.js';
 import type { ExportUsersQueryDto, ListUsersQueryDto, UpdateUserDto } from '#app/dto/users/users.dto.js';
 import { assertCanGrant, assertCanManage, assertNotSelf, lastOwner, type Actor } from '#app/utils/users/member-policy.js';
+import { assertEverySector, assertInSector, currentSector } from '#app/utils/sector-scope.js';
 import { UsersRepository, type MemberRow } from '#app/repositories/users/users.repository.js';
 import { joinName, memberAudit, toMemberView, type MemberView } from '#app/helpers/users/users.view.js';
 
@@ -108,6 +109,7 @@ export class UsersService {
   async update(organizationId: string, actor: Actor, userId: string, dto: UpdateUserDto): Promise<MemberView> {
     const before = await this.view(organizationId, userId);
     if (actor.userId !== userId) assertCanManage(actor, before.role);
+    if (dto.departmentId !== undefined && dto.departmentId !== (before.department?.id ?? null)) assertEverySector('move people between departments');
     if (dto.departmentId) await this.assertBelongs('department', organizationId, [dto.departmentId]);
 
     const firstName = dto.firstName ?? before.firstName;
@@ -168,6 +170,12 @@ export class UsersService {
     const before = await this.view(organizationId, userId);
     if (actor.userId !== userId) assertCanManage(actor, before.role);
     await this.assertBelongs('team', organizationId, teamIds);
+    if (!currentSector().all) {
+      // A team opens its department's agents, voices and knowledge: only hand out your own.
+      const current = before.teams.map((t) => t.id);
+      const changed = [...teamIds.filter((t) => !current.includes(t)), ...current.filter((t) => !teamIds.includes(t))];
+      for (const departmentId of await this.repo.teamDepartments(organizationId, changed)) if (departmentId) assertInSector(departmentId);
+    }
     await this.repo.setTeams(organizationId, userId, teamIds, actor.userId);
     const after = await this.view(organizationId, userId);
     await this.audit.updated(MODULE, 'Membership', memberAudit(before), memberAudit(after), organizationId);

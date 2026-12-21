@@ -27,8 +27,9 @@ export function money(amount:number,currency:string) {
 
 export function displayPrice(code:string, settings:Settings, catalog:Catalog, fx:FX|null|undefined,
   plan:string, cycle:Cycle, amount:number, source:string, divisor=1) {
-  const fixed = settings.prices[[code,plan,cycle].join(".")];
-  const local = catalog[plan]?.[code]?.[cycle];
+  const key = plan.replace(/^marketing-/, "");
+  const fixed = settings.prices[[code,key,cycle].join(".")];
+  const local = catalog[key]?.[code]?.[cycle];
   const value = fixed ?? (local != null ? local/100 : source===code || !amount ? amount : undefined);
   if (value != null) return money(value/divisor,code);
   const ratio = fx && fx.rates[code]! / fx.rates[source]!;

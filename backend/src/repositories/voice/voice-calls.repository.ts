@@ -1,7 +1,7 @@
-import { reserveTrialVoice } from '#app/services/billing/subscription-guard.js';
 import type { Prisma } from '#app/prisma/generated/prisma/client.js';
 import { ilike, pageArgs, sortArgs } from '#app/dto/common/pagination.js';
 import { PrismaService } from '#app/prisma/prisma.service.js';
+import { manageableWhere, ofManagedAgent } from '#app/utils/sector-scope.js';
 import type { CallQueryDto } from '#app/dto/voice/call-query.dto.js';
 
 const CALL_RELATIONS = {
@@ -14,7 +14,10 @@ export type CallRow = Prisma.VoiceCallGetPayload<{ include: typeof CALL_RELATION
 export type CallStatus = CallRow['status'];
 export type NewCall = Omit<Prisma.VoiceCallUncheckedCreateInput, 'organizationId'>;
 
-/** Data access for voice calls (simulated telephony). Every query is scoped by organizationId. */
+/**
+ * Data access for voice calls (simulated telephony). Every query is scoped by organizationId and by
+ * sector: people only see and place calls of the agents they manage.
+ */
 export class VoiceCallsRepository {
   constructor(private readonly prisma: PrismaService) {}
 
@@ -25,30 +28,26 @@ export class VoiceCallsRepository {
   }
 
   findAgent(organizationId: string, id: string) {
-    return this.prisma.voiceAgent.findFirst({ where: { organizationId, id }, select: { languages: true, deployment: true } });
+    return this.prisma.voiceAgent.findFirst({ where: { organizationId, id, ...manageableWhere() }, select: { languages: true, deployment: true, enabled: true } });
   }
 
   /** Published agents among the candidates (any published agent when there are none), by name. */
   publishedAgents(organizationId: string, candidates: string[]) {
-    return this.prisma.voiceAgent.findMany({ where: { organizationId, status: 'PUBLISHED',
+    return this.prisma.voiceAgent.findMany({ where: { organizationId, status: 'PUBLISHED', ...manageableWhere(),
       ...(candidates.length && { id: { in: candidates } }) }, select: { id: true, name: true }, orderBy: { name: 'asc' },
       take: candidates.length || 1 });
   }
 
   create(organizationId: string, data: NewCall): Promise<CallRow> {
-    return this.prisma.$transaction(async tx => {
-      const simulated = (data.metadata as { simulated?: boolean } | null)?.simulated === true;
-      await reserveTrialVoice(tx, organizationId, 'call', simulated);
-      return tx.voiceCall.create({ data: { ...data, organizationId }, include: CALL_RELATIONS });
-    });
+    return this.prisma.voiceCall.create({ data: { organizationId, ...data }, include: CALL_RELATIONS });
   }
 
   findRaw(organizationId: string, id: string) {
-    return this.prisma.voiceCall.findFirst({ where: { organizationId, id } });
+    return this.prisma.voiceCall.findFirst({ where: { organizationId, id, ...ofManagedAgent() } });
   }
 
   find(organizationId: string, id: string): Promise<CallRow | null> {
-    return this.prisma.voiceCall.findFirst({ where: { organizationId, id }, include: CALL_RELATIONS });
+    return this.prisma.voiceCall.findFirst({ where: { organizationId, id, ...ofManagedAgent() }, include: CALL_RELATIONS });
   }
 
   /** Optimistic update: applies only if the call has not changed since `updatedAt` / `status` were read. */
@@ -57,7 +56,7 @@ export class VoiceCallsRepository {
   }
 
   page(organizationId: string, q: CallQueryDto): Promise<[CallRow[], number]> {
-    const where: Prisma.VoiceCallWhereInput = { organizationId };
+    const where: Prisma.VoiceCallWhereInput = { organizationId, AND: [ofManagedAgent()] };
     if (q.status) where.status = { in: q.status };
     if (q.direction) where.direction = { in: q.direction };
     if (q.sentiment) where.sentiment = { in: q.sentiment };
@@ -81,13 +80,13 @@ export class VoiceCallsRepository {
   /** Up to 100 calls in one status; scheduled calls soonest first, others newest first. */
   byStatus(organizationId: string, status: CallStatus): Promise<CallRow[]> {
     return this.prisma.voiceCall.findMany({
-      where: { organizationId, status }, include: CALL_RELATIONS, take: 100,
+      where: { organizationId, status, ...ofManagedAgent() }, include: CALL_RELATIONS, take: 100,
       orderBy: status === 'SCHEDULED' ? { scheduledAt: 'asc' } : { createdAt: 'desc' },
     });
   }
 
   recent(organizationId: string): Promise<CallRow[]> {
-    return this.prisma.voiceCall.findMany({ where: { organizationId, status: { notIn: ['SCHEDULED','RINGING','QUEUED'] } },
+    return this.prisma.voiceCall.findMany({ where: { organizationId, status: { notIn: ['SCHEDULED','RINGING','QUEUED'] }, ...ofManagedAgent() },
       include: CALL_RELATIONS, orderBy: { createdAt: 'desc' }, take: 8 });
   }
 }

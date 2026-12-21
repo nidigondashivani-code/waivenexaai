@@ -3526,7 +3526,6 @@
        "enum": [
         "OWNER",
         "ADMIN",
-        "MANAGER",
         "MEMBER",
         "VIEWER"
        ]
@@ -3744,7 +3743,6 @@
        "enum": [
         "OWNER",
         "ADMIN",
-        "MANAGER",
         "MEMBER",
         "VIEWER"
        ]
@@ -5791,7 +5789,7 @@
       "bearer": []
      }
     ],
-    "summary": "A system role (OWNER, ADMIN, MANAGER, MEMBER, VIEWER) with its permissions",
+    "summary": "A system role (OWNER, ADMIN, MEMBER) with its permissions",
     "tags": [
      "roles"
     ]
@@ -14820,6 +14818,15 @@
         "desc"
        ]
       }
+     },
+     {
+      "name": "departmentId",
+      "required": false,
+      "in": "query",
+      "schema": {
+       "type": "string"
+      },
+      "description": "Only this department"
      }
     ],
     "responses": {
@@ -14866,7 +14873,17 @@
     ],
     "tags": [
      "VoiceCatalog"
-    ]
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/KnowledgeSourceCreate"
+       }
+      }
+     }
+    }
    }
   },
   "/api/v1/organizations/{organizationId}/voice/knowledge/{id}/agents": {
@@ -15023,6 +15040,64 @@
     "tags": [
      "VoiceCatalog"
     ]
+   },
+   "patch": {
+    "operationId": "VoiceCatalogController_updateSource",
+    "parameters": [
+     {
+      "name": "organizationId",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "id",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/KnowledgeSourceUpdate"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": ""
+     },
+     "403": {
+      "description": "SECTOR_FORBIDDEN",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponseDto"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "api-key": []
+     },
+     {
+      "bearer": []
+     }
+    ],
+    "summary": "Rename a knowledge source, or change its knowledge base or department",
+    "tags": [
+     "VoiceCatalog"
+    ]
    }
   },
   "/api/v1/organizations/{organizationId}/voice/workflows": {
@@ -15088,6 +15163,15 @@
         "desc"
        ]
       }
+     },
+     {
+      "name": "departmentId",
+      "required": false,
+      "in": "query",
+      "schema": {
+       "type": "string"
+      },
+      "description": "Only this department"
      }
     ],
     "responses": {
@@ -18079,6 +18163,15 @@
         "FAILED"
        ]
       }
+     },
+     {
+      "name": "departmentId",
+      "required": false,
+      "in": "query",
+      "schema": {
+       "type": "string"
+      },
+      "description": "Only this department"
      }
     ],
     "responses": {
@@ -18860,6 +18953,15 @@
       "schema": {
        "type": "string"
       }
+     },
+     {
+      "name": "departmentId",
+      "required": false,
+      "in": "query",
+      "schema": {
+       "type": "string"
+      },
+      "description": "Only this department"
      }
     ],
     "responses": {
@@ -21044,151 +21146,3131 @@
     }
    }
   },
-  "/api/v1/organizations/{organizationId}/trial": {
+  "/api/v1/organizations/{organizationId}/voice/sectors": {
    "get": {
-    "operationId": "trialStatus",
+    "operationId": "VoiceSectorsController_list",
     "parameters": [
      {
       "name": "organizationId",
-      "in": "path",
       "required": true,
+      "in": "path",
       "schema": {
-       "type": "string",
-       "format": "uuid"
+       "type": "string"
       }
      }
     ],
-    "tags": [
-     "billing"
-    ],
     "responses": {
      "200": {
-      "description": "Success"
-     },
-     "403": {
-      "description": "Access denied"
+      "description": ""
      }
-    }
+    },
+    "security": [
+     {
+      "api-key": []
+     },
+     {
+      "bearer": []
+     }
+    ],
+    "summary": "Departments the caller builds agents for (owners: all), with their agents, voices and knowledge sources",
+    "tags": [
+     "voice"
+    ]
    }
   },
-  "/api/v1/organizations/{organizationId}/trial/request": {
-   "post": {
-    "operationId": "requestUpgrade",
+  "/api/v1/organizations/{organizationId}/voice/agents/{id}/enabled": {
+   "patch": {
+    "operationId": "VoiceSectorsController_setEnabled_agents",
     "parameters": [
      {
       "name": "organizationId",
-      "in": "path",
       "required": true,
+      "in": "path",
       "schema": {
-       "type": "string",
-       "format": "uuid"
+       "type": "string"
       }
-     }
-    ],
-    "tags": [
-     "billing"
-    ],
-    "responses": {
-     "200": {
-      "description": "Success"
      },
-     "403": {
-      "description": "Access denied"
-     }
-    }
-   }
-  },
-  "/api/v1/platform/trials": {
-   "get": {
-    "operationId": "listTrials",
-    "parameters": [],
-    "tags": [
-     "billing"
-    ],
-    "responses": {
-     "200": {
-      "description": "Success"
-     },
-     "403": {
-      "description": "Access denied"
-     }
-    }
-   }
-  },
-  "/api/v1/platform/trials/logs": {
-   "get": {
-    "operationId": "trialLog",
-    "parameters": [],
-    "tags": [
-     "billing"
-    ],
-    "responses": {
-     "200": {
-      "description": "Success"
-     },
-     "403": {
-      "description": "Access denied"
-     }
-    }
-   }
-  },
-  "/api/v1/platform/trials/policy": {
-   "post": {
-    "operationId": "configureTrials",
-    "parameters": [],
-    "tags": [
-     "billing"
-    ],
-    "responses": {
-     "200": {
-      "description": "Success"
-     },
-     "403": {
-      "description": "Access denied"
-     }
-    }
-   }
-  },
-  "/api/v1/platform/trials/{id}": {
-   "post": {
-    "operationId": "manageTrial",
-    "parameters": [
      {
       "name": "id",
-      "in": "path",
       "required": true,
+      "in": "path",
       "schema": {
-       "type": "string",
-       "format": "uuid"
+       "type": "string"
       }
      }
     ],
-    "tags": [
-     "billing"
-    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SetEnabledDto"
+       }
+      }
+     }
+    },
     "responses": {
      "200": {
-      "description": "Success"
+      "description": ""
      },
      "403": {
-      "description": "Access denied"
+      "description": "INSUFFICIENT_ROLE: organization owners only",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponseDto"
+        }
+       }
+      }
      }
-    }
+    },
+    "security": [
+     {
+      "api-key": []
+     },
+     {
+      "bearer": []
+     }
+    ],
+    "summary": "Organization owner: switch it on or off (switching off also pauses a published agent)",
+    "tags": [
+     "voice"
+    ]
+   }
+  },
+  "/api/v1/organizations/{organizationId}/voice/profiles/{id}/enabled": {
+   "patch": {
+    "operationId": "VoiceSectorsController_setEnabled_profiles",
+    "parameters": [
+     {
+      "name": "organizationId",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "id",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SetEnabledDto"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": ""
+     },
+     "403": {
+      "description": "INSUFFICIENT_ROLE: organization owners only",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponseDto"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "api-key": []
+     },
+     {
+      "bearer": []
+     }
+    ],
+    "summary": "Organization owner: switch it on or off",
+    "tags": [
+     "voice"
+    ]
+   }
+  },
+  "/api/v1/organizations/{organizationId}/voice/clones/{id}/enabled": {
+   "patch": {
+    "operationId": "VoiceSectorsController_setEnabled_clones",
+    "parameters": [
+     {
+      "name": "organizationId",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "id",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SetEnabledDto"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": ""
+     },
+     "403": {
+      "description": "INSUFFICIENT_ROLE: organization owners only",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponseDto"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "api-key": []
+     },
+     {
+      "bearer": []
+     }
+    ],
+    "summary": "Organization owner: switch it on or off",
+    "tags": [
+     "voice"
+    ]
+   }
+  },
+  "/api/v1/organizations/{organizationId}/voice/knowledge/{id}/enabled": {
+   "patch": {
+    "operationId": "VoiceSectorsController_setEnabled_knowledge",
+    "parameters": [
+     {
+      "name": "organizationId",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "id",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SetEnabledDto"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": ""
+     },
+     "403": {
+      "description": "INSUFFICIENT_ROLE: organization owners only",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponseDto"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "api-key": []
+     },
+     {
+      "bearer": []
+     }
+    ],
+    "summary": "Organization owner: switch it on or off",
+    "tags": [
+     "voice"
+    ]
    }
   },
   "/api/v1/public/platform": {
    "get": {
-    "operationId": "publicPlatform",
+    "operationId": "PublicController_platform",
+    "parameters": [],
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "summary": "Public platform figures (number of organizations)",
     "tags": [
      "public"
+    ]
+   }
+  },
+  "/api/v1/organizations/{organizationId}/leads": {
+   "get": {
+    "operationId": "LeadsController_list",
+    "parameters": [
+     {
+      "name": "organizationId",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "page",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "minimum": 1,
+       "default": 1,
+       "type": "number"
+      }
+     },
+     {
+      "name": "pageSize",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "minimum": 1,
+       "maximum": 100,
+       "default": 25,
+       "type": "number"
+      }
+     },
+     {
+      "name": "search",
+      "in": "query",
+      "required": false,
+      "description": "Free-text search",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "sort",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "order",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "default": "desc",
+       "type": "string",
+       "enum": [
+        "asc",
+        "desc"
+       ]
+      }
+     },
+     {
+      "name": "status",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "enum": [
+        "NEW",
+        "CONTACTED",
+        "QUALIFIED",
+        "PROPOSAL",
+        "WON",
+        "LOST"
+       ]
+      }
+     },
+     {
+      "name": "priority",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "enum": [
+        "LOW",
+        "MEDIUM",
+        "HIGH",
+        "URGENT"
+       ]
+      }
+     },
+     {
+      "name": "assignedTo",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "A user id, \"me\" or \"unassigned\""
+     }
     ],
     "responses": {
      "200": {
-      "description": "Public platform totals"
+      "description": ""
+     },
+     "403": {
+      "description": "NOT_A_MEMBER / INSUFFICIENT_PERMISSIONS (lead:read) / ORGANIZATION_SUSPENDED",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponseDto"
+        }
+       }
+      }
      }
-    }
+    },
+    "security": [
+     {
+      "api-key": []
+     },
+     {
+      "bearer": []
+     }
+    ],
+    "summary": "List leads (search, filter by status, priority and assignee, sort, paginate). Employees see their own leads.",
+    "tags": [
+     "leads"
+    ]
+   },
+   "post": {
+    "operationId": "LeadsController_create",
+    "parameters": [
+     {
+      "name": "organizationId",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "name": {
+          "type": "string"
+         },
+         "company": {
+          "type": "string"
+         },
+         "phone": {
+          "type": "string"
+         },
+         "email": {
+          "type": "string"
+         },
+         "priority": {
+          "type": "string",
+          "enum": [
+           "LOW",
+           "MEDIUM",
+           "HIGH",
+           "URGENT"
+          ]
+         },
+         "notes": {
+          "type": "string"
+         },
+         "source": {
+          "type": "string"
+         },
+         "assignedEmployeeId": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Needs lead:assign"
+         }
+        },
+        "required": [
+         "name"
+        ]
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": ""
+     },
+     "400": {
+      "description": "Validation failed",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponseDto"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "NOT_A_MEMBER / INSUFFICIENT_PERMISSIONS (lead:create) / ORGANIZATION_SUSPENDED",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponseDto"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "api-key": []
+     },
+     {
+      "bearer": []
+     }
+    ],
+    "summary": "Create a lead",
+    "tags": [
+     "leads"
+    ]
    }
-  }
+  },
+  "/api/v1/organizations/{organizationId}/leads/{leadId}": {
+   "get": {
+    "operationId": "LeadsController_get",
+    "parameters": [
+     {
+      "name": "organizationId",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "leadId",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": ""
+     },
+     "403": {
+      "description": "NOT_A_MEMBER / INSUFFICIENT_PERMISSIONS (lead:read) / ORGANIZATION_SUSPENDED",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponseDto"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Not found",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponseDto"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "api-key": []
+     },
+     {
+      "bearer": []
+     }
+    ],
+    "summary": "One lead",
+    "tags": [
+     "leads"
+    ]
+   },
+   "patch": {
+    "operationId": "LeadsController_update",
+    "parameters": [
+     {
+      "name": "organizationId",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "leadId",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "name": {
+          "type": "string"
+         },
+         "company": {
+          "type": "string"
+         },
+         "phone": {
+          "type": "string"
+         },
+         "email": {
+          "type": "string"
+         },
+         "priority": {
+          "type": "string",
+          "enum": [
+           "LOW",
+           "MEDIUM",
+           "HIGH",
+           "URGENT"
+          ]
+         },
+         "notes": {
+          "type": "string"
+         },
+         "source": {
+          "type": "string"
+         },
+         "assignedEmployeeId": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Needs lead:assign"
+         },
+         "status": {
+          "type": "string",
+          "enum": [
+           "NEW",
+           "CONTACTED",
+           "QUALIFIED",
+           "PROPOSAL"
+          ]
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": ""
+     },
+     "400": {
+      "description": "Validation failed",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponseDto"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "NOT_A_MEMBER / INSUFFICIENT_PERMISSIONS (lead:update) / ORGANIZATION_SUSPENDED",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponseDto"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Not found",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponseDto"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "api-key": []
+     },
+     {
+      "bearer": []
+     }
+    ],
+    "summary": "Change lead details, priority or open status",
+    "tags": [
+     "leads"
+    ]
+   },
+   "delete": {
+    "operationId": "LeadsController_remove",
+    "parameters": [
+     {
+      "name": "organizationId",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "leadId",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": ""
+     },
+     "403": {
+      "description": "NOT_A_MEMBER / INSUFFICIENT_PERMISSIONS (lead:delete) / ORGANIZATION_SUSPENDED",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponseDto"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Not found",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponseDto"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "api-key": []
+     },
+     {
+      "bearer": []
+     }
+    ],
+    "summary": "Delete a lead with its history",
+    "tags": [
+     "leads"
+    ]
+   }
+  },
+  "/api/v1/organizations/{organizationId}/leads/{leadId}/assign": {
+   "post": {
+    "operationId": "LeadsController_assign",
+    "parameters": [
+     {
+      "name": "organizationId",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "leadId",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "employeeId": {
+          "type": "string",
+          "format": "uuid",
+          "nullable": true
+         }
+        },
+        "required": [
+         "employeeId"
+        ]
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": ""
+     },
+     "400": {
+      "description": "Validation failed",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponseDto"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "NOT_A_MEMBER / INSUFFICIENT_PERMISSIONS (lead:assign) / ORGANIZATION_SUSPENDED",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponseDto"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Not found",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponseDto"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "api-key": []
+     },
+     {
+      "bearer": []
+     }
+    ],
+    "summary": "Assign the lead to an employee (null unassigns)",
+    "tags": [
+     "leads"
+    ]
+   }
+  },
+  "/api/v1/organizations/{organizationId}/leads/{leadId}/close": {
+   "post": {
+    "operationId": "LeadsController_close",
+    "parameters": [
+     {
+      "name": "organizationId",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "leadId",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "outcome": {
+          "type": "string",
+          "enum": [
+           "WON",
+           "LOST"
+          ]
+         },
+         "note": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "outcome"
+        ]
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": ""
+     },
+     "400": {
+      "description": "Validation failed",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponseDto"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "NOT_A_MEMBER / INSUFFICIENT_PERMISSIONS (lead:update) / ORGANIZATION_SUSPENDED",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponseDto"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Not found",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponseDto"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "api-key": []
+     },
+     {
+      "bearer": []
+     }
+    ],
+    "summary": "Close the lead as won or lost",
+    "tags": [
+     "leads"
+    ]
+   }
+  },
+  "/api/v1/organizations/{organizationId}/leads/{leadId}/notes": {
+   "post": {
+    "operationId": "LeadsController_addNote",
+    "parameters": [
+     {
+      "name": "organizationId",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "leadId",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "note": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "note"
+        ]
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": ""
+     },
+     "400": {
+      "description": "Validation failed",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponseDto"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "NOT_A_MEMBER / INSUFFICIENT_PERMISSIONS (lead:update) / ORGANIZATION_SUSPENDED",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponseDto"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Not found",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponseDto"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "api-key": []
+     },
+     {
+      "bearer": []
+     }
+    ],
+    "summary": "Add a note to the lead's history",
+    "tags": [
+     "leads"
+    ]
+   }
+  },
+  "/api/v1/organizations/{organizationId}/leads/{leadId}/timeline": {
+   "get": {
+    "operationId": "LeadsController_timeline",
+    "parameters": [
+     {
+      "name": "organizationId",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "leadId",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "page",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "minimum": 1,
+       "default": 1,
+       "type": "number"
+      }
+     },
+     {
+      "name": "pageSize",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "minimum": 1,
+       "maximum": 100,
+       "default": 25,
+       "type": "number"
+      }
+     },
+     {
+      "name": "search",
+      "in": "query",
+      "required": false,
+      "description": "Free-text search",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "sort",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "order",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "default": "desc",
+       "type": "string",
+       "enum": [
+        "asc",
+        "desc"
+       ]
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": ""
+     },
+     "403": {
+      "description": "NOT_A_MEMBER / INSUFFICIENT_PERMISSIONS (lead:read) / ORGANIZATION_SUSPENDED",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponseDto"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Not found",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponseDto"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "api-key": []
+     },
+     {
+      "bearer": []
+     }
+    ],
+    "summary": "The lead's history: creation, changes, assignments, notes and closing",
+    "tags": [
+     "leads"
+    ]
+   }
+  },
+  "/api/v1/organizations/{organizationId}/leads/{leadId}/activity": {
+   "get": {
+    "operationId": "LeadsController_activity",
+    "parameters": [
+     {
+      "name": "organizationId",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "leadId",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "page",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "minimum": 1,
+       "default": 1,
+       "type": "number"
+      }
+     },
+     {
+      "name": "pageSize",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "minimum": 1,
+       "maximum": 100,
+       "default": 25,
+       "type": "number"
+      }
+     },
+     {
+      "name": "search",
+      "in": "query",
+      "required": false,
+      "description": "Free-text search",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "sort",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "order",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "default": "desc",
+       "type": "string",
+       "enum": [
+        "asc",
+        "desc"
+       ]
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": ""
+     },
+     "403": {
+      "description": "NOT_A_MEMBER / INSUFFICIENT_PERMISSIONS (lead:read) / ORGANIZATION_SUSPENDED",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponseDto"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Not found",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponseDto"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "api-key": []
+     },
+     {
+      "bearer": []
+     }
+    ],
+    "summary": "The lead's activity (same data as the timeline)",
+    "tags": [
+     "leads"
+    ]
+   }
+  },
+  "/api/v1/organizations/{organizationId}/tasks": {
+   "get": {
+    "operationId": "TasksController_list",
+    "parameters": [
+     {
+      "name": "organizationId",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "page",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "minimum": 1,
+       "default": 1,
+       "type": "number"
+      }
+     },
+     {
+      "name": "pageSize",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "minimum": 1,
+       "maximum": 100,
+       "default": 25,
+       "type": "number"
+      }
+     },
+     {
+      "name": "search",
+      "in": "query",
+      "required": false,
+      "description": "Free-text search",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "sort",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "order",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "default": "desc",
+       "type": "string",
+       "enum": [
+        "asc",
+        "desc"
+       ]
+      }
+     },
+     {
+      "name": "status",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "enum": [
+        "TODO",
+        "IN_PROGRESS",
+        "DONE"
+       ]
+      }
+     },
+     {
+      "name": "leadId",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "format": "uuid"
+      }
+     },
+     {
+      "name": "assignedTo",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "A user id, \"me\" or \"unassigned\""
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": ""
+     },
+     "403": {
+      "description": "NOT_A_MEMBER / INSUFFICIENT_PERMISSIONS (task:read) / ORGANIZATION_SUSPENDED",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponseDto"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "api-key": []
+     },
+     {
+      "bearer": []
+     }
+    ],
+    "summary": "List tasks (filter by status, lead and assignee). Employees see their own tasks.",
+    "tags": [
+     "tasks"
+    ]
+   },
+   "post": {
+    "operationId": "TasksController_create",
+    "parameters": [
+     {
+      "name": "organizationId",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "title": {
+          "type": "string"
+         },
+         "description": {
+          "type": "string"
+         },
+         "leadId": {
+          "type": "string",
+          "format": "uuid"
+         },
+         "assignedEmployeeId": {
+          "type": "string",
+          "format": "uuid"
+         },
+         "dueAt": {
+          "type": "string",
+          "format": "date-time"
+         }
+        },
+        "required": [
+         "title"
+        ]
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": ""
+     },
+     "400": {
+      "description": "Validation failed",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponseDto"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "NOT_A_MEMBER / INSUFFICIENT_PERMISSIONS (task:create) / ORGANIZATION_SUSPENDED",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponseDto"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "api-key": []
+     },
+     {
+      "bearer": []
+     }
+    ],
+    "summary": "Create a task, optionally for a lead and an employee",
+    "tags": [
+     "tasks"
+    ]
+   }
+  },
+  "/api/v1/organizations/{organizationId}/tasks/{taskId}": {
+   "get": {
+    "operationId": "TasksController_get",
+    "parameters": [
+     {
+      "name": "organizationId",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "taskId",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": ""
+     },
+     "403": {
+      "description": "NOT_A_MEMBER / INSUFFICIENT_PERMISSIONS (task:read) / ORGANIZATION_SUSPENDED",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponseDto"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Not found",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponseDto"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "api-key": []
+     },
+     {
+      "bearer": []
+     }
+    ],
+    "summary": "One task",
+    "tags": [
+     "tasks"
+    ]
+   },
+   "patch": {
+    "operationId": "TasksController_update",
+    "parameters": [
+     {
+      "name": "organizationId",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "taskId",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "title": {
+          "type": "string"
+         },
+         "description": {
+          "type": "string"
+         },
+         "leadId": {
+          "type": "string",
+          "format": "uuid"
+         },
+         "assignedEmployeeId": {
+          "type": "string",
+          "format": "uuid"
+         },
+         "dueAt": {
+          "type": "string",
+          "format": "date-time"
+         },
+         "status": {
+          "type": "string",
+          "enum": [
+           "TODO",
+           "IN_PROGRESS",
+           "DONE"
+          ]
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": ""
+     },
+     "400": {
+      "description": "Validation failed",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponseDto"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "NOT_A_MEMBER / INSUFFICIENT_PERMISSIONS (task:update) / ORGANIZATION_SUSPENDED",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponseDto"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Not found",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponseDto"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "api-key": []
+     },
+     {
+      "bearer": []
+     }
+    ],
+    "summary": "Change a task (employees: the status of their own tasks)",
+    "tags": [
+     "tasks"
+    ]
+   },
+   "delete": {
+    "operationId": "TasksController_remove",
+    "parameters": [
+     {
+      "name": "organizationId",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "taskId",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": ""
+     },
+     "403": {
+      "description": "NOT_A_MEMBER / INSUFFICIENT_PERMISSIONS (task:delete) / ORGANIZATION_SUSPENDED",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponseDto"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Not found",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponseDto"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "api-key": []
+     },
+     {
+      "bearer": []
+     }
+    ],
+    "summary": "Delete a task",
+    "tags": [
+     "tasks"
+    ]
+   }
+  },
+  "/api/v1/organizations/{organizationId}/tasks/{taskId}/complete": {
+   "post": {
+    "operationId": "TasksController_complete",
+    "parameters": [
+     {
+      "name": "organizationId",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "taskId",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": ""
+     },
+     "403": {
+      "description": "NOT_A_MEMBER / INSUFFICIENT_PERMISSIONS (task:update) / ORGANIZATION_SUSPENDED",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponseDto"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Not found",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponseDto"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "api-key": []
+     },
+     {
+      "bearer": []
+     }
+    ],
+    "summary": "Mark a task as done",
+    "tags": [
+     "tasks"
+    ]
+   }
+  },
+  "/api/v1/organizations/{organizationId}/credits": {
+   "get": {
+    "operationId": "CreditsController_wallet",
+    "parameters": [
+     {
+      "name": "organizationId",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": ""
+     },
+     "403": {
+      "description": "NOT_A_MEMBER / INSUFFICIENT_PERMISSIONS (credits:read) / ORGANIZATION_SUSPENDED",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponseDto"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "api-key": []
+     },
+     {
+      "bearer": []
+     }
+    ],
+    "summary": "The organization's credit wallet: allocated, purchased, used, remaining and expired credits",
+    "tags": [
+     "credits"
+    ]
+   }
+  },
+  "/api/v1/organizations/{organizationId}/credits/plans": {
+   "get": {
+    "operationId": "CreditsController_plans",
+    "parameters": [
+     {
+      "name": "organizationId",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": ""
+     },
+     "403": {
+      "description": "NOT_A_MEMBER / INSUFFICIENT_PERMISSIONS (org:read) / ORGANIZATION_SUSPENDED",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponseDto"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "api-key": []
+     },
+     {
+      "bearer": []
+     }
+    ],
+    "summary": "Subscription plans with their monthly credits and limits",
+    "tags": [
+     "credits"
+    ]
+   }
+  },
+  "/api/v1/organizations/{organizationId}/credits/transactions": {
+   "get": {
+    "operationId": "CreditsController_transactions",
+    "parameters": [
+     {
+      "name": "organizationId",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "page",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "minimum": 1,
+       "default": 1,
+       "type": "number"
+      }
+     },
+     {
+      "name": "pageSize",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "minimum": 1,
+       "maximum": 100,
+       "default": 25,
+       "type": "number"
+      }
+     },
+     {
+      "name": "search",
+      "in": "query",
+      "required": false,
+      "description": "Free-text search",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "sort",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "order",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "default": "desc",
+       "type": "string",
+       "enum": [
+        "asc",
+        "desc"
+       ]
+      }
+     },
+     {
+      "name": "feature",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "kind",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "enum": [
+        "ALLOCATION",
+        "USAGE",
+        "PURCHASE",
+        "EXPIRY",
+        "ADJUSTMENT"
+       ]
+      }
+     },
+     {
+      "name": "userId",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "format": "uuid"
+      }
+     },
+     {
+      "name": "from",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "format": "date-time"
+      }
+     },
+     {
+      "name": "to",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "format": "date-time"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": ""
+     },
+     "403": {
+      "description": "NOT_A_MEMBER / INSUFFICIENT_PERMISSIONS (credits:read) / ORGANIZATION_SUSPENDED",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponseDto"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "api-key": []
+     },
+     {
+      "bearer": []
+     }
+    ],
+    "summary": "Every credit transaction of the organization",
+    "tags": [
+     "credits"
+    ]
+   }
+  },
+  "/api/v1/organizations/{organizationId}/credits/usage": {
+   "get": {
+    "operationId": "CreditsController_usage",
+    "parameters": [
+     {
+      "name": "organizationId",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "range",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "enum": [
+        "daily",
+        "weekly",
+        "monthly"
+       ]
+      },
+      "description": "Series buckets: last 30 days, 12 weeks or 12 months"
+     },
+     {
+      "name": "userId",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "format": "uuid"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": ""
+     },
+     "403": {
+      "description": "NOT_A_MEMBER / INSUFFICIENT_PERMISSIONS (credits:read) / ORGANIZATION_SUSPENDED",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponseDto"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "api-key": []
+     },
+     {
+      "bearer": []
+     }
+    ],
+    "summary": "Credits used per day, week or month, split by feature",
+    "tags": [
+     "credits"
+    ]
+   }
+  },
+  "/api/v1/organizations/{organizationId}/credits/me": {
+   "get": {
+    "operationId": "CreditsController_myUsage",
+    "parameters": [
+     {
+      "name": "organizationId",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "range",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "enum": [
+        "daily",
+        "weekly",
+        "monthly"
+       ]
+      },
+      "description": "Series buckets: last 30 days, 12 weeks or 12 months"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": ""
+     },
+     "403": {
+      "description": "NOT_A_MEMBER / INSUFFICIENT_PERMISSIONS (analytics:read) / ORGANIZATION_SUSPENDED",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponseDto"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "api-key": []
+     },
+     {
+      "bearer": []
+     }
+    ],
+    "summary": "The caller's own credit usage",
+    "tags": [
+     "credits"
+    ]
+   }
+  },
+  "/api/v1/organizations/{organizationId}/credits/me/transactions": {
+   "get": {
+    "operationId": "CreditsController_myTransactions",
+    "parameters": [
+     {
+      "name": "organizationId",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "page",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "minimum": 1,
+       "default": 1,
+       "type": "number"
+      }
+     },
+     {
+      "name": "pageSize",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "minimum": 1,
+       "maximum": 100,
+       "default": 25,
+       "type": "number"
+      }
+     },
+     {
+      "name": "search",
+      "in": "query",
+      "required": false,
+      "description": "Free-text search",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "sort",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "order",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "default": "desc",
+       "type": "string",
+       "enum": [
+        "asc",
+        "desc"
+       ]
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": ""
+     },
+     "403": {
+      "description": "NOT_A_MEMBER / INSUFFICIENT_PERMISSIONS (analytics:read) / ORGANIZATION_SUSPENDED",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponseDto"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "api-key": []
+     },
+     {
+      "bearer": []
+     }
+    ],
+    "summary": "The caller's own credit transactions",
+    "tags": [
+     "credits"
+    ]
+   }
+  },
+  "/api/v1/organizations/{organizationId}/analytics/overview": {
+   "get": {
+    "operationId": "AnalyticsController_overview",
+    "parameters": [
+     {
+      "name": "organizationId",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "range",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "enum": [
+        "daily",
+        "weekly",
+        "monthly"
+       ]
+      },
+      "description": "Series buckets: last 30 days, 12 weeks or 12 months"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": ""
+     },
+     "403": {
+      "description": "NOT_A_MEMBER / INSUFFICIENT_PERMISSIONS (analytics:organization) / ORGANIZATION_SUSPENDED",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponseDto"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "api-key": []
+     },
+     {
+      "bearer": []
+     }
+    ],
+    "summary": "Organization analytics: employees, leads, AI usage, credits, subscription and employee productivity",
+    "tags": [
+     "analytics"
+    ]
+   }
+  },
+  "/api/v1/organizations/{organizationId}/analytics/me": {
+   "get": {
+    "operationId": "AnalyticsController_me",
+    "parameters": [
+     {
+      "name": "organizationId",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "range",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "enum": [
+        "daily",
+        "weekly",
+        "monthly"
+       ]
+      },
+      "description": "Series buckets: last 30 days, 12 weeks or 12 months"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": ""
+     },
+     "403": {
+      "description": "NOT_A_MEMBER / INSUFFICIENT_PERMISSIONS (analytics:read) / ORGANIZATION_SUSPENDED",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponseDto"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "api-key": []
+     },
+     {
+      "bearer": []
+     }
+    ],
+    "summary": "The caller's own analytics: their leads, tasks, AI requests and credit usage",
+    "tags": [
+     "analytics"
+    ]
+   }
+  },
+  "/api/v1/platform/auth/login": {
+   "post": {
+    "operationId": "PlatformController_login",
+    "parameters": [],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "email": {
+          "type": "string"
+         },
+         "password": {
+          "type": "string"
+         },
+         "rememberMe": {
+          "type": "boolean"
+         }
+        },
+        "required": [
+         "email",
+         "password"
+        ]
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": ""
+     },
+     "400": {
+      "description": "Validation failed",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponseDto"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "INVALID_CREDENTIALS",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponseDto"
+        }
+       }
+      }
+     }
+    },
+    "summary": "Platform administrator sign-in (same response as /auth/login; other accounts get INVALID_CREDENTIALS)",
+    "tags": [
+     "platform"
+    ]
+   }
+  },
+  "/api/v1/platform/overview": {
+   "get": {
+    "operationId": "PlatformController_overview",
+    "parameters": [],
+    "responses": {
+     "200": {
+      "description": ""
+     },
+     "403": {
+      "description": "PLATFORM_ADMIN_REQUIRED",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponseDto"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "summary": "Platform dashboard: organizations, users, subscriptions and AI usage",
+    "tags": [
+     "platform"
+    ]
+   }
+  },
+  "/api/v1/platform/organizations": {
+   "get": {
+    "operationId": "PlatformController_organizations",
+    "parameters": [
+     {
+      "name": "page",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "minimum": 1,
+       "default": 1,
+       "type": "number"
+      }
+     },
+     {
+      "name": "pageSize",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "minimum": 1,
+       "maximum": 100,
+       "default": 25,
+       "type": "number"
+      }
+     },
+     {
+      "name": "search",
+      "in": "query",
+      "required": false,
+      "description": "Free-text search",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "sort",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "order",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "default": "desc",
+       "type": "string",
+       "enum": [
+        "asc",
+        "desc"
+       ]
+      }
+     },
+     {
+      "name": "status",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "enum": [
+        "ACTIVE",
+        "SUSPENDED"
+       ]
+      }
+     },
+     {
+      "name": "plan",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "enum": [
+        "free",
+        "starter",
+        "growth",
+        "enterprise"
+       ]
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": ""
+     },
+     "403": {
+      "description": "PLATFORM_ADMIN_REQUIRED",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponseDto"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "summary": "Every organization (search, filter by status and plan)",
+    "tags": [
+     "platform"
+    ]
+   }
+  },
+  "/api/v1/platform/organizations/{organizationId}": {
+   "get": {
+    "operationId": "PlatformController_organization",
+    "parameters": [
+     {
+      "name": "organizationId",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": ""
+     },
+     "403": {
+      "description": "PLATFORM_ADMIN_REQUIRED",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponseDto"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Not found",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponseDto"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "summary": "One organization with its owners, people, plan and credits",
+    "tags": [
+     "platform"
+    ]
+   }
+  },
+  "/api/v1/platform/organizations/{organizationId}/suspend": {
+   "post": {
+    "operationId": "PlatformController_suspend",
+    "parameters": [
+     {
+      "name": "organizationId",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "reason": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "reason"
+        ]
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": ""
+     },
+     "400": {
+      "description": "Validation failed",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponseDto"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "PLATFORM_ADMIN_REQUIRED",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponseDto"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Not found",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponseDto"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "summary": "Suspend an organization: its members can no longer use it",
+    "tags": [
+     "platform"
+    ]
+   }
+  },
+  "/api/v1/platform/organizations/{organizationId}/reactivate": {
+   "post": {
+    "operationId": "PlatformController_reactivate",
+    "parameters": [
+     {
+      "name": "organizationId",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": ""
+     },
+     "403": {
+      "description": "PLATFORM_ADMIN_REQUIRED",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponseDto"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Not found",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponseDto"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "summary": "Reactivate a suspended organization",
+    "tags": [
+     "platform"
+    ]
+   }
+  },
+  "/api/v1/platform/organizations/{organizationId}/credits": {
+   "post": {
+    "operationId": "PlatformController_grantCredits",
+    "parameters": [
+     {
+      "name": "organizationId",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "amount": {
+          "type": "integer"
+         },
+         "reason": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "amount"
+        ]
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": ""
+     },
+     "400": {
+      "description": "Validation failed",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponseDto"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "PLATFORM_ADMIN_REQUIRED",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponseDto"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Not found",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponseDto"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "summary": "Give an organization extra credits",
+    "tags": [
+     "platform"
+    ]
+   }
+  },
+  "/api/v1/platform/plans": {
+   "get": {
+    "operationId": "PlatformController_plans",
+    "parameters": [],
+    "responses": {
+     "200": {
+      "description": ""
+     },
+     "403": {
+      "description": "PLATFORM_ADMIN_REQUIRED",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponseDto"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "summary": "Subscription plans, including inactive ones",
+    "tags": [
+     "platform"
+    ]
+   }
+  },
+  "/api/v1/platform/plans/{planKey}": {
+   "patch": {
+    "operationId": "PlatformController_updatePlan",
+    "parameters": [
+     {
+      "name": "planKey",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "name": {
+          "type": "string"
+         },
+         "description": {
+          "type": "string"
+         },
+         "monthlyCredits": {
+          "type": "integer"
+         },
+         "aiRequests": {
+          "type": "integer"
+         },
+         "voiceMinutes": {
+          "type": "integer"
+         },
+         "storageGb": {
+          "type": "integer"
+         },
+         "userLimit": {
+          "type": "integer",
+          "nullable": true
+         },
+         "features": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         },
+         "active": {
+          "type": "boolean"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": ""
+     },
+     "400": {
+      "description": "Validation failed",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponseDto"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "PLATFORM_ADMIN_REQUIRED",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponseDto"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Not found",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponseDto"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "summary": "Change a plan's credits, limits, features or availability",
+    "tags": [
+     "platform"
+    ]
+   }
+  },
+  "/api/v1/platform/audit-logs": {
+   "get": {
+    "operationId": "PlatformController_auditLogs",
+    "parameters": [
+     {
+      "name": "page",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "minimum": 1,
+       "default": 1,
+       "type": "number"
+      }
+     },
+     {
+      "name": "pageSize",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "minimum": 1,
+       "maximum": 100,
+       "default": 25,
+       "type": "number"
+      }
+     },
+     {
+      "name": "search",
+      "in": "query",
+      "required": false,
+      "description": "Free-text search",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "sort",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "order",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "default": "desc",
+       "type": "string",
+       "enum": [
+        "asc",
+        "desc"
+       ]
+      }
+     },
+     {
+      "name": "organizationId",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "format": "uuid"
+      }
+     },
+     {
+      "name": "module",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": ""
+     },
+     "403": {
+      "description": "PLATFORM_ADMIN_REQUIRED",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponseDto"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "summary": "Audit logs of every organization",
+    "tags": [
+     "platform"
+    ]
+   }
+  },
+  "/api/v1/platform/settings": {
+   "get": {
+    "operationId": "PlatformController_settings",
+    "parameters": [],
+    "responses": {
+     "200": {
+      "description": ""
+     },
+     "403": {
+      "description": "PLATFORM_ADMIN_REQUIRED",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponseDto"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "summary": "Platform settings",
+    "tags": [
+     "platform"
+    ]
+   },
+   "put": {
+    "operationId": "PlatformController_updateSettings",
+    "parameters": [],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "settings": {
+          "type": "object",
+          "additionalProperties": true
+         }
+        },
+        "required": [
+         "settings"
+        ]
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": ""
+     },
+     "400": {
+      "description": "Validation failed",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponseDto"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "PLATFORM_ADMIN_REQUIRED",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponseDto"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "summary": "Change platform settings (a null value removes the key)",
+    "tags": [
+     "platform"
+    ]
+   }
+  },
+  "/api/v1/organizations/{organizationId}/billing/subscription/current": { "get": {} },
+  "/api/v1/organizations/{organizationId}/billing/subscription/create": { "post": {} },
+  "/api/v1/organizations/{organizationId}/billing/subscription/upgrade": { "post": {} },
+  "/api/v1/organizations/{organizationId}/billing/subscription/verify": { "post": {} },
+  "/api/v1/organizations/{organizationId}/billing/subscription/create-checkout": { "post": {} },
+  "/api/v1/organizations/{organizationId}/billing/subscription/confirm-checkout": { "post": {} },
+  "/api/v1/organizations/{organizationId}/billing/subscription/payments": { "get": {} },
+  "/api/v1/plans": { "get": {} },
+  "/api/v1/subscription/current": { "get": {} },
+  "/api/v1/subscription/create": { "post": {} },
+  "/api/v1/subscription/upgrade": { "post": {} },
+  "/api/v1/subscription/verify": { "post": {} },
+  "/api/v1/subscription/create-checkout": { "post": {} },
+  "/api/v1/subscription/confirm-checkout": { "post": {} },
+  "/api/v1/subscription/cancel": { "post": {} },
+  "/api/v1/subscription/payments": { "get": {} },
+  "/api/v1/credits/balance": { "get": {} },
+  "/api/v1/credits/history": { "get": {} },
+  "/api/v1/credits/usage": { "get": {} },
+  "/api/v1/credits/deduct": { "post": {} },
+  "/api/v1/organizations/{organizationId}/credits/deduct": { "post": {} },
+  "/api/v1/webhooks/razorpay": { "post": {} },
+  "/api/v1/webhooks/stripe": { "post": {} },
+  "/api/v1/admin/dashboard": { "get": {} },
+  "/api/v1/admin/organizations": { "get": {} },
+  "/api/v1/admin/organizations/{id}": { "get": {} },
+  "/api/v1/admin/organizations/{id}/status": { "put": {} },
+  "/api/v1/admin/organizations/{id}/credits": { "post": {} },
+  "/api/v1/admin/organizations/{id}/plan": { "put": {} },
+  "/api/v1/admin/users": { "get": {} },
+  "/api/v1/admin/users/{id}/status": { "put": {} },
+  "/api/v1/admin/subscriptions": { "get": {} },
+  "/api/v1/admin/plans": { "get": {}, "post": {} },
+  "/api/v1/admin/plans/{id}": { "put": {} },
+  "/api/v1/admin/credits": { "get": {} },
+  "/api/v1/admin/credits/add": { "post": {} },
+  "/api/v1/admin/analytics": { "get": {} },
+  "/api/v1/admin/features": { "get": {} },
+  "/api/v1/admin/features/{key}": { "put": {} },
+  "/api/v1/admin/audit-logs": { "get": {} },
+  "/api/v1/admin/settings": { "get": {}, "put": {} },
+  "/api/v1/admin/website/content": { "get": {}, "post": {} },
+  "/api/v1/admin/website/content/{id}": { "put": {} },
+  "/api/v1/admin/website/content/{id}/publish": { "post": {} },
+  "/api/v1/admin/website/sections": { "get": {}, "post": {} },
+  "/api/v1/admin/website/sections/{id}": { "put": {}, "delete": {} },
+  "/api/v1/admin/website/sections/{id}/publish": { "post": {} },
+  "/api/v1/admin/website/media/upload": { "post": {} },
+  "/api/v1/admin/website/media": { "get": {} },
+  "/api/v1/admin/website/seo": { "get": {}, "put": {} },
+  "/api/v1/admin/website/settings": { "get": {}, "put": {} },
+  "/api/v1/admin/website/testimonials": { "get": {}, "post": {} },
+  "/api/v1/admin/website/testimonials/{id}": { "put": {}, "delete": {} },
+  "/api/v1/admin/website/faqs": { "get": {}, "post": {} },
+  "/api/v1/admin/website/faqs/{id}": { "put": {}, "delete": {} },
+  "/api/v1/admin/website/blogs": { "get": {}, "post": {} },
+  "/api/v1/admin/website/blogs/{id}": { "put": {}, "delete": {} },
+  "/api/v1/website/content": { "get": {} },
+  "/api/webhooks/razorpay": { "post": {} },
+  "/api/webhooks/stripe": { "post": {} }
  },
  "info": {
   "title": "GAVOX AI API",
@@ -21590,7 +24672,6 @@
       "enum": [
        "OWNER",
        "ADMIN",
-       "MANAGER",
        "MEMBER",
        "VIEWER"
       ]
@@ -22130,7 +25211,6 @@
       "enum": [
        "OWNER",
        "ADMIN",
-       "MANAGER",
        "MEMBER",
        "VIEWER"
       ],
@@ -23252,7 +26332,6 @@
       "enum": [
        "OWNER",
        "ADMIN",
-       "MANAGER",
        "MEMBER",
        "VIEWER"
       ],
@@ -23317,7 +26396,6 @@
       "enum": [
        "OWNER",
        "ADMIN",
-       "MANAGER",
        "MEMBER",
        "VIEWER"
       ],
@@ -23385,7 +26463,6 @@
       "enum": [
        "OWNER",
        "ADMIN",
-       "MANAGER",
        "MEMBER",
        "VIEWER"
       ]
@@ -24187,7 +27264,6 @@
        "enum": [
         "OWNER",
         "ADMIN",
-        "MANAGER",
         "MEMBER",
         "VIEWER"
        ]
@@ -25164,6 +28240,12 @@
       "items": {
        "type": "string"
       }
+     },
+     "departmentId": {
+      "type": "string",
+      "format": "uuid",
+      "nullable": true,
+      "description": "Sector it belongs to. Default: the caller's department; for owners, shared with everyone"
      }
     },
     "required": [
@@ -25234,6 +28316,12 @@
      },
      "isDefault": {
       "type": "boolean"
+     },
+     "departmentId": {
+      "type": "string",
+      "format": "uuid",
+      "nullable": true,
+      "description": "Sector it belongs to. Default: the caller's department; for owners, shared with everyone"
      }
     },
     "required": [
@@ -25297,6 +28385,12 @@
      },
      "isDefault": {
       "type": "boolean"
+     },
+     "departmentId": {
+      "type": "string",
+      "format": "uuid",
+      "nullable": true,
+      "description": "Sector it belongs to. Default: the caller's department; for owners, shared with everyone"
      }
     }
    },
@@ -25505,6 +28599,83 @@
       "nullable": true
      }
     }
+   },
+   "SetEnabledDto": {
+    "type": "object",
+    "properties": {
+     "enabled": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "enabled"
+    ]
+   },
+   "KnowledgeSourceUpdate": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "description": {
+      "type": "string"
+     },
+     "baseId": {
+      "type": "string",
+      "format": "uuid",
+      "nullable": true,
+      "description": "Knowledge base the agents answer from"
+     },
+     "departmentId": {
+      "type": "string",
+      "format": "uuid",
+      "nullable": true,
+      "description": "Sector"
+     }
+    }
+   },
+   "KnowledgeSourceCreate": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "description": {
+      "type": "string"
+     },
+     "baseId": {
+      "type": "string",
+      "format": "uuid",
+      "nullable": true,
+      "description": "Knowledge base the agents answer from"
+     },
+     "departmentId": {
+      "type": "string",
+      "format": "uuid",
+      "nullable": true,
+      "description": "Sector"
+     },
+     "type": {
+      "type": "string"
+     },
+     "config": {
+      "type": "object",
+      "additionalProperties": {
+       "type": "string"
+      }
+     },
+     "agentIds": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "format": "uuid"
+      }
+     }
+    },
+    "required": [
+     "name",
+     "type"
+    ]
    }
   }
  }

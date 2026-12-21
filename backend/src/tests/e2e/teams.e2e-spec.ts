@@ -11,11 +11,13 @@ describe('Teams (e2e, in-memory Prisma)', () => {
 
   beforeAll(async () => {
     f = await createFoundationApp();
-    manager = await f.member('manager@example.com', 'MANAGER');
+    manager = await f.member('manager@example.com', 'ADMIN');
     employee = await f.member('employee@example.com', 'MEMBER');
-    viewer = await f.member('viewer@example.com', 'VIEWER');
+    viewer = await f.member('viewer@example.com', 'MEMBER');
     const dept = await f.http.post(`${f.base}/departments`).set(f.as(f.owner.token)).send({ name: 'Engineering' }).expect(201);
     deptId = dept.body.id;
+    // The team manager works in the Engineering department.
+    await f.db.membership.update({ where: { id: manager.membershipId }, data: { departmentId: deptId } });
   });
 
   afterAll(async () => {
@@ -91,7 +93,7 @@ describe('Teams (e2e, in-memory Prisma)', () => {
   it('returns the team with its members', async () => {
     const res = await f.http.get(`${f.base}/teams/${teamId}`).set(f.as(viewer.token)).expect(200);
     expect(res.body.members).toHaveLength(2);
-    expect(res.body.members.find((m: { id: string }) => m.id === manager.userId)).toMatchObject({ isManager: true, role: 'MANAGER', status: 'ACTIVE' });
+    expect(res.body.members.find((m: { id: string }) => m.id === manager.userId)).toMatchObject({ isManager: true, role: 'ADMIN', status: 'ACTIVE' });
   });
 
   it('adds, removes and replaces members, always keeping the manager', async () => {
@@ -120,13 +122,33 @@ describe('Teams (e2e, in-memory Prisma)', () => {
     expect(res.body).toMatchObject({ manager: { id: employee.userId }, department: null, description: 'Platform & infra', memberCount: 3 });
   });
 
-  it('enforces permissions: viewers and employees read, managers create/update, only admins+ delete', async () => {
+  it('keeps employees who run teams to the teams of their own department', async () => {
+    const other = await f.http.post(`${f.base}/departments`).set(f.as(f.owner.token)).send({ name: 'Finance' }).expect(201);
+    const team = await f.http.post(`${f.base}/teams`).set(f.as(f.owner.token)).send({ name: 'Payroll', departmentId: other.body.id }).expect(201);
+    // Owners (and legacy admins) work in every sector; an employee allowed to run teams stays in their own.
+    const lead = await f.member('lead@example.com', 'MEMBER');
+    await f.db.membership.update({ where: { id: lead.membershipId }, data: { departmentId: deptId } });
+    const role = await f.http.post(`${f.base}/roles`).set(f.as(f.owner.token)).send({ name: 'Team lead', permissions: ['team:create', 'team:update', 'member:update'] }).expect(201);
+    await f.http.post(`${f.base}/roles/${role.body.id}/members`).set(f.as(f.owner.token)).send({ userIds: [lead.userId] }).expect(201);
+    const mine = await f.http.post(`${f.base}/teams`).set(f.as(lead.token)).send({ name: 'Mine', departmentId: deptId }).expect(201);
+    const sector = ({ body }: { body: { code: string } }) => expect(body.code).toBe('SECTOR_FORBIDDEN');
+    // Joining that team would open the Finance agents and documents to them.
+    await f.http.post(`${f.base}/teams/${team.body.id}/members`).set(f.as(lead.token)).send({ userIds: [lead.userId] }).expect(403).expect(sector);
+    await f.http.put(`${f.base}/users/${lead.userId}/teams`).set(f.as(lead.token)).send({ teamIds: [team.body.id] }).expect(403).expect(sector);
+    await f.http.post(`${f.base}/teams`).set(f.as(lead.token)).send({ name: 'Theirs', departmentId: other.body.id }).expect(403).expect(sector);
+    await f.http.patch(`${f.base}/teams/${mine.body.id}`).set(f.as(lead.token)).send({ departmentId: other.body.id }).expect(403).expect(sector);
+    await f.http.delete(`${f.base}/teams/${mine.body.id}`).set(f.as(f.owner.token)).expect(200);
+    await f.http.delete(`${f.base}/teams/${team.body.id}`).set(f.as(f.owner.token)).expect(200);
+  });
+
+  it('enforces permissions: employees read only, admins and owners create, update and delete', async () => {
     await f.http.get(`${f.base}/teams`).set(f.as(employee.token)).expect(200);
     await f.http.post(`${f.base}/teams`).set(f.as(viewer.token)).send({ name: 'Nope' }).expect(403);
     await f.http.post(`${f.base}/teams`).set(f.as(employee.token)).send({ name: 'Nope' }).expect(403);
     await f.http.patch(`${f.base}/teams/${teamId}`).set(f.as(viewer.token)).send({ name: 'Nope' }).expect(403);
     await f.http.put(`${f.base}/teams/${teamId}/members`).set(f.as(employee.token)).send({ userIds: [] }).expect(403);
-    await f.http.delete(`${f.base}/teams/${teamId}`).set(f.as(manager.token)).expect(403);
+    await f.http.delete(`${f.base}/teams/${teamId}`).set(f.as(employee.token)).expect(403);
+    await f.http.delete(`${f.base}/teams/${teamId}`).set(f.as(viewer.token)).expect(403);
   });
 
   it('writes audit records and activity entries', async () => {

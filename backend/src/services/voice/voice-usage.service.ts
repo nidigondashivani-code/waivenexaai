@@ -1,3 +1,4 @@
+import type { CreditService } from '#app/services/billing/credit.service.js';
 import { Logger } from '#app/logs/logger.js';
 import { randomUUID } from 'node:crypto';
 import type { VoiceProviderKey } from '#app/interfaces/voice/voice-provider.interface.js';
@@ -55,7 +56,14 @@ export class VoiceUsageService {
   constructor(
     private readonly repo: VoiceUsageRepository,
     private readonly storage: VoiceAudioStorage,
+    /** Charges credits for generated speech (absent in unit tests that do not meter credits) */
+    private readonly credits?: Pick<CreditService, 'assertAvailable' | 'charge'>,
   ) {}
+
+  /** 402 INSUFFICIENT_CREDITS before speech is generated for an organization that has none left. */
+  async assertCredits(organizationId: string): Promise<void> {
+    await this.credits?.assertAvailable(organizationId, 'voice_generation');
+  }
 
   async record(input: GenerationInput): Promise<GenerationRow | null> {
     const ok = input.status === 'SUCCEEDED';
@@ -71,6 +79,18 @@ export class VoiceUsageService {
         `${input.status.toLowerCase()}${input.errorCode ? ` ${input.errorCode}` : ''} chars=${characters} bytes=${input.sizeBytes} ` +
         `audio=${durationSec}s latency=${input.latencyMs}ms total=${input.totalMs}ms retries=${input.retries ?? 0} cost=$${cost}`,
     );
+    // Previews of library voices are free; everything else costs credits by length.
+    if (ok && input.kind !== 'PREVIEW') {
+      await this.credits?.charge({
+        organizationId: input.organizationId,
+        userId: input.userId ?? null,
+        feature: 'voice_generation',
+        units: characters,
+        metadata: { generationId: id, agentId: input.agentId ?? null, characters },
+        // An agent reply is logged once as a chat; its sentences are not logged one by one.
+        silent: !!input.agentId,
+      });
+    }
     try {
       const row = await this.repo.createGeneration({
         id,

@@ -114,7 +114,9 @@ export class DashboardService {
       generatedAt: new Date().toISOString(),
       organization: { ...org, logoUrl: branding?.logoUrl ?? null, planKey, planName },
       workspaces,
-      subscription: subscription
+      // Every organization has a subscription row from the day it is created; on the Free plan there is
+      // nothing to renew, so it is reported as before: source "free".
+      subscription: subscription && subscription.planKey !== FREE_PLAN
         ? {
             planKey,
             planName,

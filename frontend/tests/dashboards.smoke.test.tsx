@@ -75,6 +75,7 @@ async function settle(timeoutMs = 30_000) {
   while (Date.now() - start < timeoutMs) {
     await act(() => new Promise((r) => setTimeout(r, 40)));
     const main = document.querySelector("main#main");
+    if (main?.textContent?.includes("Dashboard access required")) return;
     if (main && (requests > 0 || main.textContent?.includes("You don't have access")) &&
         inFlight === 0 && Date.now() - Math.max(lastActivity, start) > 150) return;
   }
@@ -134,6 +135,7 @@ const PAGES: PageCase[] = [
   { path: "/dashboard/voice/profiles" },
   { path: "/dashboard/voice/providers" },
   { path: "/dashboard/voice/recordings" },
+  { path: "/dashboard/voice/sector" },
   { path: "/dashboard/voice/settings" },
   { path: "/dashboard/voice/workflow" },
   // Knowledge Platform
@@ -158,7 +160,7 @@ class Boundary extends React.Component<{ children: React.ReactNode; onError: (e:
   }
 }
 
-const ACCOUNTS = ["superadmin", "admin", "manager", "employee"] as const;
+const ACCOUNTS = ["superadmin", "owner", "manager", "employee"] as const;
 type Account = (typeof ACCOUNTS)[number];
 
 async function signInAs(who: Account) {
@@ -166,7 +168,11 @@ async function signInAs(who: Account) {
   const { signIn, currentProfile } = await import("@/services/mock/auth");
   localStorage.clear();
   resetMockDb();
-  const result = signIn(`${who}@waivenexa.ai`, import.meta.env.VITE_MOCK_PASSWORD!, true);
+  if (who === "owner") {
+    const { getDb } = await import("@/services/mock/db");
+    getDb().accounts.find((a) => a.email === "superadmin@waivenexa.ai")!.appRole = null;
+  }
+  const result = signIn(`${who === "owner" ? "superadmin" : who}@waivenexa.ai`, import.meta.env.VITE_MOCK_PASSWORD!, true);
   if (!result.ok) throw new Error(`demo sign-in failed: ${result.code}`);
   return currentProfile()!.memberships[0]!.permissions;
 }
@@ -204,6 +210,16 @@ beforeAll(async () => {
   await Promise.all([import("@/routes"), import("@/layouts/dashboard/dashboard-shell"), import("@/services/mock"), import("@/services/mock/auth")]);
 }, 300_000);
 
+it.each(["ADMIN"] as const)("blocks the retired %s dashboard", async (role) => {
+  const { getDb } = await import("@/services/mock/db");
+  await signInAs("manager");
+  const membership = getDb().memberships.find((row) => row.userId === "usr_rohan")!;
+  membership.role = role;
+  const { view } = await renderPage({ path: "/dashboard/users" }, undefined);
+  expect(view.container.textContent).toContain("Dashboard access required");
+  expect(view.container.textContent).not.toContain("Create user");
+});
+
 for (const account of ACCOUNTS) {
   describe(`dashboards as ${account}`, () => {
     for (const page of PAGES) {
@@ -219,6 +235,12 @@ for (const account of ACCOUNTS) {
           expect(text, "page shows an error").not.toMatch(/Something went wrong|crashed/);
           // The shell rendered past its loading skeleton (the session was restored).
           expect(view.container.querySelector("main#main"), "dashboard shell did not render").not.toBeNull();
+
+          if (page.path === "/dashboard/users") {
+            for (const label of ["Create user", "Invite people"]) {
+              expect(view.container.textContent?.includes(label)).toBe(account === "superadmin" || account === "owner");
+            }
+          }
 
           // The page really loaded its data from the mock backend.
           const { dashboardPermission } = await import("@/config/navigation");

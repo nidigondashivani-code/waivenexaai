@@ -211,10 +211,10 @@ describe("mock voice cloning", () => {
     expect((await list()).items.some((c) => c.id === own.id)).toBe(true); // voice:manage sees everything
   });
 
-  it("requires voice:clone", async () => {
+  it("lets employees clone for their sector and leaves other people's clones alone", async () => {
     signInAs("employee");
     expect((await list()).total).toBeGreaterThan(0);
-    expect((await failure(call("POST", CLONES, cloneForm({ name: "Nope" })))).status).toBe(403);
+    expect(await call<VoiceClone>("POST", CLONES, cloneForm({ name: "Mine" }))).toMatchObject({ canEdit: true, department: { id: "dep_cs" } });
     expect((await failure(call("DELETE", `${CLONES}/vcl_founder`))).status).toBe(403);
   });
 });
@@ -258,9 +258,9 @@ describe("mock voice changer presets", () => {
     expect(all.filter((x) => x.isDefault)).toHaveLength(1);
   });
 
-  it("requires voice:create to save and voice:delete to delete", async () => {
+  it("lets employees save and delete presets", async () => {
     signInAs("employee");
     const p = await call<VoiceChangerPreset>("POST", PRESETS, { name: "Mine", settings });
-    expect((await failure(call("DELETE", `${PRESETS}/${p.id}`))).status).toBe(403);
+    await call("DELETE", `${PRESETS}/${p.id}`);
   });
 });

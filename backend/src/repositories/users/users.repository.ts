@@ -195,6 +195,11 @@ export class UsersRepository {
   }
 
   /** Validates that every id belongs to this organization; returns the ones that don't. */
+  async teamDepartments(organizationId: string, teamIds: string[]): Promise<(string | null)[]> {
+    const rows = await this.prisma.team.findMany({ where: { organizationId, id: { in: teamIds } }, select: { departmentId: true } });
+    return rows.map((r) => r.departmentId);
+  }
+
   async missingIds(model: 'team' | 'role' | 'department', organizationId: string, ids: string[]): Promise<string[]> {
     if (ids.length === 0) return [];
     const args = { where: { organizationId, id: { in: ids } }, select: { id: true } };

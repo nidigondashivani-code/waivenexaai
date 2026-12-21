@@ -17,7 +17,7 @@ import {
 } from '#app/dto/users/users.dto.js';
 
 /** Mounted at `/organizations/:organizationId/users`. */
-export function usersRoutes(controller: UsersController, { rateLimit, authenticate, requirePermissions }: RouteGuards): Router {
+export function usersRoutes(controller: UsersController, { rateLimit, authenticate, requirePermissions, requireRoles }: RouteGuards): Router {
   const router = Router({ mergeParams: true });
   router.get(
     '/',
@@ -41,6 +41,7 @@ export function usersRoutes(controller: UsersController, { rateLimit, authentica
     '/',
     rateLimit('users.create'),
     authenticate,
+    requireRoles('OWNER'),
     requirePermissions('member:invite'),
     uuidParams('organizationId'),
     validateBody(CreateUserDto),
@@ -50,6 +51,7 @@ export function usersRoutes(controller: UsersController, { rateLimit, authentica
     '/invite',
     rateLimit('users.invite'),
     authenticate,
+    requireRoles('OWNER'),
     requirePermissions('member:invite'),
     uuidParams('organizationId'),
     validateBody(InviteUserDto),
@@ -59,6 +61,7 @@ export function usersRoutes(controller: UsersController, { rateLimit, authentica
     '/import',
     rateLimit('users.import'),
     authenticate,
+    requireRoles('OWNER'),
     requirePermissions('member:invite', 'member:import'),
     uuidParams('organizationId'),
     uploadFile('file', { limits: { fileSize: 1_000_000, files: 1 } }),
@@ -95,6 +98,7 @@ export function usersRoutes(controller: UsersController, { rateLimit, authentica
     '/:userId/role',
     rateLimit('users.changeRole'),
     authenticate,
+    requireRoles('OWNER'),
     requirePermissions('member:update-role'),
     uuidParams('organizationId', 'userId'),
     validateBody(ChangeRoleDto),
@@ -146,6 +150,7 @@ export function usersRoutes(controller: UsersController, { rateLimit, authentica
     '/:userId/invitation/resend',
     rateLimit('users.resend'),
     authenticate,
+    requireRoles('OWNER'),
     requirePermissions('member:invite'),
     uuidParams('organizationId', 'userId'),
     controller.resend,
@@ -154,6 +159,7 @@ export function usersRoutes(controller: UsersController, { rateLimit, authentica
     '/:userId/invitation',
     rateLimit('users.revoke'),
     authenticate,
+    requireRoles('OWNER'),
     requirePermissions('member:invite'),
     uuidParams('organizationId', 'userId'),
     controller.revoke,

@@ -210,7 +210,7 @@ function routes(r: Router) {
 
 /* ── seed ───────────────────────────────────────────────────────────────── */
 
-const DEMO_IDS = [SEED_USERS.superAdmin, SEED_USERS.admin, SEED_USERS.manager, SEED_USERS.employee];
+const DEMO_IDS = [SEED_USERS.superAdmin, SEED_USERS.admin, SEED_USERS.employeeLead, SEED_USERS.employee];
 
 function seed(db: MockDb) {
   const sessions = sessionRows(db);

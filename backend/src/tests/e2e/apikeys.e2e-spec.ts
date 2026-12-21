@@ -15,8 +15,8 @@ describe('API keys (e2e, in-memory Prisma)', () => {
 
   beforeAll(async () => {
     f = await createFoundationApp();
-    manager = await f.member('manager@example.com', 'MANAGER');
-    viewer = await f.member('viewer@example.com', 'VIEWER');
+    manager = await f.member('manager@example.com', 'ADMIN');
+    viewer = await f.member('viewer@example.com', 'MEMBER');
   });
 
   afterAll(async () => {
@@ -86,11 +86,12 @@ describe('API keys (e2e, in-memory Prisma)', () => {
     expect(scopes.body.find((g: { module: string }) => g.module === 'Departments')).toBeTruthy();
   });
 
-  it('enforces permissions: managers read, viewers nothing', async () => {
+  it('enforces permissions: admins read, employees nothing', async () => {
     await f.http.get(`${f.base}/api-keys`).set(f.as(manager.token)).expect(200);
-    await f.http.post(`${f.base}/api-keys`).set(f.as(manager.token)).send({ name: 'Nope', scopes: [] }).expect(403);
     await f.http.get(`${f.base}/api-keys`).set(f.as(viewer.token)).expect(403);
-    await f.http.post(`${f.base}/api-keys/${keyId}/revoke`).set(f.as(manager.token)).expect(403);
+    await f.http.get(`${f.base}/api-keys/${keyId}`).set(f.as(viewer.token)).expect(403);
+    await f.http.post(`${f.base}/api-keys`).set(f.as(viewer.token)).send({ name: 'Nope', scopes: [] }).expect(403);
+    await f.http.post(`${f.base}/api-keys/${keyId}/revoke`).set(f.as(viewer.token)).expect(403);
   });
 
   it('lists with search, status filter and pagination', async () => {

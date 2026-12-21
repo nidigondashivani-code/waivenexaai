@@ -209,9 +209,10 @@ The same accounts, sessions and organizations as `/api/v1`, with one response fo
 
 ### Roles
 
-Organization roles are OWNER > ADMIN > MANAGER > MEMBER (Employee) > VIEWER. **AI Developer** is a custom role
+Organization roles are OWNER > ADMIN > MEMBER (Employee). **AI Developer** is a custom role
 (key `ai-developer`) assigned on top of one of them. **Super Admin** is an account-wide flag
-(`users.platformRole`), shown by the web app; it grants no access to other organizations.
+(`users.platformRole`): a platform administrator. It opens the platform API (`/api/v1/platform/*`, below)
+and nothing inside an organization the person is not a member of.
 
 ---
 
@@ -457,7 +458,7 @@ type Organization = {
   currency: string;                // ISO 4217, e.g. "INR"
   defaultLanguage: string;         // BCP 47; always one of `languages`
   languages: string[];             // enabled languages, 1-20
-  role: 'OWNER' | 'ADMIN' | 'MEMBER' | 'VIEWER';   // caller's role
+  role: 'OWNER' | 'ADMIN' | 'MEMBER';   // caller's role
   permissions: string[];           // caller's permissions
   createdAt: string; updatedAt: string;
 };
@@ -532,7 +533,7 @@ class-validator decorator. The `scorePassword()` util gives the meter.
 
 ## RBAC
 
-System roles: `OWNER (50) > ADMIN "Organization Admin" (40) > MANAGER (30) > MEMBER "Employee" (20) > VIEWER (10)`.
+System roles: `OWNER (50) > ADMIN "Organization Admin" (40) > MEMBER "Employee" (20)`. MEMBER includes the former viewer read permissions.
 The permission catalog and role maps live in `src/common/services/rbac/rbac.ts` (`PERMISSION_CATALOG`; keys are `module:action`).
 
 **Effective permissions** = base role ∪ custom roles (`Role`/`UserRole`) ∪ per-user `ALLOW` − per-user `DENY`.
@@ -714,6 +715,80 @@ Install Ollama locally and run `ollama pull qwen2.5:7b`. Another model backend
 2. Add it to `BUILT_IN_PROVIDERS` in `src/modules/voice-platform/services/providers/voice-provider.registry.ts`.
 
 Nothing else changes. `voice-provider.registry.spec.ts` shows a complete example.
+
+## CRM, credits, analytics and platform administration
+
+Four modules under `/api/v1` (raw JSON, like the rest of `/api/v1`). The same routes are also served under
+`/api` in the `{ success, message, data }` format, e.g. `GET /api/organizations/:id/leads`.
+
+### Leads and tasks
+
+`/organizations/:organizationId/leads` and `/organizations/:organizationId/tasks`.
+
+| Method | Path | Permission | Notes |
+| --- | --- | --- | --- |
+| GET, POST | `/leads` | `lead:read`, `lead:create` | Filters: `status`, `priority`, `assignedTo` (user id, `me`, `unassigned`), `search` |
+| GET, PATCH, DELETE | `/leads/:leadId` | `lead:read`, `lead:update`, `lead:delete` | PATCH takes the open statuses only |
+| POST | `/leads/:leadId/assign` | `lead:assign` | `{ employeeId }`, `null` unassigns |
+| POST | `/leads/:leadId/close` | `lead:update` | `{ outcome: "WON" \| "LOST", note? }` |
+| POST | `/leads/:leadId/notes` | `lead:update` | `{ note }` |
+| GET | `/leads/:leadId/timeline`, `/leads/:leadId/activity` | `lead:read` | The lead's history (`order=asc` or `desc`) |
+| GET, POST | `/tasks` | `task:read`, `task:create` | Filters: `status`, `leadId`, `assignedTo` |
+| GET, PATCH, DELETE | `/tasks/:taskId` | `task:read`, `task:update`, `task:delete` | |
+| POST | `/tasks/:taskId/complete` | `task:update` | |
+
+Statuses: leads `NEW → CONTACTED → QUALIFIED → PROPOSAL`, closed as `WON` or `LOST`; tasks `TODO`, `IN_PROGRESS`, `DONE`.
+Owners (and anyone with `lead:assign` / `task:create`) work with the whole organization. Employees see only the
+leads and tasks assigned to them or created by them, keep the leads they create, and may change the status of
+their own tasks. Every change is written to the lead's history, the audit log and the activity log.
+
+### Credits and plans
+
+Every organization gets a Free subscription and a credit wallet in the transaction that creates it. The plan
+catalog is stored in `subscription_plans` (filled from `src/constants/billing/plans.ts`; platform administrators
+can change credits and limits). Plan keys are `free`, `starter`, `growth` and `enterprise`, as in billing and the web app.
+
+| Method | Path | Permission | Notes |
+| --- | --- | --- | --- |
+| GET | `/organizations/:id/credits` | `credits:read` | Wallet: allocated, purchased, used, remaining, expired |
+| GET | `/organizations/:id/credits/transactions` | `credits:read` | Filters: `feature`, `kind`, `userId`, `from`, `to` |
+| GET | `/organizations/:id/credits/usage?range=daily\|weekly\|monthly` | `credits:read` | 30 days, 12 weeks or 12 months, split by feature |
+| GET | `/organizations/:id/credits/me`, `/credits/me/transactions` | `analytics:read` | The caller's own usage |
+| GET | `/organizations/:id/credits/plans` | `org:read` | Active plans |
+
+- **Wallet:** `remaining = allocated + purchased − used`. At the end of each monthly period unused plan credits
+  lapse (added to `expiredCredits`, with an `EXPIRY` transaction), purchased credits carry over, and the plan's
+  credits are allocated again. A plan change in billing sets the allocation to the new plan's.
+- **Charging:** costs are in `src/constants/billing/credits.ts`. An AI action first calls
+  `credits.assertAvailable()` (`402 INSUFFICIENT_CREDITS` when the wallet is empty) and, after it succeeded,
+  `credits.charge()`, which writes one `USAGE` transaction (feature, credits, user, organization, time), adds to
+  the `ai_credits` usage meter and to the activity log. Charged today: speech generation (1 credit per 500
+  characters; library previews are free), agent replies (1) and knowledge searches (1).
+- **Not charged yet:** speech-to-text through `/voice/gateway` (that route has no organization context),
+  workflow runs and analytics generation. Their costs are defined, so charging them is one `charge()` call.
+
+### Analytics
+
+| Method | Path | Permission | Notes |
+| --- | --- | --- | --- |
+| GET | `/organizations/:id/analytics/overview?range=` | `analytics:organization` | Employees, leads, tasks, AI requests, voice minutes, credits, usage series, subscription, productivity per employee |
+| GET | `/organizations/:id/analytics/me?range=` | `analytics:read` | Only the caller's own leads, tasks, AI requests and credits |
+
+### Platform administrators
+
+`/platform/*` is for GAVOX AI staff: accounts whose `platformRole` is `SUPER_ADMIN` (`SUPER_ADMIN_EMAIL` +
+`npm run db:seed`). The role is read from the database on every request; API keys are refused.
+
+| Method | Path | Notes |
+| --- | --- | --- |
+| POST | `/platform/auth/login` | The normal sign-in, for administrators only (others get `INVALID_CREDENTIALS`) |
+| GET | `/platform/overview` | Organizations, users, subscriptions by plan, AI usage this month |
+| GET | `/platform/organizations`, `/platform/organizations/:id` | Search, `status`, `plan` |
+| POST | `/platform/organizations/:id/suspend`, `/reactivate` | Suspension closes the organization to members and API keys (`403 ORGANIZATION_SUSPENDED`) |
+| POST | `/platform/organizations/:id/credits` | `{ amount, reason? }`: extra credits that do not lapse |
+| GET, PATCH | `/platform/plans`, `/platform/plans/:planKey` | Credits, limits, features, `active` |
+| GET | `/platform/audit-logs` | Audit logs of every organization |
+| GET, PUT | `/platform/settings` | Free-form platform settings |
 
 ## Project layout
 

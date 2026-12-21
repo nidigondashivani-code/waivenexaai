@@ -1,4 +1,5 @@
 import type { Role } from '#app/constants/rbac.js';
+import type { SectorScope } from '#app/utils/sector-scope.js';
 import type { AuthenticatedApiKey } from '#app/interfaces/common/api-key-authenticator.interface.js';
 
 export interface ResolvedMembership {
@@ -6,10 +7,12 @@ export interface ResolvedMembership {
   id: string | null;
   userId: string | null;
   organizationId: string;
-  /** Base system role (API keys: VIEWER, they authorise by scopes only). */
+  /** Base system role (API keys use MEMBER as their neutral role and authorize by scopes). */
   role: Role;
   /** Effective permission keys for this request. */
   permissions: ReadonlySet<string>;
+  /** Departments whose agents, voices, knowledge and calls the caller may work with. */
+  sector: SectorScope;
   principal: 'user' | 'api_key';
 }
 

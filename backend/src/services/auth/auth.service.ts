@@ -15,6 +15,7 @@ import { UserAccountRepository } from '#app/repositories/auth/user-account.repos
 
 export interface RegisterInput {
   organization?: string;
+  planKey?: string;
   name: string;
   email: string;
   password: string;
@@ -54,7 +55,9 @@ export class AuthService {
     try {
       user = await this.users.create({
         name: input.name, email: input.email, passwordHash: await hashPassword(input.password),
-        pendingOrganization: input.organization, pendingUntil: new Date(Date.now() + PENDING_SIGNUP_TTL_MS),
+        pendingOrganization: input.organization,
+        pendingPlanKey: input.planKey ?? 'free',
+        pendingUntil: new Date(Date.now() + PENDING_SIGNUP_TTL_MS),
       });
     } catch (err) {
       if (isUniqueViolation(err)) throw emailTaken();

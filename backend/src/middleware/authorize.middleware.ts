@@ -1,11 +1,10 @@
-import type { SubscriptionGuard } from '#app/services/billing/subscription-guard.js';
 import type { RequestHandler } from 'express';
 import { type Permission, ROLE_RANK, type Role, roleSatisfies } from '#app/constants/rbac.js';
 import type { MembershipResolver } from '#app/services/rbac/membership-resolver.service.js';
 import { ForbiddenException } from '#app/utils/http-exceptions.js';
 
 /**
- * Minimum base role in the organization (OWNER > ADMIN > MANAGER > MEMBER > VIEWER). When several are
+ * Minimum base role in the organization (OWNER > ADMIN > MEMBER). When several are
  * listed, the least privileged one is the threshold. Reserved for human-only actions: API keys are refused.
  */
 export const createRequireRoles =
@@ -30,7 +29,7 @@ export const createRequireRoles =
 
 /** Requires ALL listed permissions, checked against the caller's effective set in the organization. */
 export const createRequirePermissions =
-  (memberships: MembershipResolver, subscriptions?: SubscriptionGuard) =>
+  (memberships: MembershipResolver) =>
   (...required: [Permission, ...Permission[]]): RequestHandler =>
   async (req, _res, next) => {
     const membership = await memberships.resolve(req);
@@ -42,6 +41,5 @@ export const createRequirePermissions =
         details: { missing, role: membership.role },
       });
     }
-    await subscriptions?.request(req, membership.organizationId, membership.principal === 'user' ? membership.userId : null, true);
     next();
   };

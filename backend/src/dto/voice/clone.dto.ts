@@ -35,6 +35,10 @@ export class CreateCloneDto {
   @IsOptional() @ParseJson() @IsArray() @IsUUID('all', { each: true })
   userIds?: string[];
 
+  /** Sector the voice belongs to: `team` visibility shares it with that department. */
+  @IsOptional() @IsUUID()
+  departmentId?: string;
+
   @IsOptional() @ToBool() @IsBoolean()
   removeBackgroundNoise?: boolean;
 
@@ -75,6 +79,9 @@ export class UpdateCloneDto {
 export class CloneListQueryDto extends PaginationQueryDto {
   @IsOptional() @IsIn(['PROCESSING', 'READY', 'FAILED', 'processing', 'ready', 'failed'])
   status?: string;
+
+  @IsOptional() @IsUUID()
+  departmentId?: string;
 }
 
 export class ClonePreviewDto {

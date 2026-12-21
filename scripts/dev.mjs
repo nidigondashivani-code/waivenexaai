@@ -5,7 +5,13 @@ import { fileURLToPath } from "node:url";
 
 const require = createRequire(import.meta.url);
 const vite = join(dirname(require.resolve("vite/package.json")), "bin", "vite.js");
-const api = spawn(process.execPath, ["scripts/local-api.mjs"], { stdio: "inherit" });
+// The API connects to the Supabase database set in backend/.env (DATABASE_URL).
+const api = spawn(process.execPath, ["dist/server.js"], {
+  cwd: fileURLToPath(new URL("../backend/", import.meta.url)),
+  stdio: "inherit",
+  // Plain http on localhost: the browser would drop a Secure session cookie.
+  env: { NODE_ENV: "development", COOKIE_SECURE: "false", ...process.env },
+});
 const web = spawn(process.execPath, [vite], {
   cwd: fileURLToPath(new URL("../frontend/", import.meta.url)),
   stdio: "inherit",

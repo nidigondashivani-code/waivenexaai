@@ -6,6 +6,7 @@ import { UnitOfWork } from '#app/prisma/unit-of-work.js';
 import type { VoiceListQueryDto } from '#app/dto/voice/list.dto.js';
 import { voiceError } from '#app/services/voice/exceptions/voice-http.exception.js';
 import { VoicePresetsRepository, type PresetRow } from '#app/repositories/voice/voice-presets.repository.js';
+import { assertCanManage, assertEverySector } from '#app/utils/sector-scope.js';
 import { toUsers } from '#app/helpers/voice/views.js';
 
 const preset = z.strictObject({
@@ -44,8 +45,11 @@ export class VoicePresetsService {
       throw voiceError(400, 'VALIDATION_FAILED', 'Invalid preset name or settings.');
     }
     const { isDefault, ...data } = parsed.data;
+    if (isDefault) assertEverySector('choose the default preset');
     const row = await this.uow.run(async tx => {
       await this.repo.lockOrganization(organizationId, tx);
+      const current = id ? await this.repo.find(organizationId, id, tx) : null;
+      if (current) assertCanManage({ departmentId: null, createdById: current.createdById }, 'preset');
       if (data.targetVoiceId && !await this.repo.countVoice(organizationId, data.targetVoiceId, tx)) {
         throw voiceError(400, 'INVALID_VOICE', 'Unknown target voice.');
       }
@@ -78,6 +82,7 @@ export class VoicePresetsService {
       await this.repo.lockOrganization(organizationId, tx);
       const row = await this.repo.find(organizationId, id, tx);
       if (!row) throw missing();
+      assertCanManage({ departmentId: null, createdById: row.createdById }, 'preset');
       await this.repo.delete(organizationId, id, tx);
       if (row.isDefault) {
         const next = await this.repo.firstByName(organizationId, tx);

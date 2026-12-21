@@ -74,7 +74,7 @@ function LogoutItem() {
 
 // Reuse the existing item permissions when promoting voice tools to the dashboard.
 const featured = [
-  routes.dashboard, routes.voice.agents, routes.voice.root, routes.voice.conversations,
+  routes.dashboard, routes.voice.sector, routes.voice.agents, routes.voice.root, routes.voice.conversations,
   knowledgePath, routes.voice.workflow, routes.integrations, routes.voice.analytics, routes.settings,
 ];
 const destinations: NavItem[] = [

@@ -32,8 +32,8 @@ export function createContainer(options: ContainerOptions = {}): Container {
   const mail = options.mail ?? new SmtpMailService(config);
   const repositories = createRepositories(prisma);
   const services = createServices({ config, prisma, mail, repositories });
-  const subscribers = [services.activityRecorder, services.webhookDispatcher, services.notificationRules];
-  const workers = [services.trialWorker, services.webhookWorker, services.maintenanceService, services.knowledgeIndexer, repositories.emailVerificationRepository];
+  const subscribers = [services.activityRecorder, services.webhookDispatcher, services.notificationRules, services.creditService];
+  const workers = [services.webhookWorker, services.maintenanceService, services.knowledgeIndexer, services.trialExpiryWorker, repositories.emailVerificationRepository];
 
   return {
     config,

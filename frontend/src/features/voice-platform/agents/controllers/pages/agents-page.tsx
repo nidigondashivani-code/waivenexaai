@@ -29,6 +29,7 @@ import { useDebouncedValue } from "@/shared/services/hooks/use-debounced-value";
 import { AgentAvatarTile, AgentStatusBadge, PreviewButton, VoicePage, AGENT_TEMPLATES, formatPercent, templateLabel, type AgentTemplate, type VoiceAgent } from "@/features/voice-platform/shared";
 import { useAgentMutations, useAgents } from "@/features/voice-platform/agents/services/api";
 import { AGENT_STATUSES } from "@/features/voice-platform/agents/models/constants";
+import { DisabledBadge, EnabledMenuItem } from "@/features/voice-platform/sectors/views/components/enabled-control";
 import { ChannelIcons, TemplateIcon } from "@/features/voice-platform/agents/views/components/agent-icons";
 
 const ALL = "all";
@@ -255,8 +256,9 @@ function AgentCard({ agent: a, index }: { agent: VoiceAgent; index: number }) {
   const router = useRouter();
   const confirm = useConfirm();
   const canCreate = useCan("voice:create");
-  const canPublish = useCan("voice:publish");
-  const canDelete = useCan("voice:delete");
+  const mine = a.canEdit !== false;
+  const canPublish = useCan("voice:publish") && mine && a.enabled !== false;
+  const canDelete = useCan("voice:delete") && mine;
   const m = useAgentMutations({
     onError: (e) => {
       if (e.code !== "AGENT_NOT_READY") return false;
@@ -299,7 +301,8 @@ function AgentCard({ agent: a, index }: { agent: VoiceAgent; index: number }) {
             </h3>
             <AgentStatusBadge status={a.status} />
           </div>
-          <p className="truncate text-sm text-muted-foreground">{a.role || templateLabel(a.template)}</p>
+          <p className="truncate text-sm text-muted-foreground">{a.role || templateLabel(a.template)}{a.department ? ` · ${a.department.name}` : ""}</p>
+          <DisabledBadge enabled={a.enabled} />
         </div>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -310,7 +313,7 @@ function AgentCard({ agent: a, index }: { agent: VoiceAgent; index: number }) {
           <DropdownMenuContent align="end" className="w-48">
             <DropdownMenuItem asChild>
               <Link href={href}>
-                <Pencil /> Edit
+                <Pencil /> {mine ? "Edit" : "View"}
               </Link>
             </DropdownMenuItem>
             <DropdownMenuItem asChild>
@@ -333,6 +336,7 @@ function AgentCard({ agent: a, index }: { agent: VoiceAgent; index: number }) {
                 <Copy /> Duplicate
               </DropdownMenuItem>
             )}
+            <EnabledMenuItem kind="agents" item={a} />
             {canDelete && (
               <>
                 <DropdownMenuSeparator />

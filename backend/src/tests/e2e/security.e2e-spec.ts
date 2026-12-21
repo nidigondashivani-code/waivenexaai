@@ -25,7 +25,7 @@ describe('Security (e2e, in-memory Prisma)', () => {
   beforeAll(async () => {
     f = await createFoundationApp();
     admin = await f.member('admin@example.com', 'ADMIN');
-    manager = await f.member('manager@example.com', 'MANAGER');
+    manager = await f.member('manager@example.com', 'MEMBER');
     member = await f.member('member@example.com', 'MEMBER');
   });
 
@@ -110,7 +110,7 @@ describe('Security (e2e, in-memory Prisma)', () => {
   });
 
   describe('organization policies', () => {
-    it('lets viewers / members / managers not read security, admins manage it', async () => {
+    it('lets employees not read security, admins manage it', async () => {
       await f.http.get(`${f.base}/security/settings`).set(f.as(member.token)).expect(403);
       await f.http.get(`${f.base}/security/settings`).set(f.as(manager.token)).expect(403);
       await f.http.patch(`${f.base}/security/authentication`).set(f.as(manager.token)).send({ passwordMinLength: 14 }).expect(403);

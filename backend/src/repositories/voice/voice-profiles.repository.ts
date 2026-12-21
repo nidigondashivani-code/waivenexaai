@@ -4,18 +4,20 @@ import type { Prisma } from '#app/prisma/generated/prisma/client.js';
 import { PrismaService } from '#app/prisma/prisma.service.js';
 import type { ProfileListQueryDto } from '#app/dto/voice/profile.dto.js';
 import type { VoiceProviderKey } from '#app/interfaces/voice/voice-provider.interface.js';
+import { visibleWhere } from '#app/utils/sector-scope.js';
 import { keyToDb, type ProfileRow, type VoiceRow } from '#app/helpers/voice/views.js';
 
-export type ProfileWithVoice = ProfileRow & { voice: VoiceRow & { provider: { key: string } } };
+export type ProfileWithVoice = ProfileRow & { department: { id: string; name: string } | null; voice: VoiceRow & { provider: { key: string } } };
 
-const INCLUDE = { voice: { include: { provider: { select: { key: true } } } } } as const;
+const INCLUDE = { voice: { include: { provider: { select: { key: true } } } }, department: { select: { id: true, name: true } } } as const;
 
 /** Data access for voice profiles, scoped by organization. */
 export class VoiceProfilesRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   async findPage(organizationId: string, q: ProfileListQueryDto): Promise<[ProfileWithVoice[], number]> {
-    const where: Prisma.VoiceProfileWhereInput = { organizationId };
+    const where: Prisma.VoiceProfileWhereInput = { organizationId, AND: [visibleWhere()] };
+    if (q.departmentId) where.departmentId = q.departmentId;
     if (q.search) where.OR = [{ name: ilike(q.search) }, { description: ilike(q.search) }];
     if (q.providerKey) where.voice = { provider: { key: keyToDb(q.providerKey as VoiceProviderKey) } };
     if (q.language) where.language = q.language.includes('-') ? q.language : { startsWith: q.language };
@@ -32,8 +34,9 @@ export class VoiceProfilesRepository {
     return [rows as ProfileWithVoice[], total];
   }
 
-  async findWithVoice(organizationId: string, id: string): Promise<ProfileWithVoice | null> {
-    return (await this.prisma.voiceProfile.findFirst({ where: { id, organizationId }, include: INCLUDE })) as ProfileWithVoice | null;
+  /** `anySector` reads a profile reached through an agent the caller was already allowed to see. */
+  async findWithVoice(organizationId: string, id: string, anySector = false): Promise<ProfileWithVoice | null> {
+    return (await this.prisma.voiceProfile.findFirst({ where: { id, organizationId, ...(anySector ? {} : visibleWhere()) }, include: INCLUDE })) as ProfileWithVoice | null;
   }
 
   /** A profile whose name matches case-insensitively, other than `exceptId`. */

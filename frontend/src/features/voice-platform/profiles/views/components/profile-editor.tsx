@@ -76,11 +76,16 @@ export function ProfileEditor({
   onOpenChange,
   profile,
   initialVoiceId,
+  departmentId,
+  onCreated,
 }: {
   open: boolean;
   onOpenChange: (o: boolean) => void;
   profile: VoiceProfile | null;
   initialVoiceId?: string | null;
+  /** The sector a new profile belongs to (defaults to the caller's own). */
+  departmentId?: string | null;
+  onCreated?: (profile: VoiceProfile) => void;
 }) {
   const [draft, setDraft] = React.useState<Draft>(blank);
   const [errors, setErrors] = React.useState<Record<string, string>>({});
@@ -145,7 +150,13 @@ export function ProfileEditor({
     };
     const done = { onSuccess: () => onOpenChange(false) };
     if (profile) update.mutate({ id: profile.id, body }, done);
-    else create.mutate(body, done);
+    else
+      create.mutate(departmentId ? { ...body, departmentId } : body, {
+        onSuccess: (p) => {
+          onOpenChange(false);
+          onCreated?.(p);
+        },
+      });
   };
 
   const fmt = (n: number, d = 2) => n.toFixed(d);

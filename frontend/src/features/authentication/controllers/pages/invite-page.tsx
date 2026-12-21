@@ -6,7 +6,7 @@ import { ArrowRight, LogIn, MailCheck, UserPlus } from "lucide-react";
 import { AuthHeading } from "@/features/authentication/views/components/auth-shell";
 import { NewPasswordField } from "@/features/authentication/views/components/password-field";
 import { ApiError, request } from "@/services/api/client";
-import type { AuthResponse } from "@/services/api/types";
+import type { AuthResponse, MeResponse } from "@/services/api/types";
 import { useAuth } from "@/controllers/providers/auth-provider";
 import { loginUrl, routes } from "@/config/routes";
 import { AuthFormSkeleton } from "@/shared/views/components/lazy";
@@ -15,6 +15,7 @@ interface InvitationPreview {
   email: string;
   role: string;
   roleName: string;
+  departmentName?: string | null;
   organization: { id: string; name: string; slug: string; logoUrl: string | null; primaryColor: string | null };
   invitedBy: { name: string } | null;
   expiresAt: string;
@@ -41,7 +42,7 @@ function Invite() {
   const params = useSearchParams();
   const router = useRouter();
   const token = params.get("token") ?? "";
-  const { status, user, establish, reload, logout } = useAuth();
+  const { status, user, establish, reload, logout, routeAfterAuth } = useAuth();
   const [form, setForm] = React.useState({ name: "", password: "" });
   const [errors, setErrors] = React.useState<{ name?: string; password?: string; form?: string }>({});
   const [submitting, setSubmitting] = React.useState(false);
@@ -54,13 +55,13 @@ function Invite() {
     staleTime: Infinity,
   });
 
-  const enter = (org: Organization) => {
+  const enter = (org: Organization, me: MeResponse | null) => {
     try {
       localStorage.setItem(ACTIVE_ORG_KEY, org.id);
     } catch {
       // Storage unavailable: the dashboard falls back to the first organization.
     }
-    router.replace(routes.dashboard);
+    router.replace(routeAfterAuth(me));
   };
 
   const fail = (e: unknown) => {
@@ -74,8 +75,7 @@ function Invite() {
     setErrors({});
     try {
       const res = await request<{ organization: Organization }>("/invitations/accept", { method: "POST", body: { token } });
-      await reload();
-      enter(res.organization);
+      enter(res.organization, await reload());
     } catch (e) {
       fail(e);
       setSubmitting(false);
@@ -96,8 +96,7 @@ function Invite() {
         auth: false,
         body: { token, name: form.name.trim(), password: form.password },
       });
-      await establish(res);
-      enter(res.organization);
+      enter(res.organization, await establish(res));
     } catch (err) {
       fail(err);
       setSubmitting(false);
@@ -144,6 +143,12 @@ function Invite() {
         <p className="truncate font-semibold">{inv.organization.name}</p>
         <p className="text-muted-foreground">
           Join as <span className="font-medium text-foreground">{inv.roleName}</span>
+          {inv.departmentName && (
+            <>
+              {" "}
+              in <span className="font-medium text-foreground">{inv.departmentName}</span>
+            </>
+          )}
           {inv.invitedBy && <> · invited by {inv.invitedBy.name}</>}
         </p>
         <p className="truncate text-muted-foreground">{inv.email}</p>

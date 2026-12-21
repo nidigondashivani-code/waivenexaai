@@ -1,5 +1,6 @@
-import { catalog, exchangeRates } from '../services/billing/display-pricing.js';
-import { trialRoutes, adminTrialRoutes } from './billing/trials.routes.js';
+import { catalog, exchangeRates, pricingSchema } from '../services/billing/display-pricing.js';
+import { currentUser } from '#app/helpers/request.js';
+import { BadRequestException, ConflictException, ForbiddenException } from '#app/utils/http-exceptions.js';
 import { Router } from 'express';
 import type { Container } from '#app/container/index.js';
 import type { RouteGuards } from '#app/middleware/index.js';
@@ -54,7 +55,9 @@ import { auditRoutes } from './audit/audit.routes.js';
 import { StorageController } from '#app/controllers/storage/storage.controller.js';
 import { storageRoutes } from './storage/storage.routes.js';
 import { BillingController } from '#app/controllers/billing/billing.controller.js';
+import { SubscriptionController } from '#app/controllers/billing/subscription.controller.js';
 import { billingRoutes } from './billing/billing.routes.js';
+import { plansRoutes, razorpayWebhookRoutes, subscriptionRoutes } from './billing/subscription.routes.js';
 import { SecurityController } from '#app/controllers/security/security.controller.js';
 import { securityRoutes } from './security/security.routes.js';
 import { SsoLoginController } from '#app/controllers/security/sso-login.controller.js';
@@ -75,6 +78,8 @@ import { VoiceOptionsController } from '#app/controllers/voice/voice-options.con
 import { voiceOptionsRoutes } from './voice/voice-options.routes.js';
 import { VoiceCatalogController } from '#app/controllers/voice/voice-catalog.controller.js';
 import { voiceCatalogRoutes } from './voice/voice-catalog.routes.js';
+import { VoiceSectorsController } from '#app/controllers/voice/voice-sectors.controller.js';
+import { voiceSectorsRoutes } from './voice/voice-sectors.routes.js';
 import { VoicePresetsController } from '#app/controllers/voice/voice-presets.controller.js';
 import { voicePresetsRoutes } from './voice/voice-presets.routes.js';
 import { VoiceMetricsController } from '#app/controllers/voice/voice-metrics.controller.js';
@@ -96,7 +101,20 @@ import { voiceProfilesRoutes } from './voice/voice-profiles.routes.js';
 import { VoiceAgentsController } from '#app/controllers/voice/voice-agents.controller.js';
 import { voiceAgentsRoutes } from './voice/voice-agents.routes.js';
 import { VoiceGatewayController } from '#app/controllers/voice-gateway/voice-gateway.controller.js';
+import { WebsiteCmsController } from '#app/controllers/platform/website-cms.controller.js';
+import { websiteCmsRoutes, publicWebsiteRoutes } from './platform/website-cms.routes.js';
 import { voiceGatewayRoutes } from './voice-gateway/voice-gateway.routes.js';
+
+import { leadsRoutes, tasksRoutes } from './leads/leads.routes.js';
+import { LeadsController } from '#app/controllers/leads/leads.controller.js';
+import { creditsRoutes, topLevelCreditsRoutes } from './credits/credits.routes.js';
+import { CreditsController } from '#app/controllers/credits/credits.controller.js';
+import { analyticsRoutes } from './analytics/analytics.routes.js';
+import { AnalyticsController } from '#app/controllers/analytics/analytics.controller.js';
+import { platformRoutes } from './platform/platform.routes.js';
+import { PlatformController } from '#app/controllers/platform/platform.controller.js';
+import { superAdminRoutes } from './platform/super-admin.routes.js';
+import { SuperAdminController } from '#app/controllers/platform/super-admin.controller.js';
 
 export interface MountedRoutes {
   path: string;
@@ -107,13 +125,29 @@ export interface MountedRoutes {
 export function apiRoutes(container: Container, guards: RouteGuards): MountedRoutes[] {
   const { config, prisma, services: s } = container;
   return [
-    { path: '/organizations/:organizationId/trial', router: trialRoutes(container, guards) },
-    { path: '/platform/trials', router: adminTrialRoutes(container, guards) },
+    {
+      path: '/admin/display-pricing',
+      router: Router().post('/', guards.rateLimit('admin.displayPricing'), guards.authenticate, async (req,res) => {
+        if (req.apiKey) throw new ForbiddenException('Platform administrator required');
+        await s.platformService.assertAdmin(currentUser(req).id);
+        const parsed = pricingSchema.safeParse(req.body);
+        if (!parsed.success) throw new BadRequestException('Invalid regional prices or currency settings');
+        const {version,...settings} = parsed.data;
+        await prisma.$transaction(async tx => {
+          const old = await tx.displayPricing.findUniqueOrThrow({where:{id:1}});
+          const result = await tx.displayPricing.updateMany({where:{id:1,version},data:{settings,version:{increment:1}}});
+          if (!result.count) throw new ConflictException('Refresh pricing settings before saving');
+          await tx.auditLog.create({data:{actorUserId:currentUser(req).id,module:'billing',action:'UPDATE',
+            entityType:'displayPricing',entityId:'1',oldValue:old.settings!,newValue:settings}});
+        });
+        res.json({version:version+1});
+      }),
+    },
     {
       path: '/public',
       router: Router().get('/pricing', guards.rateLimit('public.pricing'), async (_req,res) => {
         const row = await container.prisma.displayPricing.findUniqueOrThrow({where:{id:1}});
-        res.set('Cache-Control','no-store').json({...row,catalog});
+        res.set('Cache-Control','no-store').json({...row,catalog:catalog()});
       }).get('/rates', guards.rateLimit('public.rates'), async (_req,res) => {
         res.json({fx:await exchangeRates()});
       }).get('/platform', guards.rateLimit('public.platform'), async (_req, res) => {
@@ -147,15 +181,29 @@ export function apiRoutes(container: Container, guards: RouteGuards): MountedRou
     { path: '/organizations/:organizationId/audit', router: auditRoutes(new AuditController(s.auditQueryService, s.activityExportService), guards) },
     { path: '/organizations/:organizationId/storage', router: storageRoutes(new StorageController(s.storageService), guards) },
     { path: '/organizations/:organizationId/billing', router: billingRoutes(new BillingController(s.billingService, s.invoicesService, s.paymentMethodsService, s.billingProviderFactory), guards) },
+    { path: '/organizations/:organizationId/billing/subscription', router: subscriptionRoutes(new SubscriptionController(s.subscriptionService, s.stripeSubscriptionService), guards) },
+    { path: '/plans', router: plansRoutes(new SubscriptionController(s.subscriptionService, s.stripeSubscriptionService), guards) },
+    { path: '/subscription', router: subscriptionRoutes(new SubscriptionController(s.subscriptionService, s.stripeSubscriptionService), guards) },
+    { path: '/credits', router: topLevelCreditsRoutes(new CreditsController(s.creditService), guards) },
+    { path: '/webhooks', router: razorpayWebhookRoutes(new SubscriptionController(s.subscriptionService, s.stripeSubscriptionService), guards) },
     { path: '/organizations/:organizationId/security', router: securityRoutes(new SecurityController(s.securitySettingsService, s.blockedIpsService, s.memberSessionsService, s.securityScoreService), guards) },
     { path: '/sso', router: ssoLoginRoutes(new SsoLoginController(s.ssoLoginService, config, s.refreshCookieService), guards) },
     { path: '/organizations/:organizationId/developer', router: developerRoutes(new DeveloperController(s.developerService, s.apiKeysService), guards) },
     { path: '/organizations/:organizationId/settings/ai', router: settingsRoutes(new SettingsController(s.settingsService), guards) },
     { path: '/organizations/:organizationId/dashboard', router: dashboardRoutes(new DashboardController(s.dashboardService), guards) },
+    { path: '/organizations/:organizationId/leads', router: leadsRoutes(new LeadsController(s.leadsService), guards) },
+    { path: '/organizations/:organizationId/tasks', router: tasksRoutes(new LeadsController(s.leadsService), guards) },
+    { path: '/organizations/:organizationId/credits', router: creditsRoutes(new CreditsController(s.creditService), guards) },
+    { path: '/organizations/:organizationId/analytics', router: analyticsRoutes(new AnalyticsController(s.analyticsService), guards) },
+    { path: '/platform', router: platformRoutes(new PlatformController(s.platformService), new AuthController(s.authService, s.signupGuardService, s.passwordResetService, s.refreshCookieService), s.platformService, guards) },
+    { path: '/admin', router: superAdminRoutes(new SuperAdminController(s.superAdminService, s.platformService), s.platformService, guards) },
+    { path: '/admin/website', router: websiteCmsRoutes(new WebsiteCmsController(s.websiteCmsService), s.platformService, guards) },
+    { path: '/website', router: publicWebsiteRoutes(new WebsiteCmsController(s.websiteCmsService), guards) },
     { path: '/organizations/:organizationId/search', router: searchRoutes(new SearchController(s.searchService), guards) },
     { path: '/knowledge', router: knowledgeRoutes(new KnowledgeController(s.knowledgeService, s.knowledgeIngestionService), guards) },
     { path: '/organizations/:organizationId/voice', router: voiceHistoryRoutes(new VoiceHistoryController(s.voiceHistoryService), guards) },
     { path: '/organizations/:organizationId/voice', router: voiceOptionsRoutes(new VoiceOptionsController(s.voiceOptionsService), guards) },
+    { path: '/organizations/:organizationId/voice', router: voiceSectorsRoutes(new VoiceSectorsController(s.voiceSectorsService), guards) },
     { path: '/organizations/:organizationId/voice', router: voiceCatalogRoutes(new VoiceCatalogController(s.voiceCatalogService), guards) },
     { path: '/organizations/:organizationId/voice', router: voicePresetsRoutes(new VoicePresetsController(s.voicePresetsService), guards) },
     { path: '/organizations/:organizationId/voice/analytics', router: voiceMetricsRoutes(new VoiceMetricsController(s.voiceMetricsService), guards) },

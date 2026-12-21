@@ -227,7 +227,7 @@ function readText(f: File): Promise<string> {
 const SORTERS: Record<string, (m: Member) => string | number | null> = {
   name: (m) => m.name.toLowerCase(),
   email: (m) => m.email.toLowerCase(),
-  role: (m) => ROLE_ORDER.indexOf(m.role),
+  role: (m) => ROLE_ORDER.includes(m.role) ? ROLE_ORDER.indexOf(m.role) : ROLE_ORDER.length,
   status: (m) => m.status,
   lastLoginAt: (m) => m.lastLoginAt,
   createdAt: (m) => m.createdAt,
@@ -473,7 +473,7 @@ function routes(r: Router) {
         if (seen.has(email)) return results.push({ row, email, status: "skipped", code: "DUPLICATE_ROW", message: "Duplicate of an earlier row" });
         seen.add(email);
         const raw = (rec.role ?? "").trim().toLowerCase();
-        const role = !raw ? "MEMBER" : ROLE_ORDER.find((x) => x.toLowerCase() === raw || roleName(x).toLowerCase() === raw || (x === "ADMIN" && raw === "admin"));
+        const role = !raw ? "MEMBER" : ROLE_ORDER.find((x) => x.toLowerCase() === raw || roleName(x).toLowerCase() === raw || (x === "OWNER" && raw === "owner"));
         if (!role) return fail("INVALID_ROLE", `Unknown role "${rec.role}"`);
         let departmentId: string | undefined;
         if (rec.department) {
@@ -540,6 +540,7 @@ function routes(r: Router) {
     "/users/:userId/role",
     (ctx): Member => {
       const m = requireMember(ctx, ctx.params.userId!);
+      if (ctx.membership.role !== "OWNER") throw forbidden("Only organization owners can change roles", "ROLE_HIERARCHY");
       if (!ctx.body.role) throw badRequest("Choose a role", "VALIDATION_FAILED", { field: "role" });
       const role = parseRole(ctx.body.role);
       const before = memberView(ctx.db, m);
@@ -730,6 +731,7 @@ function routes(r: Router) {
         email: inv.email,
         role: inv.role,
         roleName: roleName(inv.role),
+        departmentName: db.departments.find((d) => d.id === membership.departmentId)?.name ?? null,
         organization: { id: org.id, name: org.name, slug: org.slug, logoUrl: org.logoUrl, primaryColor: org.primaryColor },
         invitedBy: inviter ? { name: inviter.name } : null,
         expiresAt: inv.expiresAt,

@@ -26,6 +26,8 @@ import { useConfirm } from "@/shared/views/components/confirm-dialog";
 import { MemberMultiPicker } from "@/shared/views/components/member-picker";
 import { ErrorState } from "@/shared/views/components/states";
 import { useCan, useOrg } from "@/shared/services/hooks/use-organization";
+import { useIsOwner } from "@/features/voice-platform/sectors/services/api";
+import { DisabledBadge, useToggleEnabled } from "@/features/voice-platform/sectors/views/components/enabled-control";
 import { useAuth } from "@/controllers/providers/auth-provider";
 import { ChoiceGroup } from "@/features/voice-platform/shared/views/components/controls";
 import { useVoiceOptions, VoicePicker } from "@/features/voice-platform/shared/views/components/pickers";
@@ -218,7 +220,9 @@ export function CloneDetailSheet({ cloneId, onOpenChange }: { cloneId: string | 
   const meId = useAuth().user?.id ?? null;
   React.useEffect(() => setRenaming(false), [cloneId]);
 
-  const canEdit = !!clone && canClone && (clone.createdBy?.id === meId || permissions.has("voice:manage"));
+  const canEdit = !!clone && canClone && (clone.canEdit ?? (clone.createdBy?.id === meId || permissions.has("voice:manage")));
+  const isOwner = useIsOwner();
+  const toggle = useToggleEnabled("clones");
   const voice = clone?.voiceId ? voices.data?.find((v) => v.id === clone.voiceId) : undefined;
   const total = clone ? clone.samples.reduce((s, x) => s + x.durationSec, 0) : 0;
 
@@ -250,7 +254,14 @@ export function CloneDetailSheet({ cloneId, onOpenChange }: { cloneId: string | 
                     <CloneStatusBadge status={clone.status} />
                     <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium capitalize text-muted-foreground">{clone.type} clone</span>
                     {caps.data?.mode === "demo" && <DemoPill>Simulated</DemoPill>}
+                    {clone.department && <span className="text-xs text-muted-foreground">{clone.department.name}</span>}
+                    <DisabledBadge enabled={clone.enabled} />
                   </div>
+                  {isOwner && (
+                    <Button size="sm" variant="outline" className="mt-2" loading={toggle.pending} onClick={() => toggle.toggle(clone)}>
+                      {clone.enabled === false ? "Enable voice" : "Disable voice"}
+                    </Button>
+                  )}
                 </div>
               </div>
               {clone.status === "READY" && clone.voiceId && (

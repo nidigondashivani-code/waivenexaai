@@ -1,9 +1,8 @@
 import { z } from 'zod';
-import { PLANS } from '#app/constants/billing/plans.js';
+import { activePlans } from '#app/constants/billing/plans.js';
 
 const codes = ['INR','USD','EUR','GBP','AED','CAD','AUD','SGD','JPY','SAR'] as const;
 const currency = z.enum(codes);
-const plans = [...PLANS.filter(p => p.id !== 'free').map(p => p.id), 'marketing-starter','marketing-growth'];
 export const pricingSchema = z.strictObject({
   version: z.number().int().nonnegative(),
   base: currency,
@@ -12,11 +11,11 @@ export const pricingSchema = z.strictObject({
 }).refine(({base,enabled,prices}) => enabled.includes(base) && new Set(enabled).size === enabled.length &&
   Object.entries(prices).every(([key,value]) => {
     const [code,plan,cycle,...extra] = key.split('.');
-    return !extra.length && currency.safeParse(code).success && plans.includes(plan ?? '') &&
+    return !extra.length && currency.safeParse(code).success && plan !== 'free' && activePlans().some(p => p.id === plan && !p.custom) &&
       (cycle === 'monthly' || cycle === 'yearly') && Number(value.toFixed(code === 'JPY' ? 0 : 2)) === value;
   }));
 
-export const catalog = Object.fromEntries(PLANS.map(p => [p.id,p.prices]));
+export const catalog = () => Object.fromEntries(activePlans().filter(p => !p.custom).map(p => [p.id,p.prices]));
 const response = z.object({
   base_code: z.literal('USD'),
   time_last_update_unix: z.number().int().positive(),

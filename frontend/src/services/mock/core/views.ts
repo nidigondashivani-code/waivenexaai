@@ -18,7 +18,11 @@ export function effectivePermissions(db: MockDb, m: MembershipRow): string[] {
   if (m.role === "OWNER") PERMISSIONS.forEach((p) => set.add(p));
   for (const roleId of m.customRoleIds) db.customRoles.find((r) => r.id === roleId)?.permissions.forEach((p) => set.add(p));
   m.allow.forEach((p) => set.add(p));
-  if (m.role !== "OWNER") m.deny.forEach((p) => set.delete(p));
+  if (m.role !== "OWNER") {
+    m.deny.forEach((p) => set.delete(p));
+    set.delete("member:invite");
+    set.delete("member:import");
+  }
   return [...set].sort();
 }
 

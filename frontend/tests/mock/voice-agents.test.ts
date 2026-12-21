@@ -292,24 +292,28 @@ describe("voice workflows (mock)", () => {
 });
 
 describe("voice agents permissions (mock)", () => {
-  it("lets employees build but not publish or delete", async () => {
-    signInAs("employee");
+  it("lets employees run their own sector's agents, and only those", async () => {
+    signInAs("employee"); // Customer Success; created Dev in another department
     const list = await call<Paginated<VoiceAgent>>("GET", `${V}/agents`);
-    expect(list.total).toBe(7);
+    expect(list.items.map((a) => a.id).sort()).toEqual([A.dev, A.ira, A.nisha, A.zara].sort());
     const mine = await call<VoiceAgent>("POST", `${V}/agents`, { name: "Sam", template: "reminders" });
-    expect(mine.status).toBe("DRAFT");
-    expect((await failure(call("POST", `${V}/agents/${A.ira}/publish`))).status).toBe(403);
-    expect((await failure(call("POST", `${V}/agents/${A.maya}/pause`))).status).toBe(403);
-    expect((await failure(call("DELETE", `${V}/agents/${mine.id}`))).status).toBe(403);
+    expect(mine).toMatchObject({ status: "DRAFT", canEdit: true, department: { id: "dep_cs" } });
+    expect((await failure(call("POST", `${V}/agents`, { name: "Max", template: "sales", departmentId: "dep_sales" }))).code).toBe("SECTOR_FORBIDDEN");
+    // Shared with the organization: visible, not theirs to change.
+    expect((await failure(call("POST", `${V}/agents/${A.ira}/publish`))).code).toBe("SECTOR_FORBIDDEN");
+    // Another department's: not found.
+    expect((await failure(call("POST", `${V}/agents/${A.maya}/pause`))).status).toBe(404);
+    expect((await call<VoiceAgent>("POST", `${V}/agents/${A.zara}/pause`)).status).toBe("PAUSED");
+    await call("DELETE", `${V}/agents/${mine.id}`);
     expect((await failure(call("DELETE", `${V}/knowledge/${K.faqs}`))).status).toBe(403);
     expect((await failure(call("DELETE", `${V}/workflows/${W.inboundSupport}`))).status).toBe(403);
   });
 
   it("lets managers publish and delete", async () => {
-    signInAs("manager");
+    signInAs("manager"); // Sales; created Ira
     const live = await call<VoiceAgent>("POST", `${V}/agents/${A.ira}/publish`);
     expect(live.status).toBe("PUBLISHED");
-    await call("DELETE", `${V}/agents/${A.dev}`);
-    expect((await failure(call("GET", `${V}/agents/${A.dev}`))).status).toBe(404);
+    await call("DELETE", `${V}/agents/${A.arjun}`);
+    expect((await failure(call("GET", `${V}/agents/${A.arjun}`))).status).toBe(404);
   });
 });

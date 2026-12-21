@@ -16,7 +16,7 @@ describe('Organization (e2e, in-memory Prisma)', () => {
   beforeAll(async () => {
     f = await createFoundationApp();
     admin = await f.member('admin@example.com', 'ADMIN');
-    viewer = await f.member('viewer@example.com', 'VIEWER');
+    viewer = await f.member('viewer@example.com', 'MEMBER');
   });
 
   afterAll(async () => {

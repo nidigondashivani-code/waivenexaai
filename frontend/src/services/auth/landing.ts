@@ -11,10 +11,11 @@ import { resolveAppRole, type AppRole } from "./roles";
 /** `/dashboard` is the organization overview; its widgets and sidebar are filtered by permission. */
 export const ROLE_HOME: Record<AppRole, string> = {
   SUPER_ADMIN: routes.dashboard,
-  ORG_ADMIN: routes.dashboard,
-  MANAGER: routes.workspaces,
-  EMPLOYEE: routes.dashboard,
-  VIEWER: routes.dashboard,
+  OWNER: routes.dashboardAdmin,
+  // Organization owners and employees use separate entry paths but share the existing dashboard shell.
+  // The route guard and API permissions still enforce access to each module.
+  // Employees start in the department they were invited to: its agents, voices and knowledge.
+  EMPLOYEE: routes.dashboardEmployee,
 };
 
 /** The permission a dashboard page needs, from the same list that builds the sidebar. */
@@ -30,6 +31,7 @@ export function landingPath(me: MeResponse & { user: { appRole?: AppRole | null 
   if (!membership) return routes.onboarding;
 
   const role = resolveAppRole(me.user, membership.role);
+  if (!role) return routes.dashboard;
   const home = canOpen(ROLE_HOME[role], membership) ? ROLE_HOME[role] : routes.dashboard;
   // The page they were headed to wins, unless their role can't open it.
   const destination = safeNext(next, home);

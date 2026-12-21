@@ -12,6 +12,7 @@ import { MailService } from '#app/services/mail/mail.service.js';
 import { isUniqueViolation } from '#app/prisma/prisma-errors.js';
 import { AuthService } from '#app/services/auth/auth.service.js';
 import { PasswordResetService } from '#app/services/auth/password-reset.service.js';
+import type { PlanAccessService } from '#app/services/billing/plan-access.service.js';
 import type { IssuedAuth } from '#app/interfaces/auth/auth.types.js';
 import { AuditService } from '#app/services/audit/audit.service.js';
 import { parseCsvObjects } from '#app/utils/users/csv-parse.js';
@@ -54,6 +55,7 @@ export class InvitationsService {
     private readonly config: AppConfigService,
     private readonly auth: AuthService,
     private readonly passwordReset: PasswordResetService,
+    private readonly planAccess?: PlanAccessService,
   ) {}
 
   // ── Admin side ───────────────────────────────────────────────────────────
@@ -61,6 +63,7 @@ export class InvitationsService {
   async invite(organizationId: string, actor: Actor, dto: InviteUserDto): Promise<MemberView> {
     const role = dto.role ?? 'MEMBER';
     assertCanGrant(actor, role);
+    await this.planAccess?.assertCanAdd(organizationId, 'users');
     await this.assertPlacement(organizationId, actor, dto);
     await this.assertEmailDomainAllowed(organizationId, dto.email);
 
@@ -90,6 +93,7 @@ export class InvitationsService {
   async create(organizationId: string, actor: Actor, dto: CreateUserDto): Promise<MemberView> {
     const role = dto.role ?? 'MEMBER';
     assertCanGrant(actor, role);
+    await this.planAccess?.assertCanAdd(organizationId, 'users');
     await this.assertPlacement(organizationId, actor, dto);
     await this.assertEmailDomainAllowed(organizationId, dto.email);
 
@@ -186,7 +190,7 @@ export class InvitationsService {
 
   /**
    * Bulk invite from CSV. Columns (header names are case/space-insensitive): email (required),
-   * first name, last name, name, role (OWNER…VIEWER or its label), department (name), job title.
+   * first name, last name, name, role (OWNER…MEMBER or its label), department (name), job title.
    */
   async importCsv(organizationId: string, actor: Actor, csv: string): Promise<{ total: number; invited: number; skipped: number; failed: number; results: ImportRowResult[] }> {
     const { headers, records } = parseCsvObjects(csv);
@@ -270,6 +274,8 @@ export class InvitationsService {
       email: inv.email,
       role: inv.role,
       roleName: ROLE_LABELS[inv.role].name,
+      /** The sector they will work in */
+      departmentName: inv.membership.department?.name ?? null,
       organization: {
         id: inv.organization.id,
         name: inv.organization.name,
@@ -496,11 +502,11 @@ function memberExists(deactivated = false) {
   });
 }
 
-/** "MANAGER", "manager", "Organization Admin", "Employee" → Role; empty → MEMBER; unknown → undefined. */
+/** Blank CSV roles default to Employee. */
 function parseRole(value: string | undefined): Role | undefined {
   const v = (value ?? '').trim().toLowerCase();
   if (!v) return 'MEMBER';
-  return SYSTEM_ROLES.find((r) => r.toLowerCase() === v || ROLE_LABELS[r].name.toLowerCase() === v || (r === 'ADMIN' && v === 'admin'));
+  return SYSTEM_ROLES.find((r) => r.toLowerCase() === v || ROLE_LABELS[r].name.toLowerCase() === v || (r === 'OWNER' && v === 'owner'));
 }
 
 function clip(v: string | null | undefined, max: number): string | undefined {

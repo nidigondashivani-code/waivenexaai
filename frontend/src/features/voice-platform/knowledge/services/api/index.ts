@@ -13,6 +13,7 @@ export interface KnowledgeSourceInput {
   description?: string;
   config: Record<string, string>;
   agentIds?: string[];
+  departmentId?: string | null;
 }
 
 /** Every knowledge source of the organization (lists are small: filtered on the client by type). */
@@ -25,13 +26,14 @@ export function useKnowledgeSources() {
   });
 }
 
-export function useKnowledgeSearch(id: string | null, q: string) {
+/** Searches the source's knowledge base; sources without one are found by their tag. */
+export function useKnowledgeSearch(id: string | null, q: string, baseId?: string) {
   const { key } = useVoiceApi();
   const { organizationId } = useOrg();
   return useQuery({
-    queryKey: key("knowledge", "search", id, q),
+    queryKey: key("knowledge", "search", id, baseId, q),
     queryFn: async (): Promise<KnowledgeSearchResponse> => {
-      const response = await retrieveKnowledgeContext(organizationId, { query: q, tag: `voice-source:${id}`, consumer: "voice", topK: 5 });
+      const response = await retrieveKnowledgeContext(organizationId, { query: q, ...(baseId ? { baseId } : { tag: `voice-source:${id}` }), consumer: "voice", topK: 5 });
       return { query: q, latencyMs: response.latencyMs, results: response.hits.map((hit) => ({
         title: hit.title, snippet: hit.text, score: hit.score, source: hit.sourceUrl ?? hit.title,
       })) };
@@ -43,7 +45,7 @@ export function useKnowledgeSearch(id: string | null, q: string) {
 
 export function useKnowledgeMutations() {
   const { api, key } = useVoiceApi();
-  const invalidate = [key("knowledge"), key("agents")];
+  const invalidate = [key("knowledge"), key("agents"), key("sectors")];
   return {
     create: useApiMutation<KnowledgeSourceInput, VoiceKnowledgeSource>({
       mutationFn: (body) => api.post("/knowledge", body),

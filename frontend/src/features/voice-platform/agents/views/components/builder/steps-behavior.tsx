@@ -32,6 +32,10 @@ import {
 } from "lucide-react";
 import { routes } from "@/config/routes";
 import { TimeAgo } from "@/shared/views/components/display";
+import { MountOnOpen } from "@/shared/views/components/lazy";
+import { useCan } from "@/shared/services/hooks/use-organization";
+import { UploadKnowledgeDialog } from "@/features/voice-platform/knowledge/views/components/upload-knowledge-dialog";
+import { DisabledBadge } from "@/features/voice-platform/sectors/views/components/enabled-control";
 import { TagInput } from "@/shared/views/components/pickers";
 import { AgentPicker, ChoiceGroup, DEPLOYMENT_CHANNELS, KNOWLEDGE_TYPES, type KnowledgeSourceType, type WorkflowStepType } from "@/features/voice-platform/shared";
 import { useKnowledgeOptions, useWorkflowOptions } from "@/features/voice-platform/agents/services/api";
@@ -67,7 +71,9 @@ const typeLabel = (t: KnowledgeSourceType) => KNOWLEDGE_TYPES.find((x) => x.valu
 
 /* ----------------------------------------------------------- 5 Knowledge base */
 
-export function KnowledgeStep({ form, set, errors }: StepProps) {
+export function KnowledgeStep({ form, set, errors, sector }: StepProps) {
+  const canUpload = useCan("voice:create", "knowledge:manage");
+  const [adding, setAdding] = React.useState(false);
   const reduce = useReducedMotion();
   const k = form.knowledge;
   const setK = (patch: Partial<typeof k>) => set({ knowledge: { ...k, ...patch } });
@@ -79,9 +85,16 @@ export function KnowledgeStep({ form, set, errors }: StepProps) {
         title="Knowledge sources"
         description={`${k.sourceIds.length} selected — the agent only answers from what you connect.`}
         action={
-          <Button asChild variant="ghost" size="sm" leftIcon={<Plus />}>
-            <Link href={routes.voice.knowledge}>Manage sources</Link>
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            {canUpload && (
+              <Button type="button" size="sm" leftIcon={<Plus />} onClick={() => setAdding(true)}>
+                Add knowledge
+              </Button>
+            )}
+            <Button asChild variant="ghost" size="sm">
+              <Link href={routes.voice.knowledge}>Manage sources</Link>
+            </Button>
+          </div>
         }
       >
         {isLoading ? (
@@ -91,7 +104,7 @@ export function KnowledgeStep({ form, set, errors }: StepProps) {
             ))}
           </div>
         ) : !data?.length ? (
-          <EmptyState icon={<BookOpen />} title="No knowledge sources" description="Connect a help center, documents, FAQs or a database so the agent can answer accurately." />
+          <EmptyState icon={<BookOpen />} title="No knowledge sources" description="Upload documents, FAQs, policies or product information so the agent can answer accurately." />
         ) : (
           <div role="group" aria-label="Knowledge sources" className="grid gap-3 sm:grid-cols-2">
             {data.map((s, i) => {
@@ -122,6 +135,7 @@ export function KnowledgeStep({ form, set, errors }: StepProps) {
                       <span aria-hidden>·</span>
                       <span className="tabular-nums">{s.itemLabel}</span>
                       <SourceStatus status={s.status} />
+                      <DisabledBadge enabled={s.enabled} />
                     </span>
                     {s.lastSyncedAt && (
                       <span className="mt-0.5 block text-2xs text-muted-foreground">
@@ -150,6 +164,23 @@ export function KnowledgeStep({ form, set, errors }: StepProps) {
       <FormField label="Website URL" error={errors.websiteUrl} description="Optional: public pages the agent may reference.">
         <Input id="agent-website-url" type="url" inputMode="url" value={k.websiteUrl ?? ""} onChange={(e) => setK({ websiteUrl: e.target.value || null })} placeholder="https://example.com" />
       </FormField>
+
+      <MountOnOpen open={adding}>
+        <UploadKnowledgeDialog
+          open={adding}
+          onOpenChange={setAdding}
+          department={sector}
+          onAdded={({ source }, added) =>
+            // Connect it, and switch on the content types just added: otherwise the agent would not use them.
+            setK({
+              sourceIds: k.sourceIds.includes(source.id) ? k.sourceIds : [...k.sourceIds, source.id],
+              faqs: k.faqs || added.faqs,
+              documents: k.documents || added.documents,
+              policies: k.policies || added.policies,
+            })
+          }
+        />
+      </MountOnOpen>
     </div>
   );
 }

@@ -1,15 +1,16 @@
-import { reserveTrialVoice } from '#app/services/billing/subscription-guard.js';
 import { ilike, sortArgs } from '#app/dto/common/pagination.js';
 import { USER_SUMMARY_SELECT } from '#app/models/user-summary.js';
 import type { Prisma } from '#app/prisma/generated/prisma/client.js';
 import { PrismaService } from '#app/prisma/prisma.service.js';
 import type { DbClient, Transaction } from '#app/prisma/unit-of-work.js';
 import type { AgentListQueryDto } from '#app/dto/voice/agent-voice.dto.js';
+import { manageableWhere, visibleWhere } from '#app/utils/sector-scope.js';
 import type { AgentRow } from '#app/helpers/voice/views.js';
 
 /**
  * Data access for voice agents and what an agent view joins (department, voice profile, creator,
- * knowledge links, call statistics). Every query is scoped by organizationId.
+ * knowledge links, call statistics). Every query is scoped by organizationId, and what the caller
+ * names (agents, profiles, workflows, knowledge sources) also by their sector.
  */
 export class VoiceAgentsRepository {
   constructor(private readonly prisma: PrismaService) {}
@@ -17,11 +18,11 @@ export class VoiceAgentsRepository {
   /* ------------------------------------------------------------------ reads */
 
   findById(organizationId: string, id: string): Promise<AgentRow | null> {
-    return this.prisma.voiceAgent.findFirst({ where: { id, organizationId } });
+    return this.prisma.voiceAgent.findFirst({ where: { id, organizationId, ...visibleWhere() } });
   }
 
   findPage(organizationId: string, q: AgentListQueryDto): Promise<[AgentRow[], number]> {
-    const where: Prisma.VoiceAgentWhereInput = { organizationId };
+    const where: Prisma.VoiceAgentWhereInput = { organizationId, AND: [visibleWhere()] };
     if (q.status?.length) where.status = { in: q.status };
     if (q.template) where.template = q.template;
     if (q.departmentId) where.departmentId = q.departmentId;
@@ -38,11 +39,6 @@ export class VoiceAgentsRepository {
     ]);
   }
 
-  /** Status and version stamp, for optimistic publish / pause. */
-  findStatus(organizationId: string, id: string) {
-    return this.prisma.voiceAgent.findFirst({ where: { organizationId, id }, select: { status: true, updatedAt: true } });
-  }
-
   organizationName(organizationId: string) {
     return this.prisma.organization.findUnique({ where: { id: organizationId }, select: { name: true } });
   }
@@ -54,7 +50,10 @@ export class VoiceAgentsRepository {
   }
 
   profileNames(organizationId: string, ids: string[]) {
-    return this.prisma.voiceProfile.findMany({ where: { id: { in: ids }, organizationId }, select: { id: true, name: true, voice: { select: { name: true } } } });
+    return this.prisma.voiceProfile.findMany({
+      where: { id: { in: ids }, organizationId },
+      select: { id: true, name: true, enabled: true, voice: { select: { name: true, clone: { select: { enabled: true } } } } },
+    });
   }
 
   userSummaries(ids: string[]) {
@@ -63,6 +62,14 @@ export class VoiceAgentsRepository {
 
   knowledgeLinks(agentIds: string[]) {
     return this.prisma.voiceAgentKnowledge.findMany({ where: { agentId: { in: agentIds } }, select: { agentId: true, sourceId: true } });
+  }
+
+  /** Switched-on knowledge sources of an agent that have a knowledge base to answer from. */
+  answerSources(agentId: string) {
+    return this.prisma.voiceKnowledgeSource.findMany({
+      where: { enabled: true, baseId: { not: null }, agents: { some: { agentId } } },
+      select: { id: true, type: true, baseId: true },
+    });
   }
 
   /** Calls per agent, status and sentiment, with total duration. */
@@ -86,7 +93,7 @@ export class VoiceAgentsRepository {
   /* ------------------------------------------------------- voice profile */
 
   findProfile(organizationId: string, id: string) {
-    return this.prisma.voiceProfile.findFirst({ where: { id, organizationId } });
+    return this.prisma.voiceProfile.findFirst({ where: { id, organizationId, ...manageableWhere() } });
   }
 
   profileNameTaken(organizationId: string, name: string) {
@@ -114,8 +121,12 @@ export class VoiceAgentsRepository {
 
   /* -------------------------------------------- draft save (transaction) */
 
-  exists(organizationId: string, id: string, tx: Transaction) {
-    return tx.voiceAgent.findFirst({ where: { id, organizationId }, select: { id: true } });
+  findForUpdate(organizationId: string, id: string, tx: Transaction) {
+    return tx.voiceAgent.findFirst({ where: { id, organizationId, ...visibleWhere() } });
+  }
+
+  async sourceIds(agentId: string, tx: Transaction): Promise<string[]> {
+    return (await tx.voiceAgentKnowledge.findMany({ where: { agentId }, select: { sourceId: true } })).map((k) => k.sourceId);
   }
 
   countDepartment(organizationId: string, id: string, tx: Transaction) {
@@ -123,19 +134,18 @@ export class VoiceAgentsRepository {
   }
 
   countProfile(organizationId: string, id: string, tx: Transaction) {
-    return tx.voiceProfile.count({ where: { id, organizationId } });
+    return tx.voiceProfile.count({ where: { id, organizationId, enabled: true, ...visibleWhere() } });
   }
 
   countWorkflow(organizationId: string, id: string, tx: Transaction) {
-    return tx.voiceWorkflow.count({ where: { id, organizationId } });
+    return tx.voiceWorkflow.count({ where: { id, organizationId, ...visibleWhere() } });
   }
 
   countKnowledgeSources(organizationId: string, ids: string[], tx: Transaction) {
-    return tx.voiceKnowledgeSource.count({ where: { organizationId, id: { in: ids } } });
+    return tx.voiceKnowledgeSource.count({ where: { organizationId, id: { in: ids }, ...visibleWhere() } });
   }
 
-  async create(data: Prisma.VoiceAgentUncheckedCreateInput, tx: Transaction): Promise<AgentRow> {
-    await reserveTrialVoice(tx, data.organizationId, 'agent');
+  create(data: Prisma.VoiceAgentUncheckedCreateInput, tx: Transaction): Promise<AgentRow> {
     return tx.voiceAgent.create({ data });
   }
 

@@ -11,6 +11,7 @@ import { logAudit } from "@/services/mock/core/logs";
 import type { MockDb } from "@/services/mock/core/tables";
 import { advanceCalls, agentInfo, callTable, orgTimeZone, zoned } from "./calls";
 import { platformSettings } from "./shared";
+import { ofManagedAgent } from "./sectors";
 import { voiceTables, type VoiceConversationRow, type VoiceRecordingRow } from "./tables";
 
 const MODULE = "Voice Studio";
@@ -60,13 +61,13 @@ const dayIn = (iso: string, tz: string, from?: string, to?: string) => {
 
 function requireConversation(ctx: OrgContext, id: string) {
   const c = voiceTables.conversations(ctx.db).find((x) => x.id === id && x.organizationId === ctx.organizationId);
-  if (!c) throw notFound("Conversation", "CONVERSATION_NOT_FOUND");
+  if (!c || !ofManagedAgent(ctx)(c)) throw notFound("Conversation", "CONVERSATION_NOT_FOUND");
   return c;
 }
 
 function requireRecording(ctx: OrgContext, id: string) {
   const r = voiceTables.recordings(ctx.db).find((x) => x.id === id && x.organizationId === ctx.organizationId);
-  if (!r) throw notFound("Recording", "RECORDING_NOT_FOUND");
+  if (!r || !ofManagedAgent(ctx)(r)) throw notFound("Recording", "RECORDING_NOT_FOUND");
   return r;
 }
 
@@ -115,6 +116,7 @@ function routes(r: Router) {
       const rows = voiceTables
         .conversations(db)
         .filter((c) => c.organizationId === organizationId)
+        .filter(ofManagedAgent(ctx))
         .filter((c) => !agentId || c.agentId === agentId)
         .filter((c) => !sentiment || c.sentiment.overall === sentiment)
         .filter((c) => !status.length || status.includes(c.status))
@@ -164,6 +166,7 @@ function routes(r: Router) {
       const rows = voiceTables
         .recordings(db)
         .filter((x) => x.organizationId === organizationId)
+        .filter(ofManagedAgent(ctx))
         .filter((x) => !agentId || x.agentId === agentId)
         .filter((x) => dayIn(x.createdAt, tz, from, to))
         .filter((x) => matchesSearch(search, x.customer.name, x.customer.phone, x.id, agentInfo(db, organizationId, x.agentId)?.name));
@@ -177,7 +180,7 @@ function routes(r: Router) {
   r.org.get(
     "/voice/recordings/summary",
     (ctx): RecordingsSummary => {
-      const rows = voiceTables.recordings(ctx.db).filter((x) => x.organizationId === ctx.organizationId);
+      const rows = voiceTables.recordings(ctx.db).filter((x) => x.organizationId === ctx.organizationId).filter(ofManagedAgent(ctx));
       const s = platformSettings(ctx.db, ctx.organizationId).recording;
       return {
         count: rows.length,

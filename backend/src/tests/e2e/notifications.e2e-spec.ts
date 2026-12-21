@@ -36,7 +36,7 @@ describe('Notifications (e2e, in-memory Prisma)', () => {
     f = await createFoundationApp();
     admin = await f.member('admin@example.com', 'ADMIN');
     member = await f.member('member@example.com', 'MEMBER');
-    viewer = await f.member('viewer@example.com', 'VIEWER');
+    viewer = await f.member('viewer@example.com', 'MEMBER');
     events = f.app.get(DomainEventsService);
     fetchMock = jest.fn<(...args: FetchArgs) => Promise<Response>>(async () => new Response('{"sid":"SM1"}', { status: 201 }));
     jest.spyOn(globalThis, 'fetch').mockImplementation(fetchMock as unknown as typeof fetch);
@@ -188,9 +188,9 @@ describe('Notifications (e2e, in-memory Prisma)', () => {
     const managers = await f.http
       .post(`${f.base}/notifications/announcements`)
       .set(f.as(admin.token))
-      .send({ title: 'Admins only', roles: ['OWNER', 'ADMIN'] })
+      .send({ title: 'Owners only', roles: ['OWNER'] })
       .expect(200);
-    expect(managers.body.recipients).toBe(2);
+    expect(managers.body.recipients).toBe(1);
     await f.flush();
     const activity = f.db.tables.activityLog.filter((a) => a.action === 'notification.announcement').map((a) => a.description);
     expect(activity).toEqual(expect.arrayContaining(['sent the announcement "Maintenance on Sunday" to 4 members']));

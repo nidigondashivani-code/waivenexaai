@@ -7,7 +7,7 @@ const tokenFrom = (url: string | undefined) => new URL(url!).searchParams.get('t
 
 /**
  * Users end to end: directory filters, invitations (email link, preview, accept as an existing or a
- * new account, resend, revoke), admin-created accounts, role hierarchy and last-owner protection,
+ * new account, resend, revoke), owner-created accounts, role hierarchy and last-owner protection,
  * custom roles and teams, deactivation, removal, password reset, CSV export/import, RBAC and audit.
  */
 describe('Users (e2e, in-memory Prisma)', () => {
@@ -20,8 +20,12 @@ describe('Users (e2e, in-memory Prisma)', () => {
   beforeAll(async () => {
     f = await createFoundationApp();
     admin = await f.member('admin@example.com', 'ADMIN');
-    manager = await f.member('manager@example.com', 'MANAGER');
-    viewer = await f.member('viewer@example.com', 'VIEWER');
+    // An employee who looks after people: edits and exports them, but ranks below admins and owners.
+    manager = await f.member('manager@example.com', 'MEMBER');
+    for (const permission of ['member:update', 'member:export']) {
+      await f.http.put(`${f.base}/permissions/users/${manager.userId}/overrides`).set(f.as(f.owner.token)).send({ permission, effect: 'ALLOW' }).expect(200);
+    }
+    viewer = await f.member('viewer@example.com', 'MEMBER');
     const dept = await f.http.post(`${f.base}/departments`).set(f.as(f.owner.token)).send({ name: 'Sales' }).expect(201);
     deptId = dept.body.id;
   });
@@ -60,10 +64,21 @@ describe('Users (e2e, in-memory Prisma)', () => {
     expect(res.body.users.map((u: { email: string }) => u.email)).toEqual(['admin@example.com']);
   });
 
+  it('only lets organization owners add people and rejects retired roles', async () => {
+    for (const actor of [manager, admin, viewer]) {
+      for (const path of ['users', 'users/invite', 'users/import']) {
+        await f.http.post(`${f.base}/${path}`).set(f.as(actor.token)).send({ role: 'MEMBER' }).expect(403);
+      }
+    }
+    for (const role of ['ADMIN', 'MANAGER', 'VIEWER']) {
+      await f.http.post(`${f.base}/users/invite`).set(f.as(f.owner.token)).send({ email: 'blocked@example.com', role }).expect(400);
+    }
+  });
+
   it('invites a new person, who previews and accepts by creating an account', async () => {
     const res = await f.http
       .post(`${f.base}/users/invite`)
-      .set(f.as(manager.token))
+      .set(f.as(f.owner.token))
       .send({ email: ' New.Hire@Example.com ', role: 'MEMBER', firstName: 'Nia', lastName: 'Hire', departmentId: deptId, jobTitle: 'SDR' })
       .expect(201);
     expect(res.body).toMatchObject({
@@ -87,7 +102,7 @@ describe('Users (e2e, in-memory Prisma)', () => {
       role: 'MEMBER',
       roleName: 'Employee',
       organization: { name: 'Acme Corp' },
-      invitedBy: { name: 'Test User' },
+      invitedBy: { name: 'Olivia Owner' },
       accountExists: false,
     });
     const exp = new Date(preview.body.expiresAt).getTime() - Date.now();
@@ -119,7 +134,7 @@ describe('Users (e2e, in-memory Prisma)', () => {
 
   it('invites an existing account, which accepts while signed in (email must match)', async () => {
     const other = await f.signUp('existing@example.com', 'Ella Existing');
-    await f.http.post(`${f.base}/users/invite`).set(f.as(admin.token)).send({ email: 'existing@example.com', role: 'MANAGER' }).expect(201);
+    await f.http.post(`${f.base}/users/invite`).set(f.as(f.owner.token)).send({ email: 'existing@example.com', role: 'MEMBER' }).expect(201);
     const token = tokenFrom(f.mail.last('existing@example.com', 'invitation').actionUrl);
 
     const preview = await f.http.get(`${API}/invitations/preview?token=${token}`).expect(200);
@@ -137,24 +152,24 @@ describe('Users (e2e, in-memory Prisma)', () => {
   });
 
   it('rejects duplicate invitations, resends and revokes', async () => {
-    const res = await f.http.post(`${f.base}/users/invite`).set(f.as(admin.token)).send({ email: 'pending@example.com' }).expect(201);
+    const res = await f.http.post(`${f.base}/users/invite`).set(f.as(f.owner.token)).send({ email: 'pending@example.com' }).expect(201);
     const userId = res.body.id;
-    await f.http.post(`${f.base}/users/invite`).set(f.as(admin.token)).send({ email: 'pending@example.com' }).expect(409)
+    await f.http.post(`${f.base}/users/invite`).set(f.as(f.owner.token)).send({ email: 'pending@example.com' }).expect(409)
       .expect(({ body }) => expect(body.code).toBe('ALREADY_INVITED'));
-    await f.http.post(`${f.base}/users/invite`).set(f.as(admin.token)).send({ email: 'viewer@example.com' }).expect(409)
+    await f.http.post(`${f.base}/users/invite`).set(f.as(f.owner.token)).send({ email: 'viewer@example.com' }).expect(409)
       .expect(({ body }) => expect(body.code).toBe('MEMBER_EXISTS'));
 
     const first = tokenFrom(f.mail.last('pending@example.com', 'invitation').actionUrl);
-    await f.http.post(`${f.base}/users/${userId}/invitation/resend`).set(f.as(admin.token)).expect(200);
+    await f.http.post(`${f.base}/users/${userId}/invitation/resend`).set(f.as(f.owner.token)).expect(200);
     const second = tokenFrom(f.mail.last('pending@example.com', 'invitation').actionUrl);
     expect(second).not.toBe(first);
     await f.http.get(`${API}/invitations/preview?token=${first}`).expect(410)
       .expect(({ body }) => expect(body.code).toBe('INVITATION_REVOKED'));
 
     const detail = await f.http.get(`${f.base}/users/${userId}`).set(f.as(viewer.token)).expect(200);
-    expect(detail.body.invitation).toMatchObject({ expired: false, invitedBy: { email: 'admin@example.com' } });
+    expect(detail.body.invitation).toMatchObject({ expired: false, invitedBy: { email: 'owner@example.com' } });
 
-    await f.http.delete(`${f.base}/users/${userId}/invitation`).set(f.as(admin.token)).expect(200);
+    await f.http.delete(`${f.base}/users/${userId}/invitation`).set(f.as(f.owner.token)).expect(200);
     // The seat and its invitations are gone: the link is simply invalid now.
     await f.http.get(`${API}/invitations/preview?token=${second}`).expect(404);
     await f.http.get(`${f.base}/users/${userId}`).set(f.as(viewer.token)).expect(404);
@@ -164,16 +179,16 @@ describe('Users (e2e, in-memory Prisma)', () => {
 
   it('enforces the allowed email domains setting', async () => {
     await f.db.organizationSettings.create({ data: { organizationId: f.orgId, allowedEmailDomains: ['acme.com'] } });
-    await f.http.post(`${f.base}/users/invite`).set(f.as(admin.token)).send({ email: 'x@gmail.com' }).expect(400)
+    await f.http.post(`${f.base}/users/invite`).set(f.as(f.owner.token)).send({ email: 'x@gmail.com' }).expect(400)
       .expect(({ body }) => expect(body.code).toBe('EMAIL_DOMAIN_NOT_ALLOWED'));
-    await f.http.post(`${f.base}/users/invite`).set(f.as(admin.token)).send({ email: 'x@eu.acme.com' }).expect(201);
+    await f.http.post(`${f.base}/users/invite`).set(f.as(f.owner.token)).send({ email: 'x@eu.acme.com' }).expect(201);
     f.db.tables.organizationSettings.length = 0;
   });
 
   it('creates users: new accounts get a set-password link, existing accounts just join', async () => {
     const res = await f.http
       .post(`${f.base}/users`)
-      .set(f.as(admin.token))
+      .set(f.as(f.owner.token))
       .send({ email: 'created@example.com', firstName: 'Cara', lastName: 'Created', phone: '+919876543210', role: 'MEMBER' })
       .expect(201);
     expect(res.body).toMatchObject({ name: 'Cara Created', status: 'ACTIVE', phone: '+919876543210' });
@@ -182,7 +197,7 @@ describe('Users (e2e, in-memory Prisma)', () => {
 
     const withPassword = await f.http
       .post(`${f.base}/users`)
-      .set(f.as(admin.token))
+      .set(f.as(f.owner.token))
       .send({ email: 'pw@example.com', firstName: 'Pat', lastName: 'Word', password: STRONG_PASSWORD })
       .expect(201);
     expect(withPassword.body.emailVerified).toBe(true);
@@ -191,16 +206,20 @@ describe('Users (e2e, in-memory Prisma)', () => {
     await f.signUp('solo@example.com', 'Sam Solo');
     const existing = await f.http
       .post(`${f.base}/users`)
-      .set(f.as(admin.token))
+      .set(f.as(f.owner.token))
       .send({ email: 'solo@example.com', firstName: 'Ignored', lastName: 'Name' })
       .expect(201);
     expect(existing.body).toMatchObject({ name: 'Sam Solo', status: 'ACTIVE' });
 
-    await f.http.post(`${f.base}/users`).set(f.as(admin.token)).send({ email: 'bad', firstName: 'A', lastName: 'B' }).expect(400);
-    await f.http.post(`${f.base}/users`).set(f.as(admin.token)).send({ email: 'nofirst@example.com', lastName: 'B' }).expect(400);
+    await f.http.post(`${f.base}/users`).set(f.as(f.owner.token)).send({ email: 'bad', firstName: 'A', lastName: 'B' }).expect(400);
+    await f.http.post(`${f.base}/users`).set(f.as(f.owner.token)).send({ email: 'nofirst@example.com', lastName: 'B' }).expect(400);
   });
 
   it('edits profiles and placement', async () => {
+    // The department decides whose agents and documents someone can open, so only owners assign it.
+    await f.http.patch(`${f.base}/users/${viewer.userId}`).set(f.as(manager.token)).send({ departmentId: deptId }).expect(403)
+      .expect(({ body }) => expect(body.code).toBe('OWNER_ONLY'));
+    await f.http.patch(`${f.base}/users/${viewer.userId}`).set(f.as(f.owner.token)).send({ departmentId: deptId }).expect(200);
     const res = await f.http
       .patch(`${f.base}/users/${viewer.userId}`)
       .set(f.as(manager.token))
@@ -208,9 +227,9 @@ describe('Users (e2e, in-memory Prisma)', () => {
       .expect(200);
     expect(res.body).toMatchObject({ name: 'Vera Viewer', jobTitle: 'Analyst', department: { name: 'Sales' }, phone: null });
     await f.http.patch(`${f.base}/users/${viewer.userId}`).set(f.as(manager.token)).send({ phone: '12345' }).expect(400);
-    await f.http.patch(`${f.base}/users/${viewer.userId}`).set(f.as(manager.token)).send({ departmentId: '00000000-0000-4000-8000-000000000000' }).expect(400)
+    await f.http.patch(`${f.base}/users/${viewer.userId}`).set(f.as(f.owner.token)).send({ departmentId: '00000000-0000-4000-8000-000000000000' }).expect(400)
       .expect(({ body }) => expect(body.code).toBe('DEPARTMENT_NOT_FOUND'));
-    // Managers can't edit people above them.
+    // Employees who manage people can't edit people above them.
     await f.http.patch(`${f.base}/users/${admin.userId}`).set(f.as(manager.token)).send({ jobTitle: 'X' }).expect(403)
       .expect(({ body }) => expect(body.code).toBe('ROLE_HIERARCHY'));
 
@@ -219,18 +238,24 @@ describe('Users (e2e, in-memory Prisma)', () => {
   });
 
   it('changes roles within the hierarchy and protects the last owner', async () => {
-    await f.http.patch(`${f.base}/users/${viewer.userId}/role`).set(f.as(manager.token)).send({ role: 'MEMBER' }).expect(403); // lacks member:update-role
+    await f.http.patch(`${f.base}/users/${viewer.userId}/role`).set(f.as(manager.token)).send({ role: 'MEMBER' }).expect(403); // owners only
     await f.http.patch(`${f.base}/users/${viewer.userId}/role`).set(f.as(admin.token)).send({ role: 'OWNER' }).expect(403)
-      .expect(({ body }) => expect(body.code).toBe('ROLE_HIERARCHY'));
+      .expect(({ body }) => expect(body.code).toBe('INSUFFICIENT_ROLE'));
     await f.http.patch(`${f.base}/users/${f.owner.userId}/role`).set(f.as(admin.token)).send({ role: 'MEMBER' }).expect(403);
-    await f.http.patch(`${f.base}/users/${f.owner.userId}/role`).set(f.as(f.owner.token)).send({ role: 'ADMIN' }).expect(409)
+    await f.http.patch(`${f.base}/users/${f.owner.userId}/role`).set(f.as(f.owner.token)).send({ role: 'MEMBER' }).expect(409)
       .expect(({ body }) => expect(body.code).toBe('LAST_OWNER'));
 
-    const res = await f.http.patch(`${f.base}/users/${viewer.userId}/role`).set(f.as(admin.token)).send({ role: 'MEMBER' }).expect(200);
-    expect(res.body).toMatchObject({ role: 'MEMBER', roleName: 'Employee' });
+    const res = await f.http.patch(`${f.base}/users/${viewer.userId}/role`).set(f.as(f.owner.token)).send({ role: 'OWNER' }).expect(200);
+    expect(res.body).toMatchObject({ role: 'OWNER', roleName: 'Organization Owner' });
     // Effective permissions follow immediately (cache invalidated).
     const detail = await f.http.get(`${f.base}/users/${viewer.userId}`).set(f.as(viewer.token)).expect(200);
-    expect(detail.body.effectivePermissions).toContain('ai:access');
+    expect(detail.body.effectivePermissions).toContain('billing:manage');
+    // With a second owner the role can be handed back.
+    const back = await f.http.patch(`${f.base}/users/${viewer.userId}/role`).set(f.as(f.owner.token)).send({ role: 'MEMBER' }).expect(200);
+    expect(back.body).toMatchObject({ role: 'MEMBER', roleName: 'Employee' });
+    const after = await f.http.get(`${f.base}/users/${viewer.userId}`).set(f.as(viewer.token)).expect(200);
+    expect(after.body.effectivePermissions).toContain('ai:access');
+    expect(after.body.effectivePermissions).not.toContain('billing:manage');
   });
 
   it('assigns custom roles (only within the assigner\'s permissions) and teams', async () => {
@@ -293,37 +318,38 @@ describe('Users (e2e, in-memory Prisma)', () => {
     expect(csv.text).toContain('First name,Last name,Name,Email');
     expect(csv.text).toContain('admin@example.com');
     expect(csv.text).not.toContain('viewer@example.com');
-    await f.http.get(`${f.base}/users/export`).set(f.as(viewer.token)).expect(403);
+    const readOnly = await f.member("readonly@example.com", "MEMBER");
+    await f.http.get(`${f.base}/users/export`).set(f.as(readOnly.token)).expect(403);
 
     const body = [
       'Email,First name,Last name,Role,Department,Job title',
-      'imp1@example.com,Ivy,One,Manager,Sales,Lead',
+      'imp1@example.com,Ivy,One,Member,Sales,Lead',
       'imp2@example.com,Ian,Two,,,',
       'imp2@example.com,Dup,Row,,,',
       'not-an-email,X,Y,,,',
       'admin@example.com,Already,Here,,,',
-      'imp3@example.com,Ida,Three,Owner,,',
+      'imp3@example.com,Ida,Three,Employee,,',
       'imp4@example.com,Ike,Four,Wizard,,',
       'imp5@example.com,Ola,Five,,Nowhere,',
     ].join('\r\n');
     await f.http.post(`${f.base}/users/import`).set(f.as(manager.token)).attach('file', Buffer.from(body), 'people.csv').expect(403); // lacks member:import
-    const res = await f.http.post(`${f.base}/users/import`).set(f.as(admin.token)).attach('file', Buffer.from(body), 'people.csv').expect(200);
-    expect(res.body).toMatchObject({ total: 8, invited: 2, skipped: 2, failed: 4 });
+    const res = await f.http.post(`${f.base}/users/import`).set(f.as(f.owner.token)).attach('file', Buffer.from(body), 'people.csv').expect(200);
+    expect(res.body).toMatchObject({ total: 8, invited: 3, skipped: 2, failed: 3 });
     expect(res.body.results.map((r: { row: number; status: string; code?: string }) => [r.row, r.status, r.code ?? null])).toEqual([
       [2, 'invited', null],
       [3, 'invited', null],
       [4, 'skipped', 'DUPLICATE_ROW'],
       [5, 'failed', 'INVALID_EMAIL'],
       [6, 'skipped', 'MEMBER_EXISTS'],
-      [7, 'failed', 'ROLE_HIERARCHY'],
+      [7, 'invited', null],
       [8, 'failed', 'INVALID_ROLE'],
       [9, 'failed', 'DEPARTMENT_NOT_FOUND'],
     ]);
     const imp1 = await f.http.get(`${f.base}/users?search=imp1`).set(f.as(admin.token)).expect(200);
-    expect(imp1.body.items[0]).toMatchObject({ role: 'MANAGER', status: 'INVITED', jobTitle: 'Lead', department: { name: 'Sales' } });
+    expect(imp1.body.items[0]).toMatchObject({ role: 'MEMBER', status: 'INVITED', jobTitle: 'Lead', department: { name: 'Sales' } });
     expect(f.mail.last('imp2@example.com', 'invitation')).toBeTruthy();
 
-    await f.http.post(`${f.base}/users/import`).set(f.as(admin.token)).send({ csv: 'name\nfoo' }).expect(400)
+    await f.http.post(`${f.base}/users/import`).set(f.as(f.owner.token)).send({ csv: 'name\nfoo' }).expect(400)
       .expect(({ body: b }) => expect(b.code).toBe('CSV_INVALID'));
   });
 
@@ -341,7 +367,7 @@ describe('Users (e2e, in-memory Prisma)', () => {
     expect(f.db.tables.user.some((u) => u.id === manager.userId)).toBe(true);
   });
 
-  it('forbids writes for viewers and members', async () => {
+  it('forbids writes for employees', async () => {
     await f.http.post(`${f.base}/users/invite`).set(f.as(viewer.token)).send({ email: 'z@example.com' }).expect(403);
     await f.http.post(`${f.base}/users`).set(f.as(viewer.token)).send({ email: 'z@example.com', firstName: 'Z', lastName: 'Z' }).expect(403);
     await f.http.patch(`${f.base}/users/${admin.userId}`).set(f.as(viewer.token)).send({ jobTitle: 'x' }).expect(403);
@@ -353,7 +379,7 @@ describe('Users (e2e, in-memory Prisma)', () => {
     const audits = f.db.tables.auditLog.filter((a) => a.module === 'users');
     expect(new Set(audits.map((a) => a.action))).toEqual(new Set(['CREATE', 'UPDATE', 'DELETE']));
     const roleChange = audits.find((a) => a.action === 'UPDATE' && a.changedFields.includes('role'))!;
-    expect(roleChange).toMatchObject({ actorUserId: admin.userId, oldValue: { role: 'VIEWER' }, newValue: { role: 'MEMBER' } });
+    expect(roleChange).toMatchObject({ actorUserId: f.owner.userId, oldValue: { role: 'MEMBER' }, newValue: { role: 'OWNER' } });
 
     const activity = f.db.tables.activityLog.filter((a) => a.organizationId === f.orgId).map((a) => a.description);
     expect(activity).toEqual(
@@ -361,6 +387,7 @@ describe('Users (e2e, in-memory Prisma)', () => {
         expect.stringMatching(/^invited new\.hire@example\.com as Employee/),
         'new.hire@example.com accepted their invitation',
         'revoked the invitation for pending@example.com',
+        'changed the role of viewer@example.com to Organization Owner',
         'changed the role of viewer@example.com to Employee',
         'deactivated viewer@example.com',
         'reactivated viewer@example.com',

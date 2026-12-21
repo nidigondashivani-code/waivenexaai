@@ -2,6 +2,7 @@ import { CacheService } from '#app/services/cache/cache.service.js';
 import { planLimits } from '#app/constants/billing/plans.js';
 import { keyFromDb } from '#app/helpers/voice/views.js';
 import { VoiceReportsRepository } from '#app/repositories/voice/voice-reports.repository.js';
+import { sectorKey } from '#app/utils/sector-scope.js';
 import { VoiceCallsService } from './voice-calls.service.js';
 
 const money = (n: number) => Math.round(n * 100) / 100;
@@ -12,11 +13,12 @@ export class VoiceDashboardService {
   private readonly loading = new Map<string, Promise<Awaited<ReturnType<VoiceDashboardService['compute']>>>>();
 
   load(organizationId: string) {
-    const pending = this.loading.get(organizationId);
+    const key = organizationId + ':' + sectorKey();
+    const pending = this.loading.get(key);
     if (pending) return pending;
-    const request = this.cache.wrap('voice:dashboard:' + organizationId, 3, () => this.compute(organizationId))
-      .finally(() => this.loading.delete(organizationId));
-    this.loading.set(organizationId, request);
+    const request = this.cache.wrap('voice:dashboard:' + key, 3, () => this.compute(organizationId))
+      .finally(() => this.loading.delete(key));
+    this.loading.set(key, request);
     return request;
   }
 

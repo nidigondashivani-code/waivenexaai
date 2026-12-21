@@ -1,5 +1,5 @@
 import { ConflictException, NotFoundException } from '#app/utils/http-exceptions.js';
-import { UnitOfWork } from '#app/prisma/unit-of-work.js';
+import { UnitOfWork, type Transaction } from '#app/prisma/unit-of-work.js';
 import { isUniqueViolation } from '#app/prisma/prisma-errors.js';
 import { permissionsFor, type Role } from '#app/constants/rbac.js';
 import { MembershipRole } from '#app/prisma/generated/prisma/enums.js';
@@ -8,6 +8,12 @@ import { randomSuffix, slugify } from '#app/utils/slug.js';
 import { canonicalLanguageTag, canonicalTimeZone } from '#app/utils/locale/reference-data.js';
 import type { CreateOrganizationDto } from '#app/dto/organizations/organization.dto.js';
 import { OrganizationsRepository } from '#app/repositories/organizations/organizations.repository.js';
+
+/** What a new organization needs besides its owner (implemented by CreditService). */
+export interface OrganizationProvisioning {
+  ensurePlans(): Promise<void>;
+  provision(organizationId: string, tx: Transaction): Promise<void>;
+}
 
 /** Public organization shape (profile + localization + caller's role). */
 export function toOrganizationView(org: Organization, role: Role) {
@@ -37,10 +43,13 @@ export class OrganizationsService {
   constructor(
     private readonly organizations: OrganizationsRepository,
     private readonly uow: UnitOfWork,
+    /** Gives the new organization its subscription and credit wallet, in the same transaction */
+    private readonly provisioning?: OrganizationProvisioning,
   ) {}
 
-  /** Creates the organization and makes the caller its OWNER (atomically). */
+  /** Creates the organization with its Free subscription and credit wallet, and makes the caller its OWNER (atomically). */
   async create(userId: string, dto: CreateOrganizationDto) {
+    await this.provisioning?.ensurePlans();
     const explicit = dto.slug !== undefined;
     let slug = dto.slug ?? slugify(dto.name);
 
@@ -65,6 +74,7 @@ export class OrganizationsService {
               tx,
             );
             await this.organizations.addMember(userId, created.id, MembershipRole.OWNER, tx);
+            await this.provisioning?.provision(created.id, tx);
             return created;
           });
           return view(org, MembershipRole.OWNER);

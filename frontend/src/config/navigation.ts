@@ -22,6 +22,7 @@ export interface NavItem {
   permission?: string;
   /** Extra words for search ("people", "members" → Users). */
   keywords?: string[];
+  appRoles?: readonly AppRole[];
 }
 
 export interface NavSection {
@@ -83,6 +84,13 @@ export const dashboardNav: NavSection[] = [
       { label: "Settings", href: routes.settings, icon: "Settings", permission: "settings:read", description: "Organization, workspace, localization, appearance, AI defaults", keywords: ["ai", "prompt", "localization", "appearance"] },
     ],
   },
+  {
+    id: "super-admin",
+    label: "GAVOX Platform",
+    items: [
+      { label: "Landing Page CMS", href: routes.superAdminWebsite, icon: "Globe", appRoles: ["SUPER_ADMIN"], description: "Manage landing page content, publishing, media and SEO", keywords: ["cms", "website", "hero", "features", "faq", "blog"] },
+    ],
+  },
 ];
 
 /** Pages reachable from menus, search and in-page links but not the sidebar. */
@@ -111,6 +119,7 @@ export const voiceNav: NavSection[] = [
     id: "voice-build",
     label: "Build",
     items: [
+      { label: "Sector Workspace", href: V.sector, icon: "Network", permission: "voice:read", description: "Your department's agents, voices and knowledge", keywords: ["department", "sales", "marketing", "support", "hr", "finance"] },
       { label: "Voice Agents", href: V.agents, icon: "Bot", permission: "voice:read", description: "AI voice employees: build, test and publish", keywords: ["receptionist", "sales agent", "support agent", "ai employee"] },
       { label: "Voice Cloning", href: V.cloning, icon: "Mic", permission: "voice:read", description: "Clone voices from uploaded or recorded audio", keywords: ["clone", "record"] },
       { label: "Voice Customization", href: V.changer, icon: "WandSparkles", permission: "voice:read", description: "Voice transformation presets", keywords: ["transform", "pitch", "accent", "noise"] },
@@ -152,14 +161,14 @@ export const allNavItems = (): NavItem[] => [...dashboardNav.flatMap((s) => s.it
  * permissions are unchanged: they still open from search (Ctrl K), in-page links and the header.
  */
 const SIDEBAR_HIDDEN: Partial<Record<AppRole, readonly string[]>> = {
-  ORG_ADMIN: [routes.roles, routes.integrations, routes.notifications, routes.storage, routes.security],
+  OWNER: [routes.roles, routes.integrations, routes.notifications, routes.storage, routes.security],
 };
 
 /** Sidebar sections with the items this member may open (empty sections dropped). */
-export function visibleNav(permissions: ReadonlySet<string>, role?: AppRole, sections: NavSection[] = dashboardNav): NavSection[] {
+export function visibleNav(permissions: ReadonlySet<string>, role?: AppRole | null, sections: NavSection[] = dashboardNav): NavSection[] {
   const hidden = (role && SIDEBAR_HIDDEN[role]) ?? [];
   return sections
-    .map((s) => ({ ...s, items: s.items.filter((i) => !hidden.includes(i.href) && (!i.permission || permissions.has(i.permission))) }))
+    .map((s) => ({ ...s, items: s.items.filter((i) => !hidden.includes(i.href) && (!i.appRoles || (role && i.appRoles.includes(role))) && (!i.permission || permissions.has(i.permission))) }))
     .filter((s) => s.items.length > 0);
 }
 

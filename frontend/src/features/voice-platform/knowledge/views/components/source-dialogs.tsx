@@ -17,7 +17,7 @@ export function SearchDialog({ source, onClose }: { source: VoiceKnowledgeSource
     setDraft("");
     setQuery("");
   }, [source?.id]);
-  const search = useKnowledgeSearch(source?.id ?? null, query);
+  const search = useKnowledgeSearch(source?.id ?? null, query, source?.base?.id);
   const run = (q: string) => {
     setDraft(q);
     setQuery(q.trim());

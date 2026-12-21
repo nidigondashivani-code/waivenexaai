@@ -77,13 +77,16 @@ export interface VoiceRecordingRow extends Omit<VoiceRecording, "agent"> {
 }
 
 /** Knowledge sources a voice agent can use. */
-export interface VoiceKnowledgeRow extends VoiceKnowledgeSource {
+export interface VoiceKnowledgeRow extends Omit<VoiceKnowledgeSource, "base" | "department" | "canEdit"> {
   organizationId: string;
+  createdById?: string | null;
+  baseId?: string | null;
 }
 
 /** voice_workflows */
-export interface VoiceWorkflowRow extends VoiceWorkflow {
+export interface VoiceWorkflowRow extends Omit<VoiceWorkflow, "department" | "canEdit"> {
   organizationId: string;
+  createdById?: string | null;
 }
 
 /** voice_analytics: one row per provider request (synthesis, transcription, cloning …). */

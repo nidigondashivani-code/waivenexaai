@@ -205,10 +205,10 @@ function coreChange(db: MockDb, r: Rand, kind: "users" | "departments" | "teams"
     const variant = r.int(0, 6);
     if (variant === 0) {
       const email = `${r.pick(["rhea", "kabir", "nora", "omar", "lena"])}.${r.pick(["sharma", "iyer", "lee", "silva"])}@waivenexa.ai`;
-      return { module: "Users", entityType: "Invitation", entityId: `inv_${r.int(10000, 99999)}`, action: "CREATE", oldValue: null, newValue: { email, role: r.pick(["MEMBER", "MEMBER", "MANAGER", "VIEWER"]), departmentId: r.pick(depts).id, expiresAt: new Date(Date.now() + 7 * 86_400_000).toISOString() }, by: "manager" };
+      return { module: "Users", entityType: "Invitation", entityId: `inv_${r.int(10000, 99999)}`, action: "CREATE", oldValue: null, newValue: { email, role: r.pick(["MEMBER", "MEMBER"]), departmentId: r.pick(depts).id, expiresAt: new Date(Date.now() + 7 * 86_400_000).toISOString() }, by: "admin" };
     }
     if (variant === 1) {
-      const from = m.role === "ADMIN" ? "MANAGER" : m.role === "MANAGER" || m.role === "VIEWER" ? "MEMBER" : "VIEWER";
+      const from = "MEMBER";
       return { module: "Users", entityType: "Membership", entityId: m.id, action: "UPDATE", oldValue: { role: from }, newValue: { role: m.role }, by: "admin" };
     }
     if (variant === 2) return { module: "Users", entityType: "Membership", entityId: m.id, action: "UPDATE", oldValue: { jobTitle: r.pick(data.jobTitles) }, newValue: { jobTitle: m.jobTitle }, by: "manager" };
@@ -285,7 +285,7 @@ function seedAudit(db: MockDb) {
   const accountOf = (id: string) => db.accounts.find((a) => a.id === id);
   const active = db.memberships.filter((m) => m.organizationId === org && m.status === "ACTIVE");
   const admins = active.filter((m) => m.role === "OWNER" || m.role === "ADMIN").flatMap((m) => accountOf(m.userId) ?? []);
-  const managers = active.filter((m) => m.role === "MANAGER").flatMap((m) => accountOf(m.userId) ?? []);
+  const managers = active.filter((m) => m.role === "OWNER" || m.role === "ADMIN").flatMap((m) => accountOf(m.userId) ?? []);
   if (!admins.length) return;
 
   const templates = data.templates as Template[];

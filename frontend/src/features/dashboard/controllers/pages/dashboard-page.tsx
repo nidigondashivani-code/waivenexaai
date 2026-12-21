@@ -22,7 +22,7 @@ import {
 } from "lucide-react";
 import { routes } from "@/config/routes";
 import { useAuth } from "@/controllers/providers/auth-provider";
-import { formatBytes, formatDate, formatNumber, relativeTime, useCan, useOrg } from "@/shared";
+import { ROLE_LABELS, formatBytes, formatDate, formatNumber, relativeTime, useCan, useOrg } from "@/shared";
 import { ActivityTimeline } from "@/features/foundation/activity/views/components/activity-timeline";
 import { useDashboardOverview } from "@/features/dashboard/services/api";
 import { SecurityScore, SystemHealth } from "@/features/dashboard/views/components/panels";
@@ -139,8 +139,8 @@ export function DashboardPage() {
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="truncate text-lg font-extrabold tracking-tight">{org?.name ?? organization.name}</h2>
               {org ? <Badge size="sm">{org.planName} plan</Badge> : isLoading ? <Skeleton className="h-5 w-16" /> : null}
-              <Badge variant="secondary" size="sm" className="capitalize">
-                {role.toLowerCase()}
+              <Badge variant="secondary" size="sm">
+                {ROLE_LABELS[role]}
               </Badge>
             </div>
             <p className="mt-0.5 truncate font-mono text-2xs text-muted-foreground">
@@ -229,7 +229,7 @@ export function DashboardPage() {
         )}
         {can.teams && <KpiWidget label="Teams" icon={<UsersRound />} state={state} value={formatNumber(data?.teams?.total ?? 0)} hint="Working groups" href={routes.teams} />}
         {can.roles && (
-          <KpiWidget label="Custom roles" icon={<ShieldCheck />} tone="warning" state={state} value={formatNumber(data?.roles?.custom ?? 0)} hint="Plus 5 system roles" href={routes.roles} />
+          <KpiWidget label="Custom roles" icon={<ShieldCheck />} tone="warning" state={state} value={formatNumber(data?.roles?.custom ?? 0)} hint="Plus 3 system roles" href={routes.roles} />
         )}
         {can.integrations && (
           <KpiWidget

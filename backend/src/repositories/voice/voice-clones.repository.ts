@@ -3,25 +3,23 @@ import { USER_SUMMARY_SELECT } from '#app/models/user-summary.js';
 import type { Prisma } from '#app/prisma/generated/prisma/client.js';
 import { PrismaService } from '#app/prisma/prisma.service.js';
 import type { CloneListQueryDto } from '#app/dto/voice/clone.dto.js';
+import { visibleClone } from './voice-access.filters.js';
 import { upper, type CloneRow } from '#app/helpers/voice/views.js';
 
 /**
- * Data access for cloned voices. Reads apply clone visibility: private clones are visible to their
- * creator and the users they are shared with; a null userId (API key) sees the whole organization.
+ * Data access for cloned voices. Reads apply clone visibility (voice-access.filters.ts): private clones
+ * are visible to their creator and the users they are shared with, team clones to their department.
+ * Organization owners and API keys see all of them.
  */
 export class VoiceClonesRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  private visibleWhere(organizationId: string, userId: string | null): Prisma.VoiceCloneWhereInput {
-    return userId
-      ? { organizationId, OR: [{ visibility: { not: 'PRIVATE' } }, { createdById: userId }, { sharedUserIds: { has: userId } }] }
-      : { organizationId };
-  }
-
-  findPage(organizationId: string, userId: string | null, q: CloneListQueryDto): Promise<[CloneRow[], number]> {
+  findPage(organizationId: string, q: CloneListQueryDto): Promise<[CloneRow[], number]> {
     const where: Prisma.VoiceCloneWhereInput = {
       AND: [
-        this.visibleWhere(organizationId, userId),
+        { organizationId },
+        visibleClone(),
+        ...(q.departmentId ? [{ departmentId: q.departmentId }] : []),
         ...(q.status ? [{ status: upper<CloneRow['status']>(q.status) }] : []),
         ...(q.search ? [{ OR: [{ name: ilike(q.search) }, { description: ilike(q.search) }, { consentSpeakerName: ilike(q.search) }] }] : []),
       ],
@@ -32,8 +30,12 @@ export class VoiceClonesRepository {
     ]);
   }
 
-  findVisible(organizationId: string, userId: string | null, id: string): Promise<CloneRow | null> {
-    return this.prisma.voiceClone.findFirst({ where: { AND: [{ id }, this.visibleWhere(organizationId, userId)] } });
+  departments(ids: string[]) {
+    return this.prisma.department.findMany({ where: { id: { in: ids } }, select: { id: true, name: true } });
+  }
+
+  findVisible(organizationId: string, id: string): Promise<CloneRow | null> {
+    return this.prisma.voiceClone.findFirst({ where: { id, organizationId, ...visibleClone() } });
   }
 
   create(data: Prisma.VoiceCloneUncheckedCreateInput): Promise<CloneRow> {

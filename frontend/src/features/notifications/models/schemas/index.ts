@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { optionalText } from "@/shared/models/schemas/common";
 
-const ROLES = ["OWNER", "ADMIN", "MANAGER", "MEMBER", "VIEWER"] as const;
+const ROLES = ["OWNER", "ADMIN", "MEMBER"] as const;
 
 /** Organization-wide announcement (matches POST /notifications/announcements). */
 export const announcementSchema = z.object({

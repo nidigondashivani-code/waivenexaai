@@ -4,6 +4,7 @@ import type { RegisterWithOrganizationDto } from '#app/dto/auth/auth.dto.js';
 import type { UserAccountRepository } from '#app/repositories/auth/user-account.repository.js';
 import type { OrganizationsService } from '#app/services/organizations/organizations.service.js';
 import type { AuthService } from './auth.service.js';
+import type { CreditService } from '#app/services/billing/credit.service.js';
 
 /**
  * Sign-up that names its organization up front (POST /api/auth/register). The organization is created
@@ -15,6 +16,7 @@ export class OrganizationSignupService {
     private readonly auth: AuthService,
     private readonly organizations: OrganizationsService,
     private readonly users: UserAccountRepository,
+    private readonly credits: CreditService,
   ) {}
 
   async register({ organizationName, ...input }: RegisterWithOrganizationDto) {
@@ -23,9 +25,14 @@ export class OrganizationSignupService {
   }
 
   async verifyEmail(email: string, code: string, meta: RequestMeta): Promise<IssuedAuth> {
-    const requested = (await this.users.findByEmail(email))?.pendingOrganization?.trim();
+    const pending = await this.users.findByEmail(email);
+    const requested = pending?.pendingOrganization?.trim();
+    const planKey = pending?.pendingPlanKey ?? 'free';
     const issued = await this.auth.verifyEmail(email, code, meta);
-    if (requested && requested.length >= 2) await this.organizations.create(issued.body.user.id, { name: requested });
+    if (requested && requested.length >= 2) {
+      const organization = await this.organizations.create(issued.body.user.id, { name: requested });
+      await this.credits.initializeOrganization(organization.id, planKey);
+    }
     return issued;
   }
 }

@@ -2,6 +2,7 @@ import type { Prisma } from '#app/prisma/generated/prisma/client.js';
 import { PrismaService } from '#app/prisma/prisma.service.js';
 import { ilike } from '#app/dto/common/pagination.js';
 import type { LibraryQueryDto } from '#app/dto/voice/library.dto.js';
+import { visibleVoice } from './voice-access.filters.js';
 import { upper, type ProviderRow, type VoiceRow } from '#app/helpers/voice/views.js';
 
 /** Placeholder user id so the favorites include matches nothing for anonymous callers. */
@@ -55,7 +56,7 @@ export class VoiceLibraryRepository {
    */
   findPage(organizationId: string, userId: string | null, q: LibraryQueryDto, providerIds?: string[]) {
     const where: Prisma.VoiceWhereInput = { organizationId };
-    const and: Prisma.VoiceWhereInput[] = [];
+    const and: Prisma.VoiceWhereInput[] = [visibleVoice()];
     if (q.search) and.push({ OR: [{ name: ilike(q.search) }, { description: ilike(q.search) }, { accent: ilike(q.search) }, { providerVoiceId: q.search }] });
     if (providerIds) where.providerId = { in: providerIds };
     if (q.language?.length) and.push({ OR: q.language.map((l) => (l.includes('-') ? { language: l } : { language: { startsWith: l } })) });
@@ -86,14 +87,19 @@ export class VoiceLibraryRepository {
   /** The attributes the library filters are built from, plus the organization's providers. */
   facetSources(organizationId: string) {
     return Promise.all([
-      this.prisma.voice.findMany({ where: { organizationId }, select: { language: true, languages: true, accent: true, emotions: true, speakingStyle: true, tags: true } }),
+      this.prisma.voice.findMany({ where: { organizationId, ...visibleVoice() }, select: { language: true, languages: true, accent: true, emotions: true, speakingStyle: true, tags: true } }),
       this.prisma.voiceProvider.findMany({ where: { organizationId }, select: { key: true, name: true } }),
     ]);
   }
 
-  /** A voice of the organization by library id or by the provider's voice id, with its provider. */
-  findWithProvider(organizationId: string, ref: { id: string } | { providerVoiceId: string }): Promise<(VoiceRow & { provider: ProviderRow }) | null> {
-    return this.prisma.voice.findFirst({ where: { organizationId, ...ref }, include: { provider: true } });
+  /** A voice of the organization by library id or by the provider's voice id, with its provider and clone. */
+  findWithProvider(organizationId: string, ref: { id: string } | { providerVoiceId: string }) {
+    return this.prisma.voice.findFirst({ where: { organizationId, ...ref }, include: { provider: true, clone: { select: { enabled: true } } } });
+  }
+
+  /** Whether the caller may use the voice (cloned voices follow the visibility of their clone). */
+  async isVisible(voiceId: string): Promise<boolean> {
+    return !!(await this.prisma.voice.count({ where: { id: voiceId, ...visibleVoice() } }));
   }
 
   findFavorite(voiceId: string, userId: string) {

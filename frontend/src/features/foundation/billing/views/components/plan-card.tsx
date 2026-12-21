@@ -29,6 +29,10 @@ export function PlanCard({ onChangePlan }: { onChangePlan: () => void }) {
   if (error || !data) return <ErrorState error={error} onRetry={() => refetch()} />;
   const s = data.subscription;
   const paid = s.planId !== "free";
+  const trialDaysLeft =
+    s.status === "TRIALING" && s.trialEndsAt
+      ? Math.max(0, Math.ceil((new Date(s.trialEndsAt).getTime() - Date.now()) / 86_400_000))
+      : null;
 
   return (
     <SectionCard
@@ -56,6 +60,16 @@ export function PlanCard({ onChangePlan }: { onChangePlan: () => void }) {
         )
       }
     >
+      {s.status === "EXPIRED" && (
+        <Alert variant="destructive" title="Your free trial has expired. Upgrade your plan.">
+          Premium AI features are paused until you subscribe to a paid plan.
+        </Alert>
+      )}
+      {s.status === "TRIALING" && trialDaysLeft !== null && (
+        <Alert variant="info" title={`${trialDaysLeft} day${trialDaysLeft === 1 ? "" : "s"} remaining in your free trial`}>
+          Your 2-day free trial ends on {formatDate(s.trialEndsAt!)}. Upgrade any time to keep uninterrupted access.
+        </Alert>
+      )}
       {s.status === "PAST_DUE" && (
         <Alert variant="warning" title="Payment overdue">
           An invoice is past its due date. Pay it from the Invoices tab to keep your plan.
@@ -65,6 +79,7 @@ export function PlanCard({ onChangePlan }: { onChangePlan: () => void }) {
         items={[
           { label: "Billing cycle", value: s.billingCycle === "YEARLY" ? "Yearly" : "Monthly" },
           { label: "Current period", value: `${formatDate(s.currentPeriodStart)} – ${formatDate(s.currentPeriodEnd)}` },
+          ...(trialDaysLeft !== null ? [{ label: "Trial remaining", value: `${trialDaysLeft} day${trialDaysLeft === 1 ? "" : "s"}` }] : []),
           { label: s.cancelAtPeriodEnd ? "Ends on" : "Renews on", value: paid ? formatDate(s.currentPeriodEnd) : "—" },
           { label: "Seats", value: s.limits.seats === null ? "Unlimited" : `${s.limits.seats} included` },
           { label: "Coupon", value: s.couponCode ? <Badge variant="soft">{s.couponCode}</Badge> : "None" },

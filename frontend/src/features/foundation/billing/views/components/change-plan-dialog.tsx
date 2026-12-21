@@ -3,6 +3,7 @@ import { Alert, Button, Dialog, DialogContent, DialogDescription, DialogFooter, 
 import { ApiError } from "@/services/api/client";
 import { ErrorState, formatDate } from "@/shared";
 import { useBillingMutations, useBillingOverview, usePlanPreview } from "@/features/foundation/billing/services/api";
+import { openRazorpaySubscriptionCheckout } from "@/features/foundation/billing/services/utils/razorpay-checkout";
 import { formatMoney, type BillingCycle, type Plan } from "@/features/foundation/billing/models/types";
 
 /** Preview (proration, credit, coupon, blockers) and confirm a plan change. */
@@ -11,7 +12,8 @@ export function ChangePlanDialog({ plan, cycle, onClose }: { plan: Plan; cycle: 
   const [coupon, setCoupon] = React.useState<string | undefined>(undefined);
   const [submitError, setSubmitError] = React.useState<string | null>(null);
   const preview = usePlanPreview({ planId: plan.id, billingCycle: cycle, couponCode: coupon });
-  const { changePlan } = useBillingMutations();
+  const { changePlan, createSubscription, createStripeCheckout, verifySubscription } = useBillingMutations();
+  const providerName = useBillingOverview().data?.provider.name;
   const hosted = !!useBillingOverview().data?.provider.hostedCheckout;
   const q = preview.data;
   const couponError = coupon && preview.error instanceof ApiError && preview.error.code?.startsWith("COUPON_") ? preview.error.message : null;
@@ -19,6 +21,25 @@ export function ChangePlanDialog({ plan, cycle, onClose }: { plan: Plan; cycle: 
   const confirm = async () => {
     setSubmitError(null);
     try {
+      if (providerName === "stripe") {
+        const res = await createStripeCheckout.mutateAsync({ planId: plan.id, billingCycle: cycle });
+        if (res.checkoutUrl) {
+          window.location.href = res.checkoutUrl;
+          return;
+        }
+      }
+      if (providerName === "razorpay") {
+        const res = await createSubscription.mutateAsync({ planKey: plan.id, billingCycle: cycle });
+        if (res.status === "checkout_required" && res.checkout) {
+          await openRazorpaySubscriptionCheckout(res.checkout, async (payment) => {
+            await verifySubscription.mutateAsync(payment);
+            onClose();
+          });
+          return;
+        }
+        onClose();
+        return;
+      }
       const res = await changePlan.mutateAsync({ planId: plan.id, billingCycle: cycle, couponCode: coupon });
       if (res.status === "checkout_required" && res.checkout) {
         window.location.assign(res.checkout.url);
@@ -26,7 +47,7 @@ export function ChangePlanDialog({ plan, cycle, onClose }: { plan: Plan; cycle: 
       }
       onClose();
     } catch (err) {
-      setSubmitError(err instanceof ApiError ? err.message : "The plan could not be changed. Please try again.");
+      setSubmitError(err instanceof ApiError ? err.message : (err as Error)?.message ?? "The plan could not be changed. Please try again.");
     }
   };
 

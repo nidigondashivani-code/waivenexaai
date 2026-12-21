@@ -171,8 +171,8 @@ describe('Auth flow (e2e, in-memory Prisma)', () => {
     expect(ws.status).toBe(201);
     expect(ws.body).toMatchObject({ organizationId, name: 'Marketing', slug: 'marketing' });
 
-    // Demote to VIEWER -> forbidden.
-    db.tables.membership[0].role = 'VIEWER';
+    // Demote to MEMBER (Employee) -> forbidden.
+    db.tables.membership[0].role = 'MEMBER';
     const denied = await http
       .post(`${API}/organizations/${organizationId}/workspaces`)
       .set('Authorization', `Bearer ${accessToken}`)

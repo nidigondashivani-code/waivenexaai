@@ -79,6 +79,7 @@ describe("mock users", () => {
   });
 
   it("invites, resends and revokes; the invitee accepts with a new account", async () => {
+    signInAs("superadmin");
     const m = await call<Member>("POST", `${ORG}/users/invite`, { email: "New.Hire@waivenexa.ai", role: "MANAGER", firstName: "New", lastName: "Hire", departmentId: "dep_cs", teamIds: ["team_support"] });
     expect(m.status).toBe("INVITED");
     expect(m.email).toBe("new.hire@waivenexa.ai");
@@ -86,9 +87,9 @@ describe("mock users", () => {
     expect((await lastAudit("Users"))?.action).toBe("CREATE");
     expect((await lastActivity())?.action).toBe("user.invited");
 
-    expect((await failure(call("POST", `${ORG}/users/invite`, { email: "new.hire@waivenexa.ai", role: "MEMBER" }))).code).toBe("ALREADY_INVITED");
-    expect((await failure(call("POST", `${ORG}/users/invite`, { email: "arjun.reddy@waivenexa.ai", role: "MEMBER" }))).code).toBe("MEMBER_EXISTS");
-    expect((await failure(call("POST", `${ORG}/users/invite`, { email: "x@y.com", role: "OWNER" }))).code).toBe("ROLE_HIERARCHY");
+    expect((await failure(call("POST", `${ORG}/users/invite`, { email: "new.hire@waivenexa.ai", role: "MANAGER" }))).code).toBe("ALREADY_INVITED");
+    expect((await failure(call("POST", `${ORG}/users/invite`, { email: "arjun.reddy@waivenexa.ai", role: "MANAGER" }))).code).toBe("MEMBER_EXISTS");
+    expect((await failure(call("POST", `${ORG}/users/invite`, { email: "x@y.com", role: "ADMIN" }))).code).toBe("VALIDATION_FAILED");
 
     const resent = await call<{ expiresAt: string }>("POST", `${ORG}/users/${m.id}/invitation/resend`);
     expect(resent.expiresAt).toBeTruthy();
@@ -113,6 +114,7 @@ describe("mock users", () => {
   });
 
   it("revokes an invitation and rejects unknown / expired tokens", async () => {
+    signInAs("superadmin");
     await call("DELETE", `${ORG}/users/usr_farhan/invitation`);
     expect((await failure(call("GET", `${ORG}/users/usr_farhan`))).status).toBe(404);
     expect((await failure(mockRequest("GET", "/invitations/preview?token=wn-invite-mem_farhan"))).code).toBe("INVITATION_REVOKED");
@@ -123,13 +125,15 @@ describe("mock users", () => {
   });
 
   it("accepts an invitation as the signed-in invitee", async () => {
-    const m = await call<Member>("POST", `${ORG}/users/invite`, { email: "aarav@personal.dev", role: "VIEWER" });
+    signInAs("superadmin");
+    const m = await call<Member>("POST", `${ORG}/users/invite`, { email: "aarav@personal.dev", role: "MANAGER" });
     const token = (await call<MemberDetail>("GET", `${ORG}/users/${m.id}`)).invitation!.id;
     expect((await failure(call("POST", "/invitations/accept", { token }))).code).toBe("INVITATION_EMAIL_MISMATCH");
   });
 
   it("creates users with a password who can sign in", async () => {
-    const m = await call<Member>("POST", `${ORG}/users`, { email: "zoe@waivenexa.ai", firstName: "Zoe", lastName: "Mathew", role: "MEMBER", phone: "+919811122233", password: "Welcome@2026!", customRoleIds: ["role_support_lead"] });
+    signInAs("superadmin");
+    const m = await call<Member>("POST", `${ORG}/users`, { email: "zoe@waivenexa.ai", firstName: "Zoe", lastName: "Mathew", role: "MANAGER", phone: "+919811122233", password: "Welcome@2026!", customRoleIds: ["role_support_lead"] });
     expect(m).toMatchObject({ status: "ACTIVE", name: "Zoe Mathew", phone: "+919811122233" });
     expect(m.customRoles.map((r) => r.id)).toEqual(["role_support_lead"]);
     expect(signIn("zoe@waivenexa.ai", "Welcome@2026!", true).ok).toBe(true);
@@ -139,8 +143,10 @@ describe("mock users", () => {
     const updated = await call<Member>("PATCH", `${ORG}/users/usr_arjun`, { firstName: "Arjun K", jobTitle: "Staff Engineer", departmentId: "dep_ops" });
     expect(updated).toMatchObject({ name: "Arjun K Reddy", jobTitle: "Staff Engineer", department: { id: "dep_ops", name: "IT & Operations" } });
 
+    signInAs("superadmin");
     const promoted = await call<Member>("PATCH", `${ORG}/users/usr_arjun/role`, { role: "MANAGER" });
     expect(promoted.roleName).toBe("Manager");
+    signInAs("admin");
     expect((await failure(call("PATCH", `${ORG}/users/usr_arjun/role`, { role: "OWNER" }))).code).toBe("ROLE_HIERARCHY");
     expect((await failure(call("PATCH", `${ORG}/users/usr_aarav/role`, { role: "MEMBER" }))).code).toBe("ROLE_HIERARCHY");
 
@@ -168,15 +174,16 @@ describe("mock users", () => {
 
   it("keeps the last owner", async () => {
     signInAs("superadmin");
-    expect((await failure(call("PATCH", `${ORG}/users/usr_aarav/role`, { role: "ADMIN" }))).code).toBe("LAST_OWNER");
+    expect((await failure(call("PATCH", `${ORG}/users/usr_aarav/role`, { role: "MANAGER" }))).code).toBe("LAST_OWNER");
     expect((await failure(call("DELETE", `${ORG}/users/usr_aarav`))).code).toBe("CANNOT_MODIFY_SELF");
     const promoted = await call<Member>("PATCH", `${ORG}/users/usr_priya/role`, { role: "OWNER" });
     expect(promoted.role).toBe("OWNER");
-    expect((await call<Member>("PATCH", `${ORG}/users/usr_aarav/role`, { role: "ADMIN" })).role).toBe("ADMIN");
+    expect((await call<Member>("PATCH", `${ORG}/users/usr_aarav/role`, { role: "MANAGER" })).role).toBe("MANAGER");
   });
 
   it("imports CSV and exports CSV", async () => {
-    const csv = "Email,First name,Last name,Role,Department,Job title\r\nasha@waivenexa.ai,Asha,Kumar,Employee,Sales,AE\r\nasha@waivenexa.ai,,,,,\r\nbad-email,,,,,\r\narjun.reddy@waivenexa.ai,,,,,\r\nx@waivenexa.ai,,,Pilot,,\r\ny@waivenexa.ai,,,,Nowhere,\r\n";
+    signInAs("superadmin");
+    const csv = "Email,First name,Last name,Role,Department,Job title\r\nasha@waivenexa.ai,Asha,Kumar,Manager,Sales,AE\r\nasha@waivenexa.ai,,,,,\r\nbad-email,,,,,\r\narjun.reddy@waivenexa.ai,,,,,\r\nx@waivenexa.ai,,,Pilot,,\r\ny@waivenexa.ai,,,,Nowhere,\r\n";
     const form = new FormData();
     form.append("file", new File([csv], "people.csv", { type: "text/csv" }));
     const summary = await call<ImportSummary>("POST", `${ORG}/users/import`, form);
@@ -187,6 +194,13 @@ describe("mock users", () => {
     expect(csvOut.slice(0, 60)).toContain("First name,Last name,Name,Email");
     expect(csvOut).toContain("asha@waivenexa.ai");
     expect(csvOut).not.toContain("arjun.reddy@waivenexa.ai");
+  });
+
+  it.each(["admin", "manager", "employee"] as const)("blocks %s from adding people", async (who) => {
+    signInAs(who);
+    for (const path of ["/users", "/users/invite", "/users/import"]) {
+      expect((await failure(call("POST", ORG + path, { role: "MANAGER" }))).status).toBe(403);
+    }
   });
 
   it("denies employees management actions", async () => {
@@ -269,26 +283,26 @@ describe("mock roles", () => {
 
   it("lists system and custom roles with members", async () => {
     const roles = await call<RolesResponse>("GET", `${ORG}/roles`);
-    expect(roles.system.map((r) => r.key)).toEqual(["OWNER", "ADMIN", "MANAGER", "MEMBER", "VIEWER"]);
+    expect(roles.system.map((r) => r.key)).toEqual(["OWNER", "MANAGER", "MEMBER"]);
     expect(roles.system[0]?.memberCount).toBe(1);
     expect(roles.custom.map((r) => r.name)).toContain("Sales Ops");
     expect(roles.custom.find((r) => r.id === "role_finance")?.permissions).toContain("reports:approve");
     expect((await call<SystemRoleInfo>("GET", `${ORG}/roles/system/manager`)).name).toBe("Manager");
-    const sys = await call<Paginated<RoleMember>>("GET", `${ORG}/roles/system/ADMIN/members`);
-    expect(sys.items.map((m) => m.id)).toEqual(expect.arrayContaining(["usr_priya", "usr_vikram", "usr_siddharth"]));
+    const sys = await call<Paginated<RoleMember>>("GET", `${ORG}/roles/system/MANAGER/members`);
+    expect(sys.items.map((m) => m.id)).toEqual(expect.arrayContaining(["usr_rohan"]));
     const custom = await call<Paginated<RoleMember>>("GET", `${ORG}/roles/role_sales_ops/members?search=grace`);
     expect(custom.items.map((m) => m.id)).toEqual(["usr_grace"]);
     expect((await call<CustomRole>("GET", `${ORG}/roles/role_finance`)).memberCount).toBe(1);
   });
 
   it("creates, updates, duplicates, assigns and deletes custom roles", async () => {
-    const role = await call<CustomRole>("POST", `${ORG}/roles`, { name: "Recruiter", color: "#db2777", permissions: ["member:invite", "member:read"] });
+    const role = await call<CustomRole>("POST", `${ORG}/roles`, { name: "Recruiter", color: "#db2777", permissions: ["member:export", "member:read"] });
     expect(role).toMatchObject({ key: "recruiter", color: "#DB2777", memberCount: 0 });
     expect((await failure(call("POST", `${ORG}/roles`, { name: "recruiter", color: "#000000", permissions: [] }))).code).toBe("ROLE_EXISTS");
     expect((await failure(call("POST", `${ORG}/roles`, { name: "Billing boss", color: "#000000", permissions: ["billing:manage"] }))).code).toBe("PERMISSION_ESCALATION");
     expect((await failure(call("POST", `${ORG}/roles`, { name: "Ghost", color: "#000000", permissions: ["ghost:haunt"] }))).code).toBe("UNKNOWN_PERMISSION");
 
-    const updated = await call<CustomRole>("PATCH", `${ORG}/roles/${role.id}`, { permissions: ["member:invite", "member:read", "reports:approve"] });
+    const updated = await call<CustomRole>("PATCH", `${ORG}/roles/${role.id}`, { permissions: ["member:export", "member:read", "reports:approve"] });
     expect(updated.permissions).toContain("reports:approve");
     const copy = await call<CustomRole>("POST", `${ORG}/roles/${role.id}/duplicate`, {});
     expect(copy.name).toBe("Recruiter (copy)");
@@ -307,7 +321,7 @@ describe("mock roles", () => {
 
   it("forbids employees from creating roles", async () => {
     signInAs("employee");
-    expect((await call<RolesResponse>("GET", `${ORG}/roles`)).system).toHaveLength(5);
+    expect((await call<RolesResponse>("GET", `${ORG}/roles`)).system).toHaveLength(3);
     expect((await failure(call("POST", `${ORG}/roles`, { name: "Mine", color: "#000000", permissions: [] }))).status).toBe(403);
   });
 });
@@ -326,22 +340,22 @@ describe("mock permissions", () => {
     expect(custom.items.find((p) => p.key === "reports:schedule")?.roleCount).toBe(2);
 
     const m = await call<PermissionMatrix>("GET", `${ORG}/permissions/matrix`);
-    expect(m.roles.slice(0, 5).map((r) => r.id)).toEqual(["OWNER", "ADMIN", "MANAGER", "MEMBER", "VIEWER"]);
+    expect(m.roles.slice(0, 3).map((r) => r.id)).toEqual(["OWNER", "MANAGER", "MEMBER"]);
     expect(m.roles[0]?.permissions.length).toBe(catalog.systemCount);
   });
 
   it("edits the matrix for base and custom roles; the owner row stays full", async () => {
     const m = await call<PermissionMatrix>("PUT", `${ORG}/permissions/matrix`, {
       changes: [
-        { roleId: "MEMBER", permission: "activity:read", granted: true },
+        { roleId: "MANAGER", permission: "team:delete", granted: true },
         { roleId: "role_finance", permission: "billing:read", granted: false },
       ],
     });
-    expect(m.roles.find((r) => r.id === "MEMBER")?.permissions).toContain("activity:read");
+    expect(m.roles.find((r) => r.id === "MANAGER")?.permissions).toContain("team:delete");
     expect(m.roles.find((r) => r.id === "role_finance")?.permissions).not.toContain("billing:read");
-    expect((await call<MemberDetail>("GET", `${ORG}/users/usr_ananya`)).effectivePermissions).toContain("activity:read");
+    expect((await call<MemberDetail>("GET", `${ORG}/users/usr_rohan`)).effectivePermissions).toContain("team:delete");
     expect((await failure(call("PUT", `${ORG}/permissions/matrix`, { changes: [{ roleId: "OWNER", permission: "org:read", granted: false }] }))).code).toBe("ROLE_NOT_EDITABLE");
-    expect((await failure(call("PUT", `${ORG}/permissions/matrix`, { changes: [{ roleId: "MEMBER", permission: "billing:manage", granted: true }] }))).code).toBe("PERMISSION_ESCALATION");
+    expect((await failure(call("PUT", `${ORG}/permissions/matrix`, { changes: [{ roleId: "MANAGER", permission: "billing:manage", granted: true }] }))).code).toBe("PERMISSION_ESCALATION");
   });
 
   it("manages custom permissions", async () => {

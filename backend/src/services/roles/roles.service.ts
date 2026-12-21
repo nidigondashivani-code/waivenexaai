@@ -15,7 +15,7 @@ import { RolesRepository, type RoleRow } from '#app/repositories/roles/roles.rep
 const MODULE = 'roles';
 
 /** Keys a custom role can never take (they read as system roles). */
-const RESERVED_KEYS = new Set([...SYSTEM_ROLES.map((r) => r.toLowerCase()), 'employee', 'organization-admin', 'super-admin', 'system']);
+const RESERVED_KEYS = new Set([...Object.keys(ROLE_LABELS).map((r) => r.toLowerCase()), 'employee', 'organization-admin', 'super-admin', 'system']);
 
 export function toRoleView(r: RoleRow) {
   return {
@@ -250,7 +250,7 @@ export class RolesService {
 
   private async assertNameFree(organizationId: string, name: string) {
     const lower = name.toLowerCase();
-    if (SYSTEM_ROLES.some((r) => ROLE_LABELS[r].name.toLowerCase() === lower)) {
+    if (['owner', 'admin', 'super admin'].includes(lower) || Object.values(ROLE_LABELS).some((r) => r.name.toLowerCase() === lower)) {
       throw roleExists(`"${name}" is a system role name`, 'name');
     }
     const roles = await this.repo.findAll(organizationId);

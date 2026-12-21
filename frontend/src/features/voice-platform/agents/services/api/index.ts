@@ -2,7 +2,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useApiMutation } from "@/shared/services/hooks/use-api-mutation";
 import type { ApiError } from "@/services/api/client";
 import { useVoiceApi } from "@/features/voice-platform/shared/services/api";
-import type { AgentTestResult, Paginated, VoiceAgent, VoiceAgentInput, VoiceKnowledgeSource, VoiceWorkflow } from "@/features/voice-platform/shared/models/types";
+import type { AgentReply, AgentTestResult, Paginated, VoiceAgent, VoiceAgentInput, VoiceKnowledgeSource, VoiceWorkflow } from "@/features/voice-platform/shared/models/types";
 import type { AgentReadiness, AgentTestKind } from "@/features/voice-platform/agents/models/constants";
 
 /** Data access for voice agents (React Query over `/voice/agents`). */
@@ -46,10 +46,18 @@ export function useWorkflowOptions() {
   });
 }
 
+/** One turn of a test conversation. The agent answers exactly as it would on a channel. */
+export function useAgentReply() {
+  const { api } = useVoiceApi();
+  return useApiMutation<{ id: string; message: string; history: { role: "user" | "assistant"; content: string }[]; speak: boolean }, AgentReply>({
+    mutationFn: ({ id, ...body }) => api.post(`/agents/${id}/respond`, body),
+  });
+}
+
 export function useAgentMutations(opts: { onError?: (e: ApiError) => boolean | void } = {}) {
   const { api, key } = useVoiceApi();
   // Agent changes move links on knowledge sources and workflows too.
-  const invalidate = [key("agents"), key("knowledge"), key("workflows"), key("dashboard")];
+  const invalidate = [key("agents"), key("knowledge"), key("workflows"), key("dashboard"), key("sectors")];
   return {
     create: useApiMutation<VoiceAgentInput & { name: string }, VoiceAgent>({
       mutationFn: (body) => api.post("/agents", body),

@@ -6,7 +6,7 @@ import { usePermissionCatalog } from "@/features/foundation/permissions/services
 import type { CatalogEntry } from "@/features/foundation/permissions/models/types";
 
 const ADMIN_RANK = 40;
-const RANK: Record<string, number> = { OWNER: 50, ADMIN: ADMIN_RANK, MANAGER: 30, MEMBER: 20, VIEWER: 10 };
+const RANK: Record<string, number> = { OWNER: 50, ADMIN: ADMIN_RANK, MEMBER: 20 };
 
 /**
  * Mirrors the API's escalation guard so the UI never offers a grant the server will refuse:

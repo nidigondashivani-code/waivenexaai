@@ -70,6 +70,7 @@ export class VoiceSpeechService {
   /** Voice from an agent, a profile or a voice id (library id or the provider's own id). */
   async resolve(organizationId: string, sel: { voiceId?: string; profileId?: string; agentId?: string; settings?: Partial<VoiceSettings>; language?: string }): Promise<SpeechTarget> {
     let profileId = sel.profileId ?? null;
+    let viaAgent = false;
     const agentId = sel.agentId ?? null;
     if (agentId) {
       const agent = await this.repo.agentVoice(organizationId, agentId);
@@ -77,14 +78,16 @@ export class VoiceSpeechService {
       if (!profileId && !sel.voiceId) {
         if (!agent.voiceProfileId) throw voiceError(409, 'VOICE_AGENT_NO_VOICE', `${agent.name} has no voice yet. Choose one in the agent's voice settings.`);
         profileId = agent.voiceProfileId;
+        viaAgent = true;
       }
     }
 
     const orgRules = await this.orgRules(organizationId);
     if (profileId) {
-      const profile = await this.repo.profileWithVoice(organizationId, profileId);
+      const profile = await this.repo.profileWithVoice(organizationId, profileId, viaAgent);
       if (!profile) throw voiceError(404, 'VOICE_PROFILE_NOT_FOUND', 'Voice profile not found.');
-      const { provider, ...voice } = profile.voice;
+      const { provider, clone, ...voice } = profile.voice;
+      if (!profile.enabled || clone?.enabled === false) throw voiceError(409, 'VOICE_PROFILE_DISABLED', 'The organization owner switched this voice off. Choose another one.');
       return {
         provider,
         voice: { id: voice.id, providerVoiceId: voice.providerVoiceId, name: voice.name, language: profile.language || voice.language, row: voice },
@@ -109,7 +112,7 @@ export class VoiceSpeechService {
         agentId,
       };
     } catch (e) {
-      if (!(e instanceof HttpException) || e.getStatus() !== 404 || /^[0-9a-f-]{36}$/i.test(sel.voiceId)) throw e;
+      if (!(e instanceof HttpException) || (e.getResponse() as { code?: string }).code !== 'VOICE_NOT_FOUND' || /^[0-9a-f-]{36}$/i.test(sel.voiceId)) throw e;
       // A provider voice id that is not in the library (yet): use the default provider.
       const provider = await this.manager.defaultRow(organizationId);
       return {
@@ -160,6 +163,7 @@ export class VoiceSpeechService {
   async synthesize(caller: Caller, dto: SpeechDto, opts: { kind?: GenerationKind; signal?: AbortSignal; maxChars?: number } = {}): Promise<SynthesisOutcome> {
     const target = await this.resolve(caller.organizationId, dto);
     this.requireLive(target);
+    if (opts.kind !== 'PREVIEW') await this.usage.assertCredits(caller.organizationId);
     const { text, chunks } = this.prepare(target, dto.text, opts.maxChars ?? this.config.get('VOICE_TTS_MAX_CHARS'));
     const row = target.provider;
     const outputFormat = dto.outputFormat ?? row.outputFormat;
@@ -209,6 +213,7 @@ export class VoiceSpeechService {
   async stream(caller: Caller, dto: SpeechDto, sink: AudioSink, opts: { kind?: GenerationKind } = {}): Promise<void> {
     const target = await this.resolve(caller.organizationId, dto);
     this.requireLive(target);
+    if (opts.kind !== 'PREVIEW') await this.usage.assertCredits(caller.organizationId);
     if (!target.provider.capabilities.includes('streaming')) throw voiceError(400, 'VOICE_PROVIDER_NO_STREAMING', `${target.provider.name} does not support streaming.`);
     const { text, chunks } = this.prepare(target, dto.text, this.config.get('VOICE_TTS_MAX_CHARS'));
     const row = target.provider;

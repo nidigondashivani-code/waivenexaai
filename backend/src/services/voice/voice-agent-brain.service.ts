@@ -1,14 +1,19 @@
-import type { SubscriptionGuard } from '#app/services/billing/subscription-guard.js';
 import { HttpException } from '#app/utils/http-exceptions.js';
 import { LlmError, type ChatReply, type ChatRequest } from '#app/services/ai/llm/llm-provider.interface.js';
 import { LlmService } from '#app/services/ai/llm/llm.service.js';
 import { SettingsService } from '#app/services/settings/settings.service.js';
+import { KnowledgeService } from '#app/services/knowledge/knowledge.service.js';
+import { Logger } from '#app/logs/logger.js';
+import { keywordsOf } from '#app/utils/knowledge/keywords.js';
+import type { SearchHit } from '#app/interfaces/knowledge/knowledge.interfaces.js';
+import type { AgentRow } from '#app/helpers/voice/views.js';
 import type { AgentRespondDto } from '#app/dto/voice/agent-voice.dto.js';
 import { voiceError } from '#app/services/voice/exceptions/voice-http.exception.js';
 import { VoiceAgentsRepository } from '#app/repositories/voice/voice-agents.repository.js';
 import { buildAgentSystemPrompt, isHandoff, toSpokenText } from '#app/utils/voice/agent-prompt.js';
 import { SentenceChunker } from '#app/utils/voice/sentence-chunker.js';
 import { VoiceSpeechService, type Caller } from './voice-speech.service.js';
+import type { CreditService } from '#app/services/billing/credit.service.js';
 
 /** Spoken replies are short; the organization's maxOutputTokens applies below this cap. */
 const MAX_REPLY_TOKENS = 400;
@@ -16,7 +21,8 @@ const MAX_REPLY_TOKENS = 400;
 /**
  * The voice agent workflow, one turn:
  *
- *   user message → agent brain (LLM with the agent's persona and the org's AI defaults)
+ *   user message → facts from the agent's knowledge bases
+ *               → agent brain (LLM with the agent's persona, those facts and the org's AI defaults)
  *               → reply text → agent voice (ElevenLabs, via VoiceSpeechService) → audio
  *
  * Stateless: the caller sends earlier turns in `history`. The model is whatever LlmService serves
@@ -24,22 +30,61 @@ const MAX_REPLY_TOKENS = 400;
  * so usage is attributed to the agent.
  */
 export class VoiceAgentBrainService {
+  private readonly logger = new Logger('VoiceAgentBrain');
+
   constructor(
     private readonly agents: VoiceAgentsRepository,
     private readonly llm: LlmService,
     private readonly settings: SettingsService,
     private readonly speech: VoiceSpeechService,
-    private readonly subscriptions?: SubscriptionGuard,
+    private readonly knowledge: KnowledgeService,
+    /** Charges one credit per reply (absent in unit tests that do not meter credits) */
+    private readonly credits?: Pick<CreditService, 'assertAvailable' | 'charge'>,
   ) {}
+
+  private charge(caller: Caller, agentId: string, llm: { model: string; promptTokens?: number | null; completionTokens?: number | null }) {
+    return this.credits?.charge({
+      organizationId: caller.organizationId,
+      userId: caller.userId,
+      feature: 'ai_chat',
+      metadata: { agentId, model: llm.model, promptTokens: llm.promptTokens ?? null, completionTokens: llm.completionTokens ?? null },
+    });
+  }
+
+  /** Passages for this question, or undefined when no knowledge base is attached. */
+  private async facts(organizationId: string, agent: AgentRow, dto: AgentRespondDto): Promise<SearchHit[] | undefined> {
+    const use = (agent.knowledge ?? {}) as { faqs?: boolean; documents?: boolean; policies?: boolean };
+    // The switches narrow what is used; with none of them set everything attached is used.
+    const narrowed = !!(use.faqs || use.documents || use.policies);
+    const sources = (await this.agents.answerSources(agent.id)).filter((s) => !narrowed || use.policies || s.type !== 'POLICY');
+    if (!sources.length) return undefined;
+    const excludeKinds = !narrowed ? [] : [
+      ...(use.faqs ? [] : ['faq']),
+      ...(use.documents || use.policies ? [] : ['document', 'website', 'audio-transcript', 'video-transcript']),
+    ];
+    // "And how much is it?" only makes sense with the question before it.
+    const previous = (dto.history ?? []).filter((t) => t.role === 'user').at(-1)?.content ?? '';
+    const query = keywordsOf(dto.message).length < 3 ? `${dto.message} ${previous}` : dto.message;
+    try {
+      return await this.knowledge.retrieveForAgent(organizationId, {
+        baseIds: [...new Set(sources.map((s) => s.baseId!))], departmentId: agent.departmentId, query, excludeKinds,
+      });
+    } catch (e) {
+      this.logger.error(`Knowledge search for agent ${agent.id} failed: ${(e as Error).message}`);
+      return [];
+    }
+  }
 
   /** The model request for one turn: the agent persona, the org's AI defaults, history and the message. */
   private async prepare(caller: Caller, agentId: string, dto: AgentRespondDto, signal?: AbortSignal) {
     const { organizationId } = caller;
     const agent = await this.agents.findById(organizationId, agentId);
     if (!agent) throw voiceError(404, 'VOICE_AGENT_NOT_FOUND', 'Voice agent not found.');
-    const [org, ai] = await Promise.all([
+    await this.credits?.assertAvailable(organizationId, 'ai_chat');
+    const [org, ai, facts] = await Promise.all([
       this.agents.organizationName(organizationId),
       this.settings.getAi(organizationId),
+      this.facts(organizationId, agent, dto),
     ]);
     const languages = (agent.languages ?? {}) as { primary?: string };
     const language = dto.language ?? languages.primary ?? ai.aiResponseLanguage;
@@ -49,7 +94,9 @@ export class VoiceAgentBrainService {
       agent: { name: agent.name, role: agent.role, description: agent.description, businessCategory: agent.businessCategory, personality: (agent.personality ?? {}) as Record<string, never> },
       language,
       ai: { tone: ai.aiTone, systemPrompt: ai.defaultSystemPrompt, guardrails: ai.promptGuardrails, handoffMessage: ai.handoffMessage },
+      knowledge: facts,
     });
+    const sources = [...new Map((facts ?? []).map((h) => [h.documentId, { documentId: h.documentId, title: h.title }])).values()];
 
     const request: ChatRequest = {
       messages: [{ role: 'system', content: system }, ...(dto.history ?? []).map((t) => ({ role: t.role, content: t.content })), { role: 'user', content: dto.message }],
@@ -57,20 +104,20 @@ export class VoiceAgentBrainService {
       maxTokens: Math.min(ai.aiMaxOutputTokens, MAX_REPLY_TOKENS),
       signal,
     };
-    return { request, language, handoffMessage: ai.handoffMessage };
+    return { request, language, handoffMessage: ai.handoffMessage, sources };
   }
 
   async respond(caller: Caller, agentId: string, dto: AgentRespondDto, signal?: AbortSignal) {
-    const { request, language, handoffMessage } = await this.prepare(caller, agentId, dto, signal);
+    const { request, language, handoffMessage, sources } = await this.prepare(caller, agentId, dto, signal);
     let llm;
     try {
-      await this.subscriptions?.provider(caller.organizationId);
       llm = await this.llm.chat(request);
     } catch (e) {
       if (e instanceof LlmError) throw voiceError(e.status, `LLM_${e.code}`, e.message);
       throw e;
     }
     const reply = toSpokenText(llm.text) || handoffMessage;
+    await this.charge(caller, agentId, llm);
 
     const base = {
       agentId,
@@ -78,6 +125,8 @@ export class VoiceAgentBrainService {
       reply,
       language,
       handoff: isHandoff(reply, handoffMessage),
+      /** Documents whose passages the agent was given for this answer */
+      sources,
       llm: { provider: llm.provider, model: llm.model, latencyMs: llm.latencyMs, promptTokens: llm.promptTokens, completionTokens: llm.completionTokens, finishReason: llm.finishReason },
     };
     if (dto.speak === false) return { ...base, audio: null };
@@ -107,7 +156,7 @@ export class VoiceAgentBrainService {
    */
   async respondStream(caller: Caller, agentId: string, dto: AgentRespondDto, emit: (event: BrainEvent) => Promise<void>, signal?: AbortSignal) {
     const started = Date.now();
-    const { request, language, handoffMessage } = await this.prepare(caller, agentId, dto, signal);
+    const { request, language, handoffMessage, sources } = await this.prepare(caller, agentId, dto, signal);
     const speak = dto.speak !== false;
     const chunker = new SentenceChunker();
     const timings = { firstTextMs: null as number | null, firstAudioMs: null as number | null, totalMs: 0 };
@@ -147,7 +196,6 @@ export class VoiceAgentBrainService {
     };
 
     let llm: ChatReply;
-    await this.subscriptions?.provider(caller.organizationId);
     const stream = this.llm.chatStream(request);
     try {
       while (true) {
@@ -172,6 +220,7 @@ export class VoiceAgentBrainService {
     await emitted;
 
     const reply = toSpokenText(llm.text) || handoffMessage;
+    await this.charge(caller, agentId, llm);
     timings.totalMs = Date.now() - started;
     await emit({
       type: 'done',
@@ -179,6 +228,8 @@ export class VoiceAgentBrainService {
       reply,
       language,
       handoff: isHandoff(reply, handoffMessage),
+      /** Documents whose passages the agent was given for this answer */
+      sources,
       llm: { provider: llm.provider, model: llm.model, latencyMs: llm.latencyMs, promptTokens: llm.promptTokens, completionTokens: llm.completionTokens, finishReason: llm.finishReason },
       timings,
     });
@@ -198,7 +249,7 @@ export type BrainEvent =
   | ({ type: 'audio'; index: number; text: string } & Awaited<ReturnType<VoiceSpeechService['generate']>>)
   | { type: 'audio_error'; index: number; status: number; code: string; message: string }
   | { type: 'error'; status: number; code: string; message: string }
-  | { type: 'done'; agentId: string; reply: string; language: string; handoff: boolean; llm: Record<string, unknown>; timings: { firstTextMs: number | null; firstAudioMs: number | null; totalMs: number } };
+  | { type: 'done'; agentId: string; reply: string; language: string; handoff: boolean; sources: { documentId: string; title: string }[]; llm: Record<string, unknown>; timings: { firstTextMs: number | null; firstAudioMs: number | null; totalMs: number } };
 
 /** At most `limit` tasks at once; the rest wait their turn (FIFO). */
 class Semaphore {

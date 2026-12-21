@@ -36,6 +36,7 @@ import { DEMO_ORG_ID } from "@/services/mock/core/seed";
 import type { MockDb } from "@/services/mock/core/tables";
 import { VOICE_SEED } from "./ids";
 import { platformSettings, recordVoiceUsage } from "./shared";
+import { ofManagedAgent } from "./sectors";
 import { ofOrg, voiceSingletons, voiceTables, type VoiceCallRow, type VoiceConversationRow, type VoiceRecordingRow, type VoiceUsageRow } from "./tables";
 
 const MODULE = "Voice Studio";
@@ -1215,7 +1216,7 @@ function simulateInbound(ctx: OrgContext): SimulateInboundResult {
 
 function requireCall(ctx: OrgContext, id: string): CallRow {
   const c = callTable(ctx.db).find((x) => x.id === id && x.organizationId === ctx.organizationId);
-  if (!c) throw notFound("Call", "CALL_NOT_FOUND");
+  if (!c || !ofManagedAgent(ctx)(c)) throw notFound("Call", "CALL_NOT_FOUND");
   return c;
 }
 
@@ -1236,6 +1237,7 @@ function routes(r: Router) {
       const search = qs.str(query, "search");
       const rows = callTable(db)
         .filter((c) => c.organizationId === organizationId)
+        .filter(ofManagedAgent(ctx))
         .filter((c) => !statuses.length || statuses.includes(c.status))
         .filter((c) => !direction || c.direction === direction)
         .filter((c) => !agentId || c.agentId === agentId)
@@ -1260,7 +1262,7 @@ function routes(r: Router) {
       advanceCalls(db, organizationId);
       const tz = orgTimeZone(db, organizationId);
       const today = zoned(Date.now(), tz).date;
-      const mine = callTable(db).filter((c) => c.organizationId === organizationId);
+      const mine = callTable(db).filter((c) => c.organizationId === organizationId).filter(ofManagedAgent(ctx));
       const by = (s: CallStatus) => mine.filter((c) => c.status === s);
       const asc = (k: (c: CallRow) => string | null) => (x: CallRow, y: CallRow) => (k(x) ?? "").localeCompare(k(y) ?? "");
       return {

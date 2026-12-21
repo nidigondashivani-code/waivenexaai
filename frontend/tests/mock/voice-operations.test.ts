@@ -275,8 +275,11 @@ describe("voice operations: conversations and recordings", () => {
     expect(text).toContain("Transcript");
     expect(text).toContain(rec.customer.name);
 
+    // An employee sees the recordings of their own sector's agents only.
     signInAs("employee");
-    expect((await failure(call("DELETE", `${V}/recordings/${rec.id}`))).status).toBe(403);
+    const own = await call<Paginated<VoiceRecording>>("GET", `${V}/recordings?pageSize=200`);
+    expect(own.total).toBeLessThan(list.total);
+    expect(own.items.every((r) => ["Zara", "Nisha", "Dev"].includes(r.agent!.name))).toBe(true);
     signInAs("admin");
     await call("DELETE", `${V}/recordings/${rec.id}`);
     expect((await failure(call("GET", `${V}/recordings/${rec.id}`))).status).toBe(404);

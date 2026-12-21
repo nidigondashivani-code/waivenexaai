@@ -2,7 +2,7 @@ import { PriceNote, useCurrency } from "@/currency";
 import * as React from "react";
 import { dynamic } from "@/shared/controllers/router";
 import { Badge, Button, Card, Skeleton, Tabs, TabsList, TabsTrigger, cn } from "@wavenexa/ui";
-import { Check } from "lucide-react";
+import { Check, X } from "lucide-react";
 import { ErrorState, formatNumber, useCan } from "@/shared";
 import { usePlans } from "@/features/foundation/billing/services/api";
 import { type BillingCycle, type Plan, type PlanLimits } from "@/features/foundation/billing/models/types";
@@ -64,11 +64,11 @@ export function PlansTab() {
               </div>
               <p className="min-h-10 text-sm text-muted-foreground">{p.description}</p>
               <p className="tabular-nums">
-                <span className="text-2xl break-words font-extrabold">{price === 0 ? "Free" : display.price(p.id,activeCycle==="YEARLY"?"yearly":"monthly",price/100,data.currency)}</span>
-                {price > 0 && <span className="text-sm text-muted-foreground"> / {activeCycle === "YEARLY" ? "year" : "month"}</span>}
+                <span className="text-2xl break-words font-extrabold">{p.custom ? "Custom" : price === 0 ? "Free" : display.price(p.id,activeCycle==="YEARLY"?"yearly":"monthly",price/100,data.currency)}</span>
+                {!p.custom && price > 0 && <span className="text-sm text-muted-foreground"> / {activeCycle === "YEARLY" ? "year" : "month"}</span>}
               </p>
-              {canManage && !data.approvalRequired && (
-                <Button variant={p.recommended && !isCurrent ? "primary" : "outline"} disabled={isCurrent} onClick={() => setTarget(p)}>
+              {canManage && (
+                <Button variant={p.recommended && !isCurrent ? "primary" : "outline"} disabled={isCurrent || p.selectable === false} onClick={() => setTarget(p)}>
                   {isCurrent ? "Your plan" : p.rank > (data.plans.find((x) => x.current)?.rank ?? 0) ? `Upgrade to ${p.name}` : p.current ? `Switch to ${activeCycle.toLowerCase()}` : `Switch to ${p.name}`}
                 </Button>
               )}
@@ -85,6 +85,12 @@ export function PlansTab() {
                   <li key={f} className="flex items-start gap-2">
                     <Check className="mt-0.5 size-4 shrink-0 text-success" aria-hidden />
                     {f}
+                  </li>
+                ))}
+                {(p.limitations ?? []).map((l) => (
+                  <li key={l} className="flex items-start gap-2 text-muted-foreground">
+                    <X className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
+                    <span className="line-through">{l}</span>
                   </li>
                 ))}
               </ul>

@@ -1,5 +1,3 @@
-import { SubscriptionGuard } from '#app/services/billing/subscription-guard.js';
-import { TrialWorker } from '#app/services/billing/trial-worker.js';
 import type { AppConfigService } from '#app/config/app-config.service.js';
 import type { PrismaService } from '#app/prisma/prisma.service.js';
 import { UnitOfWork } from '#app/prisma/unit-of-work.js';
@@ -35,7 +33,19 @@ import { BillingService } from '#app/services/billing/billing.service.js';
 import { CouponsService } from '#app/services/billing/coupons.service.js';
 import { InvoicesService } from '#app/services/billing/invoices.service.js';
 import { PaymentMethodsService } from '#app/services/billing/payment-methods.service.js';
+import { PlanAccessService } from '#app/services/billing/plan-access.service.js';
 import { BillingProviderFactory } from '#app/services/billing/providers/billing-providers.js';
+import { RazorpayGateway } from '#app/services/billing/providers/razorpay-gateway.js';
+import { StripeGateway } from '#app/services/billing/providers/stripe-gateway.js';
+import { StripeSubscriptionService } from '#app/services/billing/stripe-subscription.service.js';
+import { SubscriptionService } from '#app/services/billing/subscription.service.js';
+import { TrialExpiryWorker } from '#app/services/billing/trial-expiry.worker.js';
+import { CreditService } from '#app/services/billing/credit.service.js';
+import { LeadsService } from '#app/services/leads/leads.service.js';
+import { AnalyticsService } from '#app/services/analytics/analytics.service.js';
+import { PlatformService } from '#app/services/platform/platform.service.js';
+import { SuperAdminService } from '#app/services/platform/super-admin.service.js';
+import { WebsiteCmsService } from '#app/services/platform/website-cms.service.js';
 import { UsageService } from '#app/services/billing/usage.service.js';
 import { CacheService } from '#app/services/cache/cache.service.js';
 import { RateLimitStorage } from '#app/services/cache/rate-limit.storage.js';
@@ -104,6 +114,7 @@ import { VoicePresetsService } from '#app/services/voice/voice-presets.service.j
 import { VoiceProfilesService } from '#app/services/voice/voice-profiles.service.js';
 import { VoiceProviderManager } from '#app/services/voice/voice-provider-manager.service.js';
 import { VoiceProvidersService } from '#app/services/voice/voice-providers.service.js';
+import { VoiceSectorsService } from '#app/services/voice/voice-sectors.service.js';
 import { VoiceSpeechService } from '#app/services/voice/voice-speech.service.js';
 import { VoiceUsageService } from '#app/services/voice/voice-usage.service.js';
 import { WebhookDeliveryService } from '#app/services/webhooks/webhook-delivery.service.js';
@@ -186,10 +197,17 @@ export function createServices({ config, prisma, mail, repositories: r }: Servic
 
   // services/billing
   const billingProviderFactory = new BillingProviderFactory(config);
+  const creditService = new CreditService(r.creditsRepository, usageService, domainEventsService);
+  const planAccessService = new PlanAccessService(r.creditsRepository);
   const invoicesService = new InvoicesService(r.invoicesRepository, r.paymentMethodsRepository, auditService, domainEventsService);
   const couponsService = new CouponsService(r.couponsRepository);
   const billingService = new BillingService(r.billingRepository, r.invoicesRepository, r.couponsRepository, usageService, billingProviderFactory, invoicesService, couponsService, auditService, domainEventsService, config);
   const paymentMethodsService = new PaymentMethodsService(r.paymentMethodsRepository, auditService, domainEventsService);
+  const razorpayGateway = new RazorpayGateway(config);
+  const stripeGateway = new StripeGateway(config);
+  const subscriptionService = new SubscriptionService(billingService, creditService, razorpayGateway, r.paymentTransactionsRepository, billingProviderFactory, auditService);
+  const stripeSubscriptionService = new StripeSubscriptionService(billingService, creditService, stripeGateway, r.paymentTransactionsRepository, auditService, config);
+  const trialExpiryWorker = new TrialExpiryWorker(subscriptionService, config);
 
   // services/cache
   const rateLimitStorage = new RateLimitStorage(redisService);
@@ -216,9 +234,8 @@ export function createServices({ config, prisma, mail, repositories: r }: Servic
   // services/knowledge
   const knowledgeConfig = new KnowledgeConfig();
   const embeddingClient = new EmbeddingClient(knowledgeConfig);
-  const subscriptionGuard = new SubscriptionGuard(prisma);
-  const knowledgeIndexer = new KnowledgeIndexer(unitOfWork, r.knowledgeIndexRepository, r.knowledgeSettingsRepository, embeddingClient, knowledgeConfig, subscriptionGuard);
-  const knowledgeService = new KnowledgeService(unitOfWork, r.knowledgeDirectoryRepository, r.knowledgeBasesRepository, r.knowledgeCollectionsRepository, r.knowledgeDocumentsRepository, r.knowledgeAuditRepository, r.knowledgeSettingsRepository, r.knowledgeSearchRepository, embeddingClient, subscriptionGuard);
+  const knowledgeIndexer = new KnowledgeIndexer(unitOfWork, r.knowledgeIndexRepository, r.knowledgeSettingsRepository, embeddingClient, knowledgeConfig);
+  const knowledgeService = new KnowledgeService(unitOfWork, r.knowledgeDirectoryRepository, r.knowledgeBasesRepository, r.knowledgeCollectionsRepository, r.knowledgeDocumentsRepository, r.knowledgeAuditRepository, r.knowledgeSettingsRepository, r.knowledgeSearchRepository, embeddingClient, auditService, creditService, planAccessService);
   const ingestionClient = new IngestionClient(knowledgeConfig);
   const knowledgeIngestionService = new KnowledgeIngestionService(knowledgeService, ingestionClient, knowledgeConfig);
 
@@ -240,14 +257,14 @@ export function createServices({ config, prisma, mail, repositories: r }: Servic
   const organizationSettingsService = new OrganizationSettingsService(r.organizationSettingsRepository, organizationChangeRecorder);
 
   // services/organizations
-  const organizationsService = new OrganizationsService(r.organizationsRepository, unitOfWork);
+  const organizationsService = new OrganizationsService(r.organizationsRepository, unitOfWork, creditService);
 
   // services/permissions
   const permissionCatalogService = new PermissionCatalogService(r.permissionsRepository);
   const permissionsService = new PermissionsService(r.permissionsRepository, permissionCatalogService, permissionResolver, auditService, domainEventsService);
 
   // services/rbac
-  const membershipResolver = new MembershipResolver(r.membershipRepository, permissionResolver, accessPolicyService, subscriptionGuard);
+  const membershipResolver = new MembershipResolver(r.membershipRepository, permissionResolver, accessPolicyService);
 
   // services/roles
   const rolesService = new RolesService(r.rolesRepository, memberDirectoryService, permissionCatalogService, permissionResolver, auditService, domainEventsService);
@@ -273,7 +290,7 @@ export function createServices({ config, prisma, mail, repositories: r }: Servic
 
   // services/users
   const usersService = new UsersService(r.usersRepository, auditService, domainEventsService, permissionResolver, passwordResetService);
-  const invitationsService = new InvitationsService(r.invitationsRepository, r.usersRepository, usersService, auditService, domainEventsService, permissionResolver, mail, config, authService, passwordResetService);
+  const invitationsService = new InvitationsService(r.invitationsRepository, r.usersRepository, usersService, auditService, domainEventsService, permissionResolver, mail, config, authService, passwordResetService, planAccessService);
 
   // services/voice-gateway
   const gatewayEnv = new GatewayEnv(config);
@@ -282,20 +299,21 @@ export function createServices({ config, prisma, mail, repositories: r }: Servic
 
   // services/voice
   const voiceProviderRegistry = new VoiceProviderRegistry(BUILT_IN_PROVIDERS);
-  const voiceProviderManager = new VoiceProviderManager(r.voiceProvidersRepository, voiceProviderRegistry, encryptionService, config, subscriptionGuard);
+  const voiceProviderManager = new VoiceProviderManager(r.voiceProvidersRepository, voiceProviderRegistry, encryptionService, config);
   const voiceLibraryService = new VoiceLibraryService(r.voiceLibraryRepository, voiceProviderManager, cacheService, config);
   const voiceProfilesService = new VoiceProfilesService(r.voiceProfilesRepository, voiceLibraryService, auditService);
   const voiceAudioStorage = new VoiceAudioStorage(config);
-  const voiceUsageService = new VoiceUsageService(r.voiceUsageRepository, voiceAudioStorage);
+  const voiceUsageService = new VoiceUsageService(r.voiceUsageRepository, voiceAudioStorage, creditService);
   const voiceSpeechService = new VoiceSpeechService(r.voiceSpeechRepository, voiceProviderManager, voiceLibraryService, voiceUsageService, config);
   const voiceAgentVoiceService = new VoiceAgentVoiceService(r.voiceAgentsRepository, voiceProviderManager, voiceLibraryService, voiceProfilesService, voiceSpeechService, auditService);
-  const agentDraftsService = new AgentDraftsService(unitOfWork, r.voiceAgentsRepository, voiceAgentVoiceService, auditService);
-  const voiceAgentBrainService = new VoiceAgentBrainService(r.voiceAgentsRepository, llmService, settingsService, voiceSpeechService, subscriptionGuard);
+  const agentDraftsService = new AgentDraftsService(unitOfWork, r.voiceAgentsRepository, voiceAgentVoiceService, auditService, planAccessService);
+  const voiceAgentBrainService = new VoiceAgentBrainService(r.voiceAgentsRepository, llmService, settingsService, voiceSpeechService, knowledgeService, creditService);
   const voiceOptionsService = new VoiceOptionsService(r.voiceOptionsRepository, unitOfWork, voiceLibraryService, auditService);
-  const voiceCallsService = new VoiceCallsService(r.voiceCallsRepository, voiceOptionsService, auditService);
+  const voiceCallsService = new VoiceCallsService(r.voiceCallsRepository, voiceOptionsService, auditService, creditService, prisma);
   const voiceCatalogService = new VoiceCatalogService(r.voiceCatalogRepository, unitOfWork, auditService);
-  const voiceClonesService = new VoiceClonesService(r.voiceClonesRepository, voiceProviderManager, voiceLibraryService, cacheService, auditService);
+  const voiceClonesService = new VoiceClonesService(r.voiceClonesRepository, voiceProviderManager, voiceLibraryService, cacheService, auditService, planAccessService);
   const voiceDashboardService = new VoiceDashboardService(r.voiceReportsRepository, voiceCallsService, cacheService);
+  const voiceSectorsService = new VoiceSectorsService(r.voiceSectorsRepository, auditService);
   const voiceGenerationsService = new VoiceGenerationsService(voiceUsageService, voiceAudioStorage);
   const voiceHistoryService = new VoiceHistoryService(r.voiceHistoryRepository, voiceOptionsService, auditService);
   const voiceMetricsService = new VoiceMetricsService(r.voiceReportsRepository, cacheService);
@@ -303,7 +321,7 @@ export function createServices({ config, prisma, mail, repositories: r }: Servic
   const voiceProvidersService = new VoiceProvidersService(r.voiceProvidersRepository, voiceProviderManager, voiceLibraryService, voiceUsageService, encryptionService, auditService);
 
   // services/webhooks
-  const webhookDeliveryService = new WebhookDeliveryService(r.webhookDeliveriesRepository, encryptionService, config, domainEventsService, auditService, subscriptionGuard);
+  const webhookDeliveryService = new WebhookDeliveryService(r.webhookDeliveriesRepository, encryptionService, config, domainEventsService, auditService);
   const webhookDispatcher = new WebhookDispatcher(r.webhookDeliveriesRepository, domainEventsService, webhookDeliveryService);
   const webhookWorker = new WebhookWorker(r.webhookDeliveriesRepository, config, webhookDeliveryService);
   const webhooksService = new WebhooksService(r.webhooksRepository, encryptionService, webhookDeliveryService, auditService, domainEventsService);
@@ -312,10 +330,23 @@ export function createServices({ config, prisma, mail, repositories: r }: Servic
   const workspacesService = new WorkspacesService(r.workspacesRepository, memberDirectoryService, auditService, domainEventsService);
 
   // composed from the services above
-  const organizationSignupService = new OrganizationSignupService(authService, organizationsService, r.userAccountRepository);
+  const organizationSignupService = new OrganizationSignupService(authService, organizationsService, r.userAccountRepository, creditService);
+
+  // CRM, analytics and the platform administrators' API
+  const leadsService = new LeadsService(r.leadsRepository, memberDirectoryService, auditService, domainEventsService);
+  const analyticsService = new AnalyticsService(r.analyticsRepository, creditService);
+  const platformService = new PlatformService(r.platformRepository, creditService, auditService, domainEventsService);
+  const superAdminService = new SuperAdminService(r.superAdminRepository, platformService, creditService, auditService, billingService);
+  const websiteCmsService = new WebsiteCmsService(r.websiteRepository, auditService);
   const profileService = new ProfileService(r.userAccountRepository, authService, auditService);
 
   return {
+    creditService,
+    leadsService,
+    analyticsService,
+    platformService,
+    superAdminService,
+    websiteCmsService,
     domainEventsService,
     activityExportService,
     activityQueryService,
@@ -344,6 +375,12 @@ export function createServices({ config, prisma, mail, repositories: r }: Servic
     couponsService,
     invoicesService,
     paymentMethodsService,
+    planAccessService,
+    razorpayGateway,
+    stripeGateway,
+    stripeSubscriptionService,
+    subscriptionService,
+    trialExpiryWorker,
     billingProviderFactory,
     usageService,
     cacheService,
@@ -363,8 +400,6 @@ export function createServices({ config, prisma, mail, repositories: r }: Servic
     knowledgeConfig,
     locationsService,
     memberDirectoryService,
-    subscriptionGuard,
-    trialWorker: new TrialWorker(prisma, notificationService),
     notificationRules,
     notificationService,
     notificationsService,
@@ -413,6 +448,7 @@ export function createServices({ config, prisma, mail, repositories: r }: Servic
     voiceOptionsService,
     voicePresetsService,
     voiceProfilesService,
+    voiceSectorsService,
     voiceProviderManager,
     voiceProvidersService,
     voiceSpeechService,

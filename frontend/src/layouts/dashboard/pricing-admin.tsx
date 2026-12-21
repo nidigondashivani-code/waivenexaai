@@ -11,7 +11,7 @@ export function PricingAdmin() {
   const [draft,setDraft] = useState<{settings:Settings;version:number}>();
   const save = useMutation({
     mutationFn: (body:{settings:Settings;version:number}) =>
-      request("/platform/trials/pricing",{method:"POST",body:{...body.settings,version:body.version}}),
+      request("/admin/display-pricing",{method:"POST",body:{...body.settings,version:body.version}}),
     onSuccess: async ()=>{
       await client.invalidateQueries({queryKey:["display-pricing"]});
       setDraft(undefined);
@@ -41,7 +41,7 @@ export function PricingAdmin() {
         </div>
         <p>{fx ? "1 USD = "+fx.rates[code]+" "+code+" · "+new Date(fx.updated).toLocaleString() : "Rates unavailable"}</p>
         <p>Enter monthly and full yearly display prices. Leave blank for catalog prices or estimates. Billing is unchanged.</p>
-        {["marketing-starter","marketing-growth",...Object.keys(config.catalog).filter(p=>p!=="free")].map(plan=>
+        {Object.keys(config.catalog).filter(p=>p!=="free").map(plan=>
           <div key={plan} className="grid max-w-2xl grid-cols-1 min-[375px]:grid-cols-2 items-end gap-2 sm:grid-cols-3">
             <strong className="min-[375px]:col-span-2 capitalize sm:col-span-1">{plan.replace("-"," ")}</strong>
             {["monthly","yearly"].map(cycle=>{

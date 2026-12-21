@@ -144,7 +144,7 @@ export function profileView(
   p: ProfileRow,
   voice: VoiceRow | null,
   providerKey: VoiceProviderKey,
-  extra: { usedByAgents: number; createdBy: UserSummary | null },
+  extra: { usedByAgents: number; createdBy: UserSummary | null; department?: { id: string; name: string } | null; canEdit?: boolean },
 ) {
   const settings = readSettings(p.settings);
   return {
@@ -168,6 +168,11 @@ export function profileView(
     speakerBoost: settings.speakerBoost,
     pronunciation: readRules(p.pronunciation),
     isDefault: p.isDefault,
+    departmentId: p.departmentId,
+    department: extra.department ? { id: extra.department.id, name: extra.department.name } : null,
+    enabled: p.enabled,
+    /** Whether the caller may change the profile (it belongs to their sector, or they created it) */
+    canEdit: extra.canEdit ?? true,
     usedByAgents: extra.usedByAgents,
     createdBy: extra.createdBy,
     createdAt: iso(p.createdAt)!,
@@ -207,6 +212,8 @@ export function cloneView(c: CloneRow, providerKey: VoiceProviderKey, users: Map
       confirmedAt: iso(c.consentConfirmedAt),
     },
     permissions: { visibility: lower<'private' | 'team' | 'organization'>(c.visibility), userIds: c.sharedUserIds },
+    departmentId: c.departmentId,
+    enabled: c.enabled,
     error: c.error,
     createdBy: c.createdById ? (users.get(c.createdById) ?? null) : null,
     createdAt: iso(c.createdAt)!,
@@ -310,10 +317,11 @@ export function agentView(
   a: AgentRow,
   extra: {
     department: { id: string; name: string } | null;
-    voiceProfile: { id: string; name: string; voiceName: string | null } | null;
+    voiceProfile: { id: string; name: string; voiceName: string | null; enabled?: boolean } | null;
     knowledgeSourceIds: string[];
     stats: AgentStats;
     createdBy: UserSummary | null;
+    canEdit?: boolean;
   },
 ) {
   const personality = obj(a.personality);
@@ -380,6 +388,9 @@ export function agentView(
     },
     tests: Array.isArray(a.tests) ? a.tests : [],
     status: a.status,
+    enabled: a.enabled,
+    /** Whether the caller may change, publish or delete the agent */
+    canEdit: extra.canEdit ?? true,
     wizardStep: a.wizardStep,
     version: a.version,
     publishedAt: iso(a.publishedAt),

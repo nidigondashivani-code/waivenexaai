@@ -1,5 +1,6 @@
 import type { Prisma } from '#app/prisma/generated/prisma/client.js';
 import { PrismaService } from '#app/prisma/prisma.service.js';
+import { visibleGeneration } from './voice-access.filters.js';
 
 const SUMMARY_SELECT = {
   id: true, providerKey: true, voiceId: true, voiceName: true, providerVoiceId: true, kind: true,
@@ -45,7 +46,7 @@ export class VoiceUsageRepository {
   summaryBatch(organizationId: string, from: Date, filter: { agentId?: string; providerId?: string }, take: number, after?: GenerationCursor): Promise<GenerationSummaryRow[]> {
     return this.prisma.voiceGeneration.findMany({
       where: {
-        organizationId, createdAt: { gte: from },
+        organizationId, createdAt: { gte: from }, AND: [visibleGeneration()],
         ...(filter.agentId && { agentId: filter.agentId }), ...(filter.providerId && { providerId: filter.providerId }),
         ...(after && { OR: [{ createdAt: { lt: after.createdAt } }, { createdAt: after.createdAt, id: { lt: after.id } }] }),
       },
@@ -57,6 +58,7 @@ export class VoiceUsageRepository {
   page(organizationId: string, filter: GenerationFilter, skip: number, take: number) {
     const where = {
       organizationId,
+      ...visibleGeneration(),
       ...(filter.agentId ? { agentId: filter.agentId } : {}),
       ...(filter.voiceId ? { voiceId: filter.voiceId } : {}),
       ...(filter.kind ? { kind: filter.kind } : {}),
@@ -69,6 +71,6 @@ export class VoiceUsageRepository {
   }
 
   find(organizationId: string, id: string) {
-    return this.prisma.voiceGeneration.findFirst({ where: { id, organizationId } });
+    return this.prisma.voiceGeneration.findFirst({ where: { id, organizationId, ...visibleGeneration() } });
   }
 }

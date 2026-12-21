@@ -4,7 +4,7 @@
  * moment the database is seeded, so the data always looks recent.
  */
 import { DEMO_ACCOUNTS, DEMO_PASSWORD } from "@/services/auth/demo-accounts";
-import { APP_ROLE_TO_ORG_ROLE } from "@/services/auth/roles";
+
 import type { SystemRole } from "@/shared/models/types";
 import { daysAgo, daysFromNow, minutesAgo, prng } from "../http";
 import type { AccountRow, CoreTables, CustomRoleRow, DepartmentRow, MembershipRow, MembershipStatus, OrganizationRow, TeamMemberRow, TeamRow } from "./tables";
@@ -15,16 +15,16 @@ export const DEMO_ORG_ID = "org_waivenexa";
 export const SEED_USERS = {
   superAdmin: "usr_aarav",
   admin: "usr_priya",
-  manager: "usr_rohan",
+  employeeLead: "usr_ishaan",
   employee: "usr_ananya",
 } as const;
 
-const DEMO_IDS = [SEED_USERS.superAdmin, SEED_USERS.admin, SEED_USERS.manager, SEED_USERS.employee];
+const DEMO_IDS = [SEED_USERS.superAdmin, SEED_USERS.admin, SEED_USERS.employee];
 
 const DEPARTMENTS: { id: string; name: string; description: string; head: string }[] = [
   { id: "dep_exec", name: "Executive", description: "Leadership, strategy and company operations.", head: SEED_USERS.superAdmin },
   { id: "dep_eng", name: "Engineering", description: "Platform, AI and infrastructure engineering.", head: "usr_vikram" },
-  { id: "dep_sales", name: "Sales", description: "New business and enterprise accounts.", head: SEED_USERS.manager },
+  { id: "dep_sales", name: "Sales", description: "New business and enterprise accounts.", head: SEED_USERS.employeeLead },
   { id: "dep_cs", name: "Customer Success", description: "Onboarding, support and renewals.", head: "usr_meera" },
   { id: "dep_mkt", name: "Marketing", description: "Brand, demand generation and content.", head: "usr_sofia" },
   { id: "dep_ops", name: "IT & Operations", description: "Internal tools, security, finance and people ops.", head: SEED_USERS.admin },
@@ -45,8 +45,8 @@ interface Person {
 
 const PEOPLE: Person[] = [
   { id: "usr_vikram", first: "Vikram", last: "Nair", title: "VP of Engineering", dept: "dep_eng", role: "ADMIN", mfa: true },
-  { id: "usr_meera", first: "Meera", last: "Krishnan", title: "Head of Customer Success", dept: "dep_cs", role: "MANAGER", mfa: true },
-  { id: "usr_sofia", first: "Sofia", last: "Fernandes", title: "Marketing Director", dept: "dep_mkt", role: "MANAGER" },
+  { id: "usr_meera", first: "Meera", last: "Krishnan", title: "Head of Customer Success", dept: "dep_cs", role: "MEMBER", mfa: true },
+  { id: "usr_sofia", first: "Sofia", last: "Fernandes", title: "Marketing Director", dept: "dep_mkt", role: "MEMBER" },
   { id: "usr_arjun", first: "Arjun", last: "Reddy", title: "Senior Backend Engineer", dept: "dep_eng", role: "MEMBER", mfa: true },
   { id: "usr_kavya", first: "Kavya", last: "Pillai", title: "Frontend Engineer", dept: "dep_eng", role: "MEMBER" },
   { id: "usr_daniel", first: "Daniel", last: "Brooks", title: "ML Engineer", dept: "dep_eng", role: "MEMBER", mfa: true },
@@ -58,19 +58,19 @@ const PEOPLE: Person[] = [
   { id: "usr_karan", first: "Karan", last: "Malhotra", title: "Implementation Manager", dept: "dep_cs", role: "MEMBER" },
   { id: "usr_aisha", first: "Aisha", last: "Rahman", title: "Content Strategist", dept: "dep_mkt", role: "MEMBER" },
   { id: "usr_tanvi", first: "Tanvi", last: "Joshi", title: "Product Designer", dept: "dep_eng", role: "MEMBER" },
-  { id: "usr_rahul", first: "Rahul", last: "Bose", title: "Finance Analyst", dept: "dep_ops", role: "VIEWER" },
+  { id: "usr_rahul", first: "Rahul", last: "Bose", title: "Finance Analyst", dept: "dep_ops", role: "MEMBER" },
   { id: "usr_emma", first: "Emma", last: "Wilson", title: "People Operations", dept: "dep_ops", role: "MEMBER" },
   { id: "usr_siddharth", first: "Siddharth", last: "Rao", title: "Security Engineer", dept: "dep_ops", role: "ADMIN", mfa: true },
   { id: "usr_nikhil", first: "Nikhil", last: "Desai", title: "Solutions Consultant", dept: "dep_sales", role: "MEMBER", status: "DEACTIVATED" },
   { id: "usr_olivia", first: "Olivia", last: "Chen", title: "Growth Marketer", dept: "dep_mkt", role: "MEMBER", status: "INVITED" },
-  { id: "usr_farhan", first: "Farhan", last: "Ali", title: "Data Analyst", dept: "dep_ops", role: "VIEWER", status: "INVITED" },
+  { id: "usr_farhan", first: "Farhan", last: "Ali", title: "Data Analyst", dept: "dep_ops", role: "MEMBER", status: "INVITED" },
 ];
 
 const TEAMS: { id: string; name: string; description: string; dept: string; manager: string; members: string[] }[] = [
   { id: "team_platform", name: "Platform", description: "Core APIs, auth and multi-tenancy.", dept: "dep_eng", manager: "usr_vikram", members: ["usr_arjun", "usr_neha", "usr_kavya"] },
   { id: "team_ai", name: "AI & Voice", description: "LLM orchestration, voice agents and RAG.", dept: "dep_eng", manager: "usr_daniel", members: ["usr_daniel", "usr_arjun", "usr_tanvi"] },
-  { id: "team_enterprise", name: "Enterprise Sales", description: "Strategic and enterprise accounts.", dept: "dep_sales", manager: SEED_USERS.manager, members: ["usr_liam", "usr_ishaan", "usr_nikhil"] },
-  { id: "team_sdr", name: "Inbound SDRs", description: "Qualify inbound leads and book demos.", dept: "dep_sales", manager: SEED_USERS.manager, members: ["usr_zara", "usr_ishaan"] },
+  { id: "team_enterprise", name: "Enterprise Sales", description: "Strategic and enterprise accounts.", dept: "dep_sales", manager: SEED_USERS.employeeLead, members: ["usr_liam", "usr_ishaan", "usr_nikhil"] },
+  { id: "team_sdr", name: "Inbound SDRs", description: "Qualify inbound leads and book demos.", dept: "dep_sales", manager: SEED_USERS.employeeLead, members: ["usr_zara", "usr_ishaan"] },
   { id: "team_support", name: "Support", description: "Tier 1 and tier 2 customer support.", dept: "dep_cs", manager: "usr_meera", members: [SEED_USERS.employee, "usr_divya"] },
   { id: "team_onboarding", name: "Onboarding", description: "Implementation and customer onboarding.", dept: "dep_cs", manager: "usr_karan", members: ["usr_karan", SEED_USERS.employee] },
   { id: "team_growth", name: "Growth", description: "Campaigns, content and lifecycle marketing.", dept: "dep_mkt", manager: "usr_sofia", members: ["usr_aisha", "usr_olivia"] },
@@ -153,7 +153,7 @@ export function seedCore(): CoreTables {
       password: DEMO_PASSWORD,
       emailVerified: true,
       mfaEnabled: false,
-      appRole: demo.role,
+      appRole: demo.role === "SUPER_ADMIN" ? "SUPER_ADMIN" : null,
       lastLoginAt: i === 0 ? minutesAgo(35) : daysAgo(i, 3),
       createdAt: joined,
       updatedAt: daysAgo(5),
@@ -162,7 +162,7 @@ export function seedCore(): CoreTables {
       id: `mem_${id.slice(4)}`,
       organizationId: DEMO_ORG_ID,
       userId: id,
-      role: APP_ROLE_TO_ORG_ROLE[demo.role],
+      role: demo.role === "SUPER_ADMIN" ? "OWNER" : demo.role,
       status: "ACTIVE",
       jobTitle: demo.jobTitle,
       departmentId: ["dep_exec", "dep_ops", "dep_sales", "dep_cs"][i]!,
@@ -209,7 +209,7 @@ export function seedCore(): CoreTables {
       customRoleIds: CUSTOM_ROLE_ASSIGNMENTS[p.id] ?? [],
       allow: p.id === "usr_kavya" ? ["webhook:read"] : [],
       deny: p.id === "usr_rahul" ? ["member:read"] : [],
-      invitedById: rand.pick([SEED_USERS.superAdmin, SEED_USERS.admin, SEED_USERS.manager]),
+      invitedById: rand.pick([SEED_USERS.superAdmin, SEED_USERS.admin, SEED_USERS.employeeLead]),
       invitationExpiresAt: status === "INVITED" ? daysFromNow(rand.int(2, 6)) : null,
       joinedAt: status === "INVITED" ? null : joined,
       deactivatedAt: status === "DEACTIVATED" ? daysAgo(45) : null,

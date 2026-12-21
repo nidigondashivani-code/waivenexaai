@@ -4,6 +4,8 @@ import { DEMO_ORG_ID } from "../core/seed";
 import voiceSeed from "../data/voice/knowledge.json";
 import { badRequest, notFound, nowIso, qs, uid } from "../http";
 import type { MockModule, OrgContext } from "../router";
+import { logAudit } from "../core/logs";
+import { assertCanManage, sectorFor, sectorIds, seesEverySector } from "../core/sector";
 
 type Tenant<T> = T & { organizationId: string };
 type Revision = Version & { text: string; chunks: Chunk[] };
@@ -59,13 +61,21 @@ export function seedKnowledgeDemo(db: MockDb) {
 }
 
 function audit(ctx: OrgContext, resourceId: string, action: string) {
+  const [subject = "", verb = ""] = action.split(".");
+  logAudit(ctx, {
+    module: "Knowledge", entityId: resourceId,
+    entityType: subject.startsWith("base") ? "KnowledgeBase" : subject.startsWith("collection") ? "KnowledgeCollection" : "KnowledgeDocument",
+    action: verb === "created" ? "CREATE" : verb === "deleted" ? "DELETE" : "UPDATE",
+    newValue: verb === "deleted" ? null : { id: resourceId, event: action },
+  });
   events(ctx).push({ organizationId: ctx.organizationId, id: uid("ka"), resourceId, action, actorId: ctx.user.id, createdAt: nowIso() });
 }
 
 function visible(ctx: OrgContext, row: Tenant<Base | CollectionRow>) {
   if (row.organizationId !== ctx.organizationId) return false;
+  if (seesEverySector(ctx)) return true;
   if (row.ownerId === ctx.user.id || ["ORGANIZATION", "PUBLIC"].includes(row.visibility)) return true;
-  if (row.visibility === "DEPARTMENT" && row.departmentId && row.departmentId === ctx.membership.departmentId) return true;
+  if (row.visibility === "DEPARTMENT" && row.departmentId && sectorIds(ctx).includes(row.departmentId)) return true;
   return row.visibility === "TEAM" && "teamId" in row && ctx.db.teamMembers.some((member) => member.teamId === row.teamId && member.userId === ctx.user.id);
 }
 
@@ -83,6 +93,18 @@ function visibleDocuments(ctx: OrgContext) {
   const collectionIds = new Set(visibleCollections(ctx).map((row) => row.id));
   return documents(ctx).filter((row) => row.organizationId === ctx.organizationId && baseIds.has(row.baseId) &&
     (!row.collectionId || collectionIds.has(row.collectionId)));
+}
+
+/** Changing a base or anything in it: its owner, its department's people, or an organization owner. */
+function writable<T extends Base>(ctx: OrgContext, base: T): T {
+  assertCanManage(ctx, { departmentId: base.departmentId, createdById: base.ownerId }, "knowledge base");
+  return base;
+}
+
+/** A base with its document count, for the voice sources built on it. */
+export function demoBase(ctx: OrgContext, id: string) {
+  const base = visibleBases(ctx, true).find((row) => row.id === id);
+  return base && { id, name: base.name, archived: !!base.archivedAt, documents: documents(ctx).filter((row) => row.baseId === id).length };
 }
 
 function find<T extends { id: string }>(rows: T[], id: string | undefined, label: string) {
@@ -115,7 +137,10 @@ function setVisibility(ctx: OrgContext, previous: Base | CollectionRow | undefin
 }
 
 function saveBase(ctx: OrgContext) {
-  const previous = ctx.params.id ? find(visibleBases(ctx, true), ctx.params.id, "Knowledge base") : undefined;
+  const previous = ctx.params.id ? writable(ctx, find(visibleBases(ctx, true), ctx.params.id, "Knowledge base")) : undefined;
+  // People who work in a department create knowledge for it.
+  if (!previous) ctx.body.departmentId = sectorFor(ctx, ctx.body.departmentId);
+  if (!previous && !seesEverySector(ctx)) ctx.body.visibility ??= "DEPARTMENT";
   const ownerId = ctx.body.ownerId || previous?.ownerId || ctx.user.id;
   if (!ctx.db.memberships.some((row) => row.organizationId === ctx.organizationId && row.userId === ownerId && row.status === "ACTIVE")) throw badRequest("Select an active organization member.");
   const { visibility, departmentId } = setVisibility(ctx, previous, false);
@@ -133,7 +158,7 @@ function saveBase(ctx: OrgContext) {
 
 function saveCollection(ctx: OrgContext) {
   const previous = ctx.params.id ? find(visibleCollections(ctx), ctx.params.id, "Collection") : undefined;
-  const base = find(visibleBases(ctx), previous?.baseId ?? ctx.body.baseId, "Knowledge base");
+  const base = writable(ctx, find(visibleBases(ctx), previous?.baseId ?? ctx.body.baseId, "Knowledge base"));
   const data: Tenant<CollectionRow> = {
     organizationId: ctx.organizationId, id: previous?.id ?? uid("kc"), baseId: base.id, ownerId: previous?.ownerId ?? ctx.user.id,
     name: text(ctx.body.name ?? previous?.name, "Name"), ...setVisibility(ctx, previous, true),
@@ -159,7 +184,7 @@ function version(ctx: OrgContext, content: string, revision: number): Revision {
 
 function saveDocument(ctx: OrgContext, input = ctx.body, documentId = ctx.params.id) {
   const old = documentId ? find(visibleDocuments(ctx), documentId, "Document") : undefined;
-  const base = find(visibleBases(ctx), old?.baseId ?? input.baseId, "Knowledge base");
+  const base = writable(ctx, find(visibleBases(ctx), old?.baseId ?? input.baseId, "Knowledge base"));
   const collectionId = input.collectionId === undefined ? old?.collectionId ?? null : input.collectionId || null;
   if (collectionId) find(visibleCollections(ctx).filter((row) => row.baseId === base.id), collectionId, "Collection");
   const kind = old?.kind ?? input.kind ?? "document";
@@ -238,7 +263,7 @@ const mockModule: MockModule = {
     org.post("/knowledge/bases", saveBase, manage);
     org.patch("/knowledge/bases/:id", saveBase, manage);
     org.delete("/knowledge/bases/:id", (ctx) => {
-      const row = find(visibleBases(ctx, true), ctx.params.id, "Knowledge base");
+      const row = writable(ctx, find(visibleBases(ctx, true), ctx.params.id, "Knowledge base"));
       ctx.db.knowledgeBases = bases(ctx).filter((item) => item.id !== row.id);
       ctx.db.knowledgeCollections = collections(ctx).filter((item) => item.baseId !== row.id);
       ctx.db.knowledgeDocuments = documents(ctx).filter((item) => item.baseId !== row.id);
@@ -250,6 +275,7 @@ const mockModule: MockModule = {
     org.patch("/knowledge/collections/:id", saveCollection, manage);
     org.delete("/knowledge/collections/:id", (ctx) => {
       const row = find(visibleCollections(ctx), ctx.params.id, "Collection");
+      writable(ctx, find(visibleBases(ctx), row.baseId, "Knowledge base"));
       ctx.db.knowledgeCollections = collections(ctx).filter((item) => item.id !== row.id);
       ctx.db.knowledgeDocuments = documents(ctx).filter((item) => item.collectionId !== row.id);
       audit(ctx, row.id, "collections.deleted");
@@ -261,6 +287,7 @@ const mockModule: MockModule = {
     org.patch("/knowledge/documents/:id", (ctx) => saveDocument(ctx), manage);
     org.delete("/knowledge/documents/:id", (ctx) => {
       const row = find(visibleDocuments(ctx), ctx.params.id, "Document");
+      writable(ctx, find(visibleBases(ctx), row.baseId, "Knowledge base"));
       ctx.db.knowledgeDocuments = documents(ctx).filter((item) => item.id !== row.id);
       audit(ctx, row.id, "documents.deleted");
       return { deleted: true };
@@ -279,6 +306,7 @@ const mockModule: MockModule = {
     }, read);
     org.post("/knowledge/documents/:id/revisions/:revision/:action", (ctx) => {
       const row = find(visibleDocuments(ctx), ctx.params.id, "Document");
+      writable(ctx, find(visibleBases(ctx), row.baseId, "Knowledge base"));
       const original = row.versions.find((item) => item.revision === Number(ctx.params.revision));
       if (!original) throw notFound("Revision");
       if (ctx.params.action === "rollback") {

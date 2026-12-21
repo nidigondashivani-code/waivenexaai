@@ -15,7 +15,7 @@ import {
   type VoiceRef,
   type VoiceSettings,
 } from "@/features/voice-platform/shared/models/types";
-import { badRequest, MockHttpError, notFound, nowIso, uid } from "@/services/mock/http";
+import { badRequest, conflict, MockHttpError, notFound, nowIso, uid } from "@/services/mock/http";
 import type { OrgContext } from "@/services/mock/router";
 import type { MockDb } from "@/services/mock/core/tables";
 import { ofOrg, voiceSingletons, voiceTables, type VoiceProviderRow, type VoiceRow, type VoiceUsageRow } from "./tables";
@@ -188,6 +188,7 @@ export async function synthesize(ctx: OrgContext, req: SpeechRequest & { agentId
   if (req.profileId) {
     const profile = voiceTables.profiles(db).find((p) => p.id === req.profileId && p.organizationId === organizationId);
     if (!profile) throw notFound("Voice profile", "PROFILE_NOT_FOUND");
+    if (profile.enabled === false) throw conflict("This voice profile was disabled by the organization owner.", "VOICE_PROFILE_DISABLED");
     voiceId ??= profile.voiceId;
     settings = { ...settings, ...profile.settings };
     rules = [...profile.pronunciation, ...rules];

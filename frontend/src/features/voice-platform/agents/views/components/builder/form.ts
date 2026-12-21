@@ -44,13 +44,13 @@ export function fromAgent(a: VoiceAgent): AgentForm {
 }
 
 /** Defaults shown on /agents/new before the draft exists (the server fills in the rest on create). */
-export function newForm(template: AgentTemplate): AgentForm {
+export function newForm(template: AgentTemplate, departmentId: string | null = null): AgentForm {
   const t = AGENT_TEMPLATES.find((x) => x.value === template) ?? AGENT_TEMPLATES[AGENT_TEMPLATES.length - 1]!;
   return {
     name: "",
     description: t.value === "custom" ? "" : t.description,
     avatar: { kind: "initials", value: "", color: AVATAR_COLORS[0] },
-    departmentId: null,
+    departmentId,
     role: t.role,
     template: t.value,
     businessCategory: t.category,

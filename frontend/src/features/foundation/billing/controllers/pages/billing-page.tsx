@@ -9,14 +9,16 @@ import { PlanCard } from "@/features/foundation/billing/views/components/plan-ca
 import { UsageMeters } from "@/features/foundation/billing/views/components/usage-meters";
 
 const PlansTab = lazySection(() => import("@/features/foundation/billing/views/components/plans-tab").then((m) => m.PlansTab));
+const CreditDashboard = lazySection(() => import("@/features/foundation/billing/views/components/credit-dashboard").then((m) => m.CreditDashboard));
 const InvoicesTab = lazySection(() => import("@/features/foundation/billing/views/components/invoices-tab").then((m) => m.InvoicesTab));
 const PaymentMethodsTab = lazySection(() => import("@/features/foundation/billing/views/components/payment-methods-tab").then((m) => m.PaymentMethodsTab));
 const BillingDetailsTab = lazySection(() => import("@/features/foundation/billing/views/components/billing-details-tab").then((m) => m.BillingDetailsTab));
 
-const TABS = ["overview", "plans", "invoices", "payment-methods", "details"] as const;
+const TABS = ["overview", "plans", "credits", "invoices", "payment-methods", "details"] as const;
 const LABELS: Record<(typeof TABS)[number], string> = {
   overview: "Overview",
   plans: "Plans",
+  credits: "Credits & Usage",
   invoices: "Invoices",
   "payment-methods": "Payment methods",
   details: "Billing details",
@@ -80,6 +82,9 @@ export function BillingPage() {
         </TabsContent>
         <TabsContent value="plans" className="pt-2">
           <PlansTab />
+        </TabsContent>
+        <TabsContent value="credits" className="pt-2">
+          <CreditDashboard />
         </TabsContent>
         <TabsContent value="invoices" className="pt-2">
           <InvoicesTab />

@@ -41,7 +41,7 @@ describe('Organization management (e2e, in-memory Prisma)', () => {
     expect(org.body).toMatchObject({ country: 'IN', timezone: 'Asia/Kolkata', currency: 'INR', languages: ['en'] });
 
     const viewerUser = db.tables.user.find((u) => u.email === 'viewer@example.com')!;
-    await db.membership.create({ data: { userId: viewerUser.id, organizationId: orgId, role: 'VIEWER' } });
+    await db.membership.create({ data: { userId: viewerUser.id, organizationId: orgId, role: 'MEMBER' } });
   });
 
   afterAll(async () => {
@@ -57,7 +57,7 @@ describe('Organization management (e2e, in-memory Prisma)', () => {
     await http.get(`${API}/reference/languages`).expect(200);
   });
 
-  it('viewers can read but not write (org:update)', async () => {
+  it('employees can read but not write (org:update)', async () => {
     await http.get(`${base()}/branding`).set(as(viewer)).expect(200);
     await http.get(`${base()}/settings`).set(as(viewer)).expect(200);
     const denied = await http.patch(`${base()}/branding`).set(as(viewer)).send({ primaryColor: '#000000' }).expect(403);

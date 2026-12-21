@@ -1,4 +1,7 @@
+import { Prisma } from '#app/prisma/generated/prisma/client.js';
 import { PrismaService } from '#app/prisma/prisma.service.js';
+import { ofManagedAgent, visibleWhere } from '#app/utils/sector-scope.js';
+import { managedAgentSql, visibleClone, visibleRecording, visibleVoice } from './voice-access.filters.js';
 
 /** Calls per local hour, from {@link VoiceReportsRepository.callsByLocalHour}. */
 export type HourBucket = { day: string; hour: number; calls: number; cost: number; seconds: number; answered: number; talk: number };
@@ -14,7 +17,8 @@ export type UsageEventRow = { day: string; key: string | null; name: string | nu
 
 /**
  * Read-only aggregates behind the voice dashboard and voice analytics. The raw queries group in the
- * organization's timezone (Prisma stores UTC wall time), including DST changes.
+ * organization's timezone (Prisma stores UTC wall time), including DST changes. People who are not
+ * owners get the figures of the agents they manage.
  */
 export class VoiceReportsRepository {
   constructor(private readonly prisma: PrismaService) {}
@@ -26,7 +30,7 @@ export class VoiceReportsRepository {
   // Dashboard
 
   activeAgents(organizationId: string) {
-    return this.prisma.voiceAgent.findMany({ where: { organizationId, status: { not: 'ARCHIVED' } }, select: { status: true, languages: true } });
+    return this.prisma.voiceAgent.findMany({ where: { organizationId, status: { not: 'ARCHIVED' }, ...visibleWhere() }, select: { status: true, languages: true } });
   }
 
   providers(organizationId: string) {
@@ -34,19 +38,19 @@ export class VoiceReportsRepository {
   }
 
   countVoices(organizationId: string) {
-    return this.prisma.voice.count({ where: { organizationId } });
+    return this.prisma.voice.count({ where: { organizationId, ...visibleVoice() } });
   }
 
   countProfiles(organizationId: string) {
-    return this.prisma.voiceProfile.count({ where: { organizationId } });
+    return this.prisma.voiceProfile.count({ where: { organizationId, ...visibleWhere() } });
   }
 
   clones(organizationId: string) {
-    return this.prisma.voiceClone.findMany({ where: { organizationId }, select: { status: true, samples: true } });
+    return this.prisma.voiceClone.findMany({ where: { organizationId, ...visibleClone() }, select: { status: true, samples: true } });
   }
 
   recordingBytes(organizationId: string) {
-    return this.prisma.voiceRecording.aggregate({ where: { organizationId }, _sum: { sizeBytes: true } });
+    return this.prisma.voiceRecording.aggregate({ where: { organizationId, ...visibleRecording() }, _sum: { sizeBytes: true } });
   }
 
   subscriptionPlan(organizationId: string) {
@@ -64,21 +68,21 @@ export class VoiceReportsRepository {
           SELECT coalesce("startedAt", "queuedAt", "createdAt") AT TIME ZONE 'UTC' AT TIME ZONE ${zone} AS localtime_at,
             cost, "durationSec" AS duration, status
           FROM voice_calls WHERE "organizationId" = ${organizationId}::uuid
-            AND status NOT IN ('SCHEDULED','QUEUED','RINGING')
+            AND status NOT IN ('SCHEDULED','QUEUED','RINGING') ${managedAgentSql(Prisma.sql`"agentId"`, organizationId)}
         ) c WHERE localtime_at::date BETWEEN ${from}::date AND ${to}::date
         GROUP BY 1,2`;
   }
 
   /** Queued or ringing calls, plus calls scheduled within the next 24 hours. */
   countPendingCalls(organizationId: string) {
-    return this.prisma.voiceCall.count({ where: { organizationId, OR: [
+    return this.prisma.voiceCall.count({ where: { organizationId, ...ofManagedAgent(), OR: [
       { status: { in: ['QUEUED', 'RINGING'] } },
       { status: 'SCHEDULED', scheduledAt: { gte: new Date(), lt: new Date(Date.now() + 86400000) } },
     ] } });
   }
 
   countActiveCalls(organizationId: string) {
-    return this.prisma.voiceCall.count({ where: { organizationId, status: 'IN_PROGRESS' } });
+    return this.prisma.voiceCall.count({ where: { organizationId, status: 'IN_PROGRESS', ...ofManagedAgent() } });
   }
 
   // Analytics
@@ -99,7 +103,7 @@ export class VoiceReportsRepository {
         LEFT JOIN voice_agents a ON a.id=c."agentId" AND a."organizationId"=c."organizationId"
         LEFT JOIN voice_sessions s ON s."callId"=c.id AND s."organizationId"=c."organizationId"
         WHERE c."organizationId"=${organizationId}::uuid AND c.status NOT IN ('SCHEDULED','RINGING','QUEUED')
-          AND coalesce(c."startedAt",c."queuedAt",c."createdAt") >= (${since}::date::timestamp AT TIME ZONE ${zone} AT TIME ZONE 'UTC')
+          AND coalesce(c."startedAt",c."queuedAt",c."createdAt") >= (${since}::date::timestamp AT TIME ZONE ${zone} AT TIME ZONE 'UTC') ${managedAgentSql(Prisma.sql`c."agentId"`, organizationId)}
         GROUP BY 1,2,3,4,5`;
   }
 
@@ -113,7 +117,7 @@ export class VoiceReportsRepository {
           sum(CASE WHEN kind='STT' THEN 0 ELSE requests-errors END)::float8 AS samples
         FROM voice_analytics u LEFT JOIN voice_providers p ON p.id=u."providerId" AND p."organizationId"=u."organizationId"
         WHERE u."organizationId"=${organizationId}::uuid AND kind <> 'PREVIEW'
-          AND "periodStart" >= (${since}::date::timestamp AT TIME ZONE ${zone} AT TIME ZONE 'UTC')
+          AND "periodStart" >= (${since}::date::timestamp AT TIME ZONE ${zone} AT TIME ZONE 'UTC') ${managedAgentSql(Prisma.sql`u."agentId"`, organizationId)}
         GROUP BY 1,2,3,4`;
   }
 }

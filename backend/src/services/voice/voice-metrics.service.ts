@@ -1,3 +1,4 @@
+import { sectorKey } from '#app/utils/sector-scope.js';
 import { CacheService } from '#app/services/cache/cache.service.js';
 import { voiceError } from '#app/services/voice/exceptions/voice-http.exception.js';
 import { keyFromDb } from '#app/helpers/voice/views.js';
@@ -39,7 +40,7 @@ export class VoiceMetricsService {
 
   report(org: string, range = '30d') {
     if (!['7d','30d','90d'].includes(range)) throw voiceError(400, 'INVALID_RANGE', 'Choose 7d, 30d or 90d.');
-    return this.cache.wrap('voice:analytics:' + org + ':' + range, 30, () => this.compute(org, range));
+    return this.cache.wrap('voice:analytics:' + org + ':' + sectorKey() + ':' + range, 30, () => this.compute(org, range));
   }
 
   /** The report's daily series as CSV. */

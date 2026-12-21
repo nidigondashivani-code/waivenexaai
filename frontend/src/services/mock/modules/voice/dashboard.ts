@@ -8,6 +8,7 @@ import type { MockDb } from "@/services/mock/core/tables";
 import { currentSubscription, planLimits } from "../billing";
 import { advanceCalls, callAt, callTable, callView, lastDays, orgTimeZone, zoned } from "./calls";
 import { isLive, orgProviders } from "./shared";
+import { scopedDb } from "./sectors";
 import { ofOrg, voiceTables } from "./tables";
 
 const PENDING: CallStatus[] = ["SCHEDULED", "QUEUED", "RINGING"];
@@ -85,7 +86,10 @@ export function computeDashboard(db: MockDb, organizationId: string, now = Date.
 }
 
 function routes(r: Router) {
-  r.org.get("/voice/dashboard", (ctx) => computeDashboard(ctx.db, ctx.organizationId), { permission: "voice:read" });
+  r.org.get("/voice/dashboard", (ctx) => {
+    advanceCalls(ctx.db, ctx.organizationId);
+    return computeDashboard(scopedDb(ctx), ctx.organizationId);
+  }, { permission: "voice:read" });
 }
 
 const mockModule: MockModule = { name: "voice-dashboard", routes };

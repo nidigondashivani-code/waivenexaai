@@ -35,6 +35,7 @@ import { module as voiceSettings } from "./voice/settings";
 import { module as voiceKnowledge } from "./voice/knowledge";
 import { module as voiceWorkflows } from "./voice/workflows";
 import { module as voiceAgents } from "./voice/agents";
+import { module as voiceSectors } from "./voice/sectors";
 import { module as voiceCloning } from "./voice/cloning";
 import { module as voiceChanger } from "./voice/changer";
 import { module as voiceCalls } from "./voice/calls";
@@ -44,5 +45,5 @@ import { module as voiceDashboard } from "./voice/dashboard";
 
 export const mockModules: MockModule[] = [auth, account, users, departments, teams, roles, permissions, workspace, organization, settings, storage, billing, integrations, apikeys, webhooks, developer, security, activity, audit, notifications, dashboard, search, knowledge,
   // Voice Platform (seed order: providers → voices → profiles → knowledge/workflows → agents → calls …)
-  voiceProviders, voiceLibrary, voiceProfiles, voiceSettings, voiceKnowledge, voiceWorkflows, voiceAgents, voiceCloning, voiceChanger, voiceCalls, voiceConversations, voiceAnalytics, voiceDashboard,
+  voiceProviders, voiceLibrary, voiceProfiles, voiceSettings, voiceKnowledge, voiceWorkflows, voiceAgents, voiceSectors, voiceCloning, voiceChanger, voiceCalls, voiceConversations, voiceAnalytics, voiceDashboard,
 ];

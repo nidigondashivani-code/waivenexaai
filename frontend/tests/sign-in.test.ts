@@ -5,6 +5,7 @@ import { ApiError } from "@/services/api/client";
 import { signInErrorMessage } from "@/services/api/errors";
 import { mockAuthAdapter } from "@/services/auth/adapters/mock";
 import { DEMO_PASSWORD } from "@/services/auth/demo-accounts";
+import { resolveAppRole } from "@/services/auth/roles";
 import { landingPath } from "@/services/auth/landing";
 import { resetMockDb } from "@/services/mock";
 
@@ -20,11 +21,17 @@ beforeEach(() => {
 });
 
 describe("landing page per role", () => {
+  it("gives every invited role its dashboard", () => {
+    expect(resolveAppRole({ appRole: "SUPER_ADMIN" }, "OWNER")).toBe("SUPER_ADMIN");
+    expect(resolveAppRole({}, "OWNER")).toBe("OWNER");
+    expect(resolveAppRole({}, "MEMBER")).toBe("EMPLOYEE");
+    expect(resolveAppRole({}, "ADMIN")).toBeNull();
+  });
   it.each([
     ["superadmin", "/dashboard"],
     ["admin", "/dashboard"],
     ["manager", "/dashboard/workspaces"],
-    ["employee", "/dashboard"],
+    ["employee", "/dashboard/voice/sector"],
   ])("%s → %s", async (who, home) => {
     expect(landingPath(await signIn(`${who}@waivenexa.ai`), null, null)).toBe(home);
   });
@@ -32,14 +39,14 @@ describe("landing page per role", () => {
   it("honours a destination the role can open, and only that", async () => {
     const employee = await signIn("employee@waivenexa.ai");
     expect(landingPath(employee, "/dashboard/teams?x=1", null)).toBe("/dashboard/teams?x=1");
-    expect(landingPath(employee, "/dashboard/audit", null)).toBe("/dashboard");
-    expect(landingPath(employee, "https://evil.com", null)).toBe("/dashboard");
+    expect(landingPath(employee, "/dashboard/audit", null)).toBe("/dashboard/voice/sector");
+    expect(landingPath(employee, "https://evil.com", null)).toBe("/dashboard/voice/sector");
   });
 
   it("uses the active organization's role, and falls back when the home page isn't permitted", async () => {
     const me = await signIn("manager@waivenexa.ai");
     const own = { ...me.memberships[0]!, role: "MEMBER" as const, organization: { id: "org_2", name: "Two", slug: "two" } };
-    expect(landingPath({ ...me, memberships: [...me.memberships, own] }, null, "org_2")).toBe("/dashboard");
+    expect(landingPath({ ...me, memberships: [...me.memberships, own] }, null, "org_2")).toBe("/dashboard/voice/sector");
     expect(landingPath({ ...me, memberships: [{ ...me.memberships[0]!, permissions: [] }] }, null, null)).toBe("/dashboard");
     expect(landingPath({ ...me, memberships: [] }, "/dashboard", null)).toBe("/onboarding");
   });
