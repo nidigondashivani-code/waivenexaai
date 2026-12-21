@@ -1,6 +1,6 @@
 /** Billing shapes (mirror backend/src/modules/foundation/billing). Money is in minor units. */
 
-export type PlanId = "free" | "starter" | "growth" | "enterprise";
+export type PlanId = "free" | "starter" | "professional" | "business" | "enterprise" | string;
 export type BillingCycle = "MONTHLY" | "YEARLY";
 export type BillingCurrency = "USD" | "INR";
 export const BILLING_CURRENCIES: BillingCurrency[] = ["USD", "INR"];
@@ -18,7 +18,7 @@ export interface Subscription {
   id: string;
   planId: PlanId;
   planName: string;
-  status: "TRIALING" | "ACTIVE" | "PAST_DUE" | "CANCELED";
+  status: "TRIALING" | "ACTIVE" | "EXPIRED" | "PAST_DUE" | "CANCELED" | "PAUSED";
   billingCycle: BillingCycle;
   seats: number;
   price: number;
@@ -189,6 +189,50 @@ export interface BillingAccount {
   country: string | null;
   currency: BillingCurrency;
   updatedAt: string | null;
+}
+
+export interface CreditWallet {
+  planKey: string;
+  allocatedCredits: number;
+  purchasedCredits: number;
+  usedCredits: number;
+  remainingCredits: number;
+  expiredCredits: number;
+  percentUsed: number;
+  periodStart: string;
+  periodEnd: string;
+}
+
+export interface CreditUsageReport {
+  range: "daily" | "weekly" | "monthly";
+  totalCredits: number;
+  byFeature: { feature: string; label: string; credits: number }[];
+}
+
+export interface CreditTransactionItem {
+  id: string;
+  kind: "ALLOCATION" | "USAGE" | "PURCHASE" | "EXPIRY" | "ADJUSTMENT";
+  feature: string;
+  credits: number;
+  createdAt: string;
+}
+
+export interface RazorpayCreateResult {
+  status: "trial_active" | "checkout_required" | "applied";
+  checkout: {
+    provider: "razorpay";
+    keyId: string;
+    subscriptionId: string;
+    planKey: string;
+    planName: string;
+    billingCycle: BillingCycle;
+    amount: number;
+    currency: string;
+    name: string;
+    description: string;
+    prefill?: { email?: string | null; name?: string | null };
+  } | null;
+  subscription: Subscription | null;
 }
 
 /** "$1,234.50" / "₹1,999.00" from minor units. */

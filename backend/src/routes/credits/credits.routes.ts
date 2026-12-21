@@ -17,3 +17,12 @@ export function creditsRoutes(controller: CreditsController, { rateLimit, authen
   router.get('/me/transactions', rateLimit('credits.myTransactions'), authenticate, requirePermissions('analytics:read'), org, validateQuery(ListCreditTransactionsQueryDto), controller.myTransactions);
   return router;
 }
+
+/** Mounted at `/credits` (resolves active organization from membership/header). */
+export function topLevelCreditsRoutes(controller: CreditsController, { rateLimit, authenticate, requirePermissions }: RouteGuards): Router {
+  const router = Router();
+  router.get('/balance', rateLimit('credits.wallet'), authenticate, requirePermissions('credits:read'), controller.wallet);
+  router.get('/history', rateLimit('credits.transactions'), authenticate, requirePermissions('credits:read'), validateQuery(ListCreditTransactionsQueryDto), controller.transactions);
+  router.get('/usage', rateLimit('credits.usage'), authenticate, requirePermissions('credits:read'), validateQuery(CreditUsageQueryDto), controller.usage);
+  return router;
+}

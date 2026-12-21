@@ -58,7 +58,7 @@ model User {
   passwordHash        String?
   emailVerifiedAt     DateTime?
   pendingOrganization String?
-  pendingPlanKey     String?
+  pendingPlanKey      String?
   pendingUntil        DateTime?
   avatarUrl           String?
   firstName           String?
@@ -90,9 +90,9 @@ model User {
   notifications           Notification[]
   notificationPreferences NotificationPreference[]
   employeeProfiles        Employee[]
-  assignedLeads            Lead[]              @relation("LeadEmployee")
-  assignedTasks            Task[]              @relation("TaskEmployee")
-  creditTransactions       CreditTransaction[]
+  assignedLeads           Lead[]                   @relation("LeadEmployee")
+  assignedTasks           Task[]                   @relation("TaskEmployee")
+  creditTransactions      CreditTransaction[]
 
   @@index([pendingUntil])
   @@map("users")
@@ -246,6 +246,7 @@ model Organization {
   employees               Employee[]
   leads                   Lead[]
   leadActivities          LeadActivity[]
+  paymentTransactions     PaymentTransaction[]
   tasks                   Task[]
   creditWallet            CreditWallet?
   creditTransactions      CreditTransaction[]
@@ -455,27 +456,27 @@ model Employee {
 }
 
 model Lead {
-  id                 String   @id @default(uuid()) @db.Uuid
-  organizationId     String   @db.Uuid
+  id                 String    @id @default(uuid()) @db.Uuid
+  organizationId     String    @db.Uuid
   name               String
   company            String?
   phone              String?
   email              String?
-  assignedEmployeeId String?  @db.Uuid
+  assignedEmployeeId String?   @db.Uuid
   /// "NEW" | "CONTACTED" | "QUALIFIED" | "PROPOSAL" | "WON" | "LOST"
-  status             String   @default("NEW")
+  status             String    @default("NEW")
   /// "LOW" | "MEDIUM" | "HIGH" | "URGENT"
-  priority           String   @default("MEDIUM")
+  priority           String    @default("MEDIUM")
   notes              String?
   source             String?
-  createdById        String?  @db.Uuid
+  createdById        String?   @db.Uuid
   /// Set when the lead is closed as WON or LOST
   closedAt           DateTime?
-  createdAt          DateTime @default(now())
-  updatedAt          DateTime @updatedAt
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
 
-  organization     Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  assignedEmployee User?        @relation("LeadEmployee", fields: [assignedEmployeeId], references: [id], onDelete: SetNull)
+  organization     Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  assignedEmployee User?          @relation("LeadEmployee", fields: [assignedEmployeeId], references: [id], onDelete: SetNull)
   tasks            Task[]
   activities       LeadActivity[]
 
@@ -531,41 +532,62 @@ model Task {
 
 /// Platform-owned plan catalog used when an organization is created or upgraded.
 model SubscriptionPlan {
-  id              String         @id @default(uuid()) @db.Uuid
-  key             String         @unique
-  name            String
-  monthlyCredits  Int            @default(0)
-  voiceMinutes    Int            @default(0)
-  aiRequests      Int            @default(0)
-  storageGb       Int            @default(1)
-  teamLimit       Int?
-  description     String?
+  id                   String         @id @default(uuid()) @db.Uuid
+  key                  String         @unique
+  name                 String
+  monthlyCredits       Int            @default(0)
+  voiceMinutes         Int            @default(0)
+  aiRequests           Int            @default(0)
+  storageGb            Int            @default(1)
+  /// Maximum users (null = unlimited)
+  teamLimit            Int?
+  /// Maximum voice agents and knowledge documents (null = unlimited)
+  maxAgents            Int?
+  maxDocuments         Int?
+  whatsappMessages     Int            @default(0)
+  /// Price per billing cycle in minor units (paise) of `currency`
+  price                Int            @default(0)
+  currency             String         @default("INR")
+  billingCycle         BillingCycle   @default(MONTHLY)
+  /// Optional prices for yearly billing and for organizations billed in USD (minor units)
+  yearlyPrice          Int?
+  priceUsd             Int?
+  yearlyPriceUsd       Int?
+  /// Priced per customer (Enterprise): cannot be bought in self-service
+  customPricing        Boolean        @default(false)
+  /// Length of the free trial this plan gives (0 = no trial)
+  trialDays            Int            @default(0)
+  /// The matching plan at Razorpay, created on first use
+  razorpayPlanId       String?
+  razorpayYearlyPlanId String?
+  recommended          Boolean        @default(false)
+  description          String?
   /// What the plan unlocks, as shown to customers
-  features        String[]       @default([])
-  sortOrder       Int            @default(0)
-  active          Boolean        @default(true)
-  createdAt       DateTime       @default(now())
-  updatedAt       DateTime       @updatedAt
-  subscriptions   Subscription[]
+  features             String[]       @default([])
+  sortOrder            Int            @default(0)
+  active               Boolean        @default(true)
+  createdAt            DateTime       @default(now())
+  updatedAt            DateTime       @updatedAt
+  subscriptions        Subscription[]
 
   @@map("subscription_plans")
 }
 
 model CreditWallet {
-  id                String    @id @default(uuid()) @db.Uuid
-  organizationId    String    @unique @db.Uuid
-  allocatedCredits  Int       @default(0)
-  purchasedCredits  Int       @default(0)
-  usedCredits       Int       @default(0)
+  id               String    @id @default(uuid()) @db.Uuid
+  organizationId   String    @unique @db.Uuid
+  allocatedCredits Int       @default(0)
+  purchasedCredits Int       @default(0)
+  usedCredits      Int       @default(0)
   /// Unused plan credits that lapsed at the end of earlier periods (running total)
-  expiredCredits    Int       @default(0)
+  expiredCredits   Int       @default(0)
   /// Start of the period `allocatedCredits` and `usedCredits` count for; it ends at `expiresAt`
-  periodStart       DateTime  @default(now())
-  expiresAt         DateTime?
-  createdAt         DateTime  @default(now())
-  updatedAt         DateTime  @updatedAt
+  periodStart      DateTime  @default(now())
+  expiresAt        DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
 
-  organization Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  organization Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   transactions CreditTransaction[]
 
   @@map("credit_wallets")
@@ -584,7 +606,7 @@ model CreditTransaction {
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   wallet       CreditWallet @relation(fields: [walletId], references: [id], onDelete: Cascade)
-  user         User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+  user         User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
 
   @@index([organizationId, createdAt])
   @@index([organizationId, userId, createdAt])
@@ -1230,11 +1252,15 @@ model StoredFile {
 
 // ── Billing ──────────────────────────────────────────────────────────────────
 
+/// TRIALING = free trial running, PAST_DUE = a payment failed, EXPIRED = the trial or the paid period
+/// ended without a renewal, PAUSED = paused at the payment gateway.
 enum SubscriptionStatus {
   TRIALING
   ACTIVE
   PAST_DUE
   CANCELED
+  EXPIRED
+  PAUSED
 }
 
 enum BillingCycle {
@@ -1269,7 +1295,11 @@ model Subscription {
   currentPeriodStart     DateTime
   currentPeriodEnd       DateTime
   cancelAtPeriodEnd      Boolean            @default(false)
+  /// The free trial runs from trialStartedAt to trialEndsAt
+  trialStartedAt         DateTime?
   trialEndsAt            DateTime?
+  /// When the first paid period began
+  startedAt              DateTime?
   couponCode             String?
   /// "manual" | "stripe" | "razorpay"
   provider               String             @default("manual")
@@ -1278,11 +1308,48 @@ model Subscription {
   createdAt              DateTime           @default(now())
   updatedAt              DateTime           @updatedAt
 
-  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  plan         SubscriptionPlan? @relation(fields: [planId], references: [id], onDelete: SetNull)
+  organization        Organization         @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  plan                SubscriptionPlan?    @relation(fields: [planId], references: [id], onDelete: SetNull)
+  paymentTransactions PaymentTransaction[]
 
   @@index([planId])
+  @@index([status, trialEndsAt])
   @@map("subscriptions")
+}
+
+/// One row per gateway event of a subscription: the checkout that was opened, each charge, each
+/// failure. Written from verified gateway calls and webhooks only; it is the payment audit trail.
+model PaymentTransaction {
+  id                     String   @id @default(uuid()) @db.Uuid
+  organizationId         String   @db.Uuid
+  subscriptionId         String?  @db.Uuid
+  /// "razorpay"
+  provider               String   @default("razorpay")
+  razorpayPaymentId      String?
+  razorpaySubscriptionId String?
+  /// The gateway's event id (webhooks): the same event is never applied twice
+  eventId                String?  @unique
+  /// e.g. "subscription.charged", "payment.failed", "checkout.created"
+  eventType              String
+  planKey                String?
+  billingCycle           String?
+  /// Minor units (paise)
+  amount                 Int      @default(0)
+  currency               String   @default("INR")
+  /// CREATED | AUTHENTICATED | ACTIVE | CAPTURED | FAILED | CANCELLED | PAUSED | RESUMED
+  status                 String
+  paymentMethod          String?
+  failureReason          String?
+  metadata               Json?
+  createdAt              DateTime @default(now())
+
+  organization Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  subscription Subscription? @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, createdAt])
+  @@index([razorpaySubscriptionId])
+  @@index([razorpayPaymentId])
+  @@map("payment_transactions")
 }
 
 /// Billing contact and tax details.

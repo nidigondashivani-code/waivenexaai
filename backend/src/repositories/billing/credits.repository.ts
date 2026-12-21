@@ -30,6 +30,13 @@ export class CreditsRepository {
     return this.prisma.subscriptionPlan.findMany({ orderBy: { sortOrder: 'asc' } });
   }
 
+  /** Users (active and invited), voice agents or knowledge documents the organization has. */
+  countResource(organizationId: string, resource: 'users' | 'agents' | 'documents', db: DbClient = this.prisma): Promise<number> {
+    if (resource === 'users') return db.membership.count({ where: { organizationId, status: { in: ['ACTIVE', 'INVITED'] } } });
+    if (resource === 'agents') return db.voiceAgent.count({ where: { organizationId, status: { not: 'ARCHIVED' } } });
+    return db.knowledgeDocument.count({ where: { organizationId } });
+  }
+
   planByKey(key: string, db: DbClient = this.prisma): Promise<SubscriptionPlan | null> {
     return db.subscriptionPlan.findUnique({ where: { key } });
   }

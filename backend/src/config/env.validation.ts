@@ -199,6 +199,15 @@ export class EnvironmentVariables {
   @IsIn(['manual', 'stripe', 'razorpay'])
   BILLING_PROVIDER: 'manual' | 'stripe' | 'razorpay' = 'manual';
 
+  @Transform(emptyToUndefined) @IsOptional() @IsString()
+  RAZORPAY_KEY_ID?: string;
+
+  @Transform(emptyToUndefined) @IsOptional() @IsString()
+  RAZORPAY_KEY_SECRET?: string;
+
+  @Transform(emptyToUndefined) @IsOptional() @IsString()
+  RAZORPAY_WEBHOOK_SECRET?: string;
+
   /** Days activity, API request and webhook delivery logs are kept. */
   @Transform(toInt) @IsInt() @Min(1)
   LOG_RETENTION_DAYS = 90;

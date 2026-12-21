@@ -52,7 +52,9 @@ import { auditRoutes } from './audit/audit.routes.js';
 import { StorageController } from '#app/controllers/storage/storage.controller.js';
 import { storageRoutes } from './storage/storage.routes.js';
 import { BillingController } from '#app/controllers/billing/billing.controller.js';
+import { SubscriptionController } from '#app/controllers/billing/subscription.controller.js';
 import { billingRoutes } from './billing/billing.routes.js';
+import { plansRoutes, razorpayWebhookRoutes, subscriptionRoutes } from './billing/subscription.routes.js';
 import { SecurityController } from '#app/controllers/security/security.controller.js';
 import { securityRoutes } from './security/security.routes.js';
 import { SsoLoginController } from '#app/controllers/security/sso-login.controller.js';
@@ -100,7 +102,7 @@ import { voiceGatewayRoutes } from './voice-gateway/voice-gateway.routes.js';
 
 import { leadsRoutes, tasksRoutes } from './leads/leads.routes.js';
 import { LeadsController } from '#app/controllers/leads/leads.controller.js';
-import { creditsRoutes } from './credits/credits.routes.js';
+import { creditsRoutes, topLevelCreditsRoutes } from './credits/credits.routes.js';
 import { CreditsController } from '#app/controllers/credits/credits.controller.js';
 import { analyticsRoutes } from './analytics/analytics.routes.js';
 import { AnalyticsController } from '#app/controllers/analytics/analytics.controller.js';
@@ -148,6 +150,11 @@ export function apiRoutes({ config, prisma, services: s }: Container, guards: Ro
     { path: '/organizations/:organizationId/audit', router: auditRoutes(new AuditController(s.auditQueryService, s.activityExportService), guards) },
     { path: '/organizations/:organizationId/storage', router: storageRoutes(new StorageController(s.storageService), guards) },
     { path: '/organizations/:organizationId/billing', router: billingRoutes(new BillingController(s.billingService, s.invoicesService, s.paymentMethodsService, s.billingProviderFactory), guards) },
+    { path: '/organizations/:organizationId/billing/subscription', router: subscriptionRoutes(new SubscriptionController(s.subscriptionService), guards) },
+    { path: '/plans', router: plansRoutes(new SubscriptionController(s.subscriptionService), guards) },
+    { path: '/subscription', router: subscriptionRoutes(new SubscriptionController(s.subscriptionService), guards) },
+    { path: '/credits', router: topLevelCreditsRoutes(new CreditsController(s.creditService), guards) },
+    { path: '/webhooks', router: razorpayWebhookRoutes(new SubscriptionController(s.subscriptionService), guards) },
     { path: '/organizations/:organizationId/security', router: securityRoutes(new SecurityController(s.securitySettingsService, s.blockedIpsService, s.memberSessionsService, s.securityScoreService), guards) },
     { path: '/sso', router: ssoLoginRoutes(new SsoLoginController(s.ssoLoginService, config, s.refreshCookieService), guards) },
     { path: '/organizations/:organizationId/developer', router: developerRoutes(new DeveloperController(s.developerService, s.apiKeysService), guards) },

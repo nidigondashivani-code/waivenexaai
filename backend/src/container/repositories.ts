@@ -17,6 +17,7 @@ import { CouponsRepository } from '#app/repositories/billing/coupons.repository.
 import { CreditsRepository } from '#app/repositories/billing/credits.repository.js';
 import { InvoicesRepository } from '#app/repositories/billing/invoices.repository.js';
 import { PaymentMethodsRepository } from '#app/repositories/billing/payment-methods.repository.js';
+import { PaymentTransactionsRepository } from '#app/repositories/billing/payment-transactions.repository.js';
 import { UsageRepository } from '#app/repositories/billing/usage.repository.js';
 import { AccessPolicyRepository } from '#app/repositories/common/access-policy.repository.js';
 import { MembershipRepository } from '#app/repositories/common/membership.repository.js';
@@ -92,6 +93,7 @@ export function createRepositories(prisma: PrismaService) {
     platformRepository: new PlatformRepository(prisma),
     invoicesRepository: new InvoicesRepository(prisma),
     paymentMethodsRepository: new PaymentMethodsRepository(prisma),
+    paymentTransactionsRepository: new PaymentTransactionsRepository(prisma),
     usageRepository: new UsageRepository(prisma),
     accessPolicyRepository: new AccessPolicyRepository(prisma),
     membershipRepository: new MembershipRepository(prisma),

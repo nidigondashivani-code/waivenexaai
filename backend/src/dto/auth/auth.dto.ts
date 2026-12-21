@@ -12,7 +12,7 @@ export interface RegisterDto {
 /** POST /api/auth/register */
 export interface RegisterWithOrganizationDto extends RegisterDto {
   organizationName?: string;
-  planKey?: 'free' | 'starter' | 'growth' | 'enterprise';
+  planKey?: string;
 }
 
 export interface LoginDto {

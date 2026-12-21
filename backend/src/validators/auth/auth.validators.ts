@@ -50,7 +50,7 @@ export const registerRules = [
 /** POST /api/auth/register: the organization is created once the email address is verified. */
 export const registerWithOrganizationRules = [
   ...registerRules,
-  field('planKey', { optional: true }, [(value) => typeof value === 'string' && ['free', 'starter', 'growth', 'enterprise'].includes(value), 'Unknown subscription plan.']),
+  field('planKey', { optional: true }, [(value) => typeof value === 'string' && /^[a-z0-9_-]{2,40}$/.test(value), 'Unknown subscription plan.']),
   field(
     'organizationName',
     { optional: true, clean: trim },

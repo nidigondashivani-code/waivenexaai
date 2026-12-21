@@ -1,6 +1,6 @@
 import cookieParser from 'cookie-parser';
 import cors from 'cors';
-import { json, type RequestHandler, urlencoded } from 'express';
+import { json, type Request, type RequestHandler, urlencoded } from 'express';
 import helmet from 'helmet';
 import type { AppConfigService } from '#app/config/app-config.service.js';
 
@@ -24,7 +24,11 @@ export function securityMiddleware(config: AppConfigService): RequestHandler[] {
         'x-voice-provider', 'x-voice-id', 'x-voice-characters', 'x-voice-latency-ms', 'x-voice-generation-id', 'x-voice-request-id',
       ],
     }),
-    json(),
+    json({
+      verify: (req, _res, buf) => {
+        (req as Request & { rawBody?: Buffer }).rawBody = buf;
+      },
+    }),
     urlencoded({ extended: true }),
   ];
 }

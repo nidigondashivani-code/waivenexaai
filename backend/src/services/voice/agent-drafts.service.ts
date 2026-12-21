@@ -9,6 +9,7 @@ import { assertCanManage, assertInSector, sectorFor } from '#app/utils/sector-sc
 import type { AgentRow } from '#app/helpers/voice/views.js';
 import type { Caller } from './voice-speech.service.js';
 import { VoiceAgentVoiceService } from './voice-agent-voice.service.js';
+import type { PlanAccessService } from '#app/services/billing/plan-access.service.js';
 
 /** What the audit log keeps of an agent: its whole configuration except test results and bookkeeping. */
 const snapshot = (a: AgentRow, sourceIds: string[]) => ({
@@ -32,9 +33,11 @@ export class AgentDraftsService {
     private readonly repo: VoiceAgentsRepository,
     private readonly agents: VoiceAgentVoiceService,
     private readonly audit: AuditService,
+    private readonly planAccess?: PlanAccessService,
   ) {}
 
   async save({ organizationId, userId }: Caller, input: unknown, id?: string, copied?: Attached) {
+    if (!id) await this.planAccess?.assertCanAdd(organizationId, 'agents');
     const { knowledge, workflow, ...fields } = parseDraft(input, !id);
     const { sourceIds, ...options } = knowledge ?? {};
     const { workflowId, ...workflowConfig } = workflow ?? {};

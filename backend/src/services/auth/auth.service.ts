@@ -15,7 +15,7 @@ import { UserAccountRepository } from '#app/repositories/auth/user-account.repos
 
 export interface RegisterInput {
   organization?: string;
-  planKey?: 'free' | 'starter' | 'growth' | 'enterprise';
+  planKey?: string;
   name: string;
   email: string;
   password: string;

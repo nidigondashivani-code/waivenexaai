@@ -12,34 +12,36 @@ const filterOf = (q: ListCreditTransactionsQueryDto) => ({
   to: q.to ? new Date(q.to) : undefined,
 });
 
+const resolveOrgId = (req: Request): string => (req.params.organizationId ? pathParam(req, 'organizationId') : req.membership!.organizationId);
+
 export class CreditsController {
   constructor(private readonly credits: CreditService) {}
 
   /** The organization's wallet: allocated, purchased, used, remaining and expired credits */
-  wallet = async (req: Request, res: Response): Promise<void> => reply(res, 200, await this.credits.wallet(pathParam(req, 'organizationId')));
+  wallet = async (req: Request, res: Response): Promise<void> => reply(res, 200, await this.credits.wallet(resolveOrgId(req)));
 
   /** Every credit transaction of the organization (filter by feature, kind, user and dates) */
   transactions = async (req: Request, res: Response): Promise<void> => {
     const q = validatedQuery<ListCreditTransactionsQueryDto>(req);
-    return reply(res, 200, await this.credits.transactions(pathParam(req, 'organizationId'), filterOf(q), q));
+    return reply(res, 200, await this.credits.transactions(resolveOrgId(req), filterOf(q), q));
   };
 
   /** Credits used per day, week or month, split by feature */
   usage = async (req: Request, res: Response): Promise<void> => {
     const q = validatedQuery<CreditUsageQueryDto>(req);
-    return reply(res, 200, await this.credits.usageReport(pathParam(req, 'organizationId'), q.range, q.userId));
+    return reply(res, 200, await this.credits.usageReport(resolveOrgId(req), q.range, q.userId));
   };
 
   /** The caller's own credit usage */
   myUsage = async (req: Request, res: Response): Promise<void> => {
     const q = validatedQuery<MyCreditUsageQueryDto>(req);
-    return reply(res, 200, await this.credits.usageReport(pathParam(req, 'organizationId'), q.range, currentUser(req).id));
+    return reply(res, 200, await this.credits.usageReport(resolveOrgId(req), q.range, currentUser(req).id));
   };
 
   /** The caller's own credit transactions */
   myTransactions = async (req: Request, res: Response): Promise<void> => {
     const q = validatedQuery<ListCreditTransactionsQueryDto>(req);
-    return reply(res, 200, await this.credits.transactions(pathParam(req, 'organizationId'), { ...filterOf(q), userId: currentUser(req).id }, q));
+    return reply(res, 200, await this.credits.transactions(resolveOrgId(req), { ...filterOf(q), userId: currentUser(req).id }, q));
   };
 
   /** Subscription plans with their monthly credits and limits */

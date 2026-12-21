@@ -3,14 +3,14 @@ import { IsBoolean, IsEmail, IsIn, IsInt, IsUUID, IsOptional, IsString, Length, 
 import { NormalizeEmail, Trim } from '#app/validators/common/transforms.js';
 import { PaginationQueryDto } from '#app/dto/common/pagination.js';
 import { IsCountryCode } from '#app/validators/common/locale.validators.js';
-import { BILLING_CURRENCIES, PLAN_IDS } from '#app/constants/billing/plans.js';
+import { BILLING_CURRENCIES, PLAN_KEY_PATTERN } from '#app/constants/billing/plans.js';
 
 const upper = () => Transform(({ value }) => (typeof value === 'string' ? value.trim().toUpperCase() : value));
 const nullable = () => ValidateIf((_o, v) => v !== null && v !== undefined);
 
 export class ChangePlanDto {
-  @IsIn(PLAN_IDS)
-  planId!: (typeof PLAN_IDS)[number];
+  @IsString() @Matches(PLAN_KEY_PATTERN, { message: "must be a plan key" })
+  planId!: string;
 
   @IsIn(['MONTHLY', 'YEARLY'])
   billingCycle!: 'MONTHLY' | 'YEARLY';
@@ -20,8 +20,8 @@ export class ChangePlanDto {
 }
 
 export class PreviewPlanQueryDto {
-  @IsIn(PLAN_IDS)
-  planId!: (typeof PLAN_IDS)[number];
+  @IsString() @Matches(PLAN_KEY_PATTERN, { message: "must be a plan key" })
+  planId!: string;
 
   @IsIn(['MONTHLY', 'YEARLY'])
   billingCycle!: 'MONTHLY' | 'YEARLY';
@@ -34,8 +34,8 @@ export class CouponCodeDto {
   @upper() @IsString() @Matches(/^[A-Z0-9_-]{3,40}$/, { message: 'code must be 3–40 letters, digits, - or _' })
   code!: string;
 
-  @IsOptional() @IsIn(PLAN_IDS)
-  planId?: (typeof PLAN_IDS)[number];
+  @IsOptional() @IsString() @Matches(PLAN_KEY_PATTERN, { message: "must be a plan key" })
+  planId?: string;
 
   @IsOptional() @IsIn(['MONTHLY', 'YEARLY'])
   billingCycle?: 'MONTHLY' | 'YEARLY';
@@ -94,6 +94,27 @@ export class RecordPaymentDto {
 
   @IsOptional() @Trim() @IsString() @MaxLength(120)
   reference?: string;
+}
+
+/** POST /subscription/create and /subscription/upgrade */
+export class CreateSubscriptionDto {
+  @IsString() @Matches(PLAN_KEY_PATTERN, { message: 'planKey must be a plan key' })
+  planKey!: string;
+
+  @IsOptional() @IsIn(['MONTHLY', 'YEARLY'])
+  billingCycle?: 'MONTHLY' | 'YEARLY';
+}
+
+/** What Razorpay Checkout hands the browser after a successful payment. */
+export class VerifySubscriptionDto {
+  @IsString() @Matches(/^pay_[A-Za-z0-9]{6,40}$/, { message: 'razorpay_payment_id is not a Razorpay payment id' })
+  razorpay_payment_id!: string;
+
+  @IsString() @Matches(/^sub_[A-Za-z0-9]{6,40}$/, { message: 'razorpay_subscription_id is not a Razorpay subscription id' })
+  razorpay_subscription_id!: string;
+
+  @IsString() @Matches(/^[a-f0-9]{64}$/, { message: 'razorpay_signature is not a signature' })
+  razorpay_signature!: string;
 }
 
 export class ConfirmCheckoutDto {

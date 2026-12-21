@@ -6,6 +6,9 @@ import type {
   BillingOverview,
   ChangePlanResult,
   Coupon,
+  CreditTransactionItem,
+  CreditUsageReport,
+  CreditWallet,
   Invoice,
   InvoiceDetail,
   Payment,
@@ -14,9 +17,11 @@ import type {
   PlanCatalog,
   PlanId,
   PlanQuote,
+  RazorpayCreateResult,
   Subscription,
   UsageSummary,
 } from "@/features/foundation/billing/models/types";
+import type { RazorpaySuccessResponse } from "@/features/foundation/billing/services/utils/razorpay-checkout";
 
 const MODULE = "billing";
 
@@ -84,6 +89,25 @@ export function usePaymentMethods() {
   return useQuery({ queryKey: qk(organizationId, MODULE, "payment-methods"), queryFn: () => api.get<{ items: PaymentMethod[] }>("/billing/payment-methods") });
 }
 
+export function useCreditBalance() {
+  const { organizationId, api } = useOrg();
+  return useQuery({ queryKey: qk(organizationId, "credits", "balance"), queryFn: () => api.get<CreditWallet>("/credits") });
+}
+
+export function useCreditUsage(range: "daily" | "weekly" | "monthly") {
+  const { organizationId, api } = useOrg();
+  return useQuery({ queryKey: qk(organizationId, "credits", "usage", range), queryFn: () => api.get<CreditUsageReport>("/credits/usage", { range }) });
+}
+
+export function useCreditTransactions(query: ListQuery) {
+  const { organizationId, api } = useOrg();
+  return useQuery({
+    queryKey: qk(organizationId, "credits", "transactions", query),
+    queryFn: ({ signal }) => api.get<Paginated<CreditTransactionItem>>("/credits/transactions", query, { signal }),
+    placeholderData: keepPreviousData,
+  });
+}
+
 export type BillingAccountInput = Partial<Omit<BillingAccount, "organizationId" | "updatedAt">>;
 export type NewPaymentMethod = {
   type: PaymentMethodType;
@@ -108,6 +132,17 @@ export function useBillingMutations() {
     confirmCheckout: useApiMutation<string, { status: "applied" | "already_applied"; subscription: Subscription; invoice: Invoice | null }>({
       mutationFn: (sessionId) => api.post("/billing/checkout/confirm", { sessionId }),
       invalidate,
+      onError: () => true,
+    }),
+    createSubscription: useApiMutation<{ planKey: string; billingCycle: BillingCycle }, RazorpayCreateResult>({
+      mutationFn: (body) => api.post("/billing/subscription/create", body),
+      invalidate: [...invalidate, qk(organizationId, "credits")],
+      onError: () => true,
+    }),
+    verifySubscription: useApiMutation<RazorpaySuccessResponse, { status: string; subscription: Subscription }>({
+      mutationFn: (body) => api.post("/billing/subscription/verify", { ...body }),
+      invalidate: [...invalidate, qk(organizationId, "credits")],
+      success: (r) => `Subscription activated on ${r.subscription.planName}`,
       onError: () => true,
     }),
     cancel: useApiMutation<void, Subscription>({

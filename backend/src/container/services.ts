@@ -33,7 +33,11 @@ import { BillingService } from '#app/services/billing/billing.service.js';
 import { CouponsService } from '#app/services/billing/coupons.service.js';
 import { InvoicesService } from '#app/services/billing/invoices.service.js';
 import { PaymentMethodsService } from '#app/services/billing/payment-methods.service.js';
+import { PlanAccessService } from '#app/services/billing/plan-access.service.js';
 import { BillingProviderFactory } from '#app/services/billing/providers/billing-providers.js';
+import { RazorpayGateway } from '#app/services/billing/providers/razorpay-gateway.js';
+import { SubscriptionService } from '#app/services/billing/subscription.service.js';
+import { TrialExpiryWorker } from '#app/services/billing/trial-expiry.worker.js';
 import { CreditService } from '#app/services/billing/credit.service.js';
 import { LeadsService } from '#app/services/leads/leads.service.js';
 import { AnalyticsService } from '#app/services/analytics/analytics.service.js';
@@ -189,11 +193,15 @@ export function createServices({ config, prisma, mail, repositories: r }: Servic
 
   // services/billing
   const billingProviderFactory = new BillingProviderFactory(config);
-  const creditService = new CreditService(r.creditsRepository, usageService, domainEventsService, () => billingProviderFactory.get().name);
+  const creditService = new CreditService(r.creditsRepository, usageService, domainEventsService);
+  const planAccessService = new PlanAccessService(r.creditsRepository);
   const invoicesService = new InvoicesService(r.invoicesRepository, r.paymentMethodsRepository, auditService, domainEventsService);
   const couponsService = new CouponsService(r.couponsRepository);
   const billingService = new BillingService(r.billingRepository, r.invoicesRepository, r.couponsRepository, usageService, billingProviderFactory, invoicesService, couponsService, auditService, domainEventsService, config);
   const paymentMethodsService = new PaymentMethodsService(r.paymentMethodsRepository, auditService, domainEventsService);
+  const razorpayGateway = new RazorpayGateway(config);
+  const subscriptionService = new SubscriptionService(billingService, creditService, razorpayGateway, r.paymentTransactionsRepository, billingProviderFactory, auditService);
+  const trialExpiryWorker = new TrialExpiryWorker(subscriptionService, config);
 
   // services/cache
   const rateLimitStorage = new RateLimitStorage(redisService);
@@ -221,7 +229,7 @@ export function createServices({ config, prisma, mail, repositories: r }: Servic
   const knowledgeConfig = new KnowledgeConfig();
   const embeddingClient = new EmbeddingClient(knowledgeConfig);
   const knowledgeIndexer = new KnowledgeIndexer(unitOfWork, r.knowledgeIndexRepository, r.knowledgeSettingsRepository, embeddingClient, knowledgeConfig);
-  const knowledgeService = new KnowledgeService(unitOfWork, r.knowledgeDirectoryRepository, r.knowledgeBasesRepository, r.knowledgeCollectionsRepository, r.knowledgeDocumentsRepository, r.knowledgeAuditRepository, r.knowledgeSettingsRepository, r.knowledgeSearchRepository, embeddingClient, auditService, creditService);
+  const knowledgeService = new KnowledgeService(unitOfWork, r.knowledgeDirectoryRepository, r.knowledgeBasesRepository, r.knowledgeCollectionsRepository, r.knowledgeDocumentsRepository, r.knowledgeAuditRepository, r.knowledgeSettingsRepository, r.knowledgeSearchRepository, embeddingClient, auditService, creditService, planAccessService);
   const ingestionClient = new IngestionClient(knowledgeConfig);
   const knowledgeIngestionService = new KnowledgeIngestionService(knowledgeService, ingestionClient, knowledgeConfig);
 
@@ -276,7 +284,7 @@ export function createServices({ config, prisma, mail, repositories: r }: Servic
 
   // services/users
   const usersService = new UsersService(r.usersRepository, auditService, domainEventsService, permissionResolver, passwordResetService);
-  const invitationsService = new InvitationsService(r.invitationsRepository, r.usersRepository, usersService, auditService, domainEventsService, permissionResolver, mail, config, authService, passwordResetService);
+  const invitationsService = new InvitationsService(r.invitationsRepository, r.usersRepository, usersService, auditService, domainEventsService, permissionResolver, mail, config, authService, passwordResetService, planAccessService);
 
   // services/voice-gateway
   const gatewayEnv = new GatewayEnv(config);
@@ -292,7 +300,7 @@ export function createServices({ config, prisma, mail, repositories: r }: Servic
   const voiceUsageService = new VoiceUsageService(r.voiceUsageRepository, voiceAudioStorage, creditService);
   const voiceSpeechService = new VoiceSpeechService(r.voiceSpeechRepository, voiceProviderManager, voiceLibraryService, voiceUsageService, config);
   const voiceAgentVoiceService = new VoiceAgentVoiceService(r.voiceAgentsRepository, voiceProviderManager, voiceLibraryService, voiceProfilesService, voiceSpeechService, auditService);
-  const agentDraftsService = new AgentDraftsService(unitOfWork, r.voiceAgentsRepository, voiceAgentVoiceService, auditService);
+  const agentDraftsService = new AgentDraftsService(unitOfWork, r.voiceAgentsRepository, voiceAgentVoiceService, auditService, planAccessService);
   const voiceAgentBrainService = new VoiceAgentBrainService(r.voiceAgentsRepository, llmService, settingsService, voiceSpeechService, knowledgeService, creditService);
   const voiceOptionsService = new VoiceOptionsService(r.voiceOptionsRepository, unitOfWork, voiceLibraryService, auditService);
   const voiceCallsService = new VoiceCallsService(r.voiceCallsRepository, voiceOptionsService, auditService);
@@ -357,6 +365,10 @@ export function createServices({ config, prisma, mail, repositories: r }: Servic
     couponsService,
     invoicesService,
     paymentMethodsService,
+    planAccessService,
+    razorpayGateway,
+    subscriptionService,
+    trialExpiryWorker,
     billingProviderFactory,
     usageService,
     cacheService,

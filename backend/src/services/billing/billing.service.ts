@@ -11,20 +11,37 @@ import { CouponsService, toCouponView } from './coupons.service.js';
 import { InvoicesRepository } from '#app/repositories/billing/invoices.repository.js';
 import { InvoicesService, formatMoney, toInvoiceView, type InvoiceLine } from './invoices.service.js';
 import {
+  allPlans,
   getPlan,
   isBillingCurrency,
   METRIC_LIMIT_FIELD,
-  PLANS,
   planPrice,
+  TRIAL_PLAN_ID,
+  trialPlan,
   type BillingCurrency,
   type BillingCycleName,
   type PlanDefinition,
 } from '#app/constants/billing/plans.js';
 import { USAGE_METRICS, UsageService, monthStart } from './usage.service.js';
 import type { ChangePlanDto, UpdateBillingAccountDto } from '#app/dto/billing/billing.dto.js';
+import { subscriptionAccess, trialDaysLeft } from './subscription-state.js';
 
 const MODULE = 'billing';
 const GB = 1024 ** 3;
+const DAY = 86_400_000;
+
+/** A verified gateway charge that starts (or renews) a paid period. */
+export interface GatewayActivation {
+  planKey: string;
+  billingCycle: BillingCycleName;
+  provider: string;
+  providerSubscriptionId: string;
+  providerCustomerId?: string | null;
+  periodStart: Date;
+  periodEnd: Date;
+  /** The charge, when there is one: recorded as a paid invoice. Minor units. */
+  payment?: { amount: number; currency: string; reference: string; methodLabel: string | null } | null;
+}
 
 const METRIC_META: Record<string, { label: string; unit: string }> = {
   seats: { label: 'Seats', unit: 'members' },
@@ -111,30 +128,45 @@ export class BillingService {
       currency,
       currentPlanId: sub.planKey,
       currentCycle: sub.billingCycle,
-      plans: PLANS.map((p) => ({
-        id: p.id,
-        name: p.name,
-        description: p.description,
-        rank: p.rank,
-        monthlyPrice: p.prices[currency].monthly,
-        yearlyPrice: p.prices[currency].yearly,
-        limits: p.limits,
-        features: p.features,
-        recommended: !!p.recommended,
-        current: p.id === sub.planKey,
-      })),
+      plans: allPlans()
+        .filter((p) => p.active || p.id === sub.planKey)
+        .map((p) => ({
+          id: p.id,
+          name: p.name,
+          description: p.description,
+          rank: p.rank,
+          monthlyPrice: p.prices[currency].monthly,
+          yearlyPrice: p.prices[currency].yearly,
+          trialDays: p.trialDays,
+          /** Priced per customer: contact sales instead of checking out */
+          custom: p.custom,
+          /** False for the trial and for custom plans */
+          selectable: p.active && !p.custom && p.id !== TRIAL_PLAN_ID,
+          limits: p.limits,
+          features: p.features,
+          recommended: !!p.recommended,
+          current: p.id === sub.planKey,
+        })),
     };
   }
 
   /** Price, proration credit, coupon discount and blockers for switching to `planId` / `cycle`. */
   async quote(organizationId: string, planId: string, cycle: BillingCycleName, couponCode?: string): Promise<PlanQuote & { coupon_: Coupon | null }> {
     const plan = requirePlan(planId);
+    if (plan.id === TRIAL_PLAN_ID) {
+      throw new BadRequestException({ message: 'The free trial starts once, when the organization is created. Choose a paid plan.', code: 'TRIAL_NOT_AVAILABLE' });
+    }
+    if (plan.custom) {
+      throw new BadRequestException({ message: `${plan.name} is priced per customer. Contact sales to set it up.`, code: 'CONTACT_SALES' });
+    }
+    if (!plan.active) throw new BadRequestException({ message: `The ${plan.name} plan is no longer offered`, code: 'PLAN_NOT_AVAILABLE' });
     const sub = await this.ensureSubscription(organizationId);
-    if (sub.planKey === plan.id && sub.billingCycle === cycle) {
+    // An expired or canceled subscription can be bought again on the same plan.
+    if (sub.planKey === plan.id && sub.billingCycle === cycle && subscriptionAccess(sub).usable && sub.status !== 'CANCELED') {
       throw new ConflictException({ message: `You are already on the ${plan.name} plan (${cycle.toLowerCase()})`, code: 'PLAN_UNCHANGED' });
     }
     const currency = await this.currency(organizationId);
-    const current = getPlan(sub.planKey) ?? requirePlan('free');
+    const current = getPlan(sub.planKey) ?? trialPlan();
     const now = new Date();
     const price = planPrice(plan, currency, cycle);
     const periodStart = now;
@@ -145,7 +177,8 @@ export class BillingService {
     const currentPrice = planPrice(current, currency, sub.billingCycle);
     const span = sub.currentPeriodEnd.getTime() - sub.currentPeriodStart.getTime();
     const remaining = span > 0 ? Math.min(1, Math.max(0, (sub.currentPeriodEnd.getTime() - now.getTime()) / span)) : 0;
-    const credit = unpaid || currentPrice === 0 ? 0 : Math.min(Math.round(currentPrice * remaining), price);
+    const paidPeriod = sub.status === 'ACTIVE' || sub.status === 'PAST_DUE';
+    const credit = unpaid || currentPrice === 0 || !paidPeriod ? 0 : Math.min(Math.round(currentPrice * remaining), price);
 
     const lineItems: InvoiceLine[] = [];
     if (price > 0) {
@@ -305,8 +338,11 @@ export class BillingService {
       currentPeriodStart: q.periodStart,
       currentPeriodEnd: q.periodEnd,
       cancelAtPeriodEnd: false,
-      couponCode: q.coupon_?.code ?? (plan.id === 'free' ? null : before.couponCode),
+      startedAt: before.startedAt ?? q.periodStart,
+      couponCode: q.coupon_?.code ?? before.couponCode,
       provider: providerName,
+      // A plan bought this way is not a gateway subscription (those renew through webhooks).
+      providerSubscriptionId: null,
     });
     const subtotal = Math.max(0, q.lineItems.reduce((t, l) => t + l.amount, 0));
     const invoice = q.price > 0
@@ -328,6 +364,8 @@ export class BillingService {
       billingCycle: q.billingCycle,
       previousPlanKey: before.planKey,
       direction: q.direction,
+      periodStart: q.periodStart.toISOString(),
+      periodEnd: q.periodEnd.toISOString(),
     }, { target: { type: 'subscription', id: after.id } });
     return {
       status: 'applied' as const,
@@ -340,8 +378,11 @@ export class BillingService {
 
   async cancel(organizationId: string) {
     const sub = await this.ensureSubscription(organizationId);
-    if (sub.planKey === 'free') {
-      throw new BadRequestException({ message: 'The Free plan has nothing to cancel', code: 'CANNOT_CANCEL_FREE_PLAN' });
+    if (sub.planKey === TRIAL_PLAN_ID) {
+      throw new BadRequestException({ message: 'The free trial ends by itself; there is nothing to cancel', code: 'CANNOT_CANCEL_FREE_PLAN' });
+    }
+    if (sub.status === 'EXPIRED') {
+      throw new ConflictException({ message: 'The subscription has already ended', code: 'SUBSCRIPTION_EXPIRED' });
     }
     if (sub.cancelAtPeriodEnd) {
       throw new ConflictException({ message: 'The subscription is already set to end with this period', code: 'ALREADY_CANCELED' });
@@ -373,7 +414,7 @@ export class BillingService {
    */
   async applyCoupon(organizationId: string, code: string) {
     const sub = await this.ensureSubscription(organizationId);
-    if (sub.planKey === 'free') {
+    if (sub.planKey === TRIAL_PLAN_ID) {
       throw new BadRequestException({ message: 'Coupons apply to paid plans. Choose a plan first.', code: 'COUPON_NOT_APPLICABLE' });
     }
     const currency = await this.currency(organizationId);
@@ -402,7 +443,7 @@ export class BillingService {
 
   async usageSummary(organizationId: string) {
     const sub = await this.ensureSubscription(organizationId);
-    const plan = getPlan(sub.planKey) ?? requirePlan('free');
+    const plan = getPlan(sub.planKey) ?? trialPlan();
     const now = new Date();
     const periodStart = monthStart(now);
     const periodEnd = new Date(Date.UTC(periodStart.getUTCFullYear(), periodStart.getUTCMonth() + 1, 1));
@@ -452,23 +493,28 @@ export class BillingService {
   // ── Internals ───────────────────────────────────────────────────────────
 
   /**
-   * The organization's subscription, created on the Free plan on first use. Periods that ended are
-   * rolled forward: scheduled cancellations fall back to Free, paid plans renew with an invoice.
+   * The organization's subscription. One created before trials existed starts its free trial on first
+   * use. Periods that ended are rolled forward: a finished trial or a canceled plan becomes EXPIRED,
+   * plans billed by invoice renew with an invoice, gateway subscriptions wait for the gateway's charge.
    */
   async ensureSubscription(organizationId: string): Promise<Subscription> {
     let sub = await this.repo.findSubscription(organizationId);
     if (!sub) {
       const now = new Date();
+      const trial = trialPlan();
+      const trialEndsAt = new Date(now.getTime() + Math.max(1, trial.trialDays) * DAY);
       try {
         sub = await this.repo.createSubscription({
           organizationId,
-          planKey: 'free',
-          status: 'ACTIVE',
+          planKey: trial.id,
+          status: 'TRIALING',
           billingCycle: 'MONTHLY',
-          seats: requirePlan('free').limits.seats ?? 1,
+          seats: trial.limits.seats ?? 1,
+          trialStartedAt: now,
+          trialEndsAt,
           currentPeriodStart: now,
-          currentPeriodEnd: addMonths(now, 1),
-          provider: this.providers.get().name,
+          currentPeriodEnd: trialEndsAt,
+          provider: 'manual',
         });
       } catch (err) {
         // Two first requests raced: the other one created it.
@@ -480,28 +526,43 @@ export class BillingService {
     return this.refreshStatus(sub);
   }
 
+  /** Marks the subscription EXPIRED (trial over, or a canceled plan reached its end). The plan stays, so the customer sees what they had. */
+  private async expire(sub: Subscription, reason: 'trial_ended' | 'canceled'): Promise<Subscription> {
+    const after = await this.repo.updateSubscription(sub.id, { status: 'EXPIRED', cancelAtPeriodEnd: false });
+    await this.audit.updated(MODULE, 'Subscription', subscriptionAudit(sub), subscriptionAudit(after), sub.organizationId);
+    this.events.publish(
+      reason === 'trial_ended' ? 'billing.trial_expired' : 'billing.subscription_expired',
+      sub.organizationId,
+      { planKey: sub.planKey, planName: getPlan(sub.planKey)?.name ?? sub.planKey, reason, endedAt: sub.currentPeriodEnd.toISOString() },
+      { target: { type: 'subscription', id: sub.id } },
+    );
+    return after;
+  }
+
+  /** Expires every trial and canceled subscription whose end has passed (the scheduler calls this). */
+  async expireDue(limit = 500): Promise<number> {
+    const due = await this.repo.findDueForExpiry(new Date(), limit);
+    let expired = 0;
+    for (const { organizationId } of due) {
+      try {
+        if ((await this.ensureSubscription(organizationId)).status === 'EXPIRED') expired++;
+      } catch (err) {
+        this.logger.error(`Could not expire the subscription of ${organizationId}: ${(err as Error).message}`);
+      }
+    }
+    return expired;
+  }
+
   private async rollover(sub: Subscription): Promise<Subscription> {
+    if (sub.status === 'EXPIRED' || sub.status === 'PAUSED') return sub;
+    if (sub.status === 'TRIALING') return this.expire(sub, 'trial_ended');
+    if (sub.status === 'CANCELED' || sub.cancelAtPeriodEnd) return this.expire(sub, 'canceled');
+    // The gateway charges and tells us (webhook): the period moves when the charge arrives.
+    if (isGatewaySubscription(sub)) return sub;
     const currency = await this.currency(sub.organizationId);
     let current = sub;
     for (let i = 0; i < 36 && current.currentPeriodEnd.getTime() <= Date.now(); i++) {
       const start = current.currentPeriodEnd;
-      if (current.cancelAtPeriodEnd && current.planKey !== 'free') {
-        const free = requirePlan('free');
-        current = await this.repo.updateSubscription(current.id, {
-          planKey: 'free',
-          billingCycle: 'MONTHLY',
-          seats: free.limits.seats ?? 1,
-          cancelAtPeriodEnd: false,
-          couponCode: null,
-          status: 'ACTIVE',
-          currentPeriodStart: start,
-          currentPeriodEnd: addMonths(start, 1),
-        });
-        this.events.publish('billing.subscription_updated', sub.organizationId, { planKey: 'free', planName: free.name, reason: 'canceled' }, {
-          target: { type: 'subscription', id: sub.id },
-        });
-        continue;
-      }
       const end = addMonths(start, cycleMonths(current.billingCycle));
       current = await this.repo.updateSubscription(current.id, { currentPeriodStart: start, currentPeriodEnd: end });
       const plan = getPlan(current.planKey);
@@ -527,7 +588,9 @@ export class BillingService {
 
   /** PAST_DUE while any invoice is overdue; ACTIVE again once settled. */
   private async refreshStatus(sub: Subscription): Promise<Subscription> {
-    if (sub.status === 'CANCELED' || sub.status === 'TRIALING') return sub;
+    if (sub.status === 'CANCELED' || sub.status === 'TRIALING' || sub.status === 'EXPIRED' || sub.status === 'PAUSED') return sub;
+    // For a gateway subscription the gateway's events decide the status.
+    if (isGatewaySubscription(sub)) return sub;
     const overdue = await this.invoiceRepo.countOverdue(sub.organizationId, new Date());
     const status = overdue > 0 ? 'PAST_DUE' : 'ACTIVE';
     if (status === sub.status) return sub;
@@ -572,28 +635,132 @@ export class BillingService {
   }
 
   subscriptionView(sub: Subscription, currency: BillingCurrency) {
-    const plan = getPlan(sub.planKey) ?? requirePlan('free');
+    const plan = getPlan(sub.planKey) ?? trialPlan();
     const price = planPrice(plan, currency, sub.billingCycle);
+    const access = subscriptionAccess(sub);
+    const trial = plan.id === TRIAL_PLAN_ID;
+    const renews = !trial && !sub.cancelAtPeriodEnd && (sub.status === 'ACTIVE' || sub.status === 'PAST_DUE');
     return {
       id: sub.id,
       planId: plan.id,
       planName: plan.name,
       status: sub.status,
+      /** TRIAL | ACTIVE | EXPIRED | CANCELLED | PAUSED | PAYMENT_FAILED */
+      state: access.state,
+      /** False when premium features are switched off; `restriction` says why */
+      usable: access.usable,
+      restriction: access.usable ? null : { code: access.code!, message: access.message! },
       billingCycle: sub.billingCycle,
       seats: sub.seats,
       price,
       currency,
       currentPeriodStart: sub.currentPeriodStart,
       currentPeriodEnd: sub.currentPeriodEnd,
-      renewsAt: plan.id !== 'free' && !sub.cancelAtPeriodEnd ? sub.currentPeriodEnd : null,
+      renewsAt: renews ? sub.currentPeriodEnd : null,
       cancelAtPeriodEnd: sub.cancelAtPeriodEnd,
       trialEndsAt: sub.trialEndsAt ?? null,
+      trialStartDate: sub.trialStartedAt ?? null,
+      trialEndDate: sub.trialEndsAt ?? null,
+      trialDaysRemaining: trialDaysLeft(sub),
+      subscriptionStartDate: sub.startedAt ?? null,
+      subscriptionEndDate: trial ? null : sub.currentPeriodEnd,
+      nextBillingDate: renews ? sub.currentPeriodEnd : null,
+      autoRenew: renews,
+      razorpaySubscriptionId: sub.provider === 'razorpay' ? sub.providerSubscriptionId ?? null : null,
       couponCode: sub.couponCode ?? null,
       provider: sub.provider,
       limits: plan.limits,
     };
   }
+
+  // ── Gateway subscriptions (Razorpay) ───────────────────────────────────────
+
+  findByGatewaySubscription(provider: string, providerSubscriptionId: string): Promise<Subscription | null> {
+    return this.repo.findByProviderSubscription(provider, providerSubscriptionId);
+  }
+
+  /**
+   * A verified gateway charge began a paid period: the plan becomes ACTIVE for exactly that period, the
+   * charge is recorded as a paid invoice, and the credits of the plan are allocated (through the
+   * subscription_updated event). Applying the same period or the same payment again changes nothing.
+   */
+  async activateFromGateway(organizationId: string, a: GatewayActivation): Promise<Subscription> {
+    const plan = requirePlan(a.planKey);
+    const before = await this.ensureSubscription(organizationId);
+    const samePeriod =
+      before.providerSubscriptionId === a.providerSubscriptionId &&
+      before.planKey === plan.id &&
+      before.status === 'ACTIVE' &&
+      before.currentPeriodEnd.getTime() >= a.periodEnd.getTime();
+    let after = before;
+    if (!samePeriod) {
+      const unpaid = await this.currentPeriodUnpaidInvoice(organizationId, before);
+      if (unpaid) await this.invoices.void(organizationId, unpaid);
+      after = await this.repo.updateSubscription(before.id, {
+        planKey: plan.id,
+        billingCycle: a.billingCycle,
+        seats: plan.limits.seats ?? Math.max(1, await this.activeMembers(organizationId)),
+        status: 'ACTIVE',
+        currentPeriodStart: a.periodStart,
+        currentPeriodEnd: a.periodEnd,
+        cancelAtPeriodEnd: false,
+        startedAt: before.startedAt ?? a.periodStart,
+        provider: a.provider,
+        providerSubscriptionId: a.providerSubscriptionId,
+        ...(a.providerCustomerId ? { providerCustomerId: a.providerCustomerId } : {}),
+      });
+      await this.audit.updated(MODULE, 'Subscription', subscriptionAudit(before), subscriptionAudit(after), organizationId);
+      this.events.publish('billing.subscription_updated', organizationId, {
+        planKey: plan.id,
+        planName: plan.name,
+        billingCycle: a.billingCycle,
+        previousPlanKey: before.planKey,
+        direction: before.planKey === plan.id ? 'renewal' : plan.rank >= (getPlan(before.planKey)?.rank ?? 0) ? 'upgrade' : 'downgrade',
+        periodStart: a.periodStart.toISOString(),
+        periodEnd: a.periodEnd.toISOString(),
+      }, { target: { type: 'subscription', id: after.id } });
+    }
+    const p = a.payment;
+    if (p && p.amount > 0 && !(await this.invoiceRepo.findPaymentByReference(organizationId, a.provider, p.reference))) {
+      const currency: BillingCurrency = isBillingCurrency(p.currency) ? p.currency : 'INR';
+      const invoice = await this.invoices.issue(organizationId, {
+        currency,
+        lineItems: [{
+          description: `${plan.name} plan, ${a.billingCycle === 'YEARLY' ? 'yearly' : 'monthly'} (${fmtDay(a.periodStart)} – ${fmtDay(a.periodEnd)})`,
+          quantity: 1,
+          unitAmount: p.amount,
+          amount: p.amount,
+        }],
+        discount: 0,
+        periodStart: a.periodStart,
+        periodEnd: a.periodEnd,
+        paid: true,
+      });
+      await this.invoices.recordGatewayPayment(organizationId, invoice, a.provider, { amount: p.amount, reference: p.reference, methodLabel: p.methodLabel });
+    }
+    return after;
+  }
+
+  /** The gateway reported a state change (payment failed, paused, resumed, canceled). */
+  async setGatewayStatus(
+    organizationId: string,
+    status: 'ACTIVE' | 'PAST_DUE' | 'PAUSED' | 'CANCELED',
+    event: 'billing.payment_failed' | 'billing.subscription_paused' | 'billing.subscription_resumed' | 'billing.subscription_canceled',
+    data: Record<string, unknown> = {},
+  ): Promise<Subscription> {
+    const before = await this.ensureSubscription(organizationId);
+    if (before.status === status || before.status === 'EXPIRED') return before;
+    let after = await this.repo.updateSubscription(before.id, { status, ...(status === 'CANCELED' ? { cancelAtPeriodEnd: false } : {}) });
+    await this.audit.updated(MODULE, 'Subscription', subscriptionAudit(before), subscriptionAudit(after), organizationId);
+    this.events.publish(event, organizationId, { planKey: before.planKey, planName: getPlan(before.planKey)?.name ?? before.planKey, ...data }, {
+      target: { type: 'subscription', id: before.id },
+    });
+    if (status === 'CANCELED' && after.currentPeriodEnd.getTime() <= Date.now()) after = await this.rollover(after);
+    return after;
+  }
 }
+
+const isGatewaySubscription = (sub: Subscription) => sub.provider === 'razorpay' && !!sub.providerSubscriptionId;
 
 function requirePlan(id: string): PlanDefinition {
   const plan = getPlan(id);

@@ -24,6 +24,26 @@ export class BillingRepository {
     return this.prisma.subscription.update({ where: { id }, data });
   }
 
+  /** Subscriptions whose trial or canceled period has ended but are not marked expired yet. */
+  findDueForExpiry(now: Date, take: number): Promise<{ organizationId: string }[]> {
+    return this.prisma.subscription.findMany({
+      where: {
+        OR: [
+          { status: 'TRIALING', trialEndsAt: { lte: now } },
+          { status: 'CANCELED', currentPeriodEnd: { lte: now } },
+          { status: { in: ['ACTIVE', 'PAST_DUE'] }, cancelAtPeriodEnd: true, currentPeriodEnd: { lte: now } },
+        ],
+      },
+      select: { organizationId: true },
+      orderBy: { currentPeriodEnd: 'asc' },
+      take,
+    });
+  }
+
+  findByProviderSubscription(provider: string, providerSubscriptionId: string): Promise<Subscription | null> {
+    return this.prisma.subscription.findFirst({ where: { provider, providerSubscriptionId } });
+  }
+
   // ── Billing account ──
   findAccount(organizationId: string): Promise<BillingAccount | null> {
     return this.prisma.billingAccount.findUnique({ where: { organizationId } });

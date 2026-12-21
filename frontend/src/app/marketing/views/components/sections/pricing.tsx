@@ -18,12 +18,12 @@ export function Pricing() {
         kicker="Pricing"
         title="Simple plans that"
         highlight="scale with you."
-        lead="Start free for 14 days. Upgrade, downgrade or cancel any time. No setup fees."
+        lead="Start with a 2-day free trial — no card required. Upgrade, downgrade or cancel any time."
       />
 
       <BillingToggle value={billing} onChange={setBilling} />
 
-      <Stagger inView className="mt-12 grid items-stretch gap-6 lg:grid-cols-3">
+      <Stagger inView className="mt-12 grid items-stretch gap-5 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         {pricingTiers.map((tier) => (
           <StaggerItem key={tier.name} className="h-full">
             <PlanCard tier={tier} billing={billing} />
@@ -32,7 +32,7 @@ export function Pricing() {
       </Stagger>
 
       <p className="mt-8 text-center text-sm text-muted-foreground">
-        Prices in USD, excluding taxes. Additional usage billed at transparent per-minute and per-conversation rates.
+        Prices in INR, excluding applicable taxes. Razorpay subscriptions support UPI, cards and netbanking.
       </p>
     </Section>
   );
@@ -126,7 +126,7 @@ function PlanCard({ tier, billing }: { tier: PricingTier; billing: Billing }) {
                   exit={{ y: -24, opacity: 0 }}
                   transition={{ duration: 0.25 }}
                 >
-                  ${price}
+                  ₹{price.toLocaleString("en-IN")}
                 </m.span>
               </AnimatePresence>
             </span>

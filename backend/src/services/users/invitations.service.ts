@@ -12,6 +12,7 @@ import { MailService } from '#app/services/mail/mail.service.js';
 import { isUniqueViolation } from '#app/prisma/prisma-errors.js';
 import { AuthService } from '#app/services/auth/auth.service.js';
 import { PasswordResetService } from '#app/services/auth/password-reset.service.js';
+import type { PlanAccessService } from '#app/services/billing/plan-access.service.js';
 import type { IssuedAuth } from '#app/interfaces/auth/auth.types.js';
 import { AuditService } from '#app/services/audit/audit.service.js';
 import { parseCsvObjects } from '#app/utils/users/csv-parse.js';
@@ -54,6 +55,7 @@ export class InvitationsService {
     private readonly config: AppConfigService,
     private readonly auth: AuthService,
     private readonly passwordReset: PasswordResetService,
+    private readonly planAccess?: PlanAccessService,
   ) {}
 
   // ── Admin side ───────────────────────────────────────────────────────────
@@ -61,6 +63,7 @@ export class InvitationsService {
   async invite(organizationId: string, actor: Actor, dto: InviteUserDto): Promise<MemberView> {
     const role = dto.role ?? 'MEMBER';
     assertCanGrant(actor, role);
+    await this.planAccess?.assertCanAdd(organizationId, 'users');
     await this.assertPlacement(organizationId, actor, dto);
     await this.assertEmailDomainAllowed(organizationId, dto.email);
 
@@ -90,6 +93,7 @@ export class InvitationsService {
   async create(organizationId: string, actor: Actor, dto: CreateUserDto): Promise<MemberView> {
     const role = dto.role ?? 'MEMBER';
     assertCanGrant(actor, role);
+    await this.planAccess?.assertCanAdd(organizationId, 'users');
     await this.assertPlacement(organizationId, actor, dto);
     await this.assertEmailDomainAllowed(organizationId, dto.email);
 

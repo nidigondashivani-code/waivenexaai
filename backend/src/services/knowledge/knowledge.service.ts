@@ -1,4 +1,5 @@
 import type { CreditService } from '#app/services/billing/credit.service.js';
+import type { PlanAccessService } from '#app/services/billing/plan-access.service.js';
 import { BadRequestException, ForbiddenException, NotFoundException } from '#app/utils/http-exceptions.js';
 import { Logger } from '#app/logs/logger.js';
 import { AuditService, type AuditActionName } from '#app/services/audit/audit.service.js';
@@ -44,6 +45,7 @@ export class KnowledgeService {
     private readonly organizationAudit: AuditService,
     /** Charges one credit per search (absent in unit tests that do not meter credits) */
     private readonly credits?: Pick<CreditService, 'assertAvailable' | 'charge'>,
+    private readonly planAccess?: PlanAccessService,
   ) {}
 
   private async scope(member: ResolvedMembership): Promise<Scope> {
@@ -214,6 +216,7 @@ export class KnowledgeService {
 
   async saveDocument(member: ResolvedMembership, input: Input, documentId?: string) {
     const scope = await this.scope(member);
+    if (!documentId) await this.planAccess?.assertCanAdd(scope.organizationId, 'documents');
     const actorId = this.actor(member);
     const previous = documentId ? await this.document(scope, documentId) : null;
     const base = await this.writableBase(scope, previous?.baseId ?? id(input.baseId));

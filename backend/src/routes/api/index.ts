@@ -1,8 +1,10 @@
 import { type RequestHandler, Router } from 'express';
 import { leadsRoutes, tasksRoutes } from '#app/routes/leads/leads.routes.js';
 import { LeadsController } from '#app/controllers/leads/leads.controller.js';
-import { creditsRoutes } from '#app/routes/credits/credits.routes.js';
+import { creditsRoutes, topLevelCreditsRoutes } from '#app/routes/credits/credits.routes.js';
 import { CreditsController } from '#app/controllers/credits/credits.controller.js';
+import { SubscriptionController } from '#app/controllers/billing/subscription.controller.js';
+import { plansRoutes, razorpayWebhookRoutes, subscriptionRoutes } from '#app/routes/billing/subscription.routes.js';
 import { analyticsRoutes } from '#app/routes/analytics/analytics.routes.js';
 import { AnalyticsController } from '#app/controllers/analytics/analytics.controller.js';
 import { platformRoutes } from '#app/routes/platform/platform.routes.js';
@@ -42,10 +44,16 @@ export function envelopeRoutes({ config, services: s }: Container, guards: Route
   const auth = new AuthApiController(s.authService, s.organizationSignupService, s.signupGuardService, s.passwordResetService, cookie);
   const organizations = new OrganizationsApiController(s.organizationsService, s.organizationProfileService);
   const leads = new LeadsController(s.leadsService);
+  const subscriptionController = new SubscriptionController(s.subscriptionService);
+  const creditsController = new CreditsController(s.creditService);
   return [
     { path: '/auth', router: authApiRoutes(auth, guards) },
     { path: '/organizations', router: organizationsApiRoutes(organizations, guards) },
     { path: '/users', router: usersApiRoutes(new UsersApiController(s.profileService), guards) },
+    { path: '/plans', router: enveloped(plansRoutes(subscriptionController, guards)) },
+    { path: '/subscription', router: enveloped(subscriptionRoutes(subscriptionController, guards)) },
+    { path: '/credits', router: enveloped(topLevelCreditsRoutes(creditsController, guards)) },
+    { path: '/webhooks', router: razorpayWebhookRoutes(subscriptionController, guards) },
     // The CRM, credits, analytics and platform modules: the same routers as /api/v1, answered in the envelope.
     { path: '/organizations/:organizationId/leads', router: enveloped(leadsRoutes(leads, guards)) },
     { path: '/organizations/:organizationId/tasks', router: enveloped(tasksRoutes(leads, guards)) },

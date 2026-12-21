@@ -1,7 +1,8 @@
 import { Logger } from '#app/logs/logger.js';
 import { HttpException, NotFoundException } from '#app/utils/http-exceptions.js';
 import { paginated } from '#app/dto/common/pagination.js';
-import { PLANS, getPlan, planLimits } from '#app/constants/billing/plans.js';
+import { DEFAULT_PLANS, getPlan, planLimits, setPlanCatalog, trialPlan } from '#app/constants/billing/plans.js';
+import { INSUFFICIENT_CREDITS_MESSAGE, subscriptionAccess, trialDaysLeft } from './subscription-state.js';
 import { CREDIT_FEATURES, CREDIT_FEATURE_KEYS, creditCost, type CreditFeature, type CreditKind } from '#app/constants/billing/credits.js';
 import type { DbClient } from '#app/prisma/unit-of-work.js';
 import type { DomainEventsService } from '#app/events/domain-events.service.js';
@@ -44,6 +45,19 @@ function planView(p: SubscriptionPlan) {
     voiceMinutes: p.voiceMinutes,
     storageGb: p.storageGb,
     userLimit: p.teamLimit ?? null,
+    maxUsers: p.teamLimit ?? null,
+    maxAgents: p.maxAgents ?? null,
+    maxDocuments: p.maxDocuments ?? null,
+    price: p.price,
+    currency: p.currency,
+    billingCycle: p.billingCycle,
+    yearlyPrice: p.yearlyPrice ?? null,
+    priceUsd: p.priceUsd ?? null,
+    yearlyPriceUsd: p.yearlyPriceUsd ?? null,
+    customPricing: p.customPricing,
+    trialDays: p.trialDays,
+    razorpayPlanId: p.razorpayPlanId ?? null,
+    recommended: p.recommended,
     features: p.features,
     sortOrder: p.sortOrder,
     active: p.active,
@@ -51,6 +65,13 @@ function planView(p: SubscriptionPlan) {
   };
 }
 export type PlanView = ReturnType<typeof planView>;
+export type PlanPatch = Partial<
+  Pick<
+    SubscriptionPlan,
+    | 'name' | 'description' | 'monthlyCredits' | 'aiRequests' | 'voiceMinutes' | 'storageGb' | 'teamLimit' | 'maxAgents' | 'maxDocuments'
+    | 'price' | 'yearlyPrice' | 'priceUsd' | 'yearlyPriceUsd' | 'trialDays' | 'customPricing' | 'recommended' | 'features' | 'active'
+  >
+>;
 
 /**
  * Credits: every organization has one wallet, filled each month with its plan's credits. AI features
@@ -66,15 +87,17 @@ export class CreditService {
     private readonly repo: CreditsRepository,
     private readonly usage: UsageService,
     private readonly events: DomainEventsService,
-    /** Billing provider recorded on a new subscription ("manual", "stripe", "razorpay") */
-    private readonly providerName: () => string = () => 'manual',
   ) {}
 
   /** Follows plan changes made in billing: the wallet's allocation becomes the new plan's. */
   start(): void {
     this.events.subscribe('credits', async (event) => {
-      const planKey = (event.data as { planKey?: unknown }).planKey;
-      if (event.type === 'billing.subscription_updated' && event.organizationId && typeof planKey === 'string') {
+      const { planKey, periodStart, periodEnd } = event.data as { planKey?: unknown; periodStart?: unknown; periodEnd?: unknown };
+      if (event.type !== 'billing.subscription_updated' || !event.organizationId || typeof planKey !== 'string') return;
+      // A change that starts a new billing period restarts the wallet with it; anything else only moves the allocation.
+      if (typeof periodStart === 'string' && typeof periodEnd === 'string') {
+        await this.startPeriod(event.organizationId, planKey, new Date(periodStart), new Date(periodEnd));
+      } else {
         await this.applyPlan(event.organizationId, planKey);
       }
     });
@@ -82,23 +105,14 @@ export class CreditService {
 
   // ── Plan catalog ────────────────────────────────────────────────────────
 
-  /** Makes sure every plan of the code catalog has its database row (once per process). */
+  /**
+   * Loads the plan table into the in-memory catalog (once per process, and again after an edit). A
+   * new database first gets the default plans; rows that exist keep what an administrator set.
+   */
   ensurePlans(): Promise<void> {
     this.plansReady ??= (async () => {
-      for (const p of PLANS) {
-        await this.repo.ensurePlan({
-          key: p.id,
-          name: p.name,
-          description: p.description,
-          monthlyCredits: p.limits.aiCredits ?? 0,
-          aiRequests: p.limits.apiCalls ?? 0,
-          voiceMinutes: p.limits.voiceMinutes ?? 0,
-          storageGb: p.limits.storageGb ?? 0,
-          teamLimit: p.limits.seats,
-          features: p.features,
-          sortOrder: p.rank,
-        });
-      }
+      for (const p of DEFAULT_PLANS) await this.repo.ensurePlan({ ...p });
+      setPlanCatalog(await this.repo.plans());
     })().catch((err) => {
       this.plansReady = null;
       throw err;
@@ -111,10 +125,28 @@ export class CreditService {
     return (await this.repo.plans()).map(planView);
   }
 
-  async updatePlan(key: string, patch: Partial<Pick<SubscriptionPlan, 'name' | 'description' | 'monthlyCredits' | 'aiRequests' | 'voiceMinutes' | 'storageGb' | 'teamLimit' | 'features' | 'active'>>): Promise<PlanView> {
+  async updatePlan(key: string, patch: PlanPatch): Promise<PlanView> {
     await this.ensurePlans();
-    if (!(await this.repo.planByKey(key))) throw new NotFoundException({ message: 'Subscription plan not found', code: 'PLAN_NOT_FOUND' });
-    return planView(await this.repo.updatePlan(key, patch));
+    const before = await this.repo.planByKey(key);
+    if (!before) throw new NotFoundException({ message: 'Subscription plan not found', code: 'PLAN_NOT_FOUND' });
+    // A Razorpay plan has a fixed amount: after a price change the next checkout creates a new one.
+    const repriced = {
+      ...(patch.price !== undefined && patch.price !== before.price ? { razorpayPlanId: null, ...(before.yearlyPrice == null ? { razorpayYearlyPlanId: null } : {}) } : {}),
+      ...(patch.yearlyPrice !== undefined && patch.yearlyPrice !== before.yearlyPrice ? { razorpayYearlyPlanId: null } : {}),
+    };
+    const after = await this.repo.updatePlan(key, { ...patch, ...repriced });
+    setPlanCatalog(await this.repo.plans());
+    return planView(after);
+  }
+
+  /** Remembers the plan created at Razorpay for this plan and billing cycle. */
+  async saveGatewayPlanId(key: string, cycle: 'MONTHLY' | 'YEARLY', gatewayPlanId: string): Promise<void> {
+    await this.repo.updatePlan(key, cycle === 'YEARLY' ? { razorpayYearlyPlanId: gatewayPlanId } : { razorpayPlanId: gatewayPlanId });
+  }
+
+  async planRow(key: string): Promise<SubscriptionPlan | null> {
+    await this.ensurePlans();
+    return this.repo.planByKey(key);
   }
 
   /** Monthly credits of a plan: the database row (platform administrators can change it), else the code catalog. */
@@ -126,28 +158,32 @@ export class CreditService {
   // ── Provisioning ────────────────────────────────────────────────────────
 
   /**
-   * Gives a new organization its Free subscription and its wallet with the plan's credits. Runs inside
-   * the transaction that creates the organization; call `ensurePlans()` before opening it.
+   * Starts a new organization's free trial: the trial subscription and its wallet with the trial
+   * credits. No payment gateway is involved. Runs inside the transaction that creates the
+   * organization; call `ensurePlans()` before opening it.
    */
   async provision(organizationId: string, db?: DbClient): Promise<void> {
-    const free = getPlan('free')!;
+    const trial = trialPlan();
     const now = new Date();
-    const { credits, planId } = await this.monthlyCredits(free.id, db);
+    const trialEndsAt = new Date(now.getTime() + Math.max(1, trial.trialDays) * DAY);
+    const { credits, planId } = await this.monthlyCredits(trial.id, db);
     const sub = await this.repo.createSubscription(
       {
         organizationId,
-        planKey: free.id,
+        planKey: trial.id,
         planId,
-        status: 'ACTIVE',
+        status: 'TRIALING',
         billingCycle: 'MONTHLY',
-        seats: free.limits.seats ?? 1,
+        seats: trial.limits.seats ?? 1,
+        trialStartedAt: now,
+        trialEndsAt,
         currentPeriodStart: now,
-        currentPeriodEnd: addMonth(now),
-        provider: this.providerName(),
+        currentPeriodEnd: trialEndsAt,
+        provider: 'manual',
       },
       db,
     );
-    await this.openWallet(organizationId, credits, sub.currentPeriodStart, sub.currentPeriodEnd, free.id, db);
+    await this.openWallet(organizationId, credits, sub.currentPeriodStart, sub.currentPeriodEnd, trial.id, db);
   }
 
   private async openWallet(organizationId: string, credits: number, periodStart: Date, expiresAt: Date, planKey: string, db?: DbClient): Promise<CreditWallet> {
@@ -179,7 +215,7 @@ export class CreditService {
       if (sub && planId) await this.repo.linkPlan(organizationId, planId);
       const start = sub?.currentPeriodStart ?? new Date();
       try {
-        wallet = await this.openWallet(organizationId, credits, start, addMonth(start), planKey);
+        wallet = await this.openWallet(organizationId, credits, start, sub?.currentPeriodEnd ?? addMonth(start), planKey);
       } catch {
         // Two first requests raced: the other one opened it.
         wallet = await this.repo.wallet(organizationId);
@@ -193,7 +229,9 @@ export class CreditService {
   private async rollover(wallet: CreditWallet): Promise<CreditWallet> {
     const sub = await this.repo.subscription(wallet.organizationId);
     const planKey = sub?.planKey ?? 'free';
-    const { credits } = await this.monthlyCredits(planKey);
+    // A trial is one period: once it is over, or the subscription has expired, nothing is allocated again.
+    const renews = sub ? sub.status !== 'TRIALING' && subscriptionAccess(sub, wallet.expiresAt!).usable : false;
+    const credits = renews ? (await this.monthlyCredits(planKey)).credits : 0;
     const lapsed = Math.max(0, wallet.allocatedCredits - wallet.usedCredits);
     const purchasedLeft = Math.max(0, wallet.purchasedCredits - Math.max(0, wallet.usedCredits - wallet.allocatedCredits));
     const periodStart = wallet.expiresAt!;
@@ -213,6 +251,38 @@ export class CreditService {
       await this.repo.addTransaction({ organizationId: wallet.organizationId, walletId: wallet.id, userId: null, amount: credits, feature: 'plan', kind: 'ALLOCATION' satisfies CreditKind, metadata: { planKey, periodStart, periodEnd: expiresAt } });
     }
     return (await this.repo.wallet(wallet.organizationId))!;
+  }
+
+  /**
+   * A paid period began (first payment, renewal charge, or a plan bought after the trial): the wallet
+   * starts over with the plan's credits for exactly that period. Purchased credits carry over. Safe to
+   * call twice for the same period.
+   */
+  async startPeriod(organizationId: string, planKey: string, periodStart: Date, periodEnd: Date): Promise<void> {
+    await this.ensurePlans();
+    const { credits, planId } = await this.monthlyCredits(planKey);
+    if (planId) await this.repo.linkPlan(organizationId, planId);
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const wallet = await this.current(organizationId);
+      // Already on this period (a late webhook after the wallet rolled over by itself lands within the day).
+      if (Math.abs(wallet.periodStart.getTime() - periodStart.getTime()) < DAY && wallet.allocatedCredits === credits) return;
+      const lapsed = Math.max(0, wallet.allocatedCredits - wallet.usedCredits);
+      const purchasedLeft = Math.max(0, wallet.purchasedCredits - Math.max(0, wallet.usedCredits - wallet.allocatedCredits));
+      const won = await this.repo.updateWalletIfUnchanged(wallet, {
+        allocatedCredits: credits,
+        purchasedCredits: purchasedLeft,
+        usedCredits: 0,
+        expiredCredits: wallet.expiredCredits + lapsed,
+        periodStart,
+        expiresAt: periodEnd,
+      });
+      if (!won) continue;
+      if (lapsed > 0) {
+        await this.repo.addTransaction({ organizationId, walletId: wallet.id, userId: null, amount: lapsed, feature: 'plan', kind: 'EXPIRY' satisfies CreditKind, metadata: { periodEnd: periodStart } });
+      }
+      await this.repo.addTransaction({ organizationId, walletId: wallet.id, userId: null, amount: credits, feature: 'plan', kind: 'ALLOCATION' satisfies CreditKind, metadata: { planKey, periodStart, periodEnd } });
+      return;
+    }
   }
 
   /** After a plan change: this period's allocation becomes the new plan's (what was used stays used). */
@@ -241,10 +311,15 @@ export class CreditService {
     const planKey = sub?.planKey ?? 'free';
     const total = w.allocatedCredits + w.purchasedCredits;
     const remaining = remainingCredits(w);
+    const access = subscriptionAccess(sub);
     return {
       organizationId,
       planKey,
       planName: getPlan(planKey)?.name ?? planKey,
+      subscriptionStatus: access.state,
+      /** False when the trial or subscription has expired or is paused: the credits cannot be spent */
+      usable: access.usable,
+      trialDaysRemaining: trialDaysLeft(sub),
       allocatedCredits: w.allocatedCredits,
       purchasedCredits: w.purchasedCredits,
       usedCredits: w.usedCredits,
@@ -258,14 +333,20 @@ export class CreditService {
     };
   }
 
-  /** 402 INSUFFICIENT_CREDITS when the organization cannot pay for one use of the feature. */
+  /**
+   * Call before every AI action. 402 TRIAL_EXPIRED / SUBSCRIPTION_EXPIRED / SUBSCRIPTION_PAUSED when
+   * the plan no longer allows premium features, 402 INSUFFICIENT_CREDITS when the wallet cannot pay
+   * for one use of the feature.
+   */
   async assertAvailable(organizationId: string, feature: CreditFeature, units = 1): Promise<void> {
+    const access = subscriptionAccess(await this.repo.subscription(organizationId));
+    if (!access.usable) throw new HttpException({ message: access.message!, code: access.code!, details: { feature } }, 402);
     const required = creditCost(feature, units);
     const remaining = remainingCredits(await this.current(organizationId));
     if (remaining < required) {
       throw new HttpException(
         {
-          message: 'Your organization has used all of its AI credits for this period. Upgrade the plan or wait for the next period.',
+          message: INSUFFICIENT_CREDITS_MESSAGE,
           code: 'INSUFFICIENT_CREDITS',
           details: { feature, required, remaining },
         },
