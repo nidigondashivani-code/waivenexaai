@@ -346,6 +346,7 @@ export class CreditService {
       trialDaysRemaining: trialDaysLeft(sub),
       allocatedCredits: w.allocatedCredits,
       purchasedCredits: w.purchasedCredits,
+      totalCredits: total,
       usedCredits: w.usedCredits,
       remainingCredits: remaining,
       expiredCredits: w.expiredCredits,
@@ -355,6 +356,61 @@ export class CreditService {
       periodEnd: w.expiresAt,
       costs: CREDIT_FEATURE_KEYS.map((key) => ({ feature: key, ...CREDIT_FEATURES[key] })),
     };
+  }
+
+  /**
+   * Atomically verifies and deducts a specific credit amount (e.g. 15 credits per voice call minute).
+   * Throws 402 INSUFFICIENT_CREDITS when remaining credits are below the requested amount.
+   */
+  async deduct(input: {
+    organizationId: string;
+    userId: string | null;
+    credits: number;
+    feature: string;
+    referenceId?: string;
+    description?: string;
+  }) {
+    const access = subscriptionAccess(await this.repo.subscription(input.organizationId));
+    if (!access.usable) throw new HttpException({ message: access.message!, code: access.code!, details: { feature: input.feature } }, 402);
+    const amount = Math.max(1, Math.round(input.credits));
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const wallet = await this.current(input.organizationId);
+      const rem = remainingCredits(wallet);
+      if (rem < amount) {
+        throw new HttpException(
+          {
+            message: 'Insufficient AI credits. Please upgrade your plan or purchase additional credits.',
+            code: 'INSUFFICIENT_CREDITS',
+            details: { feature: input.feature, required: amount, remaining: rem },
+          },
+          402,
+        );
+      }
+      if (!(await this.repo.updateWalletIfUnchanged(wallet, { usedCredits: wallet.usedCredits + amount }))) continue;
+      await this.repo.addTransaction({
+        organizationId: input.organizationId,
+        walletId: wallet.id,
+        userId: input.userId,
+        amount,
+        feature: input.feature,
+        kind: 'USAGE' satisfies CreditKind,
+        metadata: { referenceId: input.referenceId ?? null, description: input.description ?? null } as object,
+      });
+      await this.usage.increment(input.organizationId, 'ai_credits', amount);
+      this.events.publish('credits.used', input.organizationId, {
+        feature: input.feature,
+        credits: amount,
+        referenceId: input.referenceId ?? null,
+      });
+      const totalCredits = wallet.allocatedCredits + wallet.purchasedCredits;
+      return {
+        totalCredits,
+        usedCredits: wallet.usedCredits + amount,
+        remainingCredits: Math.max(0, totalCredits - (wallet.usedCredits + amount)),
+        deducted: amount,
+      };
+    }
+    throw new HttpException({ message: 'Could not update credit balance, please retry.', code: 'CREDIT_CONFLICT' }, 409);
   }
 
   /**

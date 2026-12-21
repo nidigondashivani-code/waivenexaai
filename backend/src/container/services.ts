@@ -309,7 +309,7 @@ export function createServices({ config, prisma, mail, repositories: r }: Servic
   const agentDraftsService = new AgentDraftsService(unitOfWork, r.voiceAgentsRepository, voiceAgentVoiceService, auditService, planAccessService);
   const voiceAgentBrainService = new VoiceAgentBrainService(r.voiceAgentsRepository, llmService, settingsService, voiceSpeechService, knowledgeService, creditService);
   const voiceOptionsService = new VoiceOptionsService(r.voiceOptionsRepository, unitOfWork, voiceLibraryService, auditService);
-  const voiceCallsService = new VoiceCallsService(r.voiceCallsRepository, voiceOptionsService, auditService);
+  const voiceCallsService = new VoiceCallsService(r.voiceCallsRepository, voiceOptionsService, auditService, creditService, prisma);
   const voiceCatalogService = new VoiceCatalogService(r.voiceCatalogRepository, unitOfWork, auditService);
   const voiceClonesService = new VoiceClonesService(r.voiceClonesRepository, voiceProviderManager, voiceLibraryService, cacheService, auditService, planAccessService);
   const voiceDashboardService = new VoiceDashboardService(r.voiceReportsRepository, voiceCallsService, cacheService);

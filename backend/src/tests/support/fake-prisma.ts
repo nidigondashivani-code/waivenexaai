@@ -35,7 +35,7 @@ export const MODEL_NAMES = [
   'role', 'permission', 'userRole', 'userPermission', 'apiKey', 'apiKeyUsage', 'apiRequestLog', 'oAuthApp', 'webhook',
   'webhookDelivery', 'integration', 'notification', 'notificationPreference', 'activityLog', 'auditLog', 'storedFile',
   'subscription', 'billingAccount', 'invoice', 'payment', 'paymentMethod', 'coupon', 'usageRecord', 'securitySettings',
-  'blockedIp', 'creditWallet', 'creditTransaction', 'subscriptionPlan', 'paymentTransaction', 'lead', 'leadActivity', 'task', 'platformSetting', 'featureManagement',
+  'blockedIp', 'creditWallet', 'creditTransaction', 'subscriptionPlan', 'paymentTransaction', 'lead', 'leadActivity', 'task', 'platformSetting', 'featureManagement', 'voiceCallUsage',
   // Voice Platform
   'voiceProvider', 'voice', 'voiceFavorite', 'voiceProfile', 'voiceClone', 'voiceAgent', 'voiceSettings', 'voiceAnalytics',
   'voiceGeneration', 'voiceCall', 'voiceAgentKnowledge', 'voiceKnowledgeSource', 'voiceWorkflow', 'knowledgeBase',
@@ -183,6 +183,7 @@ const DEFAULTS: Record<ModelName, Row> = {
   task: { leadId: null, assignedEmployeeId: null, description: null, status: 'TODO', dueAt: null, completedAt: null, createdById: null },
   platformSetting: { updatedById: null },
   featureManagement: { description: null, enabled: true, availablePlans: [], usageLimit: null },
+  voiceCallUsage: { userId: null, agentId: null, callId: null, durationMinutes: 0, creditsUsed: 0, endTime: null },
 };
 const HAS_UPDATED_AT = new Set<ModelName>([
   'user', 'oAuthAccount', 'organization', 'workspace', 'membership',
@@ -392,7 +393,7 @@ const CASCADE: Partial<Record<ModelName, [ModelName, string][]>> = {
       'apiKey', 'apiRequestLog', 'oAuthApp', 'webhook', 'webhookDelivery', 'integration', 'notification',
       'notificationPreference', 'activityLog', 'auditLog', 'storedFile', 'subscription', 'billingAccount', 'invoice',
       'payment', 'paymentMethod', 'usageRecord', 'securitySettings', 'blockedIp',
-      'creditWallet', 'creditTransaction', 'paymentTransaction', 'lead', 'leadActivity', 'task',
+      'creditWallet', 'creditTransaction', 'paymentTransaction', 'voiceCallUsage', 'lead', 'leadActivity', 'task',
       'voiceProvider', 'voice', 'voiceProfile', 'voiceClone', 'voiceAgent', 'voiceSettings', 'voiceAnalytics', 'voiceGeneration',
     ] as ModelName[]).map((m) => [m, 'organizationId'] as [ModelName, string]),
   ],
@@ -580,7 +581,7 @@ export class FakePrisma {
   declare invoice: any; declare payment: any; declare paymentMethod: any; declare coupon: any; declare usageRecord: any;
   declare securitySettings: any; declare blockedIp: any; declare creditWallet: any;
   declare creditTransaction: any; declare subscriptionPlan: any; declare paymentTransaction: any; declare lead: any; declare leadActivity: any;
-  declare task: any; declare platformSetting: any; declare featureManagement: any;
+  declare task: any; declare platformSetting: any; declare featureManagement: any; declare voiceCallUsage: any;
   declare voiceProvider: any; declare voice: any; declare voiceFavorite: any; declare voiceProfile: any; declare voiceClone: any;
   declare voiceAgent: any; declare voiceSettings: any; declare voiceAnalytics: any; declare voiceGeneration: any;
   declare voiceCall: any; declare voiceAgentKnowledge: any;

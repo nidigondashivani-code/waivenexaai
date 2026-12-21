@@ -325,5 +325,22 @@ describe('Subscription, 2-Day Free Trial, Razorpay & Credits (e2e, in-memory Pri
 
     const bal = await f.http.get('/api/credits/balance').set(asOrg(f.owner.token, upgradeOrg.id)).expect(200);
     expect(bal.body.data).toMatchObject({ planKey: 'professional', allocatedCredits: 8_000, remainingCredits: 8_000 });
+
+    // Real-time 15 credits/minute deduction via POST /api/credits/deduct
+    const deductRes = await f.http
+      .post('/api/credits/deduct')
+      .set(asOrg(f.owner.token, upgradeOrg.id))
+      .send({ organizationId: upgradeOrg.id, credits: 15, feature: 'voice_call', referenceId: 'call_test_1', description: 'Voice agent call - 1 minute' })
+      .expect(200);
+    expect(deductRes.body.data).toMatchObject({ totalCredits: 8_000, usedCredits: 15, remainingCredits: 7_985, deducted: 15 });
+
+    // Insufficient credits (< 15) blocks voice call start & deduction
+    const w = await f.db.creditWallet.findUnique({ where: { organizationId: upgradeOrg.id } });
+    await f.db.creditWallet.update({ where: { id: w.id }, data: { usedCredits: 7_990 } });
+    await f.http
+      .post('/api/credits/deduct')
+      .set(asOrg(f.owner.token, upgradeOrg.id))
+      .send({ organizationId: upgradeOrg.id, credits: 15, feature: 'voice_call' })
+      .expect(402);
   });
 });

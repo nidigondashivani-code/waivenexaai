@@ -46,4 +46,22 @@ export class CreditsController {
 
   /** Subscription plans with their monthly credits and limits */
   plans = async (_req: Request, res: Response): Promise<void> => reply(res, 200, { plans: (await this.credits.plans()).filter((p) => p.active) });
+
+  /** Deduct credits for an operation (e.g. 15 credits per voice call minute). */
+  deduct = async (req: Request, res: Response): Promise<void> => {
+    const body = (req.body ?? {}) as { organizationId?: string; credits?: number; feature?: string; referenceId?: string; description?: string };
+    const orgId = body.organizationId ?? resolveOrgId(req);
+    return reply(
+      res,
+      200,
+      await this.credits.deduct({
+        organizationId: orgId,
+        userId: currentUser(req).id,
+        credits: Number(body.credits ?? 15),
+        feature: body.feature ?? 'voice_call',
+        referenceId: body.referenceId,
+        description: body.description,
+      }),
+    );
+  };
 }

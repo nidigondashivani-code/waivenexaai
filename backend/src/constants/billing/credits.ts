@@ -3,6 +3,7 @@
  *   credits.charge({ organizationId, userId, feature: 'ai_chat' })
  */
 export const CREDIT_FEATURES = {
+  voice_call: { label: 'AI Voice Call', cost: 15, per: 1, unit: 'minute' },
   voice_generation: { label: 'Voice generation', cost: 1, per: 500, unit: 'characters' },
   speech_to_text: { label: 'Speech-to-text', cost: 2, per: 1, unit: 'request' },
   ai_chat: { label: 'AI chat', cost: 1, per: 1, unit: 'reply' },

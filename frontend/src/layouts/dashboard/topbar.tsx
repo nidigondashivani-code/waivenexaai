@@ -8,6 +8,7 @@ import { AppsLauncher, HelpMenu, UserMenu } from "./header/menus";
 import { NotificationCenter } from "./header/notification-center";
 import { QuickActions } from "./header/quick-actions";
 import { OrganizationSwitcher, WorkspaceSwitcher } from "./header/switchers";
+import { CreditBalanceWidget } from "@/components/credits/CreditBalanceWidget";
 import { MountOnOpen } from "@/shared/views/components/lazy";
 
 /*
@@ -78,6 +79,7 @@ export function DashboardTopbar() {
             <Button variant="ghost" size="icon-sm" className="md:hidden" aria-label="Search" onClick={() => setSearchOpen(true)}>
               <Search />
             </Button>
+            <CreditBalanceWidget />
             <QuickActions />
             <NotificationCenter />
             <Tooltip>
