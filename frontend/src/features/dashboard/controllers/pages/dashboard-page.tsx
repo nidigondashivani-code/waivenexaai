@@ -24,7 +24,7 @@ import { routes } from "@/config/routes";
 import { useAuth } from "@/controllers/providers/auth-provider";
 import { ROLE_LABELS, formatBytes, formatDate, formatNumber, relativeTime, useCan, useOrg } from "@/shared";
 import { ActivityTimeline } from "@/features/foundation/activity/views/components/activity-timeline";
-import { useDashboardOverview } from "@/features/dashboard/services/api";
+import { useDashboardOverview, useEmployeeDashboard } from "@/features/dashboard/services/api";
 import { SecurityScore, SystemHealth } from "@/features/dashboard/views/components/panels";
 import { NotificationsCard, QuickActionsCard } from "@/features/dashboard/views/components/home-cards";
 import { KpiWidget, PanelWidget, percentOf, type WidgetState } from "@/features/dashboard/views/components/widget";
@@ -86,6 +86,7 @@ export function DashboardPage() {
   const { user } = useAuth();
   const { organization, role } = useOrg();
   const { data, isLoading, error, refetch, isFetching, dataUpdatedAt } = useDashboardOverview();
+  const employee = useEmployeeDashboard(role === "MEMBER");
   const state: WidgetState = { loading: isLoading, error: !data ? error : null, onRetry: () => refetch() };
   const firstName = user?.name.split(" ")[0] ?? "there";
 
@@ -108,6 +109,26 @@ export function DashboardPage() {
   const sub = data?.subscription;
   const storage = data?.storage;
   const people = data?.people;
+
+  if (role === "MEMBER") {
+    const personal = employee.data;
+    return (
+      <div className="grid gap-6">
+        <PageHeader title={`Good day, ${firstName}`} description="Your assigned work, activity and personal AI usage." />
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <KpiWidget label="Assigned leads" icon={<Users />} state={{ loading: employee.isLoading, error: employee.error, onRetry: () => employee.refetch() }} value={formatNumber(personal?.leads.total ?? 0)} hint={`${personal?.leads.open ?? 0} open`} href={routes.dashboardEmployee} />
+          <KpiWidget label="Open tasks" icon={<Layers />} state={{ loading: employee.isLoading, error: employee.error, onRetry: () => employee.refetch() }} value={formatNumber(personal?.tasks.open ?? 0)} hint={`${personal?.tasks.overdue ?? 0} overdue`} href={routes.dashboardEmployee} />
+          <KpiWidget label="AI requests" icon={<Sparkles />} state={{ loading: employee.isLoading, error: employee.error, onRetry: () => employee.refetch() }} value={formatNumber(personal?.ai.requests ?? 0)} hint="This month" href={routes.voice.root} />
+          <KpiWidget label="Voice minutes" icon={<AudioLines />} state={{ loading: employee.isLoading, error: employee.error, onRetry: () => employee.refetch() }} value={formatNumber(personal?.ai.voiceMinutes ?? 0)} hint="This month" href={routes.voice.root} />
+        </div>
+        <div className="grid gap-4 md:grid-cols-3">
+          <Card className="p-5"><h2 className="font-semibold">Assigned Leads</h2><p className="mt-1 text-sm text-muted-foreground">Open, update and close only the leads assigned to you.</p><Button asChild className="mt-4" variant="outline"><Link href={routes.dashboard}>Open CRM</Link></Button></Card>
+          <Card className="p-5"><h2 className="font-semibold">My Tasks</h2><p className="mt-1 text-sm text-muted-foreground">Complete your assigned tasks and keep activity current.</p><Button asChild className="mt-4" variant="outline"><Link href={routes.dashboard}>View tasks</Link></Button></Card>
+          <Card className="p-5"><h2 className="font-semibold">Personal usage</h2><p className="mt-1 text-sm text-muted-foreground">Your AI credit consumption and activity are private to your account.</p><Button asChild className="mt-4" variant="outline"><Link href={routes.billing}>View usage</Link></Button></Card>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="grid gap-6">

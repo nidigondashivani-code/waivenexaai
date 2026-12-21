@@ -24,7 +24,9 @@ export const routes = {
   dashboard: "/dashboard",
   dashboardAdmin: "/dashboard/admin",
   dashboardEmployee: "/dashboard/employee",
-  superAdminWebsite: "/dashboard/admin/website",
+  platformLogin: "/platform/login",
+  platformDashboard: "/platform/dashboard",
+  superAdminWebsite: "/platform/website",
   // Foundation platform
   organization: "/dashboard/organization",
   workspaces: "/dashboard/workspaces",
@@ -75,10 +77,10 @@ export const routes = {
 export const MARKETING_PREFIXES = [routes.features] as const;
 
 /** Signed-out visitors only: signed-in users are sent on to their destination instead. */
-export const GUEST_ONLY_ROUTES = [routes.login, routes.register] as const;
+export const GUEST_ONLY_ROUTES = [routes.login, routes.register, routes.platformLogin] as const;
 
 /** Need a session. The onboarding wizard is protected but lives in the (auth) group for its layout. */
-export const PROTECTED_PREFIXES = [routes.dashboard, routes.onboarding] as const;
+export const PROTECTED_PREFIXES = [routes.dashboard, routes.onboarding, routes.platformDashboard, routes.superAdminWebsite] as const;
 
 export function matchesPrefix(pathname: string, prefix: string) {
   return pathname === prefix || pathname.startsWith(`${prefix}/`);

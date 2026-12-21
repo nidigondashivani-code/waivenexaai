@@ -53,7 +53,11 @@ export function hasSessionHintCookie(cookie: string): boolean {
 /** The session rules (what middleware.ts did) for one URL. */
 function accessRedirect(pathname: string, search: string, authed: boolean): string | null {
   if (isProtectedPath(pathname.toLowerCase())) return authed ? null : loginUrl(pathname + search);
-  if (isGuestOnlyPath(pathname.toLowerCase())) return authed ? safeNext(new URLSearchParams(search).get("next")) : null;
+  if (isGuestOnlyPath(pathname.toLowerCase())) {
+    if (!authed) return null;
+    if (pathname.toLowerCase() === routes.platformLogin) return routes.platformDashboard;
+    return safeNext(new URLSearchParams(search).get("next"));
+  }
   return authed ? dashboardPathForFeature(pathname) : null;
 }
 

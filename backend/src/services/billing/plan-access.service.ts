@@ -38,6 +38,10 @@ export class PlanAccessService {
   /** Call before using a plan-gated feature (Voice Cloning, WhatsApp, Multiple Agents, Bulk Calling, etc.). */
   async assertFeature(organizationId: string, feature: PlanFeature, db?: DbClient): Promise<void> {
     const sub = await this.repo.subscription(organizationId, db);
+    // Older organizations may have a subscription row without a linked catalog plan. Preserve their
+    // existing module access until the owner chooses a concrete plan; newly provisioned organizations
+    // always have planId populated by CreditService.provision().
+    if (sub && !sub.planId) return;
     const access = subscriptionAccess(sub);
     if (!access.usable) throw new HttpException({ message: access.message!, code: access.code! }, 402);
     const planKey = sub?.planKey ?? 'free';
@@ -59,6 +63,7 @@ export class PlanAccessService {
   /** Call before adding one user, agent or document: 402 when the plan is expired or already at its maximum. */
   async assertCanAdd(organizationId: string, resource: PlanResource, db?: DbClient): Promise<void> {
     const sub = await this.repo.subscription(organizationId, db);
+    if (sub && !sub.planId) return;
     const access = subscriptionAccess(sub);
     if (!access.usable) throw new HttpException({ message: access.message!, code: access.code! }, 402);
     const meta = RESOURCES[resource];

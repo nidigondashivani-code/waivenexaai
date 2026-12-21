@@ -141,18 +141,9 @@ export const isSystemPermission = (key: string): key is Permission => SYSTEM_PER
 export const PERMISSION_KEY_PATTERN = /^[a-z][a-z0-9-]{1,39}:[a-z][a-z0-9-]{1,39}$/;
 
 const MEMBER_READ: Permission[] = [
-  'org:read',
-  'workspace:read',
-  'member:read',
-  'department:read',
-  'team:read',
-  'role:read',
-  'notification:read',
-  'storage:read',
-  'settings:read',
-  'analytics:read',
-  'voice:read',
-  'knowledge:read',
+  // Employees get the organization shell plus their own operational surfaces. They do not receive
+  // directory, team, role, billing or organization-settings permissions.
+  'org:read', 'notification:read', 'analytics:read', 'voice:read', 'knowledge:read',
 ];
 /**
  * Employees build and run AI agents without approval. These permissions say what kind of thing they
@@ -160,10 +151,9 @@ const MEMBER_READ: Permission[] = [
  * (utils/sector-scope.ts).
  */
 const MEMBER: Permission[] = [
-  ...MEMBER_READ, 'storage:create', 'integration:read', 'ai:access',
-  'voice:create', 'voice:delete', 'voice:publish', 'voice:clone', 'knowledge:manage',
-  // CRM: employees work their own leads and tasks; assigning work stays with the owner.
-  'lead:read', 'lead:create', 'lead:update', 'task:read', 'task:update',
+  ...MEMBER_READ, 'ai:access',
+  // Employees use assigned AI/CRM work; creation, assignment and administration stay with the owner.
+  'lead:read', 'lead:update', 'task:read', 'task:update',
 ];
 /** Legacy access excludes owner-only membership operations. */
 const ADMIN: Permission[] = PERMISSIONS.filter((p) => p !== 'org:delete' && p !== 'billing:manage' && p !== 'member:invite' && p !== 'member:import');

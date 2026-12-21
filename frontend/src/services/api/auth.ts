@@ -16,6 +16,8 @@ import type {
   Workspace,
 } from "./types";
 
+const loginPath = () => typeof window !== "undefined" && window.location.pathname === "/platform/login" ? "/platform/auth/login" : "/auth/login";
+
 /** Returned by login instead of tokens when the account has two-factor authentication on. */
 export interface MfaChallenge {
   mfaRequired: true;
@@ -41,7 +43,7 @@ export const authApi = {
     }),
 
   login: (body: { email: string; password: string; rememberMe?: boolean }) =>
-    request<AuthResponse | MfaChallenge>("/auth/login", { method: "POST", body, auth: false }),
+    request<AuthResponse | MfaChallenge>(loginPath(), { method: "POST", body, auth: false }),
 
   /** Second sign-in step: a code from the authenticator app or a recovery code. */
   loginMfa: (body: { mfaToken: string; code?: string; recoveryCode?: string }) =>

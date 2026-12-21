@@ -26,6 +26,9 @@ function canOpen(path: string, membership: Membership) {
 }
 
 export function landingPath(me: MeResponse & { user: { appRole?: AppRole | null } }, next: string | null | undefined, activeOrganizationId: string | null): string {
+  if (me.user.appRole === "SUPER_ADMIN") {
+    return safeNext(next, routes.platformDashboard);
+  }
   const membership = pickActiveMembership(me.memberships, activeOrganizationId);
   // New accounts set up their organization first; the wizard ends on the dashboard.
   if (!membership) return routes.onboarding;
