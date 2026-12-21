@@ -5,6 +5,7 @@ import { MemberDirectoryService } from '#app/services/members/member-directory.s
 import { isUniqueViolation } from '#app/prisma/prisma-errors.js';
 import { AuditService } from '#app/services/audit/audit.service.js';
 import { toUserSummary } from '#app/models/user-summary.js';
+import { assertEverySector, assertInSector } from '#app/utils/sector-scope.js';
 import { DepartmentsRepository, type DepartmentRow } from '#app/repositories/departments/departments.repository.js';
 import type { CreateDepartmentDto, ListDepartmentsQueryDto, UpdateDepartmentDto } from '#app/dto/departments/department.dto.js';
 
@@ -80,6 +81,8 @@ export class DepartmentsService {
 
   async update(organizationId: string, id: string, dto: UpdateDepartmentDto): Promise<DepartmentView> {
     const before = await this.require(organizationId, id);
+    assertInSector(id);
+    if (dto.memberIds || dto.headUserId !== undefined) assertEverySector('assign people to departments');
     await this.members.assertActiveMembers(organizationId, [dto.headUserId, ...(dto.memberIds ?? [])]);
     let after: DepartmentRow;
     try {
@@ -102,6 +105,7 @@ export class DepartmentsService {
 
   async setMembers(organizationId: string, id: string, userIds: string[]) {
     const dept = await this.require(organizationId, id);
+    assertEverySector('assign people to departments');
     await this.members.assertActiveMembers(organizationId, userIds);
     const before = (await this.repo.members(organizationId, id)).map((m) => m.userId).sort();
     const next = [...new Set([...userIds, ...(dept.headUserId ? [dept.headUserId] : [])])];

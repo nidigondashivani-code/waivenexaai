@@ -73,6 +73,8 @@ import { VoiceOptionsController } from '#app/controllers/voice/voice-options.con
 import { voiceOptionsRoutes } from './voice/voice-options.routes.js';
 import { VoiceCatalogController } from '#app/controllers/voice/voice-catalog.controller.js';
 import { voiceCatalogRoutes } from './voice/voice-catalog.routes.js';
+import { VoiceSectorsController } from '#app/controllers/voice/voice-sectors.controller.js';
+import { voiceSectorsRoutes } from './voice/voice-sectors.routes.js';
 import { VoicePresetsController } from '#app/controllers/voice/voice-presets.controller.js';
 import { voicePresetsRoutes } from './voice/voice-presets.routes.js';
 import { VoiceMetricsController } from '#app/controllers/voice/voice-metrics.controller.js';
@@ -139,6 +141,7 @@ export function apiRoutes({ config, services: s }: Container, guards: RouteGuard
     { path: '/knowledge', router: knowledgeRoutes(new KnowledgeController(s.knowledgeService, s.knowledgeIngestionService), guards) },
     { path: '/organizations/:organizationId/voice', router: voiceHistoryRoutes(new VoiceHistoryController(s.voiceHistoryService), guards) },
     { path: '/organizations/:organizationId/voice', router: voiceOptionsRoutes(new VoiceOptionsController(s.voiceOptionsService), guards) },
+    { path: '/organizations/:organizationId/voice', router: voiceSectorsRoutes(new VoiceSectorsController(s.voiceSectorsService), guards) },
     { path: '/organizations/:organizationId/voice', router: voiceCatalogRoutes(new VoiceCatalogController(s.voiceCatalogService), guards) },
     { path: '/organizations/:organizationId/voice', router: voicePresetsRoutes(new VoicePresetsController(s.voicePresetsService), guards) },
     { path: '/organizations/:organizationId/voice/analytics', router: voiceMetricsRoutes(new VoiceMetricsController(s.voiceMetricsService), guards) },

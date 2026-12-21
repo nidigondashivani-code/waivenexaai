@@ -3,11 +3,13 @@ export type Input = Record<string, unknown>;
 
 export type Resource = 'bases' | 'collections' | 'documents';
 
-/** What the caller may see: their organization, department and teams. */
+/** What the caller may see: their organization, sectors (departments) and teams. */
 export interface Scope {
   organizationId: string;
+  /** Organization owners see and manage every base, including private ones. */
+  all: boolean;
   userId: string | null;
-  departmentId: string | null;
+  departmentIds: readonly string[];
   teams: string[];
 }
 
@@ -39,6 +41,9 @@ export interface SearchParams {
   collectionId: string | null;
   language: string | null;
   tag: string | null;
+  /** Search exactly these bases, whatever their visibility: the ones attached to a voice agent. */
+  attachedBaseIds?: string[];
+  excludeKinds?: string[];
 }
 
 /** A file received by POST /knowledge/upload. */

@@ -1,7 +1,9 @@
 import { BadRequestException, ForbiddenException, UnauthorizedException } from '#app/utils/http-exceptions.js';
+import type { Role } from '#app/constants/rbac.js';
 import type { AuthUser } from '#app/types/auth-user.js';
 import type { Request } from 'express';
 import { RequestContext } from '#app/utils/request-context.js';
+import { seesEverySector, type SectorScope } from '#app/utils/sector-scope.js';
 import type { ResolvedMembership } from '#app/types/express-augment.js';
 import { getRequestMeta } from '#app/utils/request-meta.js';
 import { PermissionResolver } from './permission-resolver.service.js';
@@ -59,8 +61,11 @@ export class MembershipResolver {
         id: null,
         userId: null,
         organizationId,
-        role: 'VIEWER',
+        // API keys authorize through their scopes; MEMBER is the least-privileged
+        // organization role now that the separate VIEWER role has been removed.
+        role: 'MEMBER',
         permissions: new Set(req.apiKey.scopes),
+        sector: { all: true, userId: null, departmentIds: [] },
         principal: 'api_key',
       };
     } else {
@@ -89,11 +94,19 @@ export class MembershipResolver {
         organizationId,
         role: membership.role,
         permissions,
+        sector: await this.sectorOf(userId, organizationId, membership),
         principal: req.apiKey ? 'api_key' : 'user',
       };
     }
     req.membership = resolved;
-    RequestContext.patch({ organizationId });
+    RequestContext.patch({ organizationId, sector: resolved.sector });
     return resolved;
+  }
+
+  /** Read on every request (never cached), so moving someone to another department takes effect at once. */
+  private async sectorOf(userId: string, organizationId: string, m: { role: Role; departmentId: string | null }): Promise<SectorScope> {
+    if (seesEverySector(m.role)) return { all: true, userId, departmentIds: [] };
+    const viaTeams = await this.memberships.teamDepartmentIds(userId, organizationId);
+    return { all: false, userId, departmentIds: [...new Set([...(m.departmentId ? [m.departmentId] : []), ...viaTeams])] };
   }
 }

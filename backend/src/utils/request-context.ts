@@ -1,4 +1,5 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
+import type { SectorScope } from './sector-scope.js';
 
 /**
  * Per-request context, available anywhere in the call chain without passing it around.
@@ -16,6 +17,8 @@ export interface RequestContextStore {
   sessionId?: string;
   apiKeyId?: string;
   organizationId?: string;
+  /** Departments whose data the caller may work with in `organizationId`. */
+  sector?: SectorScope;
 }
 
 const storage = new AsyncLocalStorage<RequestContextStore>();

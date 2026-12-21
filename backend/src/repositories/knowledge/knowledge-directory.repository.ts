@@ -4,12 +4,10 @@ import { PrismaService } from '#app/prisma/prisma.service.js';
 export class KnowledgeDirectoryRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  /** The user's membership (for its department) and the ids of their teams in the organization. */
-  membershipAndTeams(organizationId: string, userId: string) {
-    return Promise.all([
-      this.prisma.membership.findUnique({ where: { userId_organizationId: { userId, organizationId } } }),
-      this.prisma.teamMember.findMany({ where: { userId, team: { organizationId } }, select: { teamId: true } }),
-    ]);
+  /** Ids of the user's teams in the organization. */
+  async teamIds(organizationId: string, userId: string): Promise<string[]> {
+    const rows = await this.prisma.teamMember.findMany({ where: { userId, team: { organizationId } }, select: { teamId: true } });
+    return rows.map((r) => r.teamId);
   }
 
   async departmentExists(organizationId: string, departmentId: string): Promise<boolean> {

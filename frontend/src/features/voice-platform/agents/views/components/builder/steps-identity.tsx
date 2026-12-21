@@ -1,9 +1,7 @@
 import * as React from "react";
-import { Link } from "@/shared/controllers/router";
 import { motion, useReducedMotion } from "framer-motion";
-import { Badge, Button, EmptyState, FormField, Label, Skeleton, Textarea, cn } from "@wavenexa/ui";
+import { Badge, Button, EmptyState, FormField, Label, Skeleton, Spinner, Textarea, cn } from "@wavenexa/ui";
 import { Check, Languages, Mic, Plus, Wand2 } from "lucide-react";
-import { routes } from "@/config/routes";
 import { ComboBox, MultiSelect, TagInput } from "@/shared/views/components/pickers";
 import {
   ChoiceGroup,
@@ -16,13 +14,75 @@ import {
   useProfileOptions,
   type AgentPersonality,
 } from "@/features/voice-platform/shared";
+import { useCan } from "@/shared/services/hooks/use-organization";
+import { MountOnOpen } from "@/shared/views/components/lazy";
+import { useClone } from "@/features/voice-platform/cloning/services/api";
+import { CreateCloneDialog } from "@/features/voice-platform/cloning/views/components/create-clone-dialog";
+import { ProfileEditor } from "@/features/voice-platform/profiles/views/components/profile-editor";
+import { DisabledBadge } from "@/features/voice-platform/sectors/views/components/enabled-control";
 import { FieldError, FieldGroup, SwitchRow, type StepProps } from "./fields";
 
 /* Steps 2–4 of the agent builder (step 1 is in ./step-basics). Code-split: loaded with dynamic() (src/shared/controllers/router). */
 
 /* ------------------------------------------------------------ 2 Voice profile */
 
-export function VoiceStep({ form, set, errors }: StepProps) {
+/** Choose a library voice or clone one without leaving the builder; either way it becomes the agent's voice. */
+function AddVoice({ sector, onReady }: { sector: StepProps["sector"]; onReady: (profileId: string) => void }) {
+  const canCreate = useCan("voice:create");
+  const canClone = useCan("voice:clone");
+  const [cloning, setCloning] = React.useState(false);
+  const [cloneId, setCloneId] = React.useState<string | null>(null);
+  const [editor, setEditor] = React.useState<{ open: boolean; voiceId: string | null }>({ open: false, voiceId: null });
+  const { data: clone } = useClone(cloneId);
+
+  // A finished clone opens as a voice profile, ready to tune and use.
+  React.useEffect(() => {
+    if (clone?.id !== cloneId || clone?.status !== "READY" || !clone.voiceId) return;
+    setCloneId(null);
+    setEditor({ open: true, voiceId: clone.voiceId });
+  }, [clone, cloneId]);
+
+  if (!canCreate) return null;
+  return (
+    <div className="grid gap-3">
+      <div className="flex flex-wrap gap-2">
+        <Button type="button" variant="outline" size="sm" leftIcon={<Plus />} onClick={() => setEditor({ open: true, voiceId: null })}>
+          Choose a library voice
+        </Button>
+        {canClone && (
+          <Button type="button" variant="outline" size="sm" leftIcon={<Mic />} onClick={() => setCloning(true)} disabled={clone?.status === "PROCESSING"}>
+            Clone a voice
+          </Button>
+        )}
+      </div>
+      {clone?.status === "PROCESSING" && (
+        <div role="status" className="flex items-center gap-3 rounded-xl border border-border bg-muted/30 px-3 py-2.5 text-sm">
+          <Spinner className="size-4" /> Cloning {clone.name}: {clone.stage} ({clone.progress}%)
+        </div>
+      )}
+      {clone?.status === "FAILED" && (
+        <p role="alert" className="text-sm text-destructive">
+          {clone.name} could not be cloned: {clone.error ?? "the provider rejected the recording."}
+        </p>
+      )}
+      <MountOnOpen open={cloning}>
+        <CreateCloneDialog open={cloning} onOpenChange={setCloning} departmentId={sector?.id} onCreated={(c) => setCloneId(c.id)} />
+      </MountOnOpen>
+      <MountOnOpen open={editor.open}>
+        <ProfileEditor
+          open={editor.open}
+          profile={null}
+          initialVoiceId={editor.voiceId}
+          departmentId={sector?.id}
+          onOpenChange={(open) => setEditor((e) => ({ ...e, open }))}
+          onCreated={(p) => onReady(p.id)}
+        />
+      </MountOnOpen>
+    </div>
+  );
+}
+
+export function VoiceStep({ form, set, errors, sector }: StepProps) {
   const reduce = useReducedMotion();
   const { data, isLoading } = useProfileOptions();
   const sample = form.personality.greeting || `Hi, this is ${form.name || "your assistant"}. How can I help you today?`;
@@ -40,17 +100,14 @@ export function VoiceStep({ form, set, errors }: StepProps) {
       <EmptyState
         icon={<Mic />}
         title="No voice profiles yet"
-        description="A voice profile combines a voice with speed, stability and pronunciation settings. Create one, then come back."
-        action={
-          <Button asChild leftIcon={<Plus />}>
-            <Link href={routes.voice.profiles}>Create a voice profile</Link>
-          </Button>
-        }
+        description="Choose a voice from the library or clone one. You can tune its speed, stability and pronunciation."
+        action={<AddVoice sector={sector} onReady={(voiceProfileId) => set({ voiceProfileId })} />}
       />
     );
   }
   return (
     <div className="grid gap-4">
+      <AddVoice sector={sector} onReady={(voiceProfileId) => set({ voiceProfileId })} />
       <div role="radiogroup" aria-label="Voice profile" aria-describedby={errors.voiceProfileId ? "voice-error" : undefined} className="grid gap-3 sm:grid-cols-2">
         {data.map((p, i) => {
           const on = form.voiceProfileId === p.id;
@@ -90,6 +147,7 @@ export function VoiceStep({ form, set, errors }: StepProps) {
                     {p.voice?.name ?? "Voice unavailable"} · {languageName(p.language)}
                     {p.accent ? ` · ${p.accent}` : ""}
                   </p>
+                  <DisabledBadge enabled={p.enabled} />
                 </div>
                 <span className={cn("grid size-5 shrink-0 place-items-center rounded-full border", on ? "border-primary bg-primary text-primary-foreground" : "border-border")} aria-hidden>
                   {on && <Check className="size-3" />}
@@ -113,13 +171,6 @@ export function VoiceStep({ form, set, errors }: StepProps) {
         })}
       </div>
       <FieldError id="voice-error">{errors.voiceProfileId}</FieldError>
-      <p className="text-xs text-muted-foreground">
-        Need a different sound?{" "}
-        <Link href={routes.voice.profiles} className="font-semibold text-primary hover:underline">
-          Create a voice profile
-        </Link>{" "}
-        from any voice in the library.
-      </p>
     </div>
   );
 }

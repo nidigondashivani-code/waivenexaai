@@ -1,7 +1,7 @@
 import { motion } from "framer-motion";
 import { FormField, Input, Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Textarea, cn } from "@wavenexa/ui";
 import { Check, Smile, Type } from "lucide-react";
-import { useDepartments } from "@/features/organization/departments/services/api";
+import { useSectors } from "@/features/voice-platform/sectors/services/api";
 import { AGENT_TEMPLATES, AgentAvatarTile, type AgentTemplate } from "@/features/voice-platform/shared";
 import { AVATAR_COLORS, AVATAR_EMOJIS } from "@/features/voice-platform/agents/models/constants";
 import { TemplateIcon } from "../agent-icons";
@@ -16,8 +16,12 @@ const NONE = "none";
 
 /* ---------------------------------------------------------- 1 Basic information */
 
-export function BasicsStep({ form, set, errors }: StepProps) {
-  const departments = useDepartments({ page: 1, pageSize: 100, sort: "name", order: "asc" });
+export function BasicsStep({ form, set, errors, sector }: StepProps) {
+  const { data: sectors, isLoading } = useSectors();
+  const everySector = sectors?.everySector ?? false;
+  // An agent shared from another sector still shows where it belongs.
+  const options = sectors?.items ?? [];
+  const listed = sector && !options.some((d) => d.id === sector.id) ? [sector, ...options] : options;
   const initials = form.avatar.kind === "initials" ? form.avatar.value : "";
 
   const changeTemplate = (value: AgentTemplate) => {
@@ -141,14 +145,14 @@ export function BasicsStep({ form, set, errors }: StepProps) {
       </FieldGroup>
 
       <div className="grid gap-5 md:grid-cols-3">
-        <FormField label="Department" description="Owner team for reporting.">
-          <Select value={form.departmentId ?? NONE} onValueChange={(v) => set({ departmentId: v === NONE ? null : v })} disabled={departments.isLoading}>
+        <FormField label="Department" error={errors.departmentId} description={everySector ? "The people of this department can manage the agent." : "The sector this agent works for."}>
+          <Select value={form.departmentId ?? NONE} onValueChange={(v) => set({ departmentId: v === NONE ? null : v })} disabled={isLoading}>
             <SelectTrigger id="agent-department" className="w-full">
               <SelectValue placeholder="No department" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value={NONE}>No department</SelectItem>
-              {(departments.data?.items ?? []).map((d) => (
+              {(everySector || !form.departmentId) && <SelectItem value={NONE}>No department</SelectItem>}
+              {listed.map((d) => (
                 <SelectItem key={d.id} value={d.id}>
                   {d.name}
                 </SelectItem>

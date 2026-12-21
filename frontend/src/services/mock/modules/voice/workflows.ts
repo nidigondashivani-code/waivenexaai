@@ -10,6 +10,7 @@ import type { VoiceWorkflow, WorkflowRunTrace, WorkflowStep, WorkflowStepType } 
 import { badRequest, daysAgo, matchesSearch, notFound, nowIso, paginate, prng, qs, uid } from "@/services/mock/http";
 import type { MockModule, OrgContext, Router } from "@/services/mock/router";
 import { logActivity, logAudit } from "@/services/mock/core/logs";
+import { accessView, assertCanManage, canManage, canView, sectorFor } from "@/services/mock/core/sector";
 import { DEMO_ORG_ID } from "@/services/mock/core/seed";
 import type { MockDb } from "@/services/mock/core/tables";
 import data from "@/services/mock/data/voice/workflows.json";
@@ -49,15 +50,24 @@ export function canonicalSteps(enabled: WorkflowStepType[], config: Partial<Reco
   }));
 }
 
-export const workflowView = (row: VoiceWorkflowRow): VoiceWorkflow => {
-  const { organizationId: _org, ...rest } = row;
+const workflowView = (ctx: OrgContext, row: VoiceWorkflowRow): VoiceWorkflow => {
+  const { organizationId: _org, createdById: _by, ...rest } = row;
   void _org;
-  return rest;
+  void _by;
+  const { enabled: _on, ...access } = accessView(ctx, row);
+  void _on;
+  return { ...rest, ...access };
 };
 
 export function requireWorkflow(ctx: OrgContext, id: string): VoiceWorkflowRow {
   const row = voiceTables.workflows(ctx.db).find((w) => w.id === id && w.organizationId === ctx.organizationId);
-  if (!row) throw notFound("Workflow", "WORKFLOW_NOT_FOUND");
+  if (!row || !canView(ctx, row)) throw notFound("Workflow", "WORKFLOW_NOT_FOUND");
+  return row;
+}
+
+function managedWorkflow(ctx: OrgContext, id: string): VoiceWorkflowRow {
+  const row = requireWorkflow(ctx, id);
+  assertCanManage(ctx, row, "workflow");
   return row;
 }
 
@@ -232,15 +242,16 @@ function routes(r: Router) {
       const status = qs.str(ctx.query, "status");
       const search = qs.str(ctx.query, "search");
       const rows = ofOrg(voiceTables.workflows(ctx.db), ctx.organizationId)
+        .filter((w) => canView(ctx, w))
         .filter((w) => !status || w.status === status)
         .filter((w) => matchesSearch(search, w.name, w.description))
-        .map(workflowView);
+        .map((w) => workflowView(ctx, w));
       return paginate(rows, ctx.query, { sorters: { name: (w) => w.name.toLowerCase(), updatedAt: (w) => w.updatedAt, status: (w) => w.status }, defaultSort: "name" });
     },
     { permission: "voice:read" },
   );
 
-  r.org.get("/voice/workflows/:id", (ctx) => workflowView(requireWorkflow(ctx, ctx.params.id!)), { permission: "voice:read" });
+  r.org.get("/voice/workflows/:id", (ctx) => workflowView(ctx, requireWorkflow(ctx, ctx.params.id!)), { permission: "voice:read" });
 
   r.org.post(
     "/voice/workflows",
@@ -254,6 +265,8 @@ function routes(r: Router) {
       const row: VoiceWorkflowRow = {
         id: uid("vwf"),
         organizationId: ctx.organizationId,
+        departmentId: sectorFor(ctx, body.departmentId),
+        createdById: ctx.user.id,
         name,
         description,
         status,
@@ -267,7 +280,7 @@ function routes(r: Router) {
       if (body.agentIds !== undefined) setWorkflowAgents(ctx.db, row, assertAgentIds(ctx, body.agentIds));
       logAudit(ctx, { module: MODULE, action: "CREATE", entityType: "VoiceWorkflow", entityId: row.id, newValue: auditRow(row) });
       logActivity(ctx, { category: "ORGANIZATION", action: "voice.workflow.created", description: `created voice workflow "${row.name}"`, target: { type: "voice_workflow", id: row.id } });
-      return workflowView(row);
+      return workflowView(ctx, row);
     },
     { permission: "voice:create" },
   );
@@ -275,7 +288,7 @@ function routes(r: Router) {
   r.org.patch(
     "/voice/workflows/:id",
     (ctx) => {
-      const row = requireWorkflow(ctx, ctx.params.id!);
+      const row = managedWorkflow(ctx, ctx.params.id!);
       const body = (ctx.body ?? {}) as Record<string, unknown>;
       const before = auditRow(row);
       if (body.name !== undefined) row.name = textField(body.name, "name", { required: true, min: 2, max: 80, label: "Name" });
@@ -289,7 +302,7 @@ function routes(r: Router) {
       row.updatedAt = nowIso();
       logAudit(ctx, { module: MODULE, action: "UPDATE", entityType: "VoiceWorkflow", entityId: row.id, oldValue: before, newValue: auditRow(row) });
       logActivity(ctx, { category: "ORGANIZATION", action: "voice.workflow.updated", description: `updated voice workflow "${row.name}"`, target: { type: "voice_workflow", id: row.id } });
-      return workflowView(row);
+      return workflowView(ctx, row);
     },
     { permission: "voice:create" },
   );
@@ -302,6 +315,8 @@ function routes(r: Router) {
       const row: VoiceWorkflowRow = {
         ...structuredClone(src),
         id: uid("vwf"),
+        departmentId: canManage(ctx, src) ? src.departmentId : sectorFor(ctx, null),
+        createdById: ctx.user.id,
         name: `${src.name} (copy)`.slice(0, 80),
         status: "DRAFT",
         steps: src.steps.map((s) => ({ ...s, id: uid("vws", 8), config: { ...s.config } })),
@@ -314,7 +329,7 @@ function routes(r: Router) {
       all.splice(all.indexOf(src) + 1, 0, row);
       logAudit(ctx, { module: MODULE, action: "CREATE", entityType: "VoiceWorkflow", entityId: row.id, newValue: auditRow(row) });
       logActivity(ctx, { category: "ORGANIZATION", action: "voice.workflow.duplicated", description: `duplicated voice workflow "${src.name}"`, target: { type: "voice_workflow", id: row.id } });
-      return workflowView(row);
+      return workflowView(ctx, row);
     },
     { permission: "voice:create" },
   );
@@ -323,7 +338,7 @@ function routes(r: Router) {
   r.org.delete(
     "/voice/workflows/:id",
     (ctx) => {
-      const row = requireWorkflow(ctx, ctx.params.id!);
+      const row = managedWorkflow(ctx, ctx.params.id!);
       setWorkflowAgents(ctx.db, row, []);
       const all = voiceTables.workflows(ctx.db);
       all.splice(all.indexOf(row), 1);

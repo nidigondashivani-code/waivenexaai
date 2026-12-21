@@ -2,11 +2,11 @@
  * Development sign-in accounts for the mock auth provider, seeded into the mock database
  * (src/services/mock/core/seed.ts). Never shown in the UI and never used with a real backend.
  */
-import type { AppRole } from "./roles";
+import type { SystemRole } from "@/shared/models/types";
 
 export interface DemoAccount {
   email: string;
-  role: AppRole;
+  role: SystemRole | "SUPER_ADMIN";
   name: string;
   jobTitle: string;
 }
@@ -23,19 +23,13 @@ export const DEMO_ACCOUNTS: DemoAccount[] = [
   },
   {
     email: "admin@waivenexa.ai",
-    role: "ORG_ADMIN",
+    role: "ADMIN",
     name: "Priya Sharma",
     jobTitle: "Head of IT",
   },
   {
-    email: "manager@waivenexa.ai",
-    role: "MANAGER",
-    name: "Rohan Verma",
-    jobTitle: "Sales Manager",
-  },
-  {
     email: "employee@waivenexa.ai",
-    role: "EMPLOYEE",
+    role: "MEMBER",
     name: "Ananya Iyer",
     jobTitle: "Customer Success Associate",
   },

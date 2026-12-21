@@ -4,15 +4,17 @@ import type { CreateProfileDto, ProfileListQueryDto, UpdateProfileDto } from '#a
 import { voiceError } from '#app/services/voice/exceptions/voice-http.exception.js';
 import { VoiceProfilesRepository, type ProfileWithVoice } from '#app/repositories/voice/voice-profiles.repository.js';
 import { keyFromDb, profileView, readSettings, toUsers, type ProfileRow } from '#app/helpers/voice/views.js';
+import { assertCanManage, assertEverySector, canManage, currentSector, sectorFor } from '#app/utils/sector-scope.js';
 import { VoiceLibraryService } from './voice-library.service.js';
 
 const MODULE = 'voice';
 
-const snapshot = (p: ProfileRow) => ({ name: p.name, voiceId: p.voiceId, language: p.language, accent: p.accent, settings: p.settings, pronunciation: p.pronunciation, isDefault: p.isDefault });
+const snapshot = (p: ProfileRow) => ({ name: p.name, voiceId: p.voiceId, language: p.language, accent: p.accent, settings: p.settings, pronunciation: p.pronunciation, isDefault: p.isDefault, departmentId: p.departmentId });
 
 /**
  * Voice profiles: a library voice (any provider) with synthesis settings (stability, similarity,
- * style, speaker boost, speed …) and pronunciation rules. Agents speak through a profile.
+ * style, speaker boost, speed …) and pronunciation rules. Agents speak through a profile. A profile
+ * belongs to a sector; the ones without a department are shared with the whole organization.
  */
 export class VoiceProfilesService {
   constructor(
@@ -27,7 +29,7 @@ export class VoiceProfilesService {
     const counts = await Promise.all(rows.map((r) => this.profiles.countAgentsUsing(r.id)));
     return rows.map((r, i) => {
       const { provider, ...voice } = r.voice;
-      return profileView(r, voice, keyFromDb(provider.key), { usedByAgents: counts[i]!, createdBy: r.createdById ? (users.get(r.createdById) ?? null) : null });
+      return profileView(r, voice, keyFromDb(provider.key), { usedByAgents: counts[i]!, createdBy: r.createdById ? (users.get(r.createdById) ?? null) : null, department: r.department, canEdit: canManage(r) });
     });
   }
 
@@ -46,6 +48,13 @@ export class VoiceProfilesService {
     return (await this.views([await this.findRow(organizationId, id)]))[0]!;
   }
 
+  /** The profile an agent speaks with: whoever can see the agent can see its voice. */
+  async ofAgent(organizationId: string, id: string) {
+    const row = await this.profiles.findWithVoice(organizationId, id, true);
+    if (!row) throw voiceError(404, 'VOICE_PROFILE_NOT_FOUND', 'Voice profile not found.');
+    return (await this.views([row]))[0]!;
+  }
+
   private async nameFree(organizationId: string, name: string, exceptId?: string) {
     const clash = await this.profiles.findNameClash(organizationId, name, exceptId);
     if (clash) throw voiceError(409, 'VOICE_PROFILE_NAME_TAKEN', `A voice profile named "${name}" already exists.`);
@@ -57,6 +66,8 @@ export class VoiceProfilesService {
 
   async create(organizationId: string, userId: string | null, dto: CreateProfileDto) {
     const name = dto.name.trim();
+    const departmentId = sectorFor(dto.departmentId);
+    if (dto.isDefault) assertEverySector('choose the default voice');
     await this.nameFree(organizationId, name);
     const voice = await this.library.findRow(organizationId, dto.voiceId);
     const isFirst = (await this.profiles.count(organizationId)) === 0;
@@ -72,6 +83,7 @@ export class VoiceProfilesService {
         settings: readSettings(dto.settings) as unknown as Prisma.InputJsonValue,
         pronunciation: (dto.pronunciation ?? []) as unknown as Prisma.InputJsonValue,
         isDefault,
+        departmentId,
         createdById: userId,
     });
     await this.audit.record('CREATE', { module: MODULE, entityType: 'VoiceProfile', entityId: row.id, after: snapshot(row), organizationId });
@@ -80,7 +92,10 @@ export class VoiceProfilesService {
 
   async update(organizationId: string, id: string, dto: UpdateProfileDto) {
     const before = await this.findRow(organizationId, id);
+    if (dto.isDefault !== undefined) assertEverySector('choose the default voice');
+    if (Object.keys(dto).some((k) => k !== 'isDefault')) assertCanManage(before, 'voice profile');
     const data: Prisma.VoiceProfileUncheckedUpdateInput = {};
+    if (dto.departmentId !== undefined && dto.departmentId !== before.departmentId) data.departmentId = sectorFor(dto.departmentId);
     if (dto.name !== undefined) {
       await this.nameFree(organizationId, dto.name.trim(), id);
       data.name = dto.name.trim();
@@ -114,6 +129,7 @@ export class VoiceProfilesService {
         settings: src.settings as Prisma.InputJsonValue,
         pronunciation: src.pronunciation as Prisma.InputJsonValue,
         isDefault: false,
+        departmentId: currentSector().all ? src.departmentId : sectorFor(canManage(src) ? src.departmentId : null),
         createdById: userId,
     });
     await this.audit.record('CREATE', { module: MODULE, entityType: 'VoiceProfile', entityId: row.id, after: snapshot(row), organizationId });
@@ -126,6 +142,7 @@ export class VoiceProfilesService {
 
   async remove(organizationId: string, id: string) {
     const row = await this.findRow(organizationId, id);
+    assertCanManage(row, 'voice profile');
     const agents = await this.profiles.countAgentsUsing(id);
     if (agents) throw voiceError(409, 'VOICE_PROFILE_IN_USE', `${agents} voice agent${agents === 1 ? ' uses' : 's use'} this profile. Give ${agents === 1 ? 'it' : 'them'} another voice first.`);
     await this.profiles.delete(id);

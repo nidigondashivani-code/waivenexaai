@@ -6,16 +6,18 @@
  */
 import { AGENT_ACTION_VALUES, BUILDER_STEPS, PHONE_PATTERN, STRESS_LEVELS, type AgentReadiness, type AgentReadinessItem } from "@/features/voice-platform/agents/models/constants";
 import { AGENT_TEMPLATES, DEPLOYMENT_CHANNELS, PERSONALITIES, VOICE_LANGUAGES } from "@/features/voice-platform/shared/models/constants";
-import type { AgentPersonality, AgentStatus, AgentTemplate, AgentTestResult, DeploymentChannel, TransferRule, VoiceAgent, VoiceCall } from "@/features/voice-platform/shared/models/types";
-import { badRequest, conflict, daysAgo, matchesSearch, notFound, nowIso, paginate, prng, qs, uid } from "@/services/mock/http";
+import type { AgentPersonality, AgentStatus, AgentReply, AgentTemplate, AgentTestResult, DeploymentChannel, TransferRule, VoiceAgent, VoiceCall } from "@/features/voice-platform/shared/models/types";
+import { badRequest, conflict, daysAgo, forbidden, matchesSearch, notFound, nowIso, paginate, prng, qs, uid } from "@/services/mock/http";
 import type { MockModule, OrgContext, Router } from "@/services/mock/router";
 import { logActivity, logAudit } from "@/services/mock/core/logs";
 import { DEMO_ORG_ID } from "@/services/mock/core/seed";
 import type { MockDb } from "@/services/mock/core/tables";
 import { userSummary } from "@/services/mock/core/views";
+import { accessView, assertCanManage, canManage, canView, sectorFor } from "@/services/mock/core/sector";
+import { retrieveDemoKnowledge } from "../knowledge";
 import data from "@/services/mock/data/voice/agents.json";
 import { assertKnowledgeIds, hashString, isHttpUrl, syncAgentKnowledge, textField } from "./knowledge";
-import { isLive, platformSettings, recordVoiceUsage } from "./shared";
+import { isLive, platformSettings, recordVoiceUsage, synthesize } from "./shared";
 import { ofOrg, voiceTables, type VoiceAgentRow } from "./tables";
 import { detectIntent, syncAgentWorkflow } from "./workflows";
 
@@ -49,7 +51,7 @@ export function agentView(db: MockDb, row: VoiceAgentRow): VoiceAgent {
   return {
     ...structuredClone(rest),
     department: dep ? { id: dep.id, name: dep.name } : null,
-    voiceProfile: profile ? { id: profile.id, name: profile.name, voiceName: voice?.name ?? null } : null,
+    voiceProfile: profile ? { id: profile.id, name: profile.name, voiceName: voice?.name ?? null, enabled: profile.enabled !== false } : null,
     stats: statsOf(db, row),
     createdBy: userSummary(db, createdById),
   };
@@ -57,9 +59,18 @@ export function agentView(db: MockDb, row: VoiceAgentRow): VoiceAgent {
 
 export function requireAgent(ctx: OrgContext, id: string): VoiceAgentRow {
   const row = voiceTables.agents(ctx.db).find((a) => a.id === id && a.organizationId === ctx.organizationId);
-  if (!row) throw notFound("Voice agent", "AGENT_NOT_FOUND");
+  if (!row || !canView(ctx, row)) throw notFound("Voice agent", "AGENT_NOT_FOUND");
   return row;
 }
+
+/** The agent, for a change to it. */
+function managedAgent(ctx: OrgContext, id: string): VoiceAgentRow {
+  const row = requireAgent(ctx, id);
+  assertCanManage(ctx, row, "agent");
+  return row;
+}
+
+const viewFor = (ctx: OrgContext, row: VoiceAgentRow): VoiceAgent => ({ ...agentView(ctx.db, row), ...accessView(ctx, row) });
 
 /* -------------------------------------------------------------- templates */
 
@@ -165,7 +176,7 @@ function applyInput(ctx: OrgContext, row: VoiceAgentRow, body: Record<string, un
   if (body.departmentId !== undefined) {
     const id = body.departmentId === null || body.departmentId === "" ? null : String(body.departmentId);
     if (id && !db.departments.some((d) => d.id === id && d.organizationId === organizationId)) throw fail("departmentId", "Department not found.", "DEPARTMENT_NOT_FOUND");
-    row.departmentId = id;
+    if (id !== row.departmentId) row.departmentId = sectorFor(ctx, id);
   }
   if (body.voiceProfileId !== undefined) {
     const id = body.voiceProfileId === null || body.voiceProfileId === "" ? null : String(body.voiceProfileId);
@@ -518,6 +529,23 @@ function runTest(ctx: OrgContext, row: VoiceAgentRow, kind: AgentTestResult["kin
   };
 }
 
+/** Demo mode has no language model: the agent answers with the best passage of its own knowledge. */
+function answerFrom(ctx: OrgContext, row: VoiceAgentRow, message: string): { text: string; sources: AgentReply["sources"]; handoff: boolean } {
+  if (/^\W*(hi|hello|hey|good (morning|afternoon|evening))\b\W*$/i.test(message)) return { text: row.personality.greeting || `Hello, this is ${row.name}. How can I help you?`, sources: [], handoff: false };
+  const attached = ofOrg(voiceTables.knowledge(ctx.db), ctx.organizationId).filter((k) => row.knowledge.sourceIds.includes(k.id) && k.enabled !== false && k.status !== "ERROR");
+  const best = attached
+    .flatMap((k) => retrieveDemoKnowledge(ctx, true, { query: message, consumer: "voice-agent", topK: 3, ...(k.baseId ? { baseId: k.baseId } : { tag: `voice-source:${k.id}` }) }).hits)
+    .sort((a, b) => b.score - a.score)[0];
+  if (!best || best.score < 0.25) return { text: "I don't have that information yet. Let me connect you with a colleague who can help.", sources: [], handoff: true };
+  let text = best.text;
+  try {
+    text = (JSON.parse(best.text) as { answer: string }).answer; // FAQs are stored as question and answer
+  } catch {
+    if (text.startsWith(`${best.title}\n`)) text = text.slice(best.title.length).trim();
+  }
+  return { text: text.slice(0, 600), sources: [{ documentId: best.documentId, title: best.title }], handoff: false };
+}
+
 /** Newest first, at most 3 per kind. */
 function keepRecent(tests: AgentTestResult[]): AgentTestResult[] {
   const count: Record<string, number> = {};
@@ -571,11 +599,12 @@ function routes(r: Router) {
       const template = qs.str(ctx.query, "template");
       const departmentId = qs.str(ctx.query, "departmentId");
       const rows = ofOrg(voiceTables.agents(ctx.db), ctx.organizationId)
+        .filter((a) => canView(ctx, a))
         .filter((a) => !statuses.length || statuses.includes(a.status))
         .filter((a) => !template || a.template === template)
         .filter((a) => !departmentId || a.departmentId === departmentId)
         .filter((a) => matchesSearch(search, a.name, a.role, a.description, a.businessCategory))
-        .map((a) => agentView(ctx.db, a));
+        .map((a) => viewFor(ctx, a));
       return paginate(rows, ctx.query, {
         sorters: { name: (a) => a.name.toLowerCase(), updatedAt: (a) => a.updatedAt, status: (a) => STATUS_ORDER[a.status], createdAt: (a) => a.createdAt },
         defaultSort: "name",
@@ -584,7 +613,7 @@ function routes(r: Router) {
     { permission: "voice:read" },
   );
 
-  r.org.get("/voice/agents/:id", (ctx) => agentView(ctx.db, requireAgent(ctx, ctx.params.id!)), { permission: "voice:read" });
+  r.org.get("/voice/agents/:id", (ctx) => viewFor(ctx, requireAgent(ctx, ctx.params.id!)), { permission: "voice:read" });
 
   r.org.get("/voice/agents/:id/readiness", (ctx): AgentReadiness => readinessOf(ctx.db, requireAgent(ctx, ctx.params.id!)), { permission: "voice:read" });
 
@@ -596,6 +625,7 @@ function routes(r: Router) {
       const template = (body.template ?? "custom") as AgentTemplate;
       if (!AGENT_TEMPLATES.some((t) => t.value === template)) throw fail("template", "Unknown template.");
       const row = newAgentRow(ctx, name, template);
+      row.departmentId = sectorFor(ctx, body.departmentId);
       voiceTables.agents(ctx.db).unshift(row);
       try {
         const { name: _n, template: _t, ...rest } = body;
@@ -611,7 +641,7 @@ function routes(r: Router) {
       syncLinks(ctx.db, row);
       logAudit(ctx, { module: MODULE, action: "CREATE", entityType: "VoiceAgent", entityId: row.id, newValue: auditRow(row) });
       logActivity(ctx, { category: "ORGANIZATION", action: "voice.agent.created", description: `created voice agent "${row.name}"`, target: { type: "voice_agent", id: row.id } });
-      return agentView(ctx.db, row);
+      return viewFor(ctx, row);
     },
     { permission: "voice:create" },
   );
@@ -619,7 +649,7 @@ function routes(r: Router) {
   r.org.patch(
     "/voice/agents/:id",
     (ctx) => {
-      const row = requireAgent(ctx, ctx.params.id!);
+      const row = managedAgent(ctx, ctx.params.id!);
       const before = auditRow(row);
       // Validate on a copy so a failing field leaves the agent untouched.
       const draft = structuredClone(row);
@@ -628,7 +658,7 @@ function routes(r: Router) {
       syncLinks(ctx.db, row);
       logAudit(ctx, { module: MODULE, action: "UPDATE", entityType: "VoiceAgent", entityId: row.id, oldValue: before, newValue: auditRow(row) });
       logActivity(ctx, { category: "ORGANIZATION", action: "voice.agent.updated", description: `updated voice agent "${row.name}"`, target: { type: "voice_agent", id: row.id } });
-      return agentView(ctx.db, row);
+      return viewFor(ctx, row);
     },
     { permission: "voice:create" },
   );
@@ -636,7 +666,7 @@ function routes(r: Router) {
   r.org.post(
     "/voice/agents/:id/test",
     (ctx): AgentTestResult => {
-      const row = requireAgent(ctx, ctx.params.id!);
+      const row = managedAgent(ctx, ctx.params.id!);
       const body = (ctx.body ?? {}) as Record<string, unknown>;
       const kind = body.kind as AgentTestResult["kind"];
       if (!["voice", "conversation", "stress"].includes(kind)) throw fail("kind", "Choose a test: voice, conversation or stress.");
@@ -654,9 +684,27 @@ function routes(r: Router) {
   );
 
   r.org.post(
+    "/voice/agents/:id/respond",
+    async (ctx): Promise<AgentReply> => {
+      const row = managedAgent(ctx, ctx.params.id!);
+      const body = (ctx.body ?? {}) as Record<string, unknown>;
+      const message = textField(body.message, "message", { required: true, max: 2000, label: "Message" });
+      if (row.enabled === false) throw forbidden("This agent was disabled by the organization owner.", "AGENT_DISABLED");
+      const { text: reply, sources, handoff } = answerFrom(ctx, row, message);
+      const base = { agentId: row.id, message, reply, language: row.languages.primary, handoff, sources };
+      if (body.speak === false) return { ...base, audio: null };
+      if (!row.voiceProfileId) return { ...base, audio: null, audioError: { status: 400, code: "VOICE_REQUIRED", message: "Choose a voice for the agent to hear it speak." } };
+      const s = await synthesize(ctx, { profileId: row.voiceProfileId, text: reply, agentId: row.id });
+      return { ...base, audio: { mode: s.mode, audioUrl: s.audioUrl, contentType: s.contentType, latencyMs: s.latencyMs, providerKey: s.providerKey, note: s.note } };
+    },
+    { permission: "voice:create" },
+  );
+
+  r.org.post(
     "/voice/agents/:id/publish",
     (ctx) => {
-      const row = requireAgent(ctx, ctx.params.id!);
+      const row = managedAgent(ctx, ctx.params.id!);
+      if (row.enabled === false) throw forbidden("This agent was disabled by the organization owner.", "AGENT_DISABLED");
       const readiness = readinessOf(ctx.db, row);
       if (!readiness.ready) throw badRequest(`${row.name} isn't ready to publish: ${readiness.missing.join(", ")} missing.`, "AGENT_NOT_READY", { missing: readiness.missing });
       const before = auditRow(row);
@@ -668,7 +716,7 @@ function routes(r: Router) {
       row.updatedAt = now;
       logAudit(ctx, { module: MODULE, action: "UPDATE", entityType: "VoiceAgent", entityId: row.id, oldValue: before, newValue: auditRow(row) });
       logActivity(ctx, { category: "ORGANIZATION", action: "voice.agent.published", description: `published voice agent "${row.name}" (v${row.version})`, target: { type: "voice_agent", id: row.id }, metadata: { warnings: readiness.warnings } });
-      return agentView(ctx.db, row);
+      return viewFor(ctx, row);
     },
     { permission: "voice:publish" },
   );
@@ -676,14 +724,14 @@ function routes(r: Router) {
   r.org.post(
     "/voice/agents/:id/pause",
     (ctx) => {
-      const row = requireAgent(ctx, ctx.params.id!);
+      const row = managedAgent(ctx, ctx.params.id!);
       if (row.status !== "PUBLISHED") throw conflict(`${row.name} is not live.`, "AGENT_NOT_PUBLISHED");
       const before = auditRow(row);
       row.status = "PAUSED";
       row.updatedAt = nowIso();
       logAudit(ctx, { module: MODULE, action: "UPDATE", entityType: "VoiceAgent", entityId: row.id, oldValue: before, newValue: auditRow(row) });
       logActivity(ctx, { category: "ORGANIZATION", action: "voice.agent.paused", description: `paused voice agent "${row.name}"`, target: { type: "voice_agent", id: row.id } });
-      return agentView(ctx.db, row);
+      return viewFor(ctx, row);
     },
     { permission: "voice:publish" },
   );
@@ -696,6 +744,8 @@ function routes(r: Router) {
       const row: VoiceAgentRow = {
         ...structuredClone(src),
         id: uid("vag"),
+        departmentId: canManage(ctx, src) ? src.departmentId : sectorFor(ctx, null),
+        enabled: true,
         name: `${src.name} (copy)`.slice(0, 60),
         status: "DRAFT",
         tests: [],
@@ -711,7 +761,7 @@ function routes(r: Router) {
       syncLinks(ctx.db, row);
       logAudit(ctx, { module: MODULE, action: "CREATE", entityType: "VoiceAgent", entityId: row.id, newValue: auditRow(row) });
       logActivity(ctx, { category: "ORGANIZATION", action: "voice.agent.duplicated", description: `duplicated voice agent "${src.name}"`, target: { type: "voice_agent", id: row.id } });
-      return agentView(ctx.db, row);
+      return viewFor(ctx, row);
     },
     { permission: "voice:create" },
   );
@@ -719,7 +769,7 @@ function routes(r: Router) {
   r.org.delete(
     "/voice/agents/:id",
     (ctx) => {
-      const row = requireAgent(ctx, ctx.params.id!);
+      const row = managedAgent(ctx, ctx.params.id!);
       syncAgentKnowledge(ctx.db, ctx.organizationId, row.id, []);
       syncAgentWorkflow(ctx.db, ctx.organizationId, row.id, null);
       const all = voiceTables.agents(ctx.db);

@@ -10,7 +10,8 @@ import { KNOWLEDGE_TYPE_SPECS, SECRET_CONFIG_KEY, knowledgeItemLabel, type Knowl
 import { badRequest, daysAgo, matchesSearch, notFound, nowIso, paginate, qs, uid } from "@/services/mock/http";
 import type { MockModule, OrgContext, Router } from "@/services/mock/router";
 import { logActivity, logAudit } from "@/services/mock/core/logs";
-import { retrieveDemoKnowledge } from "../knowledge";
+import { demoBase, retrieveDemoKnowledge } from "../knowledge";
+import { accessView, assertCanManage, canView, sectorFor } from "@/services/mock/core/sector";
 import { DEMO_ORG_ID } from "@/services/mock/core/seed";
 import type { MockDb } from "@/services/mock/core/tables";
 import data from "@/services/mock/data/voice/knowledge.json";
@@ -47,16 +48,33 @@ export function textField(value: unknown, field: string, opts: { required?: bool
 export const isHttpUrl = (s: string) => /^https?:\/\/[^\s/$.?#][^\s]*$/i.test(s);
 const listOf = (s: string | undefined) => (s ?? "").split(",").map((x) => x.trim()).filter(Boolean);
 
-export const knowledgeView = (row: VoiceKnowledgeRow): VoiceKnowledgeSource => {
-  const { organizationId: _org, ...rest } = row;
+export const knowledgeView = (ctx: OrgContext, row: VoiceKnowledgeRow): VoiceKnowledgeSource => {
+  const { organizationId: _org, baseId, createdById: _by, ...rest } = row;
   void _org;
-  return rest;
+  void _by;
+  const base = baseId ? demoBase(ctx, baseId) : null;
+  // A source backed by a knowledge base is always current: agents search the base itself.
+  const live = base ? { itemCount: base.documents, itemLabel: `${base.documents} document${base.documents === 1 ? "" : "s"}` } : {};
+  return { ...rest, ...live, ...accessView(ctx, row), base: base && { id: base.id, name: base.name, archived: base.archived } };
 };
 
 export function requireKnowledge(ctx: OrgContext, id: string): VoiceKnowledgeRow {
   const row = voiceTables.knowledge(ctx.db).find((k) => k.id === id && k.organizationId === ctx.organizationId);
-  if (!row) throw notFound("Knowledge source", "KNOWLEDGE_NOT_FOUND");
+  if (!row || !canView(ctx, row)) throw notFound("Knowledge source", "KNOWLEDGE_NOT_FOUND");
   return row;
+}
+
+function managedKnowledge(ctx: OrgContext, id: string): VoiceKnowledgeRow {
+  const row = requireKnowledge(ctx, id);
+  assertCanManage(ctx, row, "knowledge source");
+  return row;
+}
+
+/** A knowledge base the caller can read (null detaches it). */
+function readableBase(ctx: OrgContext, value: unknown): string | null {
+  if (!value) return null;
+  if (!demoBase(ctx, String(value))) throw badRequest("Choose a knowledge base you have access to.", "KNOWLEDGE_BASE_NOT_FOUND");
+  return String(value);
 }
 
 /** Validates ids of the organization's knowledge sources (400 when one does not exist). */
@@ -163,7 +181,7 @@ function seed(db: MockDb) {
 /* ----------------------------------------------------------------- routes */
 
 const KNOWLEDGE_TYPE_VALUES = KNOWLEDGE_TYPES.map((t) => t.value);
-const auditRow = (k: VoiceKnowledgeRow) => ({ id: k.id, name: k.name, type: k.type, description: k.description, config: k.config, agentIds: k.agentIds });
+const auditRow = (k: VoiceKnowledgeRow) => ({ id: k.id, name: k.name, type: k.type, description: k.description, config: k.config, agentIds: k.agentIds, baseId: k.baseId ?? null, departmentId: k.departmentId ?? null });
 
 function routes(r: Router) {
   r.org.get(
@@ -173,12 +191,15 @@ function routes(r: Router) {
       const status = qs.str(ctx.query, "status");
       const search = qs.str(ctx.query, "search");
       const agentId = qs.str(ctx.query, "agentId");
+      const departmentId = qs.str(ctx.query, "departmentId");
       const rows = ofOrg(voiceTables.knowledge(ctx.db), ctx.organizationId)
+        .filter((k) => canView(ctx, k))
+        .filter((k) => !departmentId || k.departmentId === departmentId)
         .filter((k) => !type || k.type === type)
         .filter((k) => !status || k.status === status)
         .filter((k) => !agentId || k.agentIds.includes(agentId))
         .filter((k) => matchesSearch(search, k.name, k.description, k.type))
-        .map(knowledgeView);
+        .map((k) => knowledgeView(ctx, k));
       return paginate(rows, ctx.query, {
         sorters: { name: (k) => k.name.toLowerCase(), updatedAt: (k) => k.updatedAt, itemCount: (k) => k.itemCount, type: (k) => k.type },
         defaultSort: "name",
@@ -187,7 +208,7 @@ function routes(r: Router) {
     { permission: "voice:read" },
   );
 
-  r.org.get("/voice/knowledge/:id", (ctx) => knowledgeView(requireKnowledge(ctx, ctx.params.id!)), { permission: "voice:read" });
+  r.org.get("/voice/knowledge/:id", (ctx) => knowledgeView(ctx, requireKnowledge(ctx, ctx.params.id!)), { permission: "voice:read" });
 
   r.org.get(
     "/voice/knowledge/:id/search",
@@ -195,7 +216,7 @@ function routes(r: Router) {
       const row = requireKnowledge(ctx, ctx.params.id!);
       const q = textField(qs.str(ctx.query, "q"), "q", { required: true, max: 300, label: "Query" });
       if (row.status === "ERROR") throw badRequest(`${row.name} is not reachable. Sync it again before searching.`, "KNOWLEDGE_UNAVAILABLE");
-      const result = retrieveDemoKnowledge(ctx, true, { query: q, tag: `voice-source:${row.id}`, consumer: "voice", topK: qs.int(ctx.query, "limit", 5) });
+      const result = retrieveDemoKnowledge(ctx, true, { query: q, ...(row.baseId ? { baseId: row.baseId } : { tag: `voice-source:${row.id}` }), consumer: "voice", topK: qs.int(ctx.query, "limit", 5) });
       return { query: q, latencyMs: 38 + (hashString(q + row.id) % 140), results: result.hits.map((hit) => ({
         title: hit.title, snippet: hit.text, score: hit.score, source: hit.sourceUrl ?? hit.title,
       })) };
@@ -211,7 +232,10 @@ function routes(r: Router) {
       const type = body.type as KnowledgeSourceType;
       if (!KNOWLEDGE_TYPE_VALUES.includes(type)) throw badRequest("Choose a source type.", "VALIDATION_FAILED", { type: ["Required"] });
       const description = textField(body.description, "description", { max: 500, label: "Description" });
-      const config = validateConfig(type, body.config);
+      const baseId = readableBase(ctx, body.baseId);
+      // The base is the content: no URL or file list is needed.
+      const config = baseId ? {} : validateConfig(type, body.config);
+      const departmentId = sectorFor(ctx, body.departmentId);
       const id = uid("vks");
       const now = nowIso();
       const count = indexedCount(type, config, `${id}|${name}`);
@@ -227,6 +251,10 @@ function routes(r: Router) {
         lastSyncedAt: now,
         agentIds: [],
         config,
+        baseId,
+        departmentId,
+        createdById: ctx.user.id,
+        enabled: true,
         createdAt: now,
         updatedAt: now,
       };
@@ -234,7 +262,7 @@ function routes(r: Router) {
       if (body.agentIds !== undefined) setSourceAgents(ctx.db, row, assertAgentIds(ctx, body.agentIds));
       logAudit(ctx, { module: MODULE, action: "CREATE", entityType: "VoiceKnowledgeSource", entityId: row.id, newValue: auditRow(row) });
       logActivity(ctx, { category: "ORGANIZATION", action: "voice.knowledge.created", description: `added knowledge source "${row.name}"`, target: { type: "voice_knowledge", id: row.id } });
-      return knowledgeView(row);
+      return knowledgeView(ctx, row);
     },
     { permission: "voice:create" },
   );
@@ -242,9 +270,11 @@ function routes(r: Router) {
   r.org.patch(
     "/voice/knowledge/:id",
     (ctx) => {
-      const row = requireKnowledge(ctx, ctx.params.id!);
+      const row = managedKnowledge(ctx, ctx.params.id!);
       const body = (ctx.body ?? {}) as Record<string, unknown>;
       const before = auditRow(row);
+      if (body.baseId !== undefined) row.baseId = readableBase(ctx, body.baseId);
+      if (body.departmentId !== undefined && (body.departmentId || null) !== (row.departmentId ?? null)) row.departmentId = sectorFor(ctx, body.departmentId);
       if (body.name !== undefined) row.name = textField(body.name, "name", { required: true, min: 2, max: 80, label: "Name" });
       if (body.description !== undefined) row.description = textField(body.description, "description", { max: 500, label: "Description" });
       if (body.config !== undefined) {
@@ -255,7 +285,7 @@ function routes(r: Router) {
       row.updatedAt = nowIso();
       logAudit(ctx, { module: MODULE, action: "UPDATE", entityType: "VoiceKnowledgeSource", entityId: row.id, oldValue: before, newValue: auditRow(row) });
       logActivity(ctx, { category: "ORGANIZATION", action: "voice.knowledge.updated", description: `updated knowledge source "${row.name}"`, target: { type: "voice_knowledge", id: row.id } });
-      return knowledgeView(row);
+      return knowledgeView(ctx, row);
     },
     { permission: "voice:create" },
   );
@@ -263,7 +293,7 @@ function routes(r: Router) {
   r.org.post(
     "/voice/knowledge/:id/sync",
     (ctx) => {
-      const row = requireKnowledge(ctx, ctx.params.id!);
+      const row = managedKnowledge(ctx, ctx.params.id!);
       const now = nowIso();
       const h = hashString(`${row.id}|${row.lastSyncedAt ?? ""}|${row.itemCount}`);
       const delta = row.itemCount >= 1000 ? (h % 120) - 20 : row.type === "database" || row.type === "api" || row.type === "document" ? 0 : (h % 5) - 1;
@@ -279,7 +309,7 @@ function routes(r: Router) {
         row.config = rest;
       }
       logActivity(ctx, { category: "ORGANIZATION", action: "voice.knowledge.synced", description: `synced knowledge source "${row.name}"`, target: { type: "voice_knowledge", id: row.id }, metadata: { itemCount: count } });
-      return knowledgeView(row);
+      return knowledgeView(ctx, row);
     },
     { permission: "voice:create" },
   );
@@ -287,13 +317,13 @@ function routes(r: Router) {
   r.org.put(
     "/voice/knowledge/:id/agents",
     (ctx) => {
-      const row = requireKnowledge(ctx, ctx.params.id!);
+      const row = managedKnowledge(ctx, ctx.params.id!);
       const before = auditRow(row);
       setSourceAgents(ctx.db, row, assertAgentIds(ctx, (ctx.body as Record<string, unknown>)?.agentIds));
       row.updatedAt = nowIso();
       logAudit(ctx, { module: MODULE, action: "UPDATE", entityType: "VoiceKnowledgeSource", entityId: row.id, oldValue: before, newValue: auditRow(row) });
       logActivity(ctx, { category: "ORGANIZATION", action: "voice.knowledge.agents_changed", description: `changed the agents using "${row.name}"`, target: { type: "voice_knowledge", id: row.id }, metadata: { count: row.agentIds.length } });
-      return knowledgeView(row);
+      return knowledgeView(ctx, row);
     },
     { permission: "voice:create" },
   );
@@ -301,7 +331,7 @@ function routes(r: Router) {
   r.org.delete(
     "/voice/knowledge/:id",
     (ctx) => {
-      const row = requireKnowledge(ctx, ctx.params.id!);
+      const row = managedKnowledge(ctx, ctx.params.id!);
       setSourceAgents(ctx.db, row, []);
       const all = voiceTables.knowledge(ctx.db);
       all.splice(all.indexOf(row), 1);

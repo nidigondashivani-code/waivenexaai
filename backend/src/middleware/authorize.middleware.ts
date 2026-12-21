@@ -4,7 +4,7 @@ import type { MembershipResolver } from '#app/services/rbac/membership-resolver.
 import { ForbiddenException } from '#app/utils/http-exceptions.js';
 
 /**
- * Minimum base role in the organization (OWNER > ADMIN > MANAGER > MEMBER > VIEWER). When several are
+ * Minimum base role in the organization (OWNER > ADMIN > MEMBER). When several are
  * listed, the least privileged one is the threshold. Reserved for human-only actions: API keys are refused.
  */
 export const createRequireRoles =

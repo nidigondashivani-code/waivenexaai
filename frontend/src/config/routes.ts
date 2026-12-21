@@ -22,6 +22,8 @@ export const routes = {
   invite: "/invite",
 
   dashboard: "/dashboard",
+  dashboardAdmin: "/dashboard/admin",
+  dashboardEmployee: "/dashboard/employee",
   // Foundation platform
   organization: "/dashboard/organization",
   workspaces: "/dashboard/workspaces",
@@ -47,6 +49,8 @@ export const routes = {
   // Voice Platform
   voice: {
     root: "/dashboard/voice",
+    /** A department's workspace: its agents, voices and knowledge (`?department=`). */
+    sector: "/dashboard/voice/sector",
     providers: "/dashboard/voice/providers",
     library: "/dashboard/voice/library",
     profiles: "/dashboard/voice/profiles",

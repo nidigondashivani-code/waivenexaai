@@ -204,7 +204,7 @@
     {
       "module": "Permissions",
       "entityType": "RolePermissions",
-      "entityId": "MANAGER",
+      "entityId": "MEMBER",
       "weight": 4,
       "actions": ["UPDATE"],
       "updates": [
@@ -252,7 +252,7 @@
       "entityId": "ann_maintenance",
       "weight": 1,
       "actions": ["CREATE"],
-      "record": { "id": "ann_maintenance", "title": "Scheduled maintenance this Saturday", "severity": "WARNING", "roles": ["OWNER", "ADMIN", "MANAGER", "MEMBER", "VIEWER"], "recipients": 21 }
+      "record": { "id": "ann_maintenance", "title": "Scheduled maintenance this Saturday", "severity": "WARNING", "roles": ["OWNER", "ADMIN", "MEMBER"], "recipients": 21 }
     }
   ],
   "jobTitles": ["Senior Account Executive", "Team Lead, Support", "Staff Engineer", "Principal ML Engineer", "Customer Success Manager", "Product Designer II"],

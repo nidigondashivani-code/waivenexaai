@@ -25,12 +25,10 @@ export interface UserSummary {
   avatarUrl: string | null;
 }
 
-export type SystemRole = "OWNER" | "ADMIN" | "MANAGER" | "MEMBER" | "VIEWER";
+export type SystemRole = "OWNER" | "ADMIN" | "MEMBER";
 
 export const ROLE_LABELS: Record<SystemRole, string> = {
-  OWNER: "Owner",
+  OWNER: "Organization Owner",
   ADMIN: "Organization Admin",
-  MANAGER: "Manager",
   MEMBER: "Employee",
-  VIEWER: "Viewer",
 };

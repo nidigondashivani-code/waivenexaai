@@ -9,7 +9,7 @@ describe("mock auth", () => {
     const me = await call<MeResponse>("GET", "/auth/me");
     expect(me.user.email).toBe("admin@waivenexa.ai");
     expect(me.memberships[0]?.role).toBe("ADMIN");
-    expect(me.memberships[0]?.permissions).toContain("member:invite");
+    expect(me.memberships[0]?.permissions).not.toContain("member:invite");
     expect(me.memberships[0]?.permissions).not.toContain("billing:manage");
   });
 

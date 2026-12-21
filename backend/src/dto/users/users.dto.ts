@@ -1,3 +1,4 @@
+import { SYSTEM_ROLES } from '#app/constants/rbac.js';
 import { Transform } from 'class-transformer';
 import {
   ArrayMaxSize,
@@ -52,7 +53,7 @@ export class InviteUserDto extends PersonFieldsDto {
   @IsOptional() @Trim() @IsString() @Length(1, 60)
   lastName?: string;
 
-  @IsOptional() @IsEnum(MembershipRole)
+  @IsOptional() @IsIn(SYSTEM_ROLES)
   role?: MembershipRole;
 
   @IsOptional() @Trim() @IsString() @MaxLength(500)
@@ -72,7 +73,7 @@ export class CreateUserDto extends PersonFieldsDto {
   @IsOptional() @EmptyToNull() @Trim() @Matches(PHONE_E164, { message: 'phone must be in E.164 format, e.g. +919876543210' })
   phone?: string | null;
 
-  @IsOptional() @IsEnum(MembershipRole)
+  @IsOptional() @IsIn(SYSTEM_ROLES)
   role?: MembershipRole;
 
   @IsOptional() @IsString() @MeetsPasswordPolicy({ emailField: 'email' })
@@ -97,7 +98,7 @@ export class UpdateUserDto {
 }
 
 export class ChangeRoleDto {
-  @IsEnum(MembershipRole)
+  @IsIn(SYSTEM_ROLES)
   role!: MembershipRole;
 }
 

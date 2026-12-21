@@ -8,6 +8,7 @@ import { VoiceAvatar } from "@/features/voice-platform/shared/views/components/v
 import { languageName } from "@/features/voice-platform/shared/models/constants";
 import { formatDurationShort } from "@/features/voice-platform/shared/services/utils/format";
 import type { VoiceClone, VoiceGender } from "@/features/voice-platform/shared/models/types";
+import { DisabledBadge } from "@/features/voice-platform/sectors/views/components/enabled-control";
 import { CloneProgress, CloneStatusBadge, QualityRing, VisibilityLabel } from "./clone-parts";
 
 const totalSec = (c: VoiceClone) => c.samples.reduce((s, x) => s + x.durationSec, 0);
@@ -39,6 +40,7 @@ export function CloneCard({ clone, index, gender, onOpen }: { clone: VoiceClone;
           <CloneStatusBadge status={clone.status} />
           <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium capitalize text-muted-foreground">{clone.type}</span>
           <VisibilityLabel permissions={clone.permissions} />
+          <DisabledBadge enabled={clone.enabled} />
         </div>
 
         {clone.status === "PROCESSING" && <CloneProgress clone={clone} />}

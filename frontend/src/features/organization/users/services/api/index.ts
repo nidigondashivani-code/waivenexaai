@@ -59,10 +59,25 @@ export function useUserFilterOptions() {
   const toOptions = (rows?: { id: string; name: string }[]): Option[] => (rows ?? []).map((r) => ({ value: r.id, label: r.name }));
   return {
     departments: toOptions(departments.data?.items),
+    /** The list loaded and is empty: a new organization. */
+    noDepartments: departments.isSuccess && departments.data.total === 0,
     teams: toOptions(teams.data?.items),
     customRoles: toOptions(roles.data?.custom),
     customRoleDetails: roles.data?.custom ?? [],
   };
+}
+
+/** Creates the usual departments of a new organization (Sales, Marketing …), one request each. */
+export function useStarterDepartments() {
+  const { organizationId, api } = useOrg();
+  return useApiMutation<readonly string[], number>({
+    mutationFn: async (names) => {
+      for (const name of names) await api.post("/departments", { name });
+      return names.length;
+    },
+    invalidate: [qk(organizationId, "departments")],
+    success: (n) => `${n} departments added`,
+  });
 }
 
 export function useUserMutations() {

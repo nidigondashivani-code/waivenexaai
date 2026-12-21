@@ -134,6 +134,7 @@ const voice: RouteObject = {
   lazy: route(() => import("@/layouts/voice-layout")),
   children: [
     { index: true, handle: titled("Voice Studio"), lazy: page(() => import("@/features/voice-platform/dashboard").then((m) => m.VoiceDashboardPage)) },
+    { path: "sector", handle: titled("Sector Workspace"), lazy: page(() => import("@/features/voice-platform/sectors").then((m) => m.SectorWorkspacePage)) },
     { path: "providers", handle: titled("Voice Providers"), lazy: page(() => import("@/features/voice-platform/providers/manager").then((m) => m.VoiceProvidersPage)) },
     { path: "library", handle: titled("Voice Library"), lazy: page(() => import("@/features/voice-platform/library").then((m) => m.VoiceLibraryPage)) },
     { path: "profiles", handle: titled("Voice Profiles"), lazy: page(() => import("@/features/voice-platform/profiles").then((m) => m.VoiceProfilesPage)) },
@@ -162,6 +163,8 @@ const dashboard: RouteObject = {
     {
       errorElement: <DashboardError />,
       children: [
+        { path: "admin", handle: titled("Owner Dashboard"), lazy: page(() => import("@/features/dashboard").then((m) => m.DashboardPage)) },
+        { path: "employee", handle: titled("Employee Dashboard"), lazy: page(() => import("@/features/dashboard").then((m) => m.DashboardPage)) },
         { index: true, handle: titled("Dashboard"), lazy: page(() => import("@/features/dashboard").then((m) => m.DashboardPage)) },
         { path: "account", handle: titled("My account"), lazy: page(() => import("@/features/authentication/account").then((m) => m.AccountPage)) },
         { path: "activity", handle: titled("Activity Logs"), lazy: page(() => import("@/features/foundation/activity").then((m) => m.ActivityPage)) },

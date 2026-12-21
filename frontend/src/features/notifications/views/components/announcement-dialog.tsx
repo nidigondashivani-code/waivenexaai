@@ -1,4 +1,5 @@
-import { FormDialog, ROLE_LABELS, type FieldConfig, type SystemRole } from "@/shared";
+import { ROLE_ORDER } from "@/features/organization/users/models/constants/roles";
+import { FormDialog, ROLE_LABELS, type FieldConfig } from "@/shared";
 import { useNotificationMutations } from "@/features/notifications/services/api";
 import { announcementSchema, type AnnouncementInput } from "@/features/notifications/models/schemas";
 import { NOTIFICATION_SEVERITIES, SEVERITY_LABELS } from "@/features/notifications/models/types";
@@ -14,7 +15,7 @@ const FIELDS: FieldConfig<AnnouncementInput>[] = [
     type: "multiselect",
     placeholder: "Everyone in the organization",
     description: "Leave empty to notify every member.",
-    options: (Object.keys(ROLE_LABELS) as SystemRole[]).map((r) => ({ value: r, label: ROLE_LABELS[r] })),
+    options: ROLE_ORDER.map((r) => ({ value: r, label: ROLE_LABELS[r] })),
   },
 ];
 

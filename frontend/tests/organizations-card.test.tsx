@@ -39,7 +39,7 @@ it("lists every organization and opens another one", async () => {
   expect(screen.getByRole("button", { name: "Open acme" })).toBeTruthy();
 });
 
-it.each(["ADMIN", "MANAGER", "MEMBER"] as const)("is not shown to a %s", (role) => {
+it.each(["ADMIN", "MEMBER"] as const)("is not shown to a %s", (role) => {
   show([membership("acme", role)], null);
   expect(screen.getByText("not shown")).toBeTruthy();
 });

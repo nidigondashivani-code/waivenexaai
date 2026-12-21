@@ -52,6 +52,7 @@ describe('Voice Platform × ElevenLabs (e2e, in-memory Prisma, fake ElevenLabs)'
   let api: FakeElevenLabs;
   const ollama = new FakeOllama();
   let providerId: string;
+  let salesId: string;
   const v = (path: string) => `${f.base}/voice${path}`;
 
   beforeAll(async () => {
@@ -62,6 +63,10 @@ describe('Voice Platform × ElevenLabs (e2e, in-memory Prisma, fake ElevenLabs)'
     admin = await f.member('voice-admin@example.com', 'ADMIN');
     member = await f.member('voice-member@example.com', 'MEMBER');
     viewer = await f.member('voice-viewer@example.com', 'VIEWER');
+    const sales = await f.db.department.create({ data: { organizationId: f.orgId, name: 'Sales' } });
+    await f.db.membership.update({ where: { id: member.membershipId }, data: { departmentId: sales.id } });
+    await f.db.membership.update({ where: { id: viewer.membershipId }, data: { departmentId: sales.id } });
+    salesId = sales.id;
     api = new FakeElevenLabs();
     const urlOf = (input: string | URL | Request) => (typeof input === 'string' ? input : input instanceof URL ? input.href : input.url);
     jest.spyOn(globalThis, 'fetch').mockImplementation(((input: string | URL | Request, init?: RequestInit) =>
@@ -236,7 +241,7 @@ describe('Voice Platform × ElevenLabs (e2e, in-memory Prisma, fake ElevenLabs)'
     const sent = api.callsTo(/text-to-speech/)[0]!.json!;
     expect(sent.voice_settings).toEqual({ stability: 0.35, similarity_boost: 0.9, style: 0.2, use_speaker_boost: true, speed: 1.1 });
 
-    const gens = await f.http.get(v('/generations?kind=tts')).set(f.as(viewer.token)).expect(200);
+    const gens = await f.http.get(v('/generations?kind=tts')).set(f.as(admin.token)).expect(200);
     const g = gens.body.items.find((x: { id: string }) => x.id === res.headers['x-voice-generation-id']);
     expect(g).toMatchObject({
       organizationId: f.orgId, userId: member.userId, providerKey: 'elevenlabs', providerVoiceId: 'el_george', voiceName: 'George (updated)', kind: 'tts',
@@ -386,7 +391,8 @@ describe('Voice Platform × ElevenLabs (e2e, in-memory Prisma, fake ElevenLabs)'
 
     const copy = await f.http.post(v(`/profiles/${profileId}/duplicate`)).set(f.as(member.token)).expect(201);
     expect(copy.body).toMatchObject({ name: 'Front desk (copy)', isDefault: false });
-    await f.http.post(v(`/profiles/${copy.body.id}/default`)).set(f.as(member.token)).expect(200)
+    await f.http.post(v(`/profiles/${copy.body.id}/default`)).set(f.as(member.token)).expect(403); // the organization's default
+    await f.http.post(v(`/profiles/${copy.body.id}/default`)).set(f.as(admin.token)).expect(200)
       .expect(({ body }) => expect(body.isDefault).toBe(true));
     const list = await f.http.get(v('/profiles?providerKey=elevenlabs')).set(f.as(viewer.token)).expect(200);
     expect(list.body.items.map((p: { name: string; isDefault: boolean }) => `${p.name}:${p.isDefault}`)).toEqual(['Front desk (copy):true', 'Front desk:false']);
@@ -398,7 +404,7 @@ describe('Voice Platform × ElevenLabs (e2e, in-memory Prisma, fake ElevenLabs)'
     expect(sent.text).toBe('Welcome to wave nexa'); // pronunciation rule applied
     expect(sent.voice_settings).toMatchObject({ stability: 0.7, similarity_boost: 0.8, style: 0.5 });
 
-    await f.http.delete(v(`/profiles/${copy.body.id}`)).set(f.as(member.token)).expect(403);
+    await f.http.delete(v(`/profiles/${copy.body.id}`)).set(f.as(viewer.token)).expect(403);
     await f.http.delete(v(`/profiles/${copy.body.id}`)).set(f.as(admin.token)).expect(200);
     expect((await f.http.get(v(`/profiles/${profileId}`)).set(f.as(viewer.token))).body.isDefault).toBe(true);
   });
@@ -407,7 +413,7 @@ describe('Voice Platform × ElevenLabs (e2e, in-memory Prisma, fake ElevenLabs)'
 
   it('voice agents: choose a voice, preview, generate speech and run the voice test', async () => {
     const agent = await f.db.voiceAgent.create({
-      data: { organizationId: f.orgId, name: 'Ava', avatar: {}, personality: { greeting: 'Hi, this is Ava from Acme. How can I help?' }, languages: { primary: 'en-US' }, knowledge: {}, memory: {}, workflowConfig: {}, deployment: {} },
+      data: { organizationId: f.orgId, departmentId: salesId, name: 'Ava', avatar: {}, personality: { greeting: 'Hi, this is Ava from Acme. How can I help?' }, languages: { primary: 'en-US' }, knowledge: {}, memory: {}, workflowConfig: {}, deployment: {} },
     });
     const a = (path: string) => v(`/agents/${agent.id}${path}`);
     const empty = await f.http.get(a('/voice')).set(f.as(viewer.token)).expect(200);
@@ -465,7 +471,7 @@ describe('Voice Platform × ElevenLabs (e2e, in-memory Prisma, fake ElevenLabs)'
 
   it('agent directory: list with voice profile, knowledge and call statistics; filters, picker-sized pages, detail', async () => {
     const ben = await f.db.voiceAgent.create({
-      data: { organizationId: f.orgId, name: 'Ben', role: 'Sales lead', template: 'sales', status: 'PUBLISHED', voiceProfileId: profileId, avatar: {}, personality: { greeting: 'Hello!' }, languages: { primary: 'en-GB' }, knowledge: { faqs: true }, memory: {}, workflowConfig: {}, deployment: { channels: ['phone'] } },
+      data: { organizationId: f.orgId, departmentId: salesId, name: 'Ben', role: 'Sales lead', template: 'sales', status: 'PUBLISHED', voiceProfileId: profileId, avatar: {}, personality: { greeting: 'Hello!' }, languages: { primary: 'en-GB' }, knowledge: { faqs: true }, memory: {}, workflowConfig: {}, deployment: { channels: ['phone'] } },
     });
     await f.db.voiceAgentKnowledge.create({ data: { agentId: ben.id, sourceId: '00000000-0000-4000-8000-0000000000aa' } });
     const call = (data: Record<string, unknown>) => f.db.voiceCall.create({ data: { organizationId: f.orgId, agentId: ben.id, ...data } });
@@ -590,7 +596,7 @@ describe('Voice Platform × ElevenLabs (e2e, in-memory Prisma, fake ElevenLabs)'
     expect((await f.http.post(v(`/agents/${ben.id}/respond`)).set(f.as(member.token)).send({ message: 'Human please', speak: false }).expect(200)).body.handoff).toBe(true);
 
     // No voice yet: the reply still comes back, with the reason there is no audio.
-    const mute = await f.db.voiceAgent.create({ data: { organizationId: f.orgId, name: 'Mute', avatar: {}, personality: {}, languages: {}, knowledge: {}, memory: {}, workflowConfig: {}, deployment: {} } });
+    const mute = await f.db.voiceAgent.create({ data: { organizationId: f.orgId, departmentId: salesId, name: 'Mute', avatar: {}, personality: {}, languages: {}, knowledge: {}, memory: {}, workflowConfig: {}, deployment: {} } });
     const noVoice = await f.http.post(v(`/agents/${mute.id}/respond`)).set(f.as(member.token)).send({ message: 'Hello?' }).expect(200);
     expect(noVoice.body).toMatchObject({ reply: expect.any(String), audio: null, audioError: { status: 409, code: 'VOICE_AGENT_NO_VOICE' } });
 
@@ -680,8 +686,8 @@ describe('Voice Platform × ElevenLabs (e2e, in-memory Prisma, fake ElevenLabs)'
     expect(caps.body).toMatchObject({ mode: 'live', providerKey: 'elevenlabs', requireConsent: true, features: { instant: true }, reason: null, account: { tier: 'creator' } });
     const sample = fakeMp3('a voice sample');
 
-    await f.http.post(v('/clones')).set(f.as(member.token)).field('name', 'Founder').field('speakerName', 'Asha Rao').field('consent', 'true')
-      .attach('files', sample, { filename: 'a.mp3', contentType: 'audio/mpeg' }).expect(403); // MEMBER lacks voice:clone
+    await f.http.post(v('/clones')).set(f.as(viewer.token)).field('name', 'Founder').field('speakerName', 'Asha Rao').field('consent', 'true')
+      .attach('files', sample, { filename: 'a.mp3', contentType: 'audio/mpeg' }).expect(403); // VIEWER lacks voice:clone
     await f.http.post(v('/clones')).set(f.as(admin.token)).field('name', 'Founder').field('speakerName', 'Asha Rao').field('consent', 'false')
       .attach('files', sample, { filename: 'a.mp3', contentType: 'audio/mpeg' }).expect(400)
       .expect(({ body }) => expect(body.code).toBe('VOICE_CLONE_CONSENT_REQUIRED'));
@@ -703,7 +709,11 @@ describe('Voice Platform × ElevenLabs (e2e, in-memory Prisma, fake ElevenLabs)'
     expect(JSON.parse(String(form.get('labels')))).toEqual({ language: 'en', accent: 'indian' });
     expect(JSON.stringify(f.db.tables.voiceClone)).not.toContain(sample.toString('base64'));
     const cloneId = created.body.id;
-    const voice = await f.http.get(v(`/library/${created.body.voiceId}`)).set(f.as(viewer.token)).expect(200);
+    // A private clone is hidden from the library too, also when asked for by the provider's voice id.
+    await f.http.get(v(`/library/${created.body.voiceId}`)).set(f.as(viewer.token)).expect(404);
+    await f.http.post(v('/tts')).set(f.as(member.token)).send({ text: 'Hi', voiceId: created.body.providerVoiceId }).expect(404)
+      .expect(({ body }) => expect(body.code).toBe('VOICE_NOT_AVAILABLE'));
+    const voice = await f.http.get(v(`/library/${created.body.voiceId}`)).set(f.as(admin.token)).expect(200);
     expect(voice.body).toMatchObject({ category: 'cloned', cloneStatus: 'ready', name: 'Founder' });
 
     expect((await f.http.get(v('/clones')).set(f.as(admin.token))).body.total).toBe(1);
@@ -746,7 +756,7 @@ describe('Voice Platform × ElevenLabs (e2e, in-memory Prisma, fake ElevenLabs)'
   /* -------------------------------------------------------------- analytics */
 
   it('usage analytics: requests, characters, voices, providers, timings, success / failure rate and cost', async () => {
-    const res = await f.http.get(v('/usage?range=7d')).set(f.as(viewer.token)).expect(200);
+    const res = await f.http.get(v('/usage?range=7d')).set(f.as(admin.token)).expect(200);
     const t = res.body.totals;
     expect(t.requests).toBe(t.succeeded + t.failed + t.cancelled);
     expect(t.failed).toBeGreaterThan(0);
@@ -760,7 +770,7 @@ describe('Voice Platform × ElevenLabs (e2e, in-memory Prisma, fake ElevenLabs)'
     expect(res.body.byVoice.map((x: { voiceName: string }) => x.voiceName)).toEqual(expect.arrayContaining(['Rachel']));
     expect(res.body.byKind.map((x: { kind: string }) => x.kind).sort()).toEqual(['preview', 'stream', 'tts']);
     expect(res.body.daily).toHaveLength(1);
-    const provider = (await f.http.get(v('/providers')).set(f.as(viewer.token))).body.items[0];
+    const provider = (await f.http.get(v('/providers')).set(f.as(admin.token))).body.items[0];
     expect(provider.usage.requestsThisMonth).toBe(t.requests);
     expect(provider.usage.errorRate).toBeGreaterThan(0);
   });

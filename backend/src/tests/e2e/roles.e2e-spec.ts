@@ -4,7 +4,6 @@ import { createFoundationApp, type FoundationApp } from '../support/foundation-a
 describe('Roles (e2e, in-memory Prisma)', () => {
   let f: FoundationApp;
   let admin: Awaited<ReturnType<FoundationApp['member']>>;
-  let manager: Awaited<ReturnType<FoundationApp['member']>>;
   let employee: Awaited<ReturnType<FoundationApp['member']>>;
   let viewer: Awaited<ReturnType<FoundationApp['member']>>;
   let roleId = '';
@@ -12,36 +11,31 @@ describe('Roles (e2e, in-memory Prisma)', () => {
   beforeAll(async () => {
     f = await createFoundationApp();
     admin = await f.member('admin@example.com', 'ADMIN');
-    manager = await f.member('manager@example.com', 'MANAGER');
     employee = await f.member('employee@example.com', 'MEMBER');
-    viewer = await f.member('viewer@example.com', 'VIEWER');
+    viewer = await f.member('viewer@example.com', 'MEMBER');
   });
 
   afterAll(async () => {
     await f?.close();
   });
 
-  it('lists the read-only system roles with their permissions and member counts', async () => {
+  it('lists the system roles with their permissions and member counts', async () => {
     const res = await f.http.get(`${f.base}/roles`).set(f.as(viewer.token)).expect(200);
     expect(res.body.system.map((r: { key: string; name: string }) => [r.key, r.name])).toEqual([
-      ['OWNER', 'Owner'],
-      ['ADMIN', 'Organization Admin'],
-      ['MANAGER', 'Manager'],
+      ['OWNER', 'Organization Owner'],
       ['MEMBER', 'Employee'],
-      ['VIEWER', 'Viewer'],
     ]);
     const owner = res.body.system[0];
     expect(owner).toMatchObject({ system: true, memberCount: 1 });
     expect(owner.permissions).toContain('org:delete');
-    expect(res.body.system.find((r: { key: string }) => r.key === 'VIEWER').permissions).not.toContain('team:create');
     expect(res.body.custom).toEqual([]);
 
-    const sys = await f.http.get(`${f.base}/roles/system/manager`).set(f.as(viewer.token)).expect(200);
-    expect(sys.body).toMatchObject({ key: 'MANAGER', memberCount: 1 });
+    const sys = await f.http.get(`${f.base}/roles/system/member`).set(f.as(viewer.token)).expect(200);
+    expect(sys.body).toMatchObject({ key: 'MEMBER', memberCount: 2 });
     await f.http.get(`${f.base}/roles/system/god`).set(f.as(viewer.token)).expect(404);
 
-    const members = await f.http.get(`${f.base}/roles/system/ADMIN/members`).set(f.as(viewer.token)).expect(200);
-    expect(members.body.items.map((m: { email: string }) => m.email)).toEqual(['admin@example.com']);
+    const members = await f.http.get(`${f.base}/roles/system/MEMBER/members`).set(f.as(viewer.token)).expect(200);
+    expect(members.body.items.map((m: { email: string }) => m.email).sort()).toEqual(['employee@example.com', 'viewer@example.com']);
   });
 
   it('creates a custom role with a derived key and validated permissions', async () => {
@@ -178,11 +172,11 @@ describe('Roles (e2e, in-memory Prisma)', () => {
     expect(second.body.name).toBe('Support Leads (copy 2)');
   });
 
-  it('enforces permissions: viewers/managers read only; member:update-role to assign', async () => {
-    await f.http.post(`${f.base}/roles`).set(f.as(manager.token)).send({ name: 'Nope' }).expect(403);
+  it('enforces permissions: employees are read only', async () => {
+    await f.http.post(`${f.base}/roles`).set(f.as(employee.token)).send({ name: 'Nope' }).expect(403);
     await f.http.patch(`${f.base}/roles/${roleId}`).set(f.as(viewer.token)).send({ name: 'Nope' }).expect(403);
-    await f.http.delete(`${f.base}/roles/${roleId}`).set(f.as(manager.token)).expect(403);
-    await f.http.post(`${f.base}/roles/${roleId}/members`).set(f.as(manager.token)).send({ userIds: [employee.userId] }).expect(403);
+    await f.http.delete(`${f.base}/roles/${roleId}`).set(f.as(employee.token)).expect(403);
+    await f.http.post(`${f.base}/roles/${roleId}/members`).set(f.as(employee.token)).send({ userIds: [employee.userId] }).expect(403);
     await f.http.post(`${f.base}/roles/${roleId}/duplicate`).set(f.as(employee.token)).send({}).expect(403);
   });
 

@@ -23,6 +23,7 @@ import { logAudit } from "@/services/mock/core/logs";
 import { DEMO_ORG_ID } from "@/services/mock/core/seed";
 import { table, type MockDb } from "@/services/mock/core/tables";
 import { userSummary } from "@/services/mock/core/views";
+import { accessView, canManage, canView, sectorFor, seesEverySector } from "@/services/mock/core/sector";
 import { assertActiveMembers, emit, optionalText, requiredText } from "../users/policy";
 import { defaultProvider, gatewayError, gatewayFor, isLive, platformSettings, recordVoiceUsage } from "./shared";
 import { voiceTables, type VoiceCloneRow, type VoiceRow } from "./tables";
@@ -183,16 +184,21 @@ function advance(db: MockDb, row: CloneRow, now = Date.now()) {
 
 /* ---------------------------------------------------------------- access */
 
-/** Private → creator only; team / organization → everyone; plus anyone listed in userIds. voice:manage sees all. */
+/** Private → its creator and listed people; team → its department; organization → everyone. Owners see all. */
 function canSee(ctx: OrgContext, row: CloneRow) {
-  if (ctx.can("voice:manage")) return true;
+  if (seesEverySector(ctx)) return true;
   const me = ctx.user.id;
-  return row.createdById === me || row.permissions.visibility !== "private" || row.permissions.userIds.includes(me);
+  const { visibility, userIds } = row.permissions;
+  return row.createdById === me || userIds.includes(me) || visibility === "organization" || (visibility === "team" && canView(ctx, row));
 }
+
+const viewFor = (ctx: OrgContext, row: CloneRow): VoiceClone => ({ ...cloneView(ctx.db, row), ...accessView(ctx, row), canEdit: mayChange(ctx, row) });
+/** A department's clones are changed by its people; a private one only by its creator or an owner. */
+const mayChange = (ctx: OrgContext, row: CloneRow) => row.createdById === ctx.user.id || seesEverySector(ctx) || (row.permissions.visibility !== "private" && canManage(ctx, row));
 
 /** Changing or deleting a clone: its creator or a voice:manage holder. */
 function assertOwner(ctx: OrgContext, row: CloneRow) {
-  if (row.createdById !== ctx.user.id && !ctx.can("voice:manage")) {
+  if (!mayChange(ctx, row)) {
     throw forbidden("Only the person who created this clone or a voice platform manager can change it.", "CLONE_NOT_OWNER");
   }
 }
@@ -336,7 +342,7 @@ function routes(r: Router) {
       const items = rows
         .filter((c) => !status || c.status === status)
         .filter((c) => !search || c.name.toLowerCase().includes(search) || c.description.toLowerCase().includes(search) || c.consent.speakerName.toLowerCase().includes(search))
-        .map((c) => cloneView(ctx.db, c));
+        .map((c) => viewFor(ctx, c));
       return paginate(items, ctx.query, {
         sorters: { createdAt: (c) => c.createdAt, name: (c) => c.name.toLowerCase(), qualityScore: (c) => c.qualityScore ?? -1, status: (c) => c.status },
         defaultSort: "createdAt",
@@ -351,7 +357,7 @@ function routes(r: Router) {
     (ctx) => {
       const row = requireClone(ctx, ctx.params.cloneId!);
       advance(ctx.db, row);
-      return cloneView(ctx.db, row);
+      return viewFor(ctx, row);
     },
     { permission: "voice:read" },
   );
@@ -375,6 +381,7 @@ function routes(r: Router) {
       }
       assertNameFree(ctx, name);
       const samples = parseSamples(ctx, body);
+      const departmentId = sectorFor(ctx, body.departmentId);
 
       const provider = defaultProvider(ctx.db, ctx.organizationId);
       if (!provider) throw badRequest("Add a voice provider before cloning voices.", "PROVIDER_REQUIRED");
@@ -401,6 +408,8 @@ function routes(r: Router) {
         qualityNotes: [],
         consent: { confirmed: consent, speakerName: speakerName || name, confirmedById: consent ? ctx.user.id : null, confirmedAt: consent ? now : null },
         permissions: { visibility, userIds },
+        departmentId,
+        enabled: true,
         error: null,
         createdById: ctx.user.id,
         createdAt: now,
@@ -415,7 +424,7 @@ function routes(r: Router) {
 
       logAudit(ctx, { module: MODULE, action: "CREATE", entityType: "VoiceClone", entityId: row.id, newValue: auditRow(row) });
       emit(ctx, "USER", "voice.clone.created", `started cloning the voice "${row.name}"`, { type: "voice_clone", id: row.id }, { samples: samples.length, mode: live ? "provider" : "simulated" });
-      return cloneView(ctx.db, row);
+      return viewFor(ctx, row);
     },
     { permission: "voice:clone" },
   );
@@ -446,7 +455,7 @@ function routes(r: Router) {
       logAudit(ctx, { module: MODULE, action: "UPDATE", entityType: "VoiceClone", entityId: row.id, oldValue: before, newValue: auditRow(row) });
       emit(ctx, "USER", "voice.clone.updated", `updated the cloned voice "${row.name}"`, { type: "voice_clone", id: row.id });
       advance(ctx.db, row);
-      return cloneView(ctx.db, row);
+      return viewFor(ctx, row);
     },
     { permission: "voice:clone" },
   );
@@ -489,7 +498,7 @@ function routes(r: Router) {
       }
       logAudit(ctx, { module: MODULE, action: "UPDATE", entityType: "VoiceClone", entityId: row.id, oldValue: { id: row.id, status: "FAILED" }, newValue: { id: row.id, status: row.status, samples: row.samples.length } });
       emit(ctx, "USER", "voice.clone.retried", `retried cloning the voice "${row.name}"`, { type: "voice_clone", id: row.id });
-      return cloneView(ctx.db, row);
+      return viewFor(ctx, row);
     },
     { permission: "voice:clone" },
   );

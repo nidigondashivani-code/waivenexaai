@@ -3,6 +3,7 @@ import { ilike, pageArgs } from '#app/dto/common/pagination.js';
 import { USER_SUMMARY_SELECT } from '#app/models/user-summary.js';
 import { PrismaService } from '#app/prisma/prisma.service.js';
 import type { Transaction } from '#app/prisma/unit-of-work.js';
+import { visibleVoice } from './voice-access.filters.js';
 import type { VoiceListQueryDto } from '#app/dto/voice/list.dto.js';
 
 export type PresetRow = VoiceChangerPreset;
@@ -33,7 +34,7 @@ export class VoicePresetsRepository {
   }
 
   countVoice(organizationId: string, voiceId: string, tx: Transaction) {
-    return tx.voice.count({ where: { id: voiceId, organizationId } });
+    return tx.voice.count({ where: { id: voiceId, organizationId, ...visibleVoice() } });
   }
 
   countDefaults(organizationId: string, tx: Transaction) {

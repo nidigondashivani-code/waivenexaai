@@ -1,5 +1,5 @@
 import { ConflictException, ForbiddenException } from '#app/utils/http-exceptions.js';
-import { ROLE_LABELS, ROLE_RANK, type Role } from '#app/constants/rbac.js';
+import { ROLE_LABELS, ROLE_RANK, SYSTEM_ROLES, type Role } from '#app/constants/rbac.js';
 import type { ResolvedMembership } from '#app/types/express-augment.js';
 
 /** Who is acting: the caller's user id (null for organization API keys) and base-role rank. */
@@ -34,7 +34,7 @@ export function assertCanManage(actor: Actor, targetRole: Role): void {
 
 /** You can't grant a role above your own. */
 export function assertCanGrant(actor: Actor, role: Role): void {
-  if (ROLE_RANK[role] > actor.rank) {
+  if (actor.role !== 'OWNER' || !SYSTEM_ROLES.includes(role) || ROLE_RANK[role] > actor.rank) {
     throw new ForbiddenException({
       message: `You can't grant the ${roleName(role)} role: it is above your own`,
       code: 'ROLE_HIERARCHY',

@@ -49,7 +49,7 @@ const accentOptions = VOICE_ACCENTS.map((a) => ({ value: a, label: a }));
 const langOptions = languageOptions(VOICE_LANGUAGES);
 
 /** Three-step wizard: details → audio samples (upload / record) → consent & permissions → create. */
-export function CreateCloneDialog({ open, onOpenChange, onCreated }: { open: boolean; onOpenChange: (o: boolean) => void; onCreated?: (c: VoiceClone) => void }) {
+export function CreateCloneDialog({ open, onOpenChange, onCreated, departmentId }: { open: boolean; onOpenChange: (o: boolean) => void; onCreated?: (c: VoiceClone) => void; departmentId?: string }) {
   const reduce = useReducedMotion();
   const caps = useCloningCapabilities();
   const { create } = useCloneMutations();
@@ -104,7 +104,7 @@ export function CreateCloneDialog({ open, onOpenChange, onCreated }: { open: boo
   const submit = () => {
     if (![0, 1, 2].every((s) => validate(s))) return;
     create.mutate(
-      { ...details, ...access, name: details.name.trim(), description: details.description.trim(), speakerName: access.speakerName.trim(), samples: drafts.samples },
+      { ...details, ...access, name: details.name.trim(), description: details.description.trim(), speakerName: access.speakerName.trim(), samples: drafts.samples, departmentId },
       {
         onSuccess: (c) => {
           onOpenChange(false);

@@ -42,6 +42,7 @@ export interface CreateCloneInput {
   visibility: "private" | "team" | "organization";
   userIds: string[];
   removeBackgroundNoise: boolean;
+  departmentId?: string;
   samples: SampleDraft[];
 }
 
@@ -100,6 +101,7 @@ export function useCloneMutations() {
             speakerName: v.speakerName,
             consent: v.consent ? "true" : "false",
             visibility: v.visibility,
+            departmentId: v.departmentId,
             userIds: JSON.stringify(v.userIds),
             removeBackgroundNoise: v.removeBackgroundNoise ? "true" : "false",
             ...sampleFields(v.samples),

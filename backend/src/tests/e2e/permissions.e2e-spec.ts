@@ -7,7 +7,6 @@ type Entry = { key: string; system: boolean; granted: boolean; sources: string[]
 describe('Permissions (e2e, in-memory Prisma)', () => {
   let f: FoundationApp;
   let admin: Awaited<ReturnType<FoundationApp['member']>>;
-  let manager: Awaited<ReturnType<FoundationApp['member']>>;
   let employee: Awaited<ReturnType<FoundationApp['member']>>;
   let viewer: Awaited<ReturnType<FoundationApp['member']>>;
   let permId = '';
@@ -16,9 +15,8 @@ describe('Permissions (e2e, in-memory Prisma)', () => {
   beforeAll(async () => {
     f = await createFoundationApp();
     admin = await f.member('admin@example.com', 'ADMIN');
-    manager = await f.member('manager@example.com', 'MANAGER');
     employee = await f.member('employee@example.com', 'MEMBER');
-    viewer = await f.member('viewer@example.com', 'VIEWER');
+    viewer = await f.member('viewer@example.com', 'MEMBER');
   });
 
   afterAll(async () => {
@@ -77,9 +75,9 @@ describe('Permissions (e2e, in-memory Prisma)', () => {
     roleId = role.body.id;
 
     const m = await f.http.get(`${f.base}/permissions/matrix`).set(f.as(viewer.token)).expect(200);
-    expect(m.body.roles.map((r: { key: string }) => r.key)).toEqual(['OWNER', 'ADMIN', 'MANAGER', 'MEMBER', 'VIEWER', 'sales']);
+    expect(m.body.roles.map((r: { key: string }) => r.key)).toEqual(['OWNER', 'MEMBER', 'sales']);
     expect(m.body.roles[0]).toMatchObject({ system: true, editable: false });
-    expect(m.body.roles[5]).toMatchObject({ id: roleId, editable: true, permissions: ['crm:read'] });
+    expect(m.body.roles[3]).toMatchObject({ id: roleId, editable: true, permissions: ['crm:read'] });
 
     const updated = await f.http
       .put(`${f.base}/permissions/matrix`)

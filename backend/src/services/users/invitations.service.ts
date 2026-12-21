@@ -186,7 +186,7 @@ export class InvitationsService {
 
   /**
    * Bulk invite from CSV. Columns (header names are case/space-insensitive): email (required),
-   * first name, last name, name, role (OWNER…VIEWER or its label), department (name), job title.
+   * first name, last name, name, role (OWNER…MEMBER or its label), department (name), job title.
    */
   async importCsv(organizationId: string, actor: Actor, csv: string): Promise<{ total: number; invited: number; skipped: number; failed: number; results: ImportRowResult[] }> {
     const { headers, records } = parseCsvObjects(csv);
@@ -270,6 +270,8 @@ export class InvitationsService {
       email: inv.email,
       role: inv.role,
       roleName: ROLE_LABELS[inv.role].name,
+      /** The sector they will work in */
+      departmentName: inv.membership.department?.name ?? null,
       organization: {
         id: inv.organization.id,
         name: inv.organization.name,
@@ -496,11 +498,11 @@ function memberExists(deactivated = false) {
   });
 }
 
-/** "MANAGER", "manager", "Organization Admin", "Employee" → Role; empty → MEMBER; unknown → undefined. */
+/** Blank CSV roles default to Employee. */
 function parseRole(value: string | undefined): Role | undefined {
   const v = (value ?? '').trim().toLowerCase();
   if (!v) return 'MEMBER';
-  return SYSTEM_ROLES.find((r) => r.toLowerCase() === v || ROLE_LABELS[r].name.toLowerCase() === v || (r === 'ADMIN' && v === 'admin'));
+  return SYSTEM_ROLES.find((r) => r.toLowerCase() === v || ROLE_LABELS[r].name.toLowerCase() === v || (r === 'OWNER' && v === 'owner'));
 }
 
 function clip(v: string | null | undefined, max: number): string | undefined {

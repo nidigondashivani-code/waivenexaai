@@ -158,7 +158,7 @@ export class NotificationsService {
   // ── Announcements ──────────────────────────────────────────────────────────
 
   async announce(organizationId: string, senderId: string, dto: SendAnnouncementDto) {
-    const roles = dto.roles?.length ? dto.roles : (['OWNER', 'ADMIN', 'MANAGER', 'MEMBER', 'VIEWER'] as const);
+    const roles = dto.roles?.length ? dto.roles : (['OWNER', 'ADMIN', 'MEMBER'] as const);
     const result = await this.notifier.notify({
       organizationId,
       roles: [...roles],

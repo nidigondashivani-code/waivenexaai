@@ -7,6 +7,7 @@ import { isUniqueViolation } from '#app/prisma/prisma-errors.js';
 import { AuditService } from '#app/services/audit/audit.service.js';
 import { toUserSummary } from '#app/models/user-summary.js';
 import type { CreateTeamDto, ListTeamsQueryDto, UpdateTeamDto } from '#app/dto/teams/team.dto.js';
+import { assertInSector } from '#app/utils/sector-scope.js';
 import { TeamsRepository, type TeamRow } from '#app/repositories/teams/teams.repository.js';
 
 const MODULE = 'teams';
@@ -30,7 +31,9 @@ const uniq = (ids: (string | null | undefined)[]) => [...new Set(ids.filter((id)
 
 /**
  * Teams: unique names per organization, an optional department, a manager who must be an active
- * member (and is always a team member), and a member list. Every change is audited and published.
+ * member (and is always a team member), and a member list. Being in a team gives access to its
+ * department's agents, voices and knowledge, so people who are not organization owners only create
+ * and change teams of their own departments. Every change is audited and published.
  */
 export class TeamsService {
   constructor(
@@ -63,6 +66,7 @@ export class TeamsService {
   }
 
   async create(organizationId: string, dto: CreateTeamDto): Promise<TeamView> {
+    if (dto.departmentId) assertInSector(dto.departmentId);
     await this.assertDepartment(organizationId, dto.departmentId);
     await this.members.assertActiveMembers(organizationId, [dto.managerUserId, ...(dto.memberIds ?? [])]);
     let created: TeamRow;
@@ -86,7 +90,8 @@ export class TeamsService {
   }
 
   async update(organizationId: string, id: string, dto: UpdateTeamDto): Promise<TeamView> {
-    const before = await this.require(organizationId, id);
+    const before = await this.changeable(organizationId, id);
+    if (dto.departmentId && dto.departmentId !== before.departmentId) assertInSector(dto.departmentId);
     await this.assertDepartment(organizationId, dto.departmentId);
     await this.members.assertActiveMembers(organizationId, [dto.managerUserId, ...(dto.memberIds ?? [])]);
     let after: TeamRow;
@@ -111,20 +116,20 @@ export class TeamsService {
 
   /** Replaces the member list; the manager always stays a member. */
   async setMembers(organizationId: string, id: string, userIds: string[]) {
-    const team = await this.require(organizationId, id);
+    const team = await this.changeable(organizationId, id);
     await this.members.assertActiveMembers(organizationId, userIds);
     const next = uniq([...userIds, team.managerUserId]);
     return this.changeMembers(organizationId, team, () => this.repo.setMembers(id, next, actorId()));
   }
 
   async addMembers(organizationId: string, id: string, userIds: string[]) {
-    const team = await this.require(organizationId, id);
+    const team = await this.changeable(organizationId, id);
     await this.members.assertActiveMembers(organizationId, userIds);
     return this.changeMembers(organizationId, team, () => this.repo.addMembers(id, userIds, actorId()));
   }
 
   async removeMember(organizationId: string, id: string, userId: string) {
-    const team = await this.require(organizationId, id);
+    const team = await this.changeable(organizationId, id);
     if (team.managerUserId === userId) {
       throw new BadRequestException({
         message: 'The team manager must stay a member. Assign another manager first.',
@@ -139,7 +144,7 @@ export class TeamsService {
   }
 
   async remove(organizationId: string, id: string) {
-    const team = await this.require(organizationId, id);
+    const team = await this.changeable(organizationId, id);
     await this.repo.delete(id); // team memberships cascade; people stay in the organization
     await this.audit.deleted(MODULE, 'Team', team, organizationId);
     this.events.publish('team.deleted', organizationId, { id, name: team.name }, { target: { type: 'team', id } });
@@ -164,6 +169,12 @@ export class TeamsService {
     if (!(await this.repo.departmentExists(organizationId, departmentId))) {
       throw new BadRequestException({ message: 'Department not found', code: 'DEPARTMENT_NOT_FOUND', details: { field: 'departmentId' } });
     }
+  }
+
+  private async changeable(organizationId: string, id: string): Promise<TeamRow> {
+    const team = await this.require(organizationId, id);
+    if (team.departmentId) assertInSector(team.departmentId);
+    return team;
   }
 
   private async require(organizationId: string, id: string): Promise<TeamRow> {

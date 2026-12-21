@@ -17,15 +17,18 @@ import {
   cn,
 } from "@wavenexa/ui";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { AlertTriangle, BookOpen, Bot, Database, Layers, Link2, MoreHorizontal, Plus, RefreshCw, Search, Trash2 } from "lucide-react";
+import { AlertTriangle, BookOpen, Bot, Database, Layers, Link2, MoreHorizontal, Plus, RefreshCw, Search, Trash2, Upload } from "lucide-react";
 import { MountOnOpen } from "@/shared/views/components/lazy";
 import { EmptyCard, ErrorState, StatWidget, TimeAgo, formatNumber, useCan, useConfirm, useDebouncedValue } from "@/shared";
 import { AgentAvatarTile, KNOWLEDGE_TYPES, VoicePage, useAgentOptions, type KnowledgeSourceType, type VoiceAgent, type VoiceKnowledgeSource } from "@/features/voice-platform/shared";
 import { useKnowledgeMutations, useKnowledgeSources } from "@/features/voice-platform/knowledge/services/api";
+import { useSectors } from "@/features/voice-platform/sectors/services/api";
+import { DisabledBadge, EnabledMenuItem } from "@/features/voice-platform/sectors/views/components/enabled-control";
 import { KNOWLEDGE_ICONS } from "@/features/voice-platform/knowledge/views/components/knowledge-icons";
 
 // Overlays are downloaded the first time they open.
 const AddSourceSheet = dynamic(() => import("@/features/voice-platform/knowledge/views/components/add-source-sheet").then((m) => m.AddSourceSheet), { loading: () => null });
+const UploadKnowledgeDialog = dynamic(() => import("@/features/voice-platform/knowledge/views/components/upload-knowledge-dialog").then((m) => m.UploadKnowledgeDialog), { loading: () => null });
 const SearchDialog = dynamic(() => import("@/features/voice-platform/knowledge/views/components/source-dialogs").then((m) => m.SearchDialog), { loading: () => null });
 const ConnectAgentsDialog = dynamic(() => import("@/features/voice-platform/knowledge/views/components/source-dialogs").then((m) => m.ConnectAgentsDialog), { loading: () => null });
 
@@ -86,8 +89,9 @@ function SourceCard({
   const reduce = useReducedMotion();
   const { sync, remove } = useKnowledgeMutations();
   const confirm = useConfirm();
-  const canCreate = useCan("voice:create");
-  const canDelete = useCan("voice:delete");
+  const mine = source.canEdit !== false;
+  const canCreate = useCan("voice:create") && mine;
+  const canDelete = useCan("voice:delete") && mine;
   const Icon = KNOWLEDGE_ICONS[source.type];
   const syncing = (sync.isPending && sync.variables?.id === source.id) || source.status === "SYNCING";
 
@@ -123,6 +127,7 @@ function SourceCard({
                       </DropdownMenuItem>
                     </>
                   )}
+                  <EnabledMenuItem kind="knowledge" item={source} />
                   {canDelete && (
                     <>
                       <DropdownMenuSeparator />
@@ -149,8 +154,9 @@ function SourceCard({
               </DropdownMenu>
             </div>
             <div className="mt-1 flex flex-wrap items-center gap-1.5">
-              <span className="text-xs font-medium text-muted-foreground">{typeLabel(source.type)}</span>
+              <span className="text-xs font-medium text-muted-foreground">{typeLabel(source.type)}{source.department ? ` · ${source.department.name}` : ""}</span>
               <SourceStatus status={source.status} />
+              <DisabledBadge enabled={source.enabled} />
             </div>
           </div>
         </div>
@@ -201,6 +207,11 @@ export function VoiceKnowledgePage() {
   const [text, setText] = React.useState("");
   const search = useDebouncedValue(text, 200);
   const [adding, setAdding] = React.useState(false);
+  const canUpload = useCan("voice:create", "knowledge:manage");
+  const [uploading, setUploading] = React.useState(false);
+  const sectors = useSectors().data;
+  // Uploads go to the person's own department; owners share with everyone here, or open a sector workspace.
+  const own = sectors?.items.find((s) => s.id === sectors.defaultSectorId);
   const [searching, setSearching] = React.useState<VoiceKnowledgeSource | null>(null);
   const [connecting, setConnecting] = React.useState<VoiceKnowledgeSource | null>(null);
 
@@ -228,9 +239,16 @@ export function VoiceKnowledgePage() {
       description="Knowledge bases, documents, FAQs, policies, databases and APIs your voice agents search for grounded answers."
       actions={
         canCreate && (
-          <Button leftIcon={<Plus />} onClick={() => setAdding(true)}>
-            Add source
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" leftIcon={<Plus />} onClick={() => setAdding(true)}>
+              Add source
+            </Button>
+            {canUpload && (sectors?.everySector || own) && (
+              <Button leftIcon={<Upload />} onClick={() => setUploading(true)}>
+                Upload knowledge
+              </Button>
+            )}
+          </div>
         )
       }
     >
@@ -320,6 +338,9 @@ export function VoiceKnowledgePage() {
 
       <MountOnOpen open={adding}>
         <AddSourceSheet open={adding} onOpenChange={setAdding} defaultType={filter === "all" ? undefined : filter} />
+      </MountOnOpen>
+      <MountOnOpen open={uploading}>
+        <UploadKnowledgeDialog open={uploading} onOpenChange={setUploading} department={own ? { id: own.id, name: own.name } : null} />
       </MountOnOpen>
       <MountOnOpen open={!!searching}>
         <SearchDialog source={searching} onClose={() => setSearching(null)} />

@@ -12,6 +12,7 @@ import { cloneView, keyFromDb, toUsers, upper, type CloneRow, type CloneSample, 
 import { VoiceLibraryService } from './voice-library.service.js';
 import { VoiceProviderManager } from './voice-provider-manager.service.js';
 import type { Caller } from './voice-speech.service.js';
+import { canManage, currentSector, sectorFor } from '#app/utils/sector-scope.js';
 
 const MODULE = 'voice';
 export const CLONE_LIMITS = {
@@ -29,7 +30,7 @@ const AUDIO_TYPES = /^(audio\/|video\/webm$|video\/mp4$|application\/octet-strea
 const AUDIO_EXT = /\.(mp3|wav|m4a|aac|ogg|oga|opus|webm|flac|mp4|weba)$/i;
 const ACCOUNT_TTL_SECONDS = 300;
 
-const snapshot = (c: CloneRow) => ({ name: c.name, description: c.description, status: c.status, providerVoiceId: c.providerVoiceId, visibility: c.visibility, sharedUserIds: c.sharedUserIds, samples: (c.samples as unknown[]).length });
+const snapshot = (c: CloneRow) => ({ name: c.name, description: c.description, status: c.status, providerVoiceId: c.providerVoiceId, visibility: c.visibility, sharedUserIds: c.sharedUserIds, departmentId: c.departmentId, samples: (c.samples as unknown[]).length });
 
 /**
  * Voice cloning through the organization's cloning provider (ElevenLabs instant voice cloning).
@@ -97,18 +98,35 @@ export class VoiceClonesService {
     const ids = [...new Set(rows.flatMap((c) => [c.createdById, c.consentConfirmedById]).filter((x): x is string => !!x))];
     const users = toUsers(ids.length ? await this.clones.userSummaries(ids) : []);
     const providers = new Map((await this.clones.providerKeys([...new Set(rows.map((r) => r.providerId))])).map((p) => [p.id, keyFromDb(p.key)]));
-    return rows.map((c) => cloneView(c, providers.get(c.providerId) ?? 'elevenlabs', users));
+    const departmentIds = [...new Set(rows.map((r) => r.departmentId).filter((x): x is string => !!x))];
+    const departments = new Map((departmentIds.length ? await this.clones.departments(departmentIds) : []).map((d) => [d.id, { id: d.id, name: d.name }]));
+    return rows.map((c) => ({
+      ...cloneView(c, providers.get(c.providerId) ?? 'elevenlabs', users),
+      department: (c.departmentId && departments.get(c.departmentId)) || null,
+      canEdit: this.mayChange(c),
+    }));
   }
 
   async list(caller: Caller, q: CloneListQueryDto) {
-    // Private clones: their creator and the users they are shared with (API keys see everything).
-    const [rows, total] = await this.clones.findPage(caller.organizationId, caller.userId, q);
+    const [rows, total] = await this.clones.findPage(caller.organizationId, q);
     return { items: await this.views(rows), total, page: q.page, pageSize: q.pageSize, pageCount: Math.max(1, Math.ceil(total / q.pageSize)) };
   }
 
   private async findRow(caller: Caller, id: string): Promise<CloneRow> {
-    const row = await this.clones.findVisible(caller.organizationId, caller.userId, id);
+    const row = await this.clones.findVisible(caller.organizationId, id);
     if (!row) throw voiceError(404, 'VOICE_CLONE_NOT_FOUND', 'Cloned voice not found.');
+    return row;
+  }
+
+  /** A private clone is its creator's alone; a shared one can be changed by its department. Owners change any. */
+  private mayChange(c: CloneRow): boolean {
+    const scope = currentSector();
+    return scope.all || (!!scope.userId && c.createdById === scope.userId) || (c.visibility !== 'PRIVATE' && canManage(c, scope));
+  }
+
+  private async findOwned(caller: Caller, id: string): Promise<CloneRow> {
+    const row = await this.findRow(caller, id);
+    if (!this.mayChange(row)) throw voiceError(403, 'VOICE_CLONE_NOT_OWNER', 'Only its creator or an organization owner can change this cloned voice.');
     return row;
   }
 
@@ -155,6 +173,7 @@ export class VoiceClonesService {
     if (dto.type === 'professional') {
       throw voiceError(501, 'VOICE_FEATURE_UNAVAILABLE', 'Professional voice cloning needs identity verification and hours of audio: create it in the provider console, then sync the library. Instant cloning is available here.');
     }
+    const departmentId = sectorFor(dto.departmentId);
     const row = await this.cloningProvider(caller.organizationId);
     if (!row) throw voiceError(501, 'VOICE_FEATURE_UNAVAILABLE', 'No enabled voice provider supports cloning.');
     if (!this.manager.hasCredentials(row)) throw voiceError(424, 'VOICE_PROVIDER_NOT_CONFIGURED', `Add a ${row.name} API key to clone voices.`);
@@ -178,6 +197,7 @@ export class VoiceClonesService {
         consentConfirmedAt: new Date(),
         visibility: upper<CloneRow['visibility']>(dto.visibility ?? 'private'),
         sharedUserIds: dto.userIds ?? [],
+        departmentId,
         createdById: caller.userId,
     });
     await this.audit.record('CREATE', { module: MODULE, entityType: 'VoiceClone', entityId: clone.id, after: { ...snapshot(clone), consentSpeakerName: clone.consentSpeakerName }, organizationId: caller.organizationId });
@@ -230,7 +250,7 @@ export class VoiceClonesService {
   }
 
   async retry(caller: Caller, id: string, dto: RetryCloneDto, files: UploadedSample[] | undefined) {
-    const clone = await this.findRow(caller, id);
+    const clone = await this.findOwned(caller, id);
     if (clone.status !== 'FAILED') throw voiceError(409, 'VOICE_CLONE_NOT_FAILED', 'Only failed clones can be retried.');
     if (!files?.length) throw voiceError(400, 'VOICE_CLONE_SAMPLES_REQUIRED', 'Samples are not kept after cloning: upload them again to retry.');
     const row = await this.manager.findRow(caller.organizationId, clone.providerId);
@@ -240,16 +260,14 @@ export class VoiceClonesService {
       status: 'PROCESSING', progress: 10, stage: STAGES[0]!, error: null, samples: samples as unknown as Prisma.InputJsonValue, qualityScore: quality.score, qualityNotes: quality.notes,
     });
     const done = await this.runClone(row, reset, files, { language: clone.detectedLanguage ?? undefined });
+    await this.audit.record('UPDATE', { module: MODULE, entityType: 'VoiceClone', entityId: clone.id, before: snapshot(clone), after: snapshot(done), organizationId: caller.organizationId });
     return (await this.views([done]))[0]!;
   }
 
   /* --------------------------------------------------------------- update */
 
   async update(caller: Caller, id: string, dto: UpdateCloneDto) {
-    const before = await this.findRow(caller, id);
-    if (before.createdById && caller.userId && before.createdById !== caller.userId && before.visibility === 'PRIVATE') {
-      throw voiceError(403, 'VOICE_CLONE_NOT_OWNER', 'Only the creator can change a private clone.');
-    }
+    const before = await this.findOwned(caller, id);
     const name = dto.name?.trim();
     const description = dto.description?.trim();
     if ((name !== undefined || description !== undefined) && before.providerVoiceId) {
@@ -277,7 +295,7 @@ export class VoiceClonesService {
   /* --------------------------------------------------------------- delete */
 
   async remove(caller: Caller, id: string) {
-    const clone = await this.findRow(caller, id);
+    const clone = await this.findOwned(caller, id);
     if (clone.voiceId) {
       const profiles = await this.clones.countProfilesUsingVoice(clone.voiceId);
       if (profiles) throw voiceError(409, 'VOICE_CLONE_IN_USE', `${profiles} voice profile${profiles === 1 ? ' uses' : 's use'} this voice. Change ${profiles === 1 ? 'it' : 'them'} first.`);
@@ -302,6 +320,7 @@ export class VoiceClonesService {
   /** Library voice of a ready clone (for previews). */
   async voiceOf(caller: Caller, id: string): Promise<string> {
     const clone = await this.findRow(caller, id);
+    if (!clone.enabled) throw voiceError(409, 'VOICE_CLONE_DISABLED', 'The organization owner switched this voice off.');
     if (clone.status !== 'READY' || !clone.voiceId) throw voiceError(409, 'VOICE_CLONE_NOT_READY', 'The clone is not ready yet.');
     return clone.voiceId;
   }

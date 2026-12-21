@@ -10,6 +10,7 @@ import { badRequest, file, toCsv } from "@/services/mock/http";
 import type { MockModule, Router } from "@/services/mock/router";
 import type { MockDb } from "@/services/mock/core/tables";
 import { advanceCalls, agentInfo, callAt, callTable, lastDays, orgTimeZone, usageTable, zoned, type CallRow, type UsageRow } from "./calls";
+import { scopedDb } from "./sectors";
 import { ofOrg, voiceTables } from "./tables";
 
 export const RANGE_DAYS: Record<AnalyticsRange, number> = { "7d": 7, "30d": 30, "90d": 90 };
@@ -190,13 +191,13 @@ const parseRange = (v: string | undefined): AnalyticsRange => {
 };
 
 function routes(r: Router) {
-  r.org.get("/voice/analytics", (ctx) => computeAnalytics(ctx.db, ctx.organizationId, parseRange(ctx.query.range as string | undefined)), { permission: "voice:read" });
+  r.org.get("/voice/analytics", (ctx) => computeAnalytics(scopedDb(ctx), ctx.organizationId, parseRange(ctx.query.range as string | undefined)), { permission: "voice:read" });
 
   r.org.get(
     "/voice/analytics/export",
     (ctx) => {
       const range = parseRange(ctx.query.range as string | undefined);
-      const a = computeAnalytics(ctx.db, ctx.organizationId, range);
+      const a = computeAnalytics(scopedDb(ctx), ctx.organizationId, range);
       const daily = toCsv(
         ["date", "calls", "successful", "escalations", "transfers", "minutes", "cost_usd", "avg_latency_ms", "errors"],
         a.series.map((s) => [s.date, s.calls, s.successful, s.escalations, s.transfers, s.minutes, s.cost.toFixed(2), s.latencyMs, s.errors]),

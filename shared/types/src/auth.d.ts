@@ -37,7 +37,7 @@ export interface AuthResponse<TDate = string> {
   session: { id: string; expiresAt: TDate; rememberMe: boolean };
 }
 
-export type Role = 'OWNER' | 'ADMIN' | 'MANAGER' | 'MEMBER' | 'VIEWER';
+export type Role = 'OWNER' | 'ADMIN' | 'MEMBER';
 
 export interface Membership<TDate = string> {
   id: string;

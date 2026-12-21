@@ -3,8 +3,8 @@
  * permissions), custom permission CRUD, the roles × permissions matrix and per-user ALLOW / DENY
  * overrides with effective permissions and their sources. Mirrors permissions.service.ts of the API.
  *
- * Difference from the API, on purpose: the matrix also edits the base system roles (ADMIN, MANAGER,
- * MEMBER, VIEWER) through the organization's `rolePermissions()` singleton, so changes made there
+ * Difference from the API, on purpose: the matrix also edits the base system roles (ADMIN,
+ * MEMBER) through the organization's `rolePermissions()` singleton, so changes made there
  * change real effective permissions everywhere in the mock. The OWNER row always stays full.
  */
 import type { SystemRole } from "@/shared/models/types";

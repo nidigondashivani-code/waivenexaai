@@ -16,6 +16,8 @@ describe('Teams (e2e, in-memory Prisma)', () => {
     viewer = await f.member('viewer@example.com', 'VIEWER');
     const dept = await f.http.post(`${f.base}/departments`).set(f.as(f.owner.token)).send({ name: 'Engineering' }).expect(201);
     deptId = dept.body.id;
+    // Managers run the teams of their own department.
+    await f.db.membership.update({ where: { id: manager.membershipId }, data: { departmentId: deptId } });
   });
 
   afterAll(async () => {
@@ -118,6 +120,18 @@ describe('Teams (e2e, in-memory Prisma)', () => {
       .send({ managerUserId: employee.userId, departmentId: null, description: 'Platform & infra' })
       .expect(200);
     expect(res.body).toMatchObject({ manager: { id: employee.userId }, department: null, description: 'Platform & infra', memberCount: 3 });
+  });
+
+  it('keeps managers to the teams of their own department', async () => {
+    const other = await f.http.post(`${f.base}/departments`).set(f.as(f.owner.token)).send({ name: 'Finance' }).expect(201);
+    const team = await f.http.post(`${f.base}/teams`).set(f.as(f.owner.token)).send({ name: 'Payroll', departmentId: other.body.id }).expect(201);
+    const sector = ({ body }: { body: { code: string } }) => expect(body.code).toBe('SECTOR_FORBIDDEN');
+    // Joining that team would open the Finance agents and documents to them.
+    await f.http.post(`${f.base}/teams/${team.body.id}/members`).set(f.as(manager.token)).send({ userIds: [manager.userId] }).expect(403).expect(sector);
+    await f.http.put(`${f.base}/users/${manager.userId}/teams`).set(f.as(manager.token)).send({ teamIds: [team.body.id] }).expect(403);
+    await f.http.post(`${f.base}/teams`).set(f.as(manager.token)).send({ name: 'Mine', departmentId: other.body.id }).expect(403).expect(sector);
+    await f.http.patch(`${f.base}/teams/${teamId}`).set(f.as(manager.token)).send({ departmentId: other.body.id }).expect(403).expect(sector);
+    await f.http.delete(`${f.base}/teams/${team.body.id}`).set(f.as(f.owner.token)).expect(200);
   });
 
   it('enforces permissions: viewers and employees read, managers create/update, only admins+ delete', async () => {

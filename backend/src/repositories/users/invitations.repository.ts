@@ -6,7 +6,7 @@ export type { Membership, User };
 /** An invitation with the organization summary and the invited seat (membership + account). */
 export type InvitationWithOrg = Invitation & {
   organization: { id: string; name: string; slug: string };
-  membership: Membership & { user: User };
+  membership: Membership & { user: User; department: { name: string } | null };
 };
 
 /**
@@ -79,7 +79,7 @@ export class InvitationsRepository {
   findByTokenHash(tokenHash: string): Promise<InvitationWithOrg | null> {
     return this.prisma.invitation.findUnique({
       where: { tokenHash },
-      include: { organization: { select: { id: true, name: true, slug: true } }, membership: { include: { user: true } } },
+      include: { organization: { select: { id: true, name: true, slug: true } }, membership: { include: { user: true, department: { select: { name: true } } } } },
     }) as Promise<InvitationWithOrg | null>;
   }
 

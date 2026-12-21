@@ -11,21 +11,25 @@ export class KnowledgeSearchRepository {
    * Keyword candidates are skipped in semantic mode; vector candidates when no vector is given.
    */
   async search(params: SearchParams): Promise<SearchHit[]> {
-    const { scope, query, mode, topK, vector, model, baseId, collectionId, language, tag } = params;
+    const { scope, query, mode, topK, vector, model, baseId, collectionId, language, tag, attachedBaseIds, excludeKinds } = params;
     const user = scope.userId;
-    const department = scope.departmentId;
+    const departments = [...scope.departmentIds];
     const teams = scope.teams;
+    const baseAccess = attachedBaseIds
+      ? Prisma.sql`b.id = ANY(${attachedBaseIds}::uuid[])`
+      : Prisma.sql`(${scope.all} OR b.visibility IN ('ORGANIZATION', 'PUBLIC') OR b."ownerId" = ${user}::uuid
+        OR (b.visibility = 'DEPARTMENT' AND b."departmentId" = ANY(${departments}::uuid[])))`;
     const visible = Prisma.sql`
       d."organizationId" = ${scope.organizationId}::uuid AND b."archivedAt" IS NULL AND v.status = 'INDEXED'
       AND v.revision = d."currentRevision"
-      AND (b.visibility IN ('ORGANIZATION', 'PUBLIC') OR b."ownerId" = ${user}::uuid
-        OR (b.visibility = 'DEPARTMENT' AND b."departmentId" = ${department}::uuid))
-      AND (d."collectionId" IS NULL OR c.visibility IN ('ORGANIZATION', 'PUBLIC') OR c."ownerId" = ${user}::uuid
-        OR (c.visibility = 'DEPARTMENT' AND c."departmentId" = ${department}::uuid)
+      AND ${baseAccess}
+      AND (${scope.all} OR d."collectionId" IS NULL OR c.visibility IN ('ORGANIZATION', 'PUBLIC') OR c."ownerId" = ${user}::uuid
+        OR (c.visibility = 'DEPARTMENT' AND c."departmentId" = ANY(${departments}::uuid[]))
         OR (c.visibility = 'TEAM' AND c."teamId" = ANY(${teams}::uuid[])))
       ${baseId ? Prisma.sql`AND d."baseId" = ${baseId}::uuid` : Prisma.empty}
       ${collectionId ? Prisma.sql`AND d."collectionId" = ${collectionId}::uuid` : Prisma.empty}
       ${language ? Prisma.sql`AND d.language = ${language}` : Prisma.empty}
+      ${excludeKinds?.length ? Prisma.sql`AND NOT (d.kind = ANY(${excludeKinds}::text[]))` : Prisma.empty}
       ${tag ? Prisma.sql`AND ${tag} = ANY(d.tags)` : Prisma.empty}`;
     const joins = Prisma.sql`JOIN document_versions v ON v.id = ch."versionId"
       JOIN documents d ON d.id = v."documentId" JOIN knowledge_bases b ON b.id = d."baseId"

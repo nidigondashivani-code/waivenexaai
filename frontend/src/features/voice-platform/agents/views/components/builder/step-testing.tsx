@@ -6,6 +6,7 @@ import { TimeAgo } from "@/shared/views/components/display";
 import { useCan } from "@/shared/services/hooks/use-organization";
 import { ChoiceGroup, Waveform, useProfileOptions, useSpeak, useVoicePlayer, type AgentTestResult, type VoiceAgent, type VoiceGender } from "@/features/voice-platform/shared";
 import { useAgentMutations } from "@/features/voice-platform/agents/services/api";
+import { TestChat } from "./test-chat";
 import { STRESS_LEVELS, type AgentTestKind } from "@/features/voice-platform/agents/models/constants";
 
 const KIND_LABEL: Record<AgentTestKind, string> = { voice: "Voice simulation", conversation: "Conversation simulation", stress: "Stress test" };
@@ -68,9 +69,9 @@ function TestCard({ icon, title, description, children }: { icon: React.ReactNod
   );
 }
 
-export function TestingStep({ agent }: { agent: VoiceAgent }) {
+export function TestingStep({ agent, canEdit }: { agent: VoiceAgent; canEdit: boolean }) {
   const reduce = useReducedMotion();
-  const canTest = useCan("voice:create");
+  const canTest = useCan("voice:create") && canEdit;
   const { test } = useAgentMutations();
   const [running, setRunning] = React.useState<AgentTestKind | null>(null);
   const [concurrency, setConcurrency] = React.useState<"10" | "50" | "100">("50");
@@ -109,6 +110,7 @@ export function TestingStep({ agent }: { agent: VoiceAgent }) {
 
   return (
     <div className="grid gap-5">
+      {canTest && <TestChat agent={agent} />}
       <div className="grid gap-4 xl:grid-cols-3">
         <TestCard icon={<Mic />} title="Voice simulation" description="Hear the greeting and check the voice, provider and first-byte latency.">
           <div className="flex flex-wrap gap-2">

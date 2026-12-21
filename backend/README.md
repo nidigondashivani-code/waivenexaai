@@ -209,7 +209,7 @@ The same accounts, sessions and organizations as `/api/v1`, with one response fo
 
 ### Roles
 
-Organization roles are OWNER > ADMIN > MANAGER > MEMBER (Employee) > VIEWER. **AI Developer** is a custom role
+Organization roles are OWNER > ADMIN > MEMBER (Employee). **AI Developer** is a custom role
 (key `ai-developer`) assigned on top of one of them. **Super Admin** is an account-wide flag
 (`users.platformRole`), shown by the web app; it grants no access to other organizations.
 
@@ -457,7 +457,7 @@ type Organization = {
   currency: string;                // ISO 4217, e.g. "INR"
   defaultLanguage: string;         // BCP 47; always one of `languages`
   languages: string[];             // enabled languages, 1-20
-  role: 'OWNER' | 'ADMIN' | 'MEMBER' | 'VIEWER';   // caller's role
+  role: 'OWNER' | 'ADMIN' | 'MEMBER';   // caller's role
   permissions: string[];           // caller's permissions
   createdAt: string; updatedAt: string;
 };
@@ -532,7 +532,7 @@ class-validator decorator. The `scorePassword()` util gives the meter.
 
 ## RBAC
 
-System roles: `OWNER (50) > ADMIN "Organization Admin" (40) > MANAGER (30) > MEMBER "Employee" (20) > VIEWER (10)`.
+System roles: `OWNER (50) > ADMIN "Organization Admin" (40) > MEMBER "Employee" (20)`. MEMBER includes the former viewer read permissions.
 The permission catalog and role maps live in `src/common/services/rbac/rbac.ts` (`PERMISSION_CATALOG`; keys are `module:action`).
 
 **Effective permissions** = base role ∪ custom roles (`Role`/`UserRole`) ∪ per-user `ALLOW` − per-user `DENY`.

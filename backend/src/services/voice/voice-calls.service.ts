@@ -42,6 +42,7 @@ export class VoiceCallsService {
       throw voiceError(400, 'INVALID_SCHEDULE', 'Schedule within the next 30 days.');
     const a = await this.repo.findAgent(organizationId, agentId);
     if (!a) throw voiceError(404, 'AGENT_NOT_FOUND', 'Agent not found.');
+    if (a.enabled === false) throw voiceError(409, 'AGENT_DISABLED', 'The organization owner switched this agent off.');
     const phone = (a.deployment as { phoneNumber?: string } | null)?.phoneNumber;
     const row = await this.repo.create(organizationId, {
       agentId, customerName, customerPhone: to, toNumber: to, fromNumber: phone ?? 'Simulation',

@@ -3526,7 +3526,6 @@
        "enum": [
         "OWNER",
         "ADMIN",
-        "MANAGER",
         "MEMBER",
         "VIEWER"
        ]
@@ -3744,7 +3743,6 @@
        "enum": [
         "OWNER",
         "ADMIN",
-        "MANAGER",
         "MEMBER",
         "VIEWER"
        ]
@@ -5791,7 +5789,7 @@
       "bearer": []
      }
     ],
-    "summary": "A system role (OWNER, ADMIN, MANAGER, MEMBER, VIEWER) with its permissions",
+    "summary": "A system role (OWNER, ADMIN, MEMBER) with its permissions",
     "tags": [
      "roles"
     ]
@@ -14820,6 +14818,15 @@
         "desc"
        ]
       }
+     },
+     {
+      "name": "departmentId",
+      "required": false,
+      "in": "query",
+      "schema": {
+       "type": "string"
+      },
+      "description": "Only this department"
      }
     ],
     "responses": {
@@ -14866,7 +14873,17 @@
     ],
     "tags": [
      "VoiceCatalog"
-    ]
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/KnowledgeSourceCreate"
+       }
+      }
+     }
+    }
    }
   },
   "/api/v1/organizations/{organizationId}/voice/knowledge/{id}/agents": {
@@ -15023,6 +15040,64 @@
     "tags": [
      "VoiceCatalog"
     ]
+   },
+   "patch": {
+    "operationId": "VoiceCatalogController_updateSource",
+    "parameters": [
+     {
+      "name": "organizationId",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "id",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/KnowledgeSourceUpdate"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": ""
+     },
+     "403": {
+      "description": "SECTOR_FORBIDDEN",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponseDto"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "api-key": []
+     },
+     {
+      "bearer": []
+     }
+    ],
+    "summary": "Rename a knowledge source, or change its knowledge base or department",
+    "tags": [
+     "VoiceCatalog"
+    ]
    }
   },
   "/api/v1/organizations/{organizationId}/voice/workflows": {
@@ -15088,6 +15163,15 @@
         "desc"
        ]
       }
+     },
+     {
+      "name": "departmentId",
+      "required": false,
+      "in": "query",
+      "schema": {
+       "type": "string"
+      },
+      "description": "Only this department"
      }
     ],
     "responses": {
@@ -18079,6 +18163,15 @@
         "FAILED"
        ]
       }
+     },
+     {
+      "name": "departmentId",
+      "required": false,
+      "in": "query",
+      "schema": {
+       "type": "string"
+      },
+      "description": "Only this department"
      }
     ],
     "responses": {
@@ -18860,6 +18953,15 @@
       "schema": {
        "type": "string"
       }
+     },
+     {
+      "name": "departmentId",
+      "required": false,
+      "in": "query",
+      "schema": {
+       "type": "string"
+      },
+      "description": "Only this department"
      }
     ],
     "responses": {
@@ -21043,6 +21145,278 @@
      }
     }
    }
+  },
+  "/api/v1/organizations/{organizationId}/voice/sectors": {
+   "get": {
+    "operationId": "VoiceSectorsController_list",
+    "parameters": [
+     {
+      "name": "organizationId",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "security": [
+     {
+      "api-key": []
+     },
+     {
+      "bearer": []
+     }
+    ],
+    "summary": "Departments the caller builds agents for (owners: all), with their agents, voices and knowledge sources",
+    "tags": [
+     "voice"
+    ]
+   }
+  },
+  "/api/v1/organizations/{organizationId}/voice/agents/{id}/enabled": {
+   "patch": {
+    "operationId": "VoiceSectorsController_setEnabled_agents",
+    "parameters": [
+     {
+      "name": "organizationId",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "id",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SetEnabledDto"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": ""
+     },
+     "403": {
+      "description": "INSUFFICIENT_ROLE: organization owners only",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponseDto"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "api-key": []
+     },
+     {
+      "bearer": []
+     }
+    ],
+    "summary": "Organization owner: switch it on or off (switching off also pauses a published agent)",
+    "tags": [
+     "voice"
+    ]
+   }
+  },
+  "/api/v1/organizations/{organizationId}/voice/profiles/{id}/enabled": {
+   "patch": {
+    "operationId": "VoiceSectorsController_setEnabled_profiles",
+    "parameters": [
+     {
+      "name": "organizationId",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "id",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SetEnabledDto"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": ""
+     },
+     "403": {
+      "description": "INSUFFICIENT_ROLE: organization owners only",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponseDto"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "api-key": []
+     },
+     {
+      "bearer": []
+     }
+    ],
+    "summary": "Organization owner: switch it on or off",
+    "tags": [
+     "voice"
+    ]
+   }
+  },
+  "/api/v1/organizations/{organizationId}/voice/clones/{id}/enabled": {
+   "patch": {
+    "operationId": "VoiceSectorsController_setEnabled_clones",
+    "parameters": [
+     {
+      "name": "organizationId",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "id",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SetEnabledDto"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": ""
+     },
+     "403": {
+      "description": "INSUFFICIENT_ROLE: organization owners only",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponseDto"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "api-key": []
+     },
+     {
+      "bearer": []
+     }
+    ],
+    "summary": "Organization owner: switch it on or off",
+    "tags": [
+     "voice"
+    ]
+   }
+  },
+  "/api/v1/organizations/{organizationId}/voice/knowledge/{id}/enabled": {
+   "patch": {
+    "operationId": "VoiceSectorsController_setEnabled_knowledge",
+    "parameters": [
+     {
+      "name": "organizationId",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "id",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SetEnabledDto"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": ""
+     },
+     "403": {
+      "description": "INSUFFICIENT_ROLE: organization owners only",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponseDto"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "api-key": []
+     },
+     {
+      "bearer": []
+     }
+    ],
+    "summary": "Organization owner: switch it on or off",
+    "tags": [
+     "voice"
+    ]
+   }
   }
  },
  "info": {
@@ -21445,7 +21819,6 @@
       "enum": [
        "OWNER",
        "ADMIN",
-       "MANAGER",
        "MEMBER",
        "VIEWER"
       ]
@@ -21985,7 +22358,6 @@
       "enum": [
        "OWNER",
        "ADMIN",
-       "MANAGER",
        "MEMBER",
        "VIEWER"
       ],
@@ -23107,7 +23479,6 @@
       "enum": [
        "OWNER",
        "ADMIN",
-       "MANAGER",
        "MEMBER",
        "VIEWER"
       ],
@@ -23172,7 +23543,6 @@
       "enum": [
        "OWNER",
        "ADMIN",
-       "MANAGER",
        "MEMBER",
        "VIEWER"
       ],
@@ -23240,7 +23610,6 @@
       "enum": [
        "OWNER",
        "ADMIN",
-       "MANAGER",
        "MEMBER",
        "VIEWER"
       ]
@@ -24042,7 +24411,6 @@
        "enum": [
         "OWNER",
         "ADMIN",
-        "MANAGER",
         "MEMBER",
         "VIEWER"
        ]
@@ -25019,6 +25387,12 @@
       "items": {
        "type": "string"
       }
+     },
+     "departmentId": {
+      "type": "string",
+      "format": "uuid",
+      "nullable": true,
+      "description": "Sector it belongs to. Default: the caller's department; for owners, shared with everyone"
      }
     },
     "required": [
@@ -25089,6 +25463,12 @@
      },
      "isDefault": {
       "type": "boolean"
+     },
+     "departmentId": {
+      "type": "string",
+      "format": "uuid",
+      "nullable": true,
+      "description": "Sector it belongs to. Default: the caller's department; for owners, shared with everyone"
      }
     },
     "required": [
@@ -25152,6 +25532,12 @@
      },
      "isDefault": {
       "type": "boolean"
+     },
+     "departmentId": {
+      "type": "string",
+      "format": "uuid",
+      "nullable": true,
+      "description": "Sector it belongs to. Default: the caller's department; for owners, shared with everyone"
      }
     }
    },
@@ -25360,6 +25746,83 @@
       "nullable": true
      }
     }
+   },
+   "SetEnabledDto": {
+    "type": "object",
+    "properties": {
+     "enabled": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "enabled"
+    ]
+   },
+   "KnowledgeSourceUpdate": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "description": {
+      "type": "string"
+     },
+     "baseId": {
+      "type": "string",
+      "format": "uuid",
+      "nullable": true,
+      "description": "Knowledge base the agents answer from"
+     },
+     "departmentId": {
+      "type": "string",
+      "format": "uuid",
+      "nullable": true,
+      "description": "Sector"
+     }
+    }
+   },
+   "KnowledgeSourceCreate": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "description": {
+      "type": "string"
+     },
+     "baseId": {
+      "type": "string",
+      "format": "uuid",
+      "nullable": true,
+      "description": "Knowledge base the agents answer from"
+     },
+     "departmentId": {
+      "type": "string",
+      "format": "uuid",
+      "nullable": true,
+      "description": "Sector"
+     },
+     "type": {
+      "type": "string"
+     },
+     "config": {
+      "type": "object",
+      "additionalProperties": {
+       "type": "string"
+      }
+     },
+     "agentIds": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "format": "uuid"
+      }
+     }
+    },
+    "required": [
+     "name",
+     "type"
+    ]
    }
   }
  }

@@ -190,7 +190,7 @@ export function UsersPage() {
   return (
     <PageShell
       title="Users"
-      description="Invite, manage and organize the people in your organization."
+      description={canInvite ? "Invite employees and managers, and choose the department each person works in." : "View people in your organization."}
       icon={<Users />}
       permission="member:read"
       actions={
@@ -302,16 +302,16 @@ export function UsersPage() {
           </div>
         }
       />
-      <MountOnOpen open={inviteOpen}>
+      <MountOnOpen open={canInvite && inviteOpen}>
         <InviteUserDialog open={inviteOpen} onOpenChange={setInviteOpen} />
       </MountOnOpen>
-      <MountOnOpen open={createOpen}>
+      <MountOnOpen open={canInvite && createOpen}>
         <CreateUserDrawer open={createOpen} onOpenChange={setCreateOpen} />
       </MountOnOpen>
       <MountOnOpen open={!!editing}>
         <EditUserDrawer member={editing} onOpenChange={(o) => !o && setEditing(null)} />
       </MountOnOpen>
-      <MountOnOpen open={importOpen}>
+      <MountOnOpen open={canImport && importOpen}>
         <ImportUsersDialog open={importOpen} onOpenChange={setImportOpen} />
       </MountOnOpen>
       <MountOnOpen open={!!detailId}>

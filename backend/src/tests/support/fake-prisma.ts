@@ -38,7 +38,7 @@ export const MODEL_NAMES = [
   'blockedIp',
   // Voice Platform
   'voiceProvider', 'voice', 'voiceFavorite', 'voiceProfile', 'voiceClone', 'voiceAgent', 'voiceSettings', 'voiceAnalytics',
-  'voiceGeneration', 'voiceCall', 'voiceAgentKnowledge',
+  'voiceGeneration', 'voiceCall', 'voiceAgentKnowledge', 'voiceKnowledgeSource', 'voiceWorkflow', 'knowledgeBase',
 ] as const;
 export type ModelName = (typeof MODEL_NAMES)[number];
 
@@ -139,14 +139,15 @@ const DEFAULTS: Record<ModelName, Row> = {
     category: 'PREMADE', quality: 'HIGH', tags: [], labels: {}, previewText: '', previewUrl: null, synced: false, usageCount: 0, createdById: null,
   },
   voiceFavorite: {},
-  voiceProfile: { description: '', accent: '', pronunciation: [], isDefault: false, createdById: null },
+  voiceProfile: { description: '', accent: '', pronunciation: [], isDefault: false, createdById: null, departmentId: null, enabled: true },
   voiceClone: {
+    departmentId: null, enabled: true,
     voiceId: null, providerVoiceId: null, description: '', type: 'INSTANT', status: 'PROCESSING', progress: 0, stage: '', samples: [],
     detectedLanguage: null, qualityScore: null, qualityNotes: [], consentConfirmedById: null, consentConfirmedAt: null,
     visibility: 'PRIVATE', sharedUserIds: [], error: null, createdById: null, readyAt: null,
   },
   voiceAgent: {
-    departmentId: null, voiceProfileId: null, workflowId: null, description: '', avatar: {}, role: '', template: 'custom',
+    enabled: true, departmentId: null, voiceProfileId: null, workflowId: null, description: '', avatar: {}, role: '', template: 'custom',
     businessCategory: '', personality: {}, languages: {}, knowledge: {}, memory: {}, workflowConfig: {}, deployment: {}, tests: [],
     status: 'DRAFT', wizardStep: 1, version: 0, publishedAt: null, createdById: null,
   },
@@ -167,6 +168,11 @@ const DEFAULTS: Record<ModelName, Row> = {
     agentId: null, queuedAt: null, startedAt: null, endedAt: null, scheduledAt: null, durationSec: 0, outcome: null, sentiment: null,
   },
   voiceAgentKnowledge: {},
+  voiceKnowledgeSource: {
+    baseId: null, departmentId: null, createdById: null, enabled: true, description: '', status: 'SYNCED', itemCount: 0, config: {}, lastSyncedAt: null,
+  },
+  voiceWorkflow: { departmentId: null, createdById: null, description: '', status: 'ACTIVE', steps: [] },
+  knowledgeBase: { archivedAt: null, departmentId: null },
 };
 const HAS_UPDATED_AT = new Set<ModelName>([
   'user', 'oAuthAccount', 'organization', 'workspace', 'membership',
@@ -174,7 +180,7 @@ const HAS_UPDATED_AT = new Set<ModelName>([
   'organizationLocation', 'workspaceSettings', 'department', 'team', 'role', 'permission', 'apiKey', 'oAuthApp', 'webhook',
   'webhookDelivery', 'integration', 'notificationPreference', 'storedFile', 'subscription', 'billingAccount', 'invoice',
   'usageRecord', 'securitySettings',
-  'voiceProvider', 'voice', 'voiceProfile', 'voiceClone', 'voiceAgent', 'voiceSettings',
+  'voiceProvider', 'voice', 'voiceProfile', 'voiceClone', 'voiceAgent', 'voiceSettings', 'voiceKnowledgeSource', 'voiceWorkflow',
 ]);
 
 const UNIQUES: Partial<Record<ModelName, string[][]>> = {
@@ -298,13 +304,30 @@ const RELATIONS: Partial<Record<ModelName, Record<string, Relation>>> = {
     provider: { model: 'voiceProvider', local: 'providerId', foreign: 'id' },
     favorites: { model: 'voiceFavorite', local: 'id', foreign: 'voiceId', many: true },
     profiles: { model: 'voiceProfile', local: 'id', foreign: 'voiceId', many: true },
+    clone: { model: 'voiceClone', local: 'id', foreign: 'voiceId' },
   },
   voiceProfile: {
     voice: { model: 'voice', local: 'voiceId', foreign: 'id' },
     agents: { model: 'voiceAgent', local: 'id', foreign: 'voiceProfileId', many: true },
+    department: { model: 'department', local: 'departmentId', foreign: 'id' },
+  },
+  voiceGeneration: { agent: { model: 'voiceAgent', local: 'agentId', foreign: 'id' } },
+  voiceCall: { agent: { model: 'voiceAgent', local: 'agentId', foreign: 'id' } },
+  voiceAgentKnowledge: {
+    agent: { model: 'voiceAgent', local: 'agentId', foreign: 'id' },
+    source: { model: 'voiceKnowledgeSource', local: 'sourceId', foreign: 'id' },
+  },
+  voiceKnowledgeSource: {
+    agents: { model: 'voiceAgentKnowledge', local: 'id', foreign: 'sourceId', many: true },
+    department: { model: 'department', local: 'departmentId', foreign: 'id' },
+    base: { model: 'knowledgeBase', local: 'baseId', foreign: 'id' },
+  },
+  voiceWorkflow: {
+    agents: { model: 'voiceAgent', local: 'id', foreign: 'workflowId', many: true },
+    department: { model: 'department', local: 'departmentId', foreign: 'id' },
   },
   voiceClone: { provider: { model: 'voiceProvider', local: 'providerId', foreign: 'id' } },
-  voiceAgent: { voiceProfile: { model: 'voiceProfile', local: 'voiceProfileId', foreign: 'id' } },
+  voiceAgent: { department: { model: 'department', local: 'departmentId', foreign: 'id' }, voiceProfile: { model: 'voiceProfile', local: 'voiceProfileId', foreign: 'id' } },
 };
 
 // Cascade deletes (parent -> children foreign keys)

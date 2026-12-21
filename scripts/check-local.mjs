@@ -14,7 +14,7 @@ export async function checkLocal(app) {
     organizationId: id, direction: "INBOUND", status: "COMPLETED", durationSec: 60,
     fromNumber: "test", toNumber: "test", language: "en", providerKey: "ELEVENLABS", cost: 0.25,
   } });
-  await services.cacheService.del("voice:dashboard:" + id);
+  await services.cacheService.del("voice:dashboard:" + id + ":all");
   const summary = await dashboard.load(id);
   assert.equal(summary.callsToday, 1);
   assert.equal(summary.cost.today, 0.25);
@@ -88,6 +88,18 @@ export async function checkLocal(app) {
   await assert.rejects(calls.transition(id, outbound.id, "end"), err => err.getStatus() === 409);
   const inbound = await calls.inbound(id, {});
   assert.ok(inbound.decision.length);
+  // An employee's sector scope reaches every query, raw SQL included.
+  const { RequestContext } = await import("../backend/dist/utils/request-context.js");
+  const sales = await db.department.create({ data: { organizationId: id, name: "Sales" } });
+  const { id: userId } = await db.user.create({ data: { email: "employee@example.com", name: "Sales Employee" } });
+  const asEmployee = fn => RequestContext.run({ requestId: "check", ip: null, userAgent: null, sector: { all: false, userId, departmentIds: [sales.id] } }, fn);
+  assert.equal((await asEmployee(() => calls.list(id, page))).total, 0);
+  assert.equal((await asEmployee(() => dashboard.load(id))).callsToday, 0);
+  assert.equal((await asEmployee(() => metrics.report(id, "7d"))).totals.calls, 0);
+  assert.equal((await asEmployee(() => usage.summary(id))).totals.requests, 0);
+  await db.voiceAgent.update({ where: { id: agent.id }, data: { departmentId: sales.id } });
+  assert.ok((await asEmployee(() => calls.list(id, page))).total > 0);
+  assert.ok((await asEmployee(() => history.totals(id))).minutes >= 0);
   await drafts.remove(id, agent.id);
   const { audit } = await import("./audit-routes.mjs");
   assert.equal(await audit(base + "/docs/json"), 0);

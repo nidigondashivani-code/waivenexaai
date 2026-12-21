@@ -48,7 +48,7 @@ const CHANNELS = data.channels.map((c) => c.key) as NotificationChannel[];
 const CHANNEL_NAMES = Object.fromEntries(data.channels.map((c) => [c.key, c.name])) as Record<NotificationChannel, string>;
 const CATEGORY_KEYS = data.categories.map((c) => c.key);
 const SEVERITIES: NotificationSeverity[] = ["INFO", "SUCCESS", "WARNING", "CRITICAL"];
-const ROLES: SystemRole[] = ["OWNER", "ADMIN", "MANAGER", "MEMBER", "VIEWER"];
+const ROLES: SystemRole[] = ["OWNER", "ADMIN", "MEMBER"];
 
 const defaults = (category: string): Record<NotificationChannel, boolean> => {
   const def = data.categories.find((c) => c.key === category) ?? data.categories.find((c) => c.key === "system")!;

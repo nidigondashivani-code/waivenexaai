@@ -269,6 +269,12 @@ export interface SpeechResult {
 /** A reusable voice configuration (voice_profiles). */
 export interface VoiceProfile {
   id: string;
+  departmentId?: string | null;
+  department?: { id: string; name: string } | null;
+  /** False = switched off by the organization owner. */
+  enabled?: boolean;
+  /** The signed-in person may change it (their sector's, their own, or they are an owner). */
+  canEdit?: boolean;
   name: string;
   description: string;
   providerId: string;
@@ -295,6 +301,7 @@ export interface VoiceProfileInput {
   settings: VoiceSettings;
   pronunciation?: PronunciationRule[];
   isDefault?: boolean;
+  departmentId?: string | null;
 }
 
 /* ------------------------------------------------------------ Agents */
@@ -352,12 +359,16 @@ export interface VoiceAgent {
   avatar: AgentAvatar;
   departmentId: string | null;
   department: { id: string; name: string } | null;
+  /** False = switched off by the organization owner. */
+  enabled?: boolean;
+  /** The signed-in person may change it (their sector's, their own, or they are an owner). */
+  canEdit?: boolean;
   /** Job role, e.g. "Front desk receptionist" */
   role: string;
   template: AgentTemplate;
   businessCategory: string;
   voiceProfileId: string | null;
-  voiceProfile: { id: string; name: string; voiceName: string | null } | null;
+  voiceProfile: { id: string; name: string; voiceName: string | null; enabled?: boolean } | null;
   personality: {
     preset: AgentPersonality;
     /** Custom instructions (always used for "custom", appended otherwise). */
@@ -403,6 +414,39 @@ export type VoiceAgentInput = Partial<
   >
 >;
 
+/** `POST /voice/agents/:id/respond`: one answer of the agent. */
+export interface AgentReply {
+  agentId: string;
+  message: string;
+  reply: string;
+  language: string;
+  handoff: boolean;
+  sources: { documentId: string; title: string }[];
+  audio: { mode: "provider" | "simulated"; audioUrl: string | null; contentType?: string | null; latencyMs: number; providerKey: VoiceProviderKey; note: string | null } | null;
+  audioError?: { status: number; code: string; message: string };
+}
+
+/* ------------------------------------------------------------ Sectors */
+
+/** A department the signed-in person builds agents for. */
+export interface VoiceSector {
+  id: string;
+  name: string;
+  description: string | null;
+  memberCount: number;
+  agents: number;
+  publishedAgents: number;
+  voiceProfiles: number;
+  knowledgeSources: number;
+}
+
+export interface VoiceSectors {
+  /** Owners work in every department. */
+  everySector: boolean;
+  defaultSectorId: string | null;
+  items: VoiceSector[];
+}
+
 /* ------------------------------------------------------------ Cloning */
 
 export type CloneJobStatus = "PROCESSING" | "READY" | "FAILED";
@@ -418,6 +462,12 @@ export interface CloneSample {
 /** A cloned voice (voice_clones). When READY it also appears in the library (`voiceId`). */
 export interface VoiceClone {
   id: string;
+  departmentId?: string | null;
+  department?: { id: string; name: string } | null;
+  /** False = switched off by the organization owner. */
+  enabled?: boolean;
+  /** The signed-in person may change it (their sector's, their own, or they are an owner). */
+  canEdit?: boolean;
   name: string;
   description: string;
   providerId: string;
@@ -605,6 +655,14 @@ export type KnowledgeSourceType = "knowledge_base" | "document" | "faq" | "polic
 
 export interface VoiceKnowledgeSource {
   id: string;
+  departmentId?: string | null;
+  department?: { id: string; name: string } | null;
+  /** False = switched off by the organization owner. */
+  enabled?: boolean;
+  /** The signed-in person may change it (their sector's, their own, or they are an owner). */
+  canEdit?: boolean;
+  /** The knowledge base agents answer from when this source is attached. */
+  base?: { id: string; name: string; archived: boolean } | null;
   name: string;
   type: KnowledgeSourceType;
   description: string;
@@ -644,6 +702,9 @@ export interface WorkflowStep {
 /** A voice workflow (voice_workflows). */
 export interface VoiceWorkflow {
   id: string;
+  departmentId?: string | null;
+  department?: { id: string; name: string } | null;
+  canEdit?: boolean;
   name: string;
   description: string;
   status: "ACTIVE" | "DRAFT" | "PAUSED";

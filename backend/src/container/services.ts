@@ -102,6 +102,7 @@ import { VoicePresetsService } from '#app/services/voice/voice-presets.service.j
 import { VoiceProfilesService } from '#app/services/voice/voice-profiles.service.js';
 import { VoiceProviderManager } from '#app/services/voice/voice-provider-manager.service.js';
 import { VoiceProvidersService } from '#app/services/voice/voice-providers.service.js';
+import { VoiceSectorsService } from '#app/services/voice/voice-sectors.service.js';
 import { VoiceSpeechService } from '#app/services/voice/voice-speech.service.js';
 import { VoiceUsageService } from '#app/services/voice/voice-usage.service.js';
 import { WebhookDeliveryService } from '#app/services/webhooks/webhook-delivery.service.js';
@@ -215,7 +216,7 @@ export function createServices({ config, prisma, mail, repositories: r }: Servic
   const knowledgeConfig = new KnowledgeConfig();
   const embeddingClient = new EmbeddingClient(knowledgeConfig);
   const knowledgeIndexer = new KnowledgeIndexer(unitOfWork, r.knowledgeIndexRepository, r.knowledgeSettingsRepository, embeddingClient, knowledgeConfig);
-  const knowledgeService = new KnowledgeService(unitOfWork, r.knowledgeDirectoryRepository, r.knowledgeBasesRepository, r.knowledgeCollectionsRepository, r.knowledgeDocumentsRepository, r.knowledgeAuditRepository, r.knowledgeSettingsRepository, r.knowledgeSearchRepository, embeddingClient);
+  const knowledgeService = new KnowledgeService(unitOfWork, r.knowledgeDirectoryRepository, r.knowledgeBasesRepository, r.knowledgeCollectionsRepository, r.knowledgeDocumentsRepository, r.knowledgeAuditRepository, r.knowledgeSettingsRepository, r.knowledgeSearchRepository, embeddingClient, auditService);
   const ingestionClient = new IngestionClient(knowledgeConfig);
   const knowledgeIngestionService = new KnowledgeIngestionService(knowledgeService, ingestionClient, knowledgeConfig);
 
@@ -287,12 +288,13 @@ export function createServices({ config, prisma, mail, repositories: r }: Servic
   const voiceSpeechService = new VoiceSpeechService(r.voiceSpeechRepository, voiceProviderManager, voiceLibraryService, voiceUsageService, config);
   const voiceAgentVoiceService = new VoiceAgentVoiceService(r.voiceAgentsRepository, voiceProviderManager, voiceLibraryService, voiceProfilesService, voiceSpeechService, auditService);
   const agentDraftsService = new AgentDraftsService(unitOfWork, r.voiceAgentsRepository, voiceAgentVoiceService, auditService);
-  const voiceAgentBrainService = new VoiceAgentBrainService(r.voiceAgentsRepository, llmService, settingsService, voiceSpeechService);
+  const voiceAgentBrainService = new VoiceAgentBrainService(r.voiceAgentsRepository, llmService, settingsService, voiceSpeechService, knowledgeService);
   const voiceOptionsService = new VoiceOptionsService(r.voiceOptionsRepository, unitOfWork, voiceLibraryService, auditService);
   const voiceCallsService = new VoiceCallsService(r.voiceCallsRepository, voiceOptionsService, auditService);
   const voiceCatalogService = new VoiceCatalogService(r.voiceCatalogRepository, unitOfWork, auditService);
   const voiceClonesService = new VoiceClonesService(r.voiceClonesRepository, voiceProviderManager, voiceLibraryService, cacheService, auditService);
   const voiceDashboardService = new VoiceDashboardService(r.voiceReportsRepository, voiceCallsService, cacheService);
+  const voiceSectorsService = new VoiceSectorsService(r.voiceSectorsRepository, auditService);
   const voiceGenerationsService = new VoiceGenerationsService(voiceUsageService, voiceAudioStorage);
   const voiceHistoryService = new VoiceHistoryService(r.voiceHistoryRepository, voiceOptionsService, auditService);
   const voiceMetricsService = new VoiceMetricsService(r.voiceReportsRepository, cacheService);
@@ -408,6 +410,7 @@ export function createServices({ config, prisma, mail, repositories: r }: Servic
     voiceOptionsService,
     voicePresetsService,
     voiceProfilesService,
+    voiceSectorsService,
     voiceProviderManager,
     voiceProvidersService,
     voiceSpeechService,

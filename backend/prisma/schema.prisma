@@ -15,13 +15,11 @@ datasource db {
   provider = "postgresql"
 }
 
-/// System roles, most → least privileged. Labels: Owner, Organization Admin, Manager, Employee, Viewer.
+/// Organization membership roles. Platform administrators are account-level users.
 enum MembershipRole {
   OWNER
   ADMIN
-  MANAGER
   MEMBER
-  VIEWER
 }
 
 enum MemberStatus {
@@ -51,37 +49,41 @@ enum PlatformRole {
 }
 
 model User {
-  id                String    @id @default(uuid()) @db.Uuid
+  id                  String       @id @default(uuid()) @db.Uuid
   /// Always stored lower-cased and trimmed.
-  email             String    @unique
-  name              String
-  platformRole      PlatformRole @default(USER)
+  email               String       @unique
+  name                String
+  platformRole        PlatformRole @default(USER)
   /// bcrypt (see utils/password/password-hash.ts). Null for OAuth-only accounts.
-  passwordHash      String?
-  emailVerifiedAt   DateTime?
+  passwordHash        String?
+  emailVerifiedAt     DateTime?
   pendingOrganization String?
-  pendingUntil DateTime?
-  avatarUrl         String?
-  firstName         String?
-  lastName          String?
+  pendingPlanKey     String?
+  pendingUntil        DateTime?
+  avatarUrl           String?
+  firstName           String?
+  lastName            String?
   /// E.164, e.g. "+919876543210"
-  phone             String?
-  passwordChangedAt DateTime?
-  lastLoginAt       DateTime?
+  phone               String?
+  passwordChangedAt   DateTime?
+  lastLoginAt         DateTime?
   /// TOTP secret, AES-256-GCM encrypted (see common/security/encryption.ts). Null until enrolment starts.
-  mfaSecretEnc      String?
+  mfaSecretEnc        String?
   /// Set once the user confirms a TOTP code; 2FA is enforced from then on.
-  mfaEnabledAt      DateTime?
+  mfaEnabledAt        DateTime?
   /// SHA-256 hashes of unused single-use recovery codes.
-  mfaRecoveryCodes  String[]  @default([])
-  createdAt         DateTime  @default(now())
-  updatedAt         DateTime  @updatedAt
+  mfaRecoveryCodes    String[]     @default([])
+  createdAt           DateTime     @default(now())
+  updatedAt           DateTime     @updatedAt
 
   oauthAccounts           OAuthAccount[]
   sessions                Session[]
   emailVerificationTokens EmailVerificationToken[]
   passwordResetTokens     PasswordResetToken[]
   memberships             Membership[]
+  employees               Employee[]
+  leads                   Lead[]
+  tasks                   Task[]
   headOfDepartments       Department[]             @relation("DepartmentHead")
   managedTeams            Team[]                   @relation("TeamManager")
   teamMemberships         TeamMember[]
@@ -90,6 +92,10 @@ model User {
   userPermissions         UserPermission[]
   notifications           Notification[]
   notificationPreferences NotificationPreference[]
+  employeeProfiles        Employee[]
+  assignedLeads            Lead[]              @relation("LeadEmployee")
+  assignedTasks            Task[]              @relation("TaskEmployee")
+  creditTransactions       CreditTransaction[]
 
   @@index([pendingUntil])
   @@map("users")
@@ -236,6 +242,8 @@ model Organization {
   auditLogs               AuditLog[]
   files                   StoredFile[]
   subscription            Subscription?
+  creditWallet            CreditWallet?
+  creditTransactions      CreditTransaction[]
   billingAccount          BillingAccount?
   invoices                Invoice[]
   payments                Payment[]
@@ -418,6 +426,129 @@ model Membership {
 
 // ── Organization ─────────────────────────────────────────────────────────────
 
+/// Organization-scoped employee profile. Authentication remains on User/Membership;
+/// this projection holds employee-specific data without introducing another login identity.
+model Employee {
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String   @db.Uuid
+  userId         String   @db.Uuid
+  jobTitle       String?
+  phone          String?
+  departmentId   String?  @db.Uuid
+  active         Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  department   Department?  @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+
+  @@unique([organizationId, userId])
+  @@index([organizationId, active])
+  @@index([departmentId])
+  @@map("employees")
+}
+
+model Lead {
+  id                 String   @id @default(uuid()) @db.Uuid
+  organizationId     String   @db.Uuid
+  name               String
+  company            String?
+  phone              String?
+  email              String?
+  assignedEmployeeId String?  @db.Uuid
+  status             String   @default("NEW")
+  priority           String   @default("MEDIUM")
+  notes              String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  organization     Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  assignedEmployee User?        @relation("LeadEmployee", fields: [assignedEmployeeId], references: [id], onDelete: SetNull)
+  tasks            Task[]
+
+  @@index([organizationId, status, priority])
+  @@index([organizationId, assignedEmployeeId])
+  @@map("leads")
+}
+
+model Task {
+  id                 String    @id @default(uuid()) @db.Uuid
+  organizationId     String    @db.Uuid
+  leadId             String?   @db.Uuid
+  assignedEmployeeId String?   @db.Uuid
+  title              String
+  description        String?
+  status             String    @default("TODO")
+  dueAt              DateTime?
+  completedAt        DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  organization     Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  lead             Lead?        @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  assignedEmployee User?        @relation("TaskEmployee", fields: [assignedEmployeeId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, status, dueAt])
+  @@index([organizationId, assignedEmployeeId])
+  @@map("tasks")
+}
+
+/// Platform-owned plan catalog used when an organization is created or upgraded.
+model SubscriptionPlan {
+  id              String         @id @default(uuid()) @db.Uuid
+  key             String         @unique
+  name            String
+  monthlyCredits  Int            @default(0)
+  voiceMinutes    Int            @default(0)
+  aiRequests      Int            @default(0)
+  storageGb       Int            @default(1)
+  teamLimit       Int?
+  active          Boolean        @default(true)
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  subscriptions   Subscription[]
+
+  @@map("subscription_plans")
+}
+
+model CreditWallet {
+  id                String    @id @default(uuid()) @db.Uuid
+  organizationId    String    @unique @db.Uuid
+  allocatedCredits  Int       @default(0)
+  purchasedCredits  Int       @default(0)
+  usedCredits       Int       @default(0)
+  expiresAt         DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  organization Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  transactions CreditTransaction[]
+
+  @@map("credit_wallets")
+}
+
+model CreditTransaction {
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String   @db.Uuid
+  walletId       String   @db.Uuid
+  userId         String?  @db.Uuid
+  amount         Int
+  feature        String
+  kind           String
+  metadata       Json?
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  wallet       CreditWallet @relation(fields: [walletId], references: [id], onDelete: Cascade)
+  user         User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, createdAt])
+  @@index([organizationId, userId, createdAt])
+  @@index([walletId, createdAt])
+  @@map("credit_transactions")
+}
+
 model OrganizationLocation {
   id             String   @id @default(uuid()) @db.Uuid
   organizationId String   @db.Uuid
@@ -515,11 +646,16 @@ model Department {
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
-  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  head         User?        @relation("DepartmentHead", fields: [headUserId], references: [id], onDelete: SetNull)
-  members      Membership[]
-  teams        Team[]
-  voiceAgents  VoiceAgent[]
+  organization     Organization           @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  head             User?                  @relation("DepartmentHead", fields: [headUserId], references: [id], onDelete: SetNull)
+  members          Membership[]
+  employees        Employee[]
+  teams            Team[]
+  voiceAgents      VoiceAgent[]
+  voiceProfiles    VoiceProfile[]
+  voiceClones      VoiceClone[]
+  knowledgeSources VoiceKnowledgeSource[]
+  voiceWorkflows   VoiceWorkflow[]
 
   @@unique([organizationId, name])
   @@index([organizationId])
@@ -562,7 +698,7 @@ model TeamMember {
 }
 
 // ── Roles & permissions ──────────────────────────────────────────────────────
-// System roles (OWNER … VIEWER) and system permissions live in code (common/rbac/rbac.ts) so every
+// System roles (OWNER … MEMBER) and system permissions live in code (common/rbac/rbac.ts) so every
 // service agrees on them. Organizations add custom roles and custom permissions here.
 
 /// Custom role: a named bundle of permission keys, assigned on top of a member's base role.
@@ -1072,6 +1208,7 @@ enum PaymentStatus {
 model Subscription {
   id                     String             @id @default(uuid()) @db.Uuid
   organizationId         String             @unique @db.Uuid
+  planId                 String?            @db.Uuid
   planKey                String             @default("free")
   status                 SubscriptionStatus @default(ACTIVE)
   billingCycle           BillingCycle       @default(MONTHLY)
@@ -1089,7 +1226,9 @@ model Subscription {
   updatedAt              DateTime           @updatedAt
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  plan         SubscriptionPlan? @relation(fields: [planId], references: [id], onDelete: SetNull)
 
+  @@index([planId])
   @@map("subscriptions")
 }
 
@@ -1463,7 +1602,7 @@ model VoiceProvider {
   createdAt         DateTime            @default(now())
   updatedAt         DateTime            @updatedAt
 
-  organization Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  organization Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   voices       Voice[]
   clones       VoiceClone[]
   analytics    VoiceAnalytics[]
@@ -1545,16 +1684,21 @@ model VoiceProfile {
   /// PronunciationRule[]
   pronunciation  Json     @default("[]")
   isDefault      Boolean  @default(false)
+  /// Sector (department) the profile belongs to; null = shared with the whole organization
+  departmentId   String?  @db.Uuid
+  enabled        Boolean  @default(true)
   createdById    String?  @db.Uuid
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  department   Department?  @relation(fields: [departmentId], references: [id], onDelete: SetNull)
   voice        Voice        @relation(fields: [voiceId], references: [id], onDelete: Restrict)
   agents       VoiceAgent[]
 
   @@unique([organizationId, name])
   @@index([organizationId])
+  @@index([departmentId])
   @@map("voice_profiles")
 }
 
@@ -1579,7 +1723,10 @@ model VoiceClone {
   consentSpeakerName   String
   consentConfirmedById String?          @db.Uuid
   consentConfirmedAt   DateTime?
+  /// PRIVATE: creator and sharedUserIds; TEAM: everyone in the sector (departmentId); ORGANIZATION: everyone
   visibility           VoiceVisibility  @default(PRIVATE)
+  departmentId         String?          @db.Uuid
+  enabled              Boolean          @default(true)
   sharedUserIds        String[]         @default([]) @db.Uuid
   error                String?
   createdById          String?          @db.Uuid
@@ -1588,10 +1735,12 @@ model VoiceClone {
   updatedAt            DateTime         @updatedAt
 
   organization Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  department   Department?   @relation(fields: [departmentId], references: [id], onDelete: SetNull)
   provider     VoiceProvider @relation(fields: [providerId], references: [id], onDelete: Cascade)
   voice        Voice?        @relation(fields: [voiceId], references: [id], onDelete: SetNull)
 
   @@index([organizationId, status])
+  @@index([departmentId])
   @@map("voice_clones")
 }
 
@@ -1628,6 +1777,8 @@ model VoiceAgent {
   wizardStep       Int              @default(1)
   version          Int              @default(0)
   publishedAt      DateTime?
+  /// false = switched off by the organization owner; it cannot be published until they enable it
+  enabled          Boolean          @default(true)
   createdById      String?          @db.Uuid
   createdAt        DateTime         @default(now())
   updatedAt        DateTime         @updatedAt
@@ -1643,6 +1794,7 @@ model VoiceAgent {
   generations      VoiceGeneration[]
 
   @@index([organizationId, status])
+  @@index([departmentId])
   @@map("voice_agents")
 }
 
@@ -1658,13 +1810,23 @@ model VoiceKnowledgeSource {
   /// Non-secret connection settings (url, collection …); secrets live in Integrations
   config         Json               @default("{}")
   lastSyncedAt   DateTime?
+  /// Knowledge base whose documents and FAQs the linked agents answer from
+  baseId         String?            @db.Uuid
+  /// Sector (department) the source belongs to; null = shared with the whole organization
+  departmentId   String?            @db.Uuid
+  enabled        Boolean            @default(true)
+  createdById    String?            @db.Uuid
   createdAt      DateTime           @default(now())
   updatedAt      DateTime           @updatedAt
 
   organization Organization          @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  base         KnowledgeBase?        @relation(fields: [baseId], references: [id], onDelete: Cascade)
+  department   Department?           @relation(fields: [departmentId], references: [id], onDelete: SetNull)
   agents       VoiceAgentKnowledge[]
 
   @@index([organizationId, type])
+  @@index([departmentId])
+  @@index([baseId])
   @@map("voice_knowledge_sources")
 }
 
@@ -1690,13 +1852,18 @@ model VoiceWorkflow {
   status         VoiceWorkflowStatus @default(DRAFT)
   /// WorkflowStep[] in execution order
   steps          Json
+  /// Sector (department) the workflow belongs to; null = shared with the whole organization
+  departmentId   String?             @db.Uuid
+  createdById    String?             @db.Uuid
   createdAt      DateTime            @default(now())
   updatedAt      DateTime            @updatedAt
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  department   Department?  @relation(fields: [departmentId], references: [id], onDelete: SetNull)
   agents       VoiceAgent[]
 
   @@unique([organizationId, name])
+  @@index([departmentId])
   @@map("voice_workflows")
 }
 
@@ -1969,20 +2136,21 @@ enum KnowledgeIndexStatus {
 }
 
 model KnowledgeBase {
-  id             String                @id @default(uuid()) @db.Uuid
-  organizationId String                @db.Uuid
-  organization   Organization          @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  id             String                 @id @default(uuid()) @db.Uuid
+  organizationId String                 @db.Uuid
+  organization   Organization           @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   name           String
-  description    String                @default("")
-  ownerId        String                @db.Uuid
-  departmentId   String?               @db.Uuid
-  visibility     KnowledgeVisibility   @default(ORGANIZATION)
-  language       String                @default("und")
-  tags           String[]              @default([])
+  description    String                 @default("")
+  ownerId        String                 @db.Uuid
+  departmentId   String?                @db.Uuid
+  visibility     KnowledgeVisibility    @default(ORGANIZATION)
+  language       String                 @default("und")
+  tags           String[]               @default([])
   archivedAt     DateTime?
-  createdAt      DateTime              @default(now())
+  createdAt      DateTime               @default(now())
   collections    KnowledgeCollection[]
   documents      KnowledgeDocument[]
+  voiceSources   VoiceKnowledgeSource[]
 
   @@unique([organizationId, id])
   @@index([organizationId, archivedAt, id])
@@ -2116,16 +2284,16 @@ model KnowledgeRetrievalLog {
 }
 
 model KnowledgeSettings {
-  organizationId String       @id @db.Uuid
-  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  embeddingModel String       @default("")
-  chunkSize      Int          @default(1200)
-  chunkOverlap   Int          @default(150)
-  detectLanguage Boolean      @default(true)
-  enableOcr      Boolean      @default(false)
-  indexingDelay  Int          @default(0)
-  retentionDays  Int          @default(90)
-  versionRetentionDays Int    @default(0)
+  organizationId       String       @id @db.Uuid
+  organization         Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  embeddingModel       String       @default("")
+  chunkSize            Int          @default(1200)
+  chunkOverlap         Int          @default(150)
+  detectLanguage       Boolean      @default(true)
+  enableOcr            Boolean      @default(false)
+  indexingDelay        Int          @default(0)
+  retentionDays        Int          @default(90)
+  versionRetentionDays Int          @default(0)
 
   @@map("knowledge_settings")
 }

@@ -7,6 +7,8 @@ export interface StepProps {
   set: (patch: Partial<AgentForm>) => void;
   errors: FormErrors;
   agentId?: string;
+  /** The agent's department: voices and knowledge added here belong to it too. */
+  sector: { id: string; name: string } | null;
 }
 
 /** Titled group inside a step. */

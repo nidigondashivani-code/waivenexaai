@@ -147,8 +147,10 @@ function NewWorkflowDialog({ open, onOpenChange, onCreated }: { open: boolean; o
 
 function WorkflowEditor({ workflow, onDuplicated, onDeleted }: { workflow: VoiceWorkflow; onDuplicated: (w: VoiceWorkflow) => void; onDeleted: () => void }) {
   const reduce = useReducedMotion();
-  const canEdit = useCan("voice:create");
-  const canDelete = useCan("voice:delete");
+  const canCreate = useCan("voice:create");
+  // A workflow shared with the organization is used by everyone and changed by its creator or an owner.
+  const canEdit = canCreate && workflow.canEdit !== false;
+  const canDelete = useCan("voice:delete") && workflow.canEdit !== false;
   const confirm = useConfirm();
   const { update, duplicate, remove } = useWorkflowMutations();
   const saved = React.useMemo(() => toDraft(workflow), [workflow]);
@@ -205,7 +207,7 @@ function WorkflowEditor({ workflow, onDuplicated, onDeleted }: { workflow: Voice
                 Save
               </Button>
             )}
-            {(canEdit || canDelete) && (
+            {(canCreate || canDelete) && (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button variant="outline" size="icon-sm" aria-label="More workflow actions">
@@ -213,7 +215,7 @@ function WorkflowEditor({ workflow, onDuplicated, onDeleted }: { workflow: Voice
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
-                  {canEdit && (
+                  {canCreate && (
                     <DropdownMenuItem onSelect={() => duplicate.mutate(workflow, { onSuccess: onDuplicated })}>
                       <Copy /> Duplicate
                     </DropdownMenuItem>
@@ -284,7 +286,7 @@ function WorkflowEditor({ workflow, onDuplicated, onDeleted }: { workflow: Voice
         </Card>
         <div className="min-w-0">
           <div className="2xl:sticky 2xl:top-4">
-            <TestRunPanel workflow={workflow} dirty={dirty} canRun={canEdit} />
+            <TestRunPanel workflow={workflow} dirty={dirty} canRun={canCreate} />
           </div>
         </div>
       </div>

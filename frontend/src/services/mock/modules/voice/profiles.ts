@@ -10,6 +10,7 @@ import { logActivity, logAudit } from "@/services/mock/core/logs";
 import { DEMO_ORG_ID, SEED_USERS } from "@/services/mock/core/seed";
 import type { MockDb } from "@/services/mock/core/tables";
 import { userSummary } from "@/services/mock/core/views";
+import { accessView, assertCanManage, assertOwnerOnly, canManage, canView, sectorFor } from "@/services/mock/core/sector";
 import data from "@/services/mock/data/voice/profiles.json";
 import { defaultProvider, voiceRef } from "./shared";
 import { ofOrg, voiceTables, type VoiceProfileRow } from "./tables";
@@ -107,9 +108,17 @@ const auditRow = (p: VoiceProfileRow) => ({ id: p.id, name: p.name, voiceId: p.v
 
 function requireProfile(ctx: OrgContext, id: string) {
   const p = voiceTables.profiles(ctx.db).find((x) => x.id === id && x.organizationId === ctx.organizationId);
-  if (!p) throw notFound("Voice profile", "PROFILE_NOT_FOUND");
+  if (!p || !canView(ctx, p)) throw notFound("Voice profile", "PROFILE_NOT_FOUND");
   return p;
 }
+
+function managedProfile(ctx: OrgContext, id: string) {
+  const p = requireProfile(ctx, id);
+  assertCanManage(ctx, p, "voice profile");
+  return p;
+}
+
+const viewFor = (ctx: OrgContext, p: VoiceProfileRow): VoiceProfile => ({ ...profileView(ctx.db, p), ...accessView(ctx, p) });
 
 const orgProfiles = (ctx: OrgContext) => ofOrg(voiceTables.profiles(ctx.db), ctx.organizationId);
 
@@ -177,10 +186,13 @@ function routes(r: Router) {
       const search = qs.str(ctx.query, "search")?.trim().toLowerCase();
       const voiceIds = qs.list(ctx.query, "voiceId");
       const languages = qs.list(ctx.query, "language");
+      const departmentId = qs.str(ctx.query, "departmentId");
       const rows = orgProfiles(ctx)
-        .map((p) => profileView(ctx.db, p))
+        .filter((p) => canView(ctx, p))
+        .map((p) => viewFor(ctx, p))
         .filter(
           (p) =>
+            (!departmentId || p.departmentId === departmentId) &&
             (!search || [p.name, p.description, p.voice?.name ?? "", p.accent].some((s) => s.toLowerCase().includes(search))) &&
             (!voiceIds.length || voiceIds.includes(p.voiceId)) &&
             (!languages.length || languages.includes(p.language)),
@@ -195,7 +207,7 @@ function routes(r: Router) {
     { permission: "voice:read" },
   );
 
-  r.org.get("voice/profiles/:id", (ctx) => profileView(ctx.db, requireProfile(ctx, ctx.params.id!)), { permission: "voice:read" });
+  r.org.get("voice/profiles/:id", (ctx) => viewFor(ctx, requireProfile(ctx, ctx.params.id!)), { permission: "voice:read" });
 
   r.org.post(
     "voice/profiles",
@@ -203,6 +215,8 @@ function routes(r: Router) {
       const body = (ctx.body ?? {}) as Record<string, unknown>;
       const fields = parse(ctx, body);
       assertNameFree(ctx, fields.name!);
+      if (body.isDefault) assertOwnerOnly(ctx, "choose the default voice profile");
+      const departmentId = sectorFor(ctx, body.departmentId);
       const now = nowIso();
       const p: VoiceProfileRow = {
         id: uid("vpf"),
@@ -215,6 +229,8 @@ function routes(r: Router) {
         settings: fields.settings!,
         pronunciation: fields.pronunciation ?? [],
         isDefault: false,
+        departmentId,
+        enabled: true,
         createdById: ctx.user.id,
         createdAt: now,
         updatedAt: now,
@@ -222,7 +238,7 @@ function routes(r: Router) {
       voiceTables.profiles(ctx.db).push(p);
       if (body.isDefault || orgProfiles(ctx).length === 1) makeDefault(ctx, p);
       log(ctx, p, "created", `created voice profile "${p.name}"`, "CREATE");
-      return profileView(ctx.db, p);
+      return viewFor(ctx, p);
     },
     { permission: "voice:create" },
   );
@@ -230,15 +246,17 @@ function routes(r: Router) {
   r.org.patch(
     "voice/profiles/:id",
     (ctx) => {
-      const p = requireProfile(ctx, ctx.params.id!);
+      const p = managedProfile(ctx, ctx.params.id!);
       const body = (ctx.body ?? {}) as Record<string, unknown>;
       const fields = parse(ctx, body, p);
       if (fields.name && fields.name.toLowerCase() !== p.name.toLowerCase()) assertNameFree(ctx, fields.name, p.id);
+      if (body.isDefault === true) assertOwnerOnly(ctx, "choose the default voice profile");
       const before = auditRow(p);
+      if (body.departmentId !== undefined && (body.departmentId || null) !== (p.departmentId ?? null)) p.departmentId = sectorFor(ctx, body.departmentId);
       Object.assign(p, fields, { updatedAt: nowIso() });
       if (body.isDefault === true) makeDefault(ctx, p);
       log(ctx, p, "updated", `updated voice profile "${p.name}"`, "UPDATE", before);
-      return profileView(ctx.db, p);
+      return viewFor(ctx, p);
     },
     { permission: "voice:create" },
   );
@@ -256,6 +274,8 @@ function routes(r: Router) {
         id: uid("vpf"),
         name: name.slice(0, 80),
         isDefault: false,
+        enabled: true,
+        departmentId: canManage(ctx, src) ? src.departmentId : sectorFor(ctx, null),
         pronunciation: src.pronunciation.map((r) => ({ ...r, id: uid("pr") })),
         createdById: ctx.user.id,
         createdAt: now,
@@ -263,7 +283,7 @@ function routes(r: Router) {
       };
       voiceTables.profiles(ctx.db).push(p);
       log(ctx, p, "duplicated", `duplicated voice profile "${src.name}"`, "CREATE");
-      return profileView(ctx.db, p);
+      return viewFor(ctx, p);
     },
     { permission: "voice:create" },
   );
@@ -271,12 +291,13 @@ function routes(r: Router) {
   r.org.post(
     "voice/profiles/:id/default",
     (ctx) => {
-      const p = requireProfile(ctx, ctx.params.id!);
+      const p = managedProfile(ctx, ctx.params.id!);
+      assertOwnerOnly(ctx, "choose the default voice profile");
       const before = auditRow(p);
       makeDefault(ctx, p);
       p.updatedAt = nowIso();
       log(ctx, p, "default", `made "${p.name}" the default voice profile`, "UPDATE", before);
-      return profileView(ctx.db, p);
+      return viewFor(ctx, p);
     },
     { permission: "voice:create" },
   );
@@ -284,7 +305,7 @@ function routes(r: Router) {
   r.org.delete(
     "voice/profiles/:id",
     (ctx) => {
-      const p = requireProfile(ctx, ctx.params.id!);
+      const p = managedProfile(ctx, ctx.params.id!);
       const agents = voiceTables.agents(ctx.db).filter((a) => a.organizationId === ctx.organizationId && a.voiceProfileId === p.id);
       if (agents.length) {
         const names = agents.slice(0, 3).map((a) => a.name).join(", ");

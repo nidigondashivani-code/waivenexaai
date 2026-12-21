@@ -79,9 +79,9 @@ function PublishedState({ agent, onContinue }: { agent: VoiceAgent; onContinue: 
 
 /* ------------------------------------------------------------------- step */
 
-export function PublishStep({ agent, goTo }: { agent: VoiceAgent; goTo: (step: number) => void }) {
+export function PublishStep({ agent, goTo, canEdit }: { agent: VoiceAgent; goTo: (step: number) => void; canEdit: boolean }) {
   const reduce = useReducedMotion();
-  const canPublish = useCan("voice:publish");
+  const canPublish = useCan("voice:publish") && canEdit && agent.enabled !== false;
   const readiness = useAgentReadiness(agent.id);
   const knowledge = useKnowledgeOptions();
   const workflows = useWorkflowOptions();

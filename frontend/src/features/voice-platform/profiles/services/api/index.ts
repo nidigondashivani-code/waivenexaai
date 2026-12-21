@@ -15,7 +15,7 @@ export function useProfiles(query: Record<string, string | number | undefined>) 
 export function useProfileMutations(opts: { onFieldErrors?: (e: ApiError) => boolean } = {}) {
   const { api, key } = useVoiceApi();
   // Agents show their profile's voice, so agent queries refresh too.
-  const invalidate = [key("profiles"), key("agents"), key("dashboard")];
+  const invalidate = [key("profiles"), key("agents"), key("dashboard"), key("sectors")];
   return {
     create: useApiMutation<VoiceProfileInput, VoiceProfile>({
       mutationFn: (body) => api.post("/profiles", body),

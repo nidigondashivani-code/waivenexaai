@@ -70,9 +70,10 @@ describe('Departments (e2e, in-memory Prisma)', () => {
   });
 
   it('replaces members, always keeping the head', async () => {
+    await f.http.put(`${f.base}/departments/${deptId}/members`).set(f.as(manager.token)).send({ userIds: [viewer.userId] }).expect(403);
     const res = await f.http
       .put(`${f.base}/departments/${deptId}/members`)
-      .set(f.as(manager.token))
+      .set(f.as(f.owner.token))
       .send({ userIds: [viewer.userId] })
       .expect(200);
     expect(res.body.members.map((m: { email: string }) => m.email).sort()).toEqual(['manager@example.com', 'viewer@example.com']);

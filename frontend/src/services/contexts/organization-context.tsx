@@ -37,7 +37,14 @@ export function OrganizationProvider({ memberships, children }: { memberships: M
     previous.current = id;
   }, [client, id]);
   const api = React.useMemo(() => orgApi(id), [id]);
-  const permissions = React.useMemo(() => new Set(active.permissions), [active.permissions]);
+  const permissions = React.useMemo(() => {
+    const allowed = new Set(active.permissions);
+    if (active.role !== "OWNER") {
+      allowed.delete("member:invite");
+      allowed.delete("member:import");
+    }
+    return allowed;
+  }, [active.permissions, active.role]);
   const router = useRouter();
   const pathname = usePathname();
   const switchTo = React.useCallback((organizationId: string) => {

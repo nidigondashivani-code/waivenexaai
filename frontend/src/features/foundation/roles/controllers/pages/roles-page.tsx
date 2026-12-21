@@ -24,9 +24,7 @@ const RoleMembersSheet = lazyOverlay(() => import("@/features/foundation/roles/v
 const SYSTEM_ICONS: Record<string, React.ReactNode> = {
   OWNER: <Crown />,
   ADMIN: <ShieldCheck />,
-  MANAGER: <Users />,
   MEMBER: <KeyRound />,
-  VIEWER: <Eye />,
 };
 
 /**

@@ -6,6 +6,8 @@ import { voiceError } from '#app/services/voice/exceptions/voice-http.exception.
 import { VoiceAgentsRepository } from '#app/repositories/voice/voice-agents.repository.js';
 import { DEFAULT_VOICE_SETTINGS } from '#app/interfaces/voice/voice-provider.interface.js';
 import { agentStats, agentView, keyFromDb, readSettings, toUsers, type AgentCallGroup, type AgentRow, type AgentView } from '#app/helpers/voice/views.js';
+import { assertCanManage, canManage } from '#app/utils/sector-scope.js';
+import { HttpException } from '#app/utils/http-exceptions.js';
 import { VoiceLibraryService } from './voice-library.service.js';
 import { VoiceProfilesService } from './voice-profiles.service.js';
 import { VoiceProviderManager } from './voice-provider-manager.service.js';
@@ -74,7 +76,7 @@ export class VoiceAgentVoiceService {
       this.agents.callsSince(organizationId, ids, startOfDay),
     ]);
     const departmentById = new Map(departments.map((d) => [d.id, d]));
-    const profileById = new Map(profiles.map((p) => [p.id, { id: p.id, name: p.name, voiceName: p.voice?.name ?? null }]));
+    const profileById = new Map(profiles.map((p) => [p.id, { id: p.id, name: p.name, voiceName: p.voice?.name ?? null, enabled: p.enabled !== false && p.voice?.clone?.enabled !== false }]));
     const userById = toUsers(users);
     const sourcesByAgent = new Map<string, string[]>();
     for (const k of knowledge) sourcesByAgent.set(k.agentId, [...(sourcesByAgent.get(k.agentId) ?? []), k.sourceId]);
@@ -92,6 +94,7 @@ export class VoiceAgentVoiceService {
         knowledgeSourceIds: sourcesByAgent.get(r.id) ?? [],
         stats: agentStats(groupsByAgent.get(r.id) ?? [], todayByAgent.get(r.id) ?? 0),
         createdBy: r.createdById ? (userById.get(r.createdById) ?? null) : null,
+        canEdit: canManage(r),
       }),
     );
   }
@@ -112,7 +115,7 @@ export class VoiceAgentVoiceService {
         language: (agent.languages as { primary?: string } | null)?.primary ?? 'en-US',
       };
     }
-    const profile = await this.profiles.get(organizationId, agent.voiceProfileId);
+    const profile = await this.profiles.ofAgent(organizationId, agent.voiceProfileId);
     const provider = await this.manager.findRow(organizationId, profile.providerId);
     const live = this.manager.isLive(provider);
     return {
@@ -130,10 +133,13 @@ export class VoiceAgentVoiceService {
 
   async setConfig(caller: Caller, agentId: string, dto: AgentVoiceConfigDto) {
     const agent = await this.agent(caller.organizationId, agentId);
+    assertCanManage(agent, 'agent');
     let profileId: string | null;
     if (dto.profileId === null) profileId = null;
     else if (dto.profileId) {
-      profileId = (await this.profiles.get(caller.organizationId, dto.profileId)).id;
+      const profile = await this.profiles.get(caller.organizationId, dto.profileId);
+      if (!profile.enabled) throw voiceError(409, 'VOICE_PROFILE_DISABLED', 'The organization owner switched this voice off. Choose another one.');
+      profileId = profile.id;
     } else if (dto.voiceId) {
       // The agent's own profile: updated in place when it already has one it owns.
       const voice = await this.resolveVoice(caller.organizationId, dto.voiceId, dto.providerKey);
@@ -152,7 +158,7 @@ export class VoiceAgentVoiceService {
             voiceId: voice.id,
             language,
             settings: readSettings({ ...DEFAULT_VOICE_SETTINGS, ...(dto.settings ?? {}) }),
-            isDefault: false,
+            departmentId: agent.departmentId,
           })
         ).id;
       }
@@ -216,7 +222,7 @@ export class VoiceAgentVoiceService {
     try {
       return await this.library.findRow(organizationId, voiceId);
     } catch (e) {
-      if (/^[0-9a-f-]{36}$/i.test(voiceId)) throw e;
+      if (/^[0-9a-f-]{36}$/i.test(voiceId) || !(e instanceof HttpException) || (e.getResponse() as { code?: string }).code !== 'VOICE_NOT_FOUND') throw e;
       const row = providerKey ? await this.manager.findByIdOrKey(organizationId, providerKey) : await this.manager.defaultRow(organizationId);
       if (!this.manager.isLive(row)) throw e;
       const { value } = await this.manager.execute(row, 'voices.get', (p) => p.getVoice(voiceId));
@@ -228,6 +234,7 @@ export class VoiceAgentVoiceService {
   /** Speaks a sample with the agent's voice and records the result as the agent's latest voice test. */
   async test(caller: Caller, agentId: string, dto: AgentVoiceTestDto) {
     const agent = await this.agent(caller.organizationId, agentId);
+    assertCanManage(agent, 'agent');
     const greeting = (agent.personality as { greeting?: string } | null)?.greeting?.trim();
     const text = dto.text?.trim() || greeting || TEST_FALLBACK;
     const ranAt = new Date().toISOString();
@@ -258,6 +265,10 @@ export class VoiceAgentVoiceService {
     }
     const tests = (Array.isArray(agent.tests) ? (agent.tests as unknown as AgentTestResult[]) : []).filter((t) => t.kind !== 'voice');
     await this.agents.update(agentId, { tests: [...tests, result] as unknown as Prisma.InputJsonValue });
+    await this.audit.record('UPDATE', {
+      module: MODULE, entityType: 'VoiceAgent', entityId: agentId, organizationId: caller.organizationId,
+      after: { test: 'voice', result: result.status, score: result.score },
+    });
     return { ...result, text, ...audio };
   }
 }

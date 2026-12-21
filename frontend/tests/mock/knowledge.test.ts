@@ -3,6 +3,8 @@ import { getDb } from "@/services/mock/db";
 import { retrieveKnowledgeContext } from "@/features/knowledge-platform/services/api";
 import type { Base, Document, DocumentDetails, SearchResponse } from "@/features/knowledge-platform/models/types";
 import { DEMO_ORG_ID } from "@/services/mock/core/seed";
+import { signIn } from "@/services/mock/auth";
+import { DEMO_PASSWORD } from "@/services/auth/demo-accounts";
 import { call, failure, ORG, signInAs } from "./helpers";
 
 const path = `${ORG}/knowledge`;
@@ -41,8 +43,10 @@ describe("central knowledge API", () => {
     const member = getDb().accounts.find((account) => account.email === "employee@waivenexa.ai")!;
     const privateBase = await call<Base>("POST", `${path}/bases`, { name: "Private", ownerId: member.id, visibility: "PRIVATE" });
     expect((await failure(call("GET", `${path}/documents/other-tenant-id`))).status).toBe(404);
-    expect((await failure(call("POST", `${path}/documents`, { baseId: privateBase.id, title: "Denied", text: "Denied" }))).status).toBe(404);
     await call("PATCH", `${path}/collections/${collection.id}`, { visibility: "ORGANIZATION" });
     expect((await retrieveKnowledgeContext(DEMO_ORG_ID, { query: "calibration" })).hits[0]?.documentId).toBe(doc.id);
+    // Owners see every base; a colleague never sees someone else's private one.
+    signIn("manager@waivenexa.ai", DEMO_PASSWORD!, true);
+    expect((await failure(call("POST", `${path}/documents`, { baseId: privateBase.id, title: "Denied", text: "Denied" }))).status).toBe(404);
   });
 });

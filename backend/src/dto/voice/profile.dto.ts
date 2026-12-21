@@ -1,4 +1,4 @@
-import { IsBoolean, IsIn, IsOptional, IsString, Matches, MaxLength, MinLength } from 'class-validator';
+import { IsBoolean, IsIn, IsOptional, IsString, IsUUID, Matches, MaxLength, MinLength, ValidateIf } from 'class-validator';
 import { VoiceListQueryDto } from './list.dto.js';
 import type { VoiceSettings } from '#app/interfaces/voice/voice-provider.interface.js';
 import { VOICE_PROVIDER_KEYS } from '#app/interfaces/voice/voice-provider.interface.js';
@@ -32,6 +32,10 @@ export class CreateProfileDto {
 
   @IsOptional() @IsBoolean()
   isDefault?: boolean;
+
+  /** Sector the profile belongs to (default: the caller's department; owners: shared). */
+  @IsOptional() @ValidateIf((_, v) => v !== null) @IsUUID()
+  departmentId?: string | null;
 }
 
 export class UpdateProfileDto {
@@ -58,6 +62,9 @@ export class UpdateProfileDto {
 
   @IsOptional() @IsBoolean()
   isDefault?: boolean;
+
+  @IsOptional() @ValidateIf((_, v) => v !== null) @IsUUID()
+  departmentId?: string | null;
 }
 
 export class ProfileListQueryDto extends VoiceListQueryDto {
@@ -66,6 +73,9 @@ export class ProfileListQueryDto extends VoiceListQueryDto {
 
   @IsOptional() @IsString() @MaxLength(20)
   language?: string;
+
+  @IsOptional() @IsUUID()
+  departmentId?: string;
 }
 
 export class TestProfileDto {

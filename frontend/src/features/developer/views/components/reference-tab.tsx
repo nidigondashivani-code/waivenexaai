@@ -23,7 +23,7 @@ const ERROR = `HTTP/1.1 403 Forbidden
   "message": "Missing permission: department:create",
   "code": "API_KEY_SCOPE_MISSING",
   "requestId": "6f1c2e0a-…",
-  "details": { "missing": ["department:create"], "role": "VIEWER" }
+  "details": { "missing": ["department:create"], "role": "MEMBER" }
 }`;
 
 const CONVENTIONS = [

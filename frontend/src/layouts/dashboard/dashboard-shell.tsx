@@ -1,3 +1,4 @@
+import { resolveAppRole } from "@/services/auth/roles";
 import { Logo } from "@/components/branding/Logo";
 import * as React from "react";
 import { usePathname, useRouter } from "@/shared/controllers/router";
@@ -66,7 +67,11 @@ function Shell({ children }: { children: React.ReactNode }) {
  */
 export function DashboardShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
-  const { status, memberships } = useRequireAuth();
+  const { status, memberships, user, logout } = useRequireAuth();
+  const accessible = React.useMemo(
+    () => memberships.filter((membership) => resolveAppRole(user, membership.role) !== null),
+    [memberships, user],
+  );
   const needsOnboarding = status === "authenticated" && memberships.length === 0;
 
   React.useEffect(() => {
@@ -75,8 +80,19 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
 
   if (status !== "authenticated" || needsOnboarding) return <ShellSkeleton />;
 
+  if (!accessible.length) {
+    return (
+      <main id="main" className="mx-auto flex min-h-svh max-w-md flex-col items-center justify-center gap-4 p-6 text-center">
+        <Logo />
+        <h1 className="text-xl font-semibold">Dashboard access required</h1>
+        <p>Ask your organization owner to assign you the Employee role.</p>
+        <button className="font-semibold text-primary underline" onClick={() => void logout()}>Sign out</button>
+      </main>
+    );
+  }
+
   return (
-    <OrganizationProvider memberships={memberships}>
+    <OrganizationProvider memberships={accessible}>
       <WorkspaceProvider>
         <MotionFeatures>
           <TooltipProvider>

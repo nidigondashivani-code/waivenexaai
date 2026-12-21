@@ -21,7 +21,7 @@ export class RolesController {
     return reply(res, 201, await this.roles.create(organizationId, dto, actor));
   };
 
-  /** A system role (OWNER, ADMIN, MANAGER, MEMBER, VIEWER) with its permissions */
+  /** A system role (OWNER, ADMIN, MEMBER) with its permissions */
   getSystem = async (req: Request, res: Response): Promise<void> => {
     const organizationId = pathParam(req, 'organizationId');
     const key = pathParam(req, 'roleKey');
