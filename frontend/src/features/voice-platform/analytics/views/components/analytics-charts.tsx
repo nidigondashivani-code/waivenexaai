@@ -37,7 +37,7 @@ export function CostLineChart({ rows }: { rows: AnalyticsChartRow[] }) {
 
 export function LatencyErrorsCharts({ rows }: { rows: AnalyticsChartRow[] }) {
   return (
-    <div className="grid gap-2">
+    <div className="grid grid-cols-1 gap-2">
       <LineChart data={rows} config={LATENCY_CONFIG} index="day" className="h-32 w-full" valueFormatter={(v) => formatLatency(Number(v))} yTickFormatter={(v) => `${v}`} />
       <BarChart data={rows} config={ERRORS_CONFIG} index="day" className="h-24 w-full" showGrid={false} />
     </div>

@@ -49,6 +49,7 @@ export interface CheckoutStatus {
   planId: string | null;
   cycle: string | null;
   couponCode: string | null;
+  expectedAmount?: number;
   /** Minor units actually paid */
   amount: number;
   currency: string;
@@ -104,6 +105,7 @@ class StripeProvider implements BillingProvider {
       'line_items[0][price_data][product_data][name]': `GAVOX AI ${req.planName} (${req.cycle === 'YEARLY' ? 'yearly' : 'monthly'})`,
       'metadata[organizationId]': req.organizationId,
       'metadata[planId]': req.planId,
+      'metadata[expectedAmount]': String(req.amount),
       'metadata[cycle]': req.cycle,
       ...(req.couponCode ? { 'metadata[coupon]': req.couponCode } : {}),
       ...(req.customerEmail ? { customer_email: req.customerEmail } : {}),
@@ -133,6 +135,7 @@ class StripeProvider implements BillingProvider {
       organizationId: meta.organizationId ?? (typeof res.client_reference_id === 'string' ? res.client_reference_id : null),
       planId: meta.planId ?? null,
       cycle: meta.cycle ?? null,
+      expectedAmount: meta.expectedAmount == null ? undefined : Number(meta.expectedAmount),
       couponCode: meta.coupon || null,
       amount: Number(res.amount_total ?? 0),
       currency: String(res.currency ?? '').toUpperCase(),
@@ -172,7 +175,7 @@ class RazorpayProvider implements BillingProvider {
         callback_url: req.successUrl,
         callback_method: 'get',
         ...(req.customerEmail ? { customer: { email: req.customerEmail }, notify: { email: true } } : {}),
-        notes: { organizationId: req.organizationId, planId: req.planId, cycle: req.cycle, coupon: req.couponCode ?? '' },
+        notes: { expectedAmount: String(req.amount), organizationId: req.organizationId, planId: req.planId, cycle: req.cycle, coupon: req.couponCode ?? '' },
       }),
     });
     return { provider: 'razorpay', id: String(res.id), url: String(res.short_url), expiresAt: new Date(expireBy * 1000) };
@@ -190,6 +193,7 @@ class RazorpayProvider implements BillingProvider {
       organizationId: notes.organizationId ?? null,
       planId: notes.planId ?? null,
       cycle: notes.cycle ?? null,
+      expectedAmount: notes.expectedAmount == null ? undefined : Number(notes.expectedAmount),
       couponCode: notes.coupon || null,
       amount: Number(res.amount_paid ?? 0),
       currency: String(res.currency ?? ''),

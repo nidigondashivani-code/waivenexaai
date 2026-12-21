@@ -87,7 +87,7 @@ export function OverviewTab({ onTab }: { onTab: (tab: string) => void }) {
   const { data, isLoading, error, refetch } = useSecurityScore();
   if (isLoading) {
     return (
-      <div className="grid gap-6 lg:grid-cols-[18rem_1fr]">
+      <div className="grid gap-6 grid-cols-1 @4xl/workspace:grid-cols-[18rem_minmax(0,1fr)]">
         <Skeleton className="h-64 rounded-2xl" />
         <Skeleton className="h-96 rounded-2xl" />
       </div>
@@ -96,7 +96,7 @@ export function OverviewTab({ onTab }: { onTab: (tab: string) => void }) {
   if (error || !data) return <ErrorState error={error} onRetry={() => refetch()} />;
   const passed = data.factors.filter((f) => f.passed).length;
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-[18rem_1fr]">
+    <div className="grid items-start gap-6 grid-cols-1 @4xl/workspace:grid-cols-[18rem_minmax(0,1fr)]">
       <Card className="items-center gap-3 text-center">
         <SecurityScoreRing score={data.score} />
         <p className={cn("text-lg font-bold", tone(data.score))}>{verdict(data.score)}</p>

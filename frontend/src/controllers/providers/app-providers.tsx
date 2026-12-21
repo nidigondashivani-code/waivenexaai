@@ -1,3 +1,4 @@
+import { CurrencyProvider } from "@/currency";
 import * as React from "react";
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MotionConfig } from "framer-motion";
@@ -40,7 +41,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <MotionConfig reducedMotion="user">
       <QueryClientProvider client={queryClient}>
-        <AuthProvider>{children}</AuthProvider>
+        <CurrencyProvider><AuthProvider>{children}</AuthProvider></CurrencyProvider>
       </QueryClientProvider>
       <Toaster theme="light" />
     </MotionConfig>

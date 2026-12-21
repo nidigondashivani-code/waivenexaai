@@ -274,7 +274,7 @@ function WorkflowEditor({ workflow, onDuplicated, onDeleted }: { workflow: Voice
         </FormField>
       </Card>
 
-      <div className="grid min-w-0 gap-4 2xl:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]">
+      <div className="grid min-w-0 gap-4 @7xl/workspace:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]">
         <Card className="min-w-0 gap-3">
           <div className="min-w-0">
             <h3 className="font-semibold">Pipeline</h3>
@@ -283,7 +283,7 @@ function WorkflowEditor({ workflow, onDuplicated, onDeleted }: { workflow: Voice
           <Pipeline steps={draft.steps} onChange={(s) => set("steps", s)} readOnly={!canEdit} />
         </Card>
         <div className="min-w-0">
-          <div className="2xl:sticky 2xl:top-4">
+          <div className="@7xl/workspace:sticky @7xl/workspace:top-20">
             <TestRunPanel workflow={workflow} dirty={dirty} canRun={canEdit} />
           </div>
         </div>
@@ -316,7 +316,7 @@ export function VoiceWorkflowPage() {
       {error ? (
         <ErrorState error={error} onRetry={() => void refetch()} />
       ) : isLoading ? (
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[18rem_minmax(0,1fr)]">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-4 @4xl/workspace:grid-cols-[17rem_minmax(0,1fr)]">
           <div className="grid content-start gap-3">
             {Array.from({ length: 4 }, (_, i) => (
               <Skeleton key={i} className="h-32 rounded-2xl" />
@@ -338,8 +338,8 @@ export function VoiceWorkflowPage() {
           }
         />
       ) : (
-        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[18rem_minmax(0,1fr)]">
-          <nav aria-label="Workflows" className="min-w-0 lg:sticky lg:top-4">
+        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 @4xl/workspace:grid-cols-[17rem_minmax(0,1fr)]">
+          <nav aria-label="Workflows" className="min-w-0 @4xl/workspace:sticky @4xl/workspace:top-20 @4xl/workspace:max-h-[calc(100dvh-6rem)] @4xl/workspace:overflow-y-auto">
             <ul className="grid gap-2.5">
               {items.map((w, i) => (
                 <WorkflowListItem key={w.id} w={w} index={i} selected={w.id === selected?.id} onSelect={() => setSelectedId(w.id)} />

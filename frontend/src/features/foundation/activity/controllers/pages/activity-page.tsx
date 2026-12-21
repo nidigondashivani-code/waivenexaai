@@ -69,7 +69,7 @@ export function ActivityPage() {
       icon={<Activity />}
       permission="activity:read"
       actions={
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Tabs value={view} onValueChange={(v) => setView(v as "timeline" | "table")}>
             <TabsList aria-label="View">
               <TabsTrigger value="timeline">

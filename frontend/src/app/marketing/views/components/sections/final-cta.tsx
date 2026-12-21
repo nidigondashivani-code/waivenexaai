@@ -3,7 +3,7 @@ import { ArrowRight, CalendarDays, Check } from "lucide-react";
 import { Button, Reveal } from "@wavenexa/ui";
 import { appLinks } from "@/config/site";
 
-const assurances = ["14-day free trial", "No credit card required", "Live in under 2 weeks"];
+const assurances = ["2-day free trial", "No credit card required", "Live in under 2 weeks"];
 
 export function FinalCta() {
   return (
@@ -24,7 +24,7 @@ export function FinalCta() {
               </p>
               <div className="mt-9 flex w-full flex-col justify-center gap-3 sm:w-auto sm:flex-row">
                 <Button asChild size="xl" rightIcon={<ArrowRight />}>
-                  <Link href={appLinks.signUp}>Start free trial</Link>
+                  <Link href={appLinks.signUp}>Start Your 2-Day Free Trial</Link>
                 </Button>
                 <Button asChild size="xl" variant="outline" leftIcon={<CalendarDays className="text-primary" />}>
                   <a href={appLinks.sales}>Book a demo</a>

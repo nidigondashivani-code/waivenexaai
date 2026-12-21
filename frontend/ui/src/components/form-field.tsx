@@ -11,6 +11,7 @@ export interface FormFieldProps extends React.HTMLAttributes<HTMLDivElement> {
   description?: React.ReactNode;
   /** Error message; marks the control invalid. */
   error?: React.ReactNode;
+  renderError?: (id: string, error: React.ReactNode) => React.ReactNode;
   required?: boolean;
   /** Override the generated id passed to the control. */
   htmlFor?: string;
@@ -23,7 +24,7 @@ export interface FormFieldProps extends React.HTMLAttributes<HTMLDivElement> {
  * Layout wrapper: label + control + description/error, with ids and aria wired up.
  * Presentational only — validation lives in the app.
  */
-export function FormField({ label, description, error, required, htmlFor, labelAction, className, children, ...props }: FormFieldProps) {
+export function FormField({ label, description, error, renderError, required, htmlFor, labelAction, className, children, ...props }: FormFieldProps) {
   const generatedId = React.useId();
   const id = htmlFor ?? (children.props.id as string | undefined) ?? generatedId;
   const descriptionId = `${id}-description`;
@@ -53,7 +54,7 @@ export function FormField({ label, description, error, required, htmlFor, labelA
           {description}
         </p>
       )}
-      {error && (
+      {renderError ? renderError(errorId, error) : error && (
         <p id={errorId} role="alert" className="flex items-center gap-1.5 text-xs font-medium text-destructive animate-in fade-in-0 slide-in-from-top-1">
           <AlertCircle className="size-3.5 shrink-0" />
           {error}

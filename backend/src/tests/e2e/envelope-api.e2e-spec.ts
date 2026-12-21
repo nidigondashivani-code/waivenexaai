@@ -43,7 +43,7 @@ describe('/api endpoints in the envelope format (e2e, in-memory Prisma)', () => 
       expect.arrayContaining([
         { field: 'isAdmin', message: 'property isAdmin should not exist' },
         { field: 'name', message: 'Full name is required.' },
-        { field: 'email', message: 'Enter a valid email address.' },
+        { field: 'email', message: 'Please enter a valid email address.' },
         { field: 'terms', message: 'You must accept the Terms and Conditions.' },
       ]),
     );

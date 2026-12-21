@@ -1,3 +1,5 @@
+import { catalog, exchangeRates } from '../services/billing/display-pricing.js';
+import { trialRoutes, adminTrialRoutes } from './billing/trials.routes.js';
 import { Router } from 'express';
 import type { Container } from '#app/container/index.js';
 import type { RouteGuards } from '#app/middleware/index.js';
@@ -102,11 +104,19 @@ export interface MountedRoutes {
 }
 
 /** Every route of the API, relative to /api/v1. Order matters where paths overlap: the first match answers. */
-export function apiRoutes({ config, prisma, services: s }: Container, guards: RouteGuards): MountedRoutes[] {
+export function apiRoutes(container: Container, guards: RouteGuards): MountedRoutes[] {
+  const { config, prisma, services: s } = container;
   return [
+    { path: '/organizations/:organizationId/trial', router: trialRoutes(container, guards) },
+    { path: '/platform/trials', router: adminTrialRoutes(container, guards) },
     {
       path: '/public',
-      router: Router().get('/platform', guards.rateLimit('public.platform'), async (_req, res) => {
+      router: Router().get('/pricing', guards.rateLimit('public.pricing'), async (_req,res) => {
+        const row = await container.prisma.displayPricing.findUniqueOrThrow({where:{id:1}});
+        res.set('Cache-Control','no-store').json({...row,catalog});
+      }).get('/rates', guards.rateLimit('public.rates'), async (_req,res) => {
+        res.json({fx:await exchangeRates()});
+      }).get('/platform', guards.rateLimit('public.platform'), async (_req, res) => {
         const organizations = await prisma.organization.count();
         res.set('Cache-Control', 'public, max-age=10').json({ organizations });
       }),

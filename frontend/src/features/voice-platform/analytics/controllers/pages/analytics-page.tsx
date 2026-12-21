@@ -120,7 +120,7 @@ function Kpis({ a }: { a: VoiceAnalytics }) {
   const t = a.totals;
   const s = a.series;
   return (
-    <Stagger className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
+    <Stagger className="grid grid-cols-1 gap-4 @lg/workspace:grid-cols-2 @4xl/workspace:grid-cols-3 @7xl/workspace:grid-cols-5">
       <Kpi title="Calls" value={t.calls.toLocaleString()} delta={a.deltas.calls} spark={s.map((d) => d.calls)} />
       <Kpi title="Success rate" value={formatPercent(t.successRate)} delta={a.deltas.successRate} spark={s.map((d) => (d.calls ? d.successful / d.calls : 0))} color="var(--chart-2)" />
       <Kpi title="Avg duration" value={formatDurationShort(t.avgDurationSec)} delta={a.deltas.avgDurationSec} spark={s.map((d) => (d.calls ? d.minutes / d.calls : 0))} color="var(--chart-3)" />
@@ -139,13 +139,13 @@ function Charts({ a }: { a: VoiceAnalytics }) {
   const rows = React.useMemo(() => a.series.map((s) => ({ ...s, day: label(s.date) })), [a.series]);
   const totalOutcomes = a.outcomes.reduce((t, o) => t + o.value, 0);
   return (
-    <Stagger className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-      <ChartCard title="Calls vs successful" description="Completed or transferred to a person" className="lg:col-span-2">
+    <Stagger className="grid grid-cols-1 gap-4 @4xl/workspace:grid-cols-3">
+      <ChartCard title="Calls vs successful" description="Completed or transferred to a person" className="@4xl/workspace:col-span-2">
         <CallsAreaChart rows={rows} />
       </ChartCard>
       <ChartCard title="Outcomes" description="How calls ended">
         {totalOutcomes ? (
-          <div className="grid gap-4">
+          <div className="grid grid-cols-1 gap-4">
             <OutcomesDonutChart outcomes={a.outcomes} colors={OUTCOME_COLORS} total={totalOutcomes} />
             <ul className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-sm">
               {a.outcomes.map((o) => (
@@ -208,7 +208,7 @@ function Tables({ a }: { a: VoiceAnalytics }) {
   const avatarOf = (id: string) => agents.data?.find((x) => x.id === id);
   const langTotal = a.byLanguage.reduce((t, l) => t + l.calls, 0);
   return (
-    <Stagger className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+    <Stagger className="grid grid-cols-1 gap-4 @2xl/workspace:grid-cols-2">
       <ChartCard title="Top performing agents" description="By call volume, with success rate and CSAT">
         {a.topAgents.length ? (
           <Table aria-label="Top performing agents" density="compact">
@@ -376,14 +376,14 @@ export function VoiceAnalyticsPage() {
       }
     >
       {isLoading ? (
-        <div className="grid gap-4">
+        <div className="grid grid-cols-1 gap-4">
           <WidgetGridSkeleton count={10} />
           <Skeleton className="h-72 w-full rounded-2xl" />
         </div>
       ) : error && !data ? (
         <ErrorState error={error} onRetry={() => refetch()} />
       ) : data ? (
-        <div className={cn("grid min-w-0 gap-6 transition-opacity", isFetching && data.range !== range && "opacity-60")} aria-busy={isFetching || undefined}>
+        <div className={cn("grid min-w-0 grid-cols-1 gap-6 transition-opacity", isFetching && data.range !== range && "opacity-60")} aria-busy={isFetching || undefined}>
           <Kpis a={data} />
           <Charts a={data} />
           <Tables a={data} />

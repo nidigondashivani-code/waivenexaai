@@ -70,7 +70,7 @@ function FilterSelect({ label, value, options, onChange }: { label: string; valu
 
 function GridSkeleton() {
   return (
-    <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4" aria-busy="true" aria-label="Loading voices">
+    <ul className="grid grid-cols-1 gap-4 @2xl/workspace:grid-cols-2 @5xl/workspace:grid-cols-3 @7xl/workspace:grid-cols-4" aria-busy="true" aria-label="Loading voices">
       {Array.from({ length: 8 }, (_, i) => (
         <li key={i} className="list-none">
           <Card padding="sm" className="gap-3">
@@ -186,7 +186,7 @@ export function VoiceLibraryPage() {
             </Button>
           </div>
         </div>
-        <div id="library-filters" className={cn("grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6", !showFilters && "hidden md:grid")}>
+        <div id="library-filters" className={cn("grid grid-cols-1 gap-2 @xs/workspace:grid-cols-2 @xl/workspace:grid-cols-3 @3xl/workspace:grid-cols-4 @6xl/workspace:grid-cols-6", !showFilters && "hidden md:grid")}>
           {filterFields.map((f) => (
             <FilterSelect key={f.key} label={f.label} value={filters[f.key]} options={f.options} onChange={(v) => setFilter(f.key, v)} />
           ))}
@@ -227,7 +227,7 @@ export function VoiceLibraryPage() {
           }
         />
       ) : (
-        <ul className={cn("grid gap-4 transition-opacity sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4", isFetching && "opacity-70")}>
+        <ul className={cn("grid grid-cols-1 gap-4 transition-opacity @2xl/workspace:grid-cols-2 @5xl/workspace:grid-cols-3 @7xl/workspace:grid-cols-4", isFetching && "opacity-70")}>
           {items.map((v, i) => (
             <VoiceCard key={v.id} voice={v} index={i} favorite={isFav(v)} onFavorite={(next) => toggleFav(v, next)} onOpen={() => setOpened(v)} />
           ))}

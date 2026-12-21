@@ -15,23 +15,7 @@ function GoogleMark() {
   );
 }
 
-function MicrosoftMark() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden className="size-4">
-      <path fill="#F25022" d="M1 1h10.5v10.5H1z" />
-      <path fill="#7FBA00" d="M12.5 1H23v10.5H12.5z" />
-      <path fill="#00A4EF" d="M1 12.5h10.5V23H1z" />
-      <path fill="#FFB900" d="M12.5 12.5H23V23H12.5z" />
-    </svg>
-  );
-}
-
-const PROVIDERS: { id: OAuthProvider; label: string; mark: React.ReactNode }[] = [
-  { id: "google", label: "Google", mark: <GoogleMark /> },
-  { id: "microsoft", label: "Microsoft", mark: <MicrosoftMark /> },
-];
-
-// Both faces of the flip card show these buttons: ask the API once per page load.
+// Both faces share a single provider lookup.
 let providersRequest: Promise<OAuthProvider[]> | null = null;
 function loadProviders(): Promise<OAuthProvider[]> {
   providersRequest ??= authApi
@@ -44,20 +28,15 @@ function loadProviders(): Promise<OAuthProvider[]> {
   return providersRequest;
 }
 
-/**
- * "Continue with Google / Microsoft". Each button sends the browser to the API, which redirects to the
- * provider's own sign-in page and back. A provider only works once its credentials are configured on the
- * API (GOOGLE_CLIENT_ID/SECRET, MICROSOFT_CLIENT_ID/SECRET); until then pressing it explains that instead.
- */
 export function SocialLoginButtons({ label = "or continue with" }: { label?: string }) {
   const [enabled, setEnabled] = React.useState<OAuthProvider[]>([]);
-  const [pending, setPending] = React.useState<OAuthProvider | null>(null);
+  const [pending, setPending] = React.useState(false);
 
   React.useEffect(() => {
     let active = true;
     void loadProviders().then((providers) => active && setEnabled(providers));
     // Coming back with the browser's Back button restores this page from cache: make the buttons usable again.
-    const reset = (e: PageTransitionEvent) => e.persisted && setPending(null);
+    const reset = (e: PageTransitionEvent) => e.persisted && setPending(false);
     window.addEventListener("pageshow", reset);
     return () => {
       active = false;
@@ -65,49 +44,43 @@ export function SocialLoginButtons({ label = "or continue with" }: { label?: str
     };
   }, []);
 
-  async function start(provider: (typeof PROVIDERS)[number]) {
+  async function start() {
     if (pending) return;
-    setPending(provider.id);
-    let available = enabled.includes(provider.id);
+    setPending(true);
+    let available = enabled.includes("google");
     if (!available) {
       // The list may have been fetched before the API was ready: ask again before giving up.
       providersRequest = null;
       const providers = await loadProviders();
       setEnabled(providers);
-      available = providers.includes(provider.id);
+      available = providers.includes("google");
     }
     if (!available) {
-      setPending(null);
-      toast.error(`${provider.label} sign-in is not available`, {
+      setPending(false);
+      toast.error(`Google sign-in is not available`, {
         id: "oauth-unavailable",
-        description: `${provider.label} sign-in hasn't been set up for this workspace yet. Please use your email instead.`,
+        description: `Google sign-in hasn't been set up for this workspace yet. Please use your email instead.`,
       });
       return;
     }
-    window.location.assign(oauthUrl(provider.id));
+    window.location.assign(oauthUrl("google"));
   }
 
   return (
     <>
       <Separator label={label} className="my-3.5" />
-      <div className="grid grid-cols-2 gap-2.5">
-        {PROVIDERS.map((p) => (
-          <Button
-            key={p.id}
-            type="button"
-            variant="outline"
-            fullWidth
-            className="min-w-0 gap-2 bg-white/80 hover:bg-white motion-safe:hover:-translate-y-px"
-            aria-label={`Continue with ${p.label}`}
-            disabled={pending !== null && pending !== p.id}
-            loading={pending === p.id}
-            leftIcon={p.mark}
-            onClick={() => void start(p)}
-          >
-            {p.label}
-          </Button>
-        ))}
-      </div>
+      <Button
+        type="button"
+        variant="outline"
+        fullWidth
+        className="min-w-0 min-h-11 gap-2 whitespace-normal bg-white/80 hover:bg-white motion-safe:hover:-translate-y-px"
+        aria-label="Continue with Google"
+        loading={pending}
+        leftIcon={<GoogleMark />}
+        onClick={() => void start()}
+      >
+        Google
+      </Button>
     </>
   );
 }

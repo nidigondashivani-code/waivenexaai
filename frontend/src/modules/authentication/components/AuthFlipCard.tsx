@@ -16,7 +16,7 @@ const FACE_STYLE: React.CSSProperties = { backfaceVisibility: "hidden", WebkitBa
  * card beside it never moves. Each face is centered in that area. On narrower (stacked) screens the hidden
  * face is taken out of flow so the page is only as long as what is shown.
  */
-const FACE_CLASS = "auth-face [grid-area:1/1] w-full self-start rounded-3xl p-5 transition-opacity duration-200 sm:p-7 lg:self-center";
+const FACE_CLASS = "auth-face [grid-area:1/1] w-full min-w-0 self-start rounded-3xl p-4 min-[375px]:p-5 transition-opacity duration-200 sm:p-7 lg:self-center";
 const HIDDEN_FACE_CLASS = "pointer-events-none max-lg:absolute max-lg:inset-x-0 max-lg:top-0";
 
 /**
@@ -52,7 +52,7 @@ export function AuthFlipCard({ side }: { side: AuthSide }) {
   return (
     <div data-auth-flip className="w-full" style={{ perspective: 1800 }}>
       <motion.div
-        className="relative grid w-full"
+        className="relative grid w-full grid-cols-1"
         style={{ transformStyle: "preserve-3d" }}
         initial={false}
         animate={{ rotateY: reduce ? 0 : flipped ? 180 : 0 }}

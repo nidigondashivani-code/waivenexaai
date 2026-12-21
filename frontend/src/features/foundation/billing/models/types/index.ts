@@ -18,7 +18,7 @@ export interface Subscription {
   id: string;
   planId: PlanId;
   planName: string;
-  status: "TRIALING" | "ACTIVE" | "PAST_DUE" | "CANCELED";
+  status: "TRIALING" | "TRIAL_ACTIVE" | "TRIAL_EXPIRED" | "CANCELLED" | "SUSPENDED" | "EXPIRED" | "ACTIVE" | "PAST_DUE" | "CANCELED";
   billingCycle: BillingCycle;
   seats: number;
   price: number;
@@ -53,6 +53,7 @@ export interface Plan {
 }
 
 export interface PlanCatalog {
+  approvalRequired?: boolean;
   currency: BillingCurrency;
   currentPlanId: PlanId;
   currentCycle: BillingCycle;

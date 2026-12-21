@@ -44,8 +44,8 @@ export function IntegrationsPage() {
       icon={<Plug />}
       permission="integration:read"
     >
-      <div className="grid gap-4">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+      <div className="grid grid-cols-1 gap-4">
+        <div className="flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-center">
           <SearchInput
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -81,7 +81,7 @@ export function IntegrationsPage() {
         </div>
 
         {isLoading ? (
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-busy="true" aria-label="Loading integrations">
+          <div className="grid grid-cols-1 gap-4 @2xl/workspace:grid-cols-2 @5xl/workspace:grid-cols-3" aria-busy="true" aria-label="Loading integrations">
             {Array.from({ length: 6 }, (_, i) => (
               <Card key={i} padding="sm" className="gap-3">
                 <div className="flex items-center gap-3">
@@ -119,7 +119,7 @@ export function IntegrationsPage() {
             }
           />
         ) : (
-          <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-label="Integrations">
+          <ul className="grid grid-cols-1 gap-4 @2xl/workspace:grid-cols-2 @5xl/workspace:grid-cols-3" aria-label="Integrations">
             {data.map((p) => (
               <li key={p.key} className="contents">
                 <ProviderCard
@@ -205,7 +205,7 @@ function ProviderCard({
       ) : blocked ? (
         <p className="text-xs text-muted-foreground">Not configured on this server</p>
       ) : null}
-      <div className="mt-auto flex items-center gap-2 pt-1">
+      <div className="mt-auto flex flex-wrap items-center gap-2 pt-1">
         {canManage && !connected && (
           <Button size="sm" leftIcon={<PlugZap />} disabled={blocked} onClick={onConnect}>
             Connect

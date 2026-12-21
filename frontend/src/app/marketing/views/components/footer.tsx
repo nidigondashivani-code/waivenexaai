@@ -1,3 +1,4 @@
+import { CurrencySelector } from "@/currency";
 import { branding } from "@/config/branding";
 import { BrandName } from "@/components/branding/BrandName";
 import { Logo } from "@/components/branding/Logo";
@@ -28,7 +29,7 @@ export function Footer() {
   return (
     <footer className="border-t border-primary/10 bg-gradient-to-b from-white to-primary-soft/30">
       <div className="container-site py-16">
-        <div className="grid gap-12 lg:grid-cols-[1.3fr_2fr]">
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,2fr)] lg:gap-10">
           <div className="flex max-w-sm flex-col gap-5">
             <Link href="/" aria-label={`${branding.name} home`} className="w-fit">
               <Logo />
@@ -51,9 +52,10 @@ export function Footer() {
                 </li>
               ))}
             </ul>
+            <CurrencySelector />
           </div>
 
-          <nav aria-label="Footer" className="grid grid-cols-2 gap-8 sm:grid-cols-4">
+          <nav aria-label="Footer" className="grid grid-cols-2 gap-x-3 gap-y-7 [overflow-wrap:anywhere] sm:grid-cols-4 lg:grid-cols-3 xl:grid-cols-4">
             {footerColumns.map((col) => (
               <div key={col.title}>
                 <h2 className="text-sm font-bold text-foreground">{col.title}</h2>

@@ -1,3 +1,4 @@
+import type { SubscriptionGuard } from '#app/services/billing/subscription-guard.js';
 import { BadRequestException, ForbiddenException, NotFoundException } from '#app/utils/http-exceptions.js';
 import type { Prisma } from '#app/prisma/generated/prisma/client.js';
 import type { ResolvedMembership } from '#app/types/express-augment.js';
@@ -31,6 +32,7 @@ export class KnowledgeService {
     private readonly settingsStore: KnowledgeSettingsRepository,
     private readonly searchIndex: KnowledgeSearchRepository,
     private readonly embeddings: EmbeddingClient,
+    private readonly subscriptions?: SubscriptionGuard,
   ) {}
 
   private async scope(member: ResolvedMembership): Promise<Scope> {
@@ -271,6 +273,7 @@ export class KnowledgeService {
     const settings = await this.settings(member);
     const model = settings.embeddingModel;
     if (mode === 'semantic' && !model) throw new BadRequestException('Select an embedding model to run semantic search.');
+    if (mode !== 'keyword' && model) await this.subscriptions?.provider(member.organizationId);
     const [vector] = mode !== 'keyword' && model ? await this.embeddings.embed(model, [query]) : [];
     const baseId = optionalId(input.baseId);
     const collectionId = optionalId(input.collectionId);

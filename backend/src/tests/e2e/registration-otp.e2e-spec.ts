@@ -47,14 +47,15 @@ describe('Registration with email OTP (e2e, in-memory Prisma)', () => {
   it.each([
     ['terms not accepted', { terms: false }, 'You must accept the Terms and Conditions.'],
     ['passwords that differ', { confirmPassword: 'Different-Pass-1!' }, 'Passwords do not match.'],
-    ['a missing confirmation', { confirmPassword: '' }, 'Confirm password is required.'],
+    ['a missing confirmation', { confirmPassword: '' }, 'Please confirm your password.'],
     ['a password shorter than 8', { password: 'Ab1!xyz', confirmPassword: 'Ab1!xyz' }, 'Password must contain at least 8 characters.'],
     ['a password without an uppercase letter', { password: 'abcdefg1!', confirmPassword: 'abcdefg1!' }, 'Password must contain at least one uppercase letter.'],
     ['a password without a lowercase letter', { password: 'ABCDEFG1!', confirmPassword: 'ABCDEFG1!' }, 'Password must contain at least one lowercase letter.'],
     ['a password without a number', { password: 'Abcdefgh!', confirmPassword: 'Abcdefgh!' }, 'Password must contain at least one number.'],
     ['a password without a special character', { password: 'Abcdefgh1', confirmPassword: 'Abcdefgh1' }, 'Password must contain at least one special character.'],
+    ['a single-character name', { name: ' A ' }, 'Full name must be at least 2 characters.'],
     ['a whitespace-only name', { name: '   ' }, 'Full name is required.'],
-    ['an invalid email', { email: 'not-an-email' }, 'Enter a valid email address.'],
+    ['an invalid email', { email: 'not-an-email' }, 'Please enter a valid email address.'],
   ])('rejects %s with 400 and the same message as the form', async (_label, extra, message) => {
     const res = await http.post(`${API}/auth/register`).send(body('rules@example.com', extra));
     expect(res.status).toBe(400);

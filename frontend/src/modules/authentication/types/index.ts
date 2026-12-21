@@ -1,4 +1,3 @@
-import type * as React from "react";
 import type { LucideIcon } from "lucide-react";
 
 export interface Feature {
@@ -23,6 +22,6 @@ export interface RegisterValues {
   confirmPassword: string;
 }
 
-export type RegisterField = keyof RegisterValues | "terms";
+export type RegisterField = keyof RegisterValues;
 
-export type RegisterErrors = Partial<Record<Exclude<RegisterField, "email"> | "form", string>> & { email?: React.ReactNode };
+export type RegisterErrors = Partial<Record<RegisterField, string>>;

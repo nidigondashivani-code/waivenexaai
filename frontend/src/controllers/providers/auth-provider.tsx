@@ -44,7 +44,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   /** `rememberMe` is known when a session starts; on restore the existing hint cookie is kept as it is. */
   const apply = React.useCallback((data: MeResponse | null, rememberMe?: boolean) => {
-    if (!data || owner.current !== data.user.id) client.clear();
+    if (!data || owner.current !== data.user.id) {
+      // Public pricing can still be loading when session restoration finishes.
+      client.removeQueries({ predicate: ({ queryKey }) =>
+        queryKey.length !== 1 || (queryKey[0] !== "display-pricing" && queryKey[0] !== "display-rates")
+      });
+      client.getMutationCache().clear();
+    }
     owner.current = data?.user.id;
     setMe(data);
     setStatus(data ? "authenticated" : "unauthenticated");

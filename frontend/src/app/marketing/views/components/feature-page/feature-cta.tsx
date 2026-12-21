@@ -4,7 +4,7 @@ import { Button, Reveal } from "@wavenexa/ui";
 import type { PlatformModule } from "@/config/modules";
 import { loginUrl, routes } from "@/config/routes";
 
-const assurances = ["14-day free trial", "No credit card required", "Live in under 2 weeks"];
+const assurances = ["2-day free trial", "No credit card required", "Live in under 2 weeks"];
 
 /**
  * Closing call to action. With a module, "Log in" lands returning customers straight in that
@@ -33,7 +33,7 @@ export function FeatureCta({ mod }: { mod?: PlatformModule }) {
               <p className="mt-5 text-pretty text-base text-muted-foreground sm:text-lg">{lead}</p>
               <div className="mt-9 flex w-full flex-col justify-center gap-3 sm:w-auto sm:flex-row">
                 <Button asChild size="xl" rightIcon={<ArrowRight />}>
-                  <Link href={routes.register}>Start free trial</Link>
+                  <Link href={routes.register}>Start Your 2-Day Free Trial</Link>
                 </Button>
                 <Button asChild size="xl" variant="outline" leftIcon={<LogIn className="text-primary" />}>
                   <Link href={mod?.dashboardPath ? loginUrl(mod.dashboardPath) : routes.login}>{mod?.dashboardPath ? `Log in to open ${mod.name}` : "Log in"}</Link>

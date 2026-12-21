@@ -106,6 +106,11 @@ export class NotificationService {
           to: r.email,
           subject: input.title,
           text: `Hi ${r.name},\n\n${input.title}${text ? `\n\n${text}` : ''}\n\nManage notification preferences: ${this.config.frontendUrl}/dashboard/notifications?tab=preferences`,
+          ...(input.type.startsWith('trial.') && {
+            html: '<div style="font:16px Arial;color:#0b2a6f;max-width:560px;padding:24px;border-top:4px solid #06b6d4">' +
+              '<strong>GAVOX AI</strong><h2>' + input.title.replace('GAVOX AI | ', '') + '</h2><p>' + input.body +
+              '</p><a href="' + this.config.frontendUrl + '/dashboard">Open your dashboard</a></div>',
+          }),
           kind: 'notification',
           actionUrl: input.link ? `${this.config.frontendUrl}${input.link}` : undefined,
         });

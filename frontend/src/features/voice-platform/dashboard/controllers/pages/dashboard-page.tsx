@@ -70,7 +70,7 @@ function Hero({ data, loading }: { data: VoiceDashboard | undefined; loading: bo
     >
       <div aria-hidden className="pointer-events-none absolute -right-24 -top-24 size-72 rounded-full bg-primary/10 blur-3xl" />
       <div aria-hidden className="pointer-events-none absolute -bottom-28 left-1/3 size-64 rounded-full bg-info/10 blur-3xl" />
-      <div className="relative grid gap-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
+      <div className="relative grid grid-cols-1 gap-5 @4xl/workspace:grid-cols-[minmax(0,1fr)_auto] @4xl/workspace:items-center">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant="soft" size="sm" className="gap-1.5">
@@ -92,7 +92,7 @@ function Hero({ data, loading }: { data: VoiceDashboard | undefined; loading: bo
             )}
           </div>
         </div>
-        <nav aria-label="Quick actions" className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap lg:justify-end">
+        <nav aria-label="Quick actions" className="grid grid-cols-1 min-[375px]:grid-cols-2 gap-2 sm:flex sm:flex-wrap lg:justify-end">
           {actions.map((a) => (
             <Button key={a.label} asChild variant={a.primary ? "primary" : "outline"} size="sm" leftIcon={<a.icon />} className="justify-start sm:justify-center">
               <Link href={a.href}>{a.label}</Link>
@@ -107,10 +107,10 @@ function Hero({ data, loading }: { data: VoiceDashboard | undefined; loading: bo
 function CostPanel({ data, state }: { data: VoiceDashboard | undefined; state: WidgetState }) {
   const rows = React.useMemo(() => (data?.cost.byDay ?? []).map((d) => ({ day: dayFmt.format(new Date(`${d.date}T00:00:00Z`)), cost: d.cost })), [data]);
   return (
-    <PanelWidget title="Cost analytics" description="Provider spend for synthesis and transcription" href={routes.voice.analytics} hrefLabel="Analytics" state={state} className="lg:col-span-2">
+    <PanelWidget title="Cost analytics" description="Provider spend for synthesis and transcription" href={routes.voice.analytics} hrefLabel="Analytics" state={state} className="@4xl/workspace:col-span-2">
       {data && (
         <div className="grid gap-4">
-          <dl className="grid grid-cols-3 gap-2">
+          <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,7rem),1fr))] gap-2">
             {[
               ["Today", data.cost.today],
               ["This month", data.cost.month],
@@ -177,7 +177,7 @@ function CallsByHourPanel({ data, state }: { data: VoiceDashboard | undefined; s
       href={callsHref("history")}
       hrefLabel="Call history"
       state={state}
-      className="lg:col-span-2"
+      className="@4xl/workspace:col-span-2"
     >
       {data && (data.callsToday ? <CallsByHourChart rows={rows} /> : <p className="grid h-52 place-items-center text-sm text-muted-foreground">No calls yet today.</p>)}
     </PanelWidget>
@@ -280,7 +280,7 @@ export function VoiceDashboardPage() {
         </Alert>
       )}
 
-      <Stagger className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <Stagger className="grid grid-cols-1 gap-4 @xl/workspace:grid-cols-2 @5xl/workspace:grid-cols-4">
         <KpiWidget label="Active voice agents" icon={<Bot />} value={data?.activeAgents} hint={data ? `${data.totalAgents} agents in total` : undefined} href={routes.voice.agents} state={state} />
         <KpiWidget
           label="Voice providers"
@@ -352,19 +352,19 @@ export function VoiceDashboardPage() {
         <KpiWidget label="Languages" icon={<Languages />} tone="info" value={data?.languages.length} hint={data ? data.languages.slice(0, 3).map(languageName).join(", ") || "—" : undefined} href={routes.voice.agents} state={state} />
       </Stagger>
 
-      <Stagger className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+      <Stagger className="grid grid-cols-1 gap-4 @4xl/workspace:grid-cols-3">
         <CostPanel data={data} state={state} />
         <ApiHealthPanel data={data} state={state} />
       </Stagger>
 
-      <Stagger className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+      <Stagger className="grid grid-cols-1 gap-4 @4xl/workspace:grid-cols-3">
         <CallsByHourPanel data={data} state={state} />
         <LanguagesPanel data={data} state={state} />
       </Stagger>
 
-      <Stagger className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+      <Stagger className="grid grid-cols-1 gap-4 @4xl/workspace:grid-cols-3">
         <RecentCallsPanel data={data} state={state} />
-        <StaggerItem className="min-w-0 lg:col-span-2">
+        <StaggerItem className="min-w-0 @4xl/workspace:col-span-2">
           <Card className="h-full gap-4">
             <div className="flex items-start justify-between gap-3">
               <div>

@@ -70,7 +70,7 @@ export function Pipeline({ steps, onChange, readOnly }: { steps: WorkflowStep[];
               {i > 0 && <Connector active={s.enabled && steps[i - 1]!.enabled} index={i} />}
               <div
                 className={cn(
-                  "flex min-w-0 flex-wrap items-center gap-3 rounded-2xl border bg-card p-3 shadow-xs transition-all duration-200 sm:flex-nowrap",
+                  "flex min-w-0 flex-wrap items-center gap-3 rounded-2xl border bg-card p-3 shadow-xs transition-colors duration-200",
                   s.enabled ? "border-border hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-md" : "border-dashed border-border bg-muted/30 opacity-70",
                 )}
               >
@@ -94,7 +94,7 @@ export function Pipeline({ steps, onChange, readOnly }: { steps: WorkflowStep[];
                     {summary(s.config) || stepDescription(s.type)}
                   </p>
                 </div>
-                <div className="ml-auto flex shrink-0 items-center gap-1">
+                <div className="ml-auto flex max-w-full flex-wrap items-center gap-1">
                   {!readOnly && !locked && (
                     <>
                       <Button variant="ghost" size="icon-sm" aria-label={`Move ${s.label} up`} disabled={i <= 1} onClick={() => move(i, -1)}>

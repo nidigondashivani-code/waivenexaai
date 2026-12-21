@@ -1,3 +1,4 @@
+import type { SubscriptionGuard } from '#app/services/billing/subscription-guard.js';
 import { Logger } from '#app/logs/logger.js';
 import { EncryptionService } from '#app/services/security/encryption.service.js';
 import { AppConfigService } from '#app/config/app-config.service.js';
@@ -46,6 +47,7 @@ export class VoiceProviderManager {
     private readonly registry: VoiceProviderRegistry,
     private readonly encryption: EncryptionService,
     private readonly config: AppConfigService,
+    private readonly subscriptions?: SubscriptionGuard,
   ) {
     if (config.get('ELEVENLABS_MOCK')) {
       this.elevenLabsMock = mockElevenLabsForDevelopment(config.get('ELEVENLABS_MOCK_LATENCY_MS'));
@@ -202,6 +204,7 @@ export class VoiceProviderManager {
    */
   async execute<T>(row: ProviderRow, operation: string, fn: (provider: VoiceProvider, attempt: number) => Promise<T>, opts: ExecuteOptions = {}): Promise<ExecuteResult<T>> {
     const started = Date.now();
+    await this.subscriptions?.provider(row.organizationId);
     const provider = await this.adapter(row);
     const tag = `${operation} ${keyFromDb(row.key)} org=${row.organizationId}`;
     try {

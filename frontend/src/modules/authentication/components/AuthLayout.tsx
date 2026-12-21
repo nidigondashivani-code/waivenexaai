@@ -46,13 +46,13 @@ export function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="auth-theme min-h-dvh overflow-x-clip">
       <div className="mx-auto flex min-h-dvh w-full max-w-[76rem] items-center px-4 py-5 sm:px-6 sm:py-8 lg:px-8">
-        <div className="grid w-full items-center gap-4 sm:gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,27.5rem)] lg:gap-8 xl:gap-12">
-          <EntryCard from="left" className="mx-auto w-full max-w-2xl lg:max-w-none">
+        <div className="grid w-full min-w-0 grid-cols-1 items-center gap-4 sm:gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,27.5rem)] lg:gap-8 xl:gap-12">
+          <EntryCard from="left" className="mx-auto w-full min-w-0 max-w-[27.5rem] md:max-w-2xl lg:max-w-none">
             <aside aria-label="About the platform">
               <MarketingPanel logoOnly={!side} />
             </aside>
           </EntryCard>
-          <EntryCard from="right" className="mx-auto w-full max-w-[27.5rem]">
+          <EntryCard from="right" className="mx-auto min-w-0 w-full max-w-[27.5rem]">
             <main id="main" className="@container w-full">
               {side ? <AuthFlipCard side={side} /> : <AuthCard>{children}</AuthCard>}
             </main>

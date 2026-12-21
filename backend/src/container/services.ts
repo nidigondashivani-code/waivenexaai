@@ -1,3 +1,5 @@
+import { SubscriptionGuard } from '#app/services/billing/subscription-guard.js';
+import { TrialWorker } from '#app/services/billing/trial-worker.js';
 import type { AppConfigService } from '#app/config/app-config.service.js';
 import type { PrismaService } from '#app/prisma/prisma.service.js';
 import { UnitOfWork } from '#app/prisma/unit-of-work.js';
@@ -214,8 +216,9 @@ export function createServices({ config, prisma, mail, repositories: r }: Servic
   // services/knowledge
   const knowledgeConfig = new KnowledgeConfig();
   const embeddingClient = new EmbeddingClient(knowledgeConfig);
-  const knowledgeIndexer = new KnowledgeIndexer(unitOfWork, r.knowledgeIndexRepository, r.knowledgeSettingsRepository, embeddingClient, knowledgeConfig);
-  const knowledgeService = new KnowledgeService(unitOfWork, r.knowledgeDirectoryRepository, r.knowledgeBasesRepository, r.knowledgeCollectionsRepository, r.knowledgeDocumentsRepository, r.knowledgeAuditRepository, r.knowledgeSettingsRepository, r.knowledgeSearchRepository, embeddingClient);
+  const subscriptionGuard = new SubscriptionGuard(prisma);
+  const knowledgeIndexer = new KnowledgeIndexer(unitOfWork, r.knowledgeIndexRepository, r.knowledgeSettingsRepository, embeddingClient, knowledgeConfig, subscriptionGuard);
+  const knowledgeService = new KnowledgeService(unitOfWork, r.knowledgeDirectoryRepository, r.knowledgeBasesRepository, r.knowledgeCollectionsRepository, r.knowledgeDocumentsRepository, r.knowledgeAuditRepository, r.knowledgeSettingsRepository, r.knowledgeSearchRepository, embeddingClient, subscriptionGuard);
   const ingestionClient = new IngestionClient(knowledgeConfig);
   const knowledgeIngestionService = new KnowledgeIngestionService(knowledgeService, ingestionClient, knowledgeConfig);
 
@@ -244,7 +247,7 @@ export function createServices({ config, prisma, mail, repositories: r }: Servic
   const permissionsService = new PermissionsService(r.permissionsRepository, permissionCatalogService, permissionResolver, auditService, domainEventsService);
 
   // services/rbac
-  const membershipResolver = new MembershipResolver(r.membershipRepository, permissionResolver, accessPolicyService);
+  const membershipResolver = new MembershipResolver(r.membershipRepository, permissionResolver, accessPolicyService, subscriptionGuard);
 
   // services/roles
   const rolesService = new RolesService(r.rolesRepository, memberDirectoryService, permissionCatalogService, permissionResolver, auditService, domainEventsService);
@@ -279,7 +282,7 @@ export function createServices({ config, prisma, mail, repositories: r }: Servic
 
   // services/voice
   const voiceProviderRegistry = new VoiceProviderRegistry(BUILT_IN_PROVIDERS);
-  const voiceProviderManager = new VoiceProviderManager(r.voiceProvidersRepository, voiceProviderRegistry, encryptionService, config);
+  const voiceProviderManager = new VoiceProviderManager(r.voiceProvidersRepository, voiceProviderRegistry, encryptionService, config, subscriptionGuard);
   const voiceLibraryService = new VoiceLibraryService(r.voiceLibraryRepository, voiceProviderManager, cacheService, config);
   const voiceProfilesService = new VoiceProfilesService(r.voiceProfilesRepository, voiceLibraryService, auditService);
   const voiceAudioStorage = new VoiceAudioStorage(config);
@@ -287,7 +290,7 @@ export function createServices({ config, prisma, mail, repositories: r }: Servic
   const voiceSpeechService = new VoiceSpeechService(r.voiceSpeechRepository, voiceProviderManager, voiceLibraryService, voiceUsageService, config);
   const voiceAgentVoiceService = new VoiceAgentVoiceService(r.voiceAgentsRepository, voiceProviderManager, voiceLibraryService, voiceProfilesService, voiceSpeechService, auditService);
   const agentDraftsService = new AgentDraftsService(unitOfWork, r.voiceAgentsRepository, voiceAgentVoiceService, auditService);
-  const voiceAgentBrainService = new VoiceAgentBrainService(r.voiceAgentsRepository, llmService, settingsService, voiceSpeechService);
+  const voiceAgentBrainService = new VoiceAgentBrainService(r.voiceAgentsRepository, llmService, settingsService, voiceSpeechService, subscriptionGuard);
   const voiceOptionsService = new VoiceOptionsService(r.voiceOptionsRepository, unitOfWork, voiceLibraryService, auditService);
   const voiceCallsService = new VoiceCallsService(r.voiceCallsRepository, voiceOptionsService, auditService);
   const voiceCatalogService = new VoiceCatalogService(r.voiceCatalogRepository, unitOfWork, auditService);
@@ -300,7 +303,7 @@ export function createServices({ config, prisma, mail, repositories: r }: Servic
   const voiceProvidersService = new VoiceProvidersService(r.voiceProvidersRepository, voiceProviderManager, voiceLibraryService, voiceUsageService, encryptionService, auditService);
 
   // services/webhooks
-  const webhookDeliveryService = new WebhookDeliveryService(r.webhookDeliveriesRepository, encryptionService, config, domainEventsService, auditService);
+  const webhookDeliveryService = new WebhookDeliveryService(r.webhookDeliveriesRepository, encryptionService, config, domainEventsService, auditService, subscriptionGuard);
   const webhookDispatcher = new WebhookDispatcher(r.webhookDeliveriesRepository, domainEventsService, webhookDeliveryService);
   const webhookWorker = new WebhookWorker(r.webhookDeliveriesRepository, config, webhookDeliveryService);
   const webhooksService = new WebhooksService(r.webhooksRepository, encryptionService, webhookDeliveryService, auditService, domainEventsService);
@@ -360,6 +363,8 @@ export function createServices({ config, prisma, mail, repositories: r }: Servic
     knowledgeConfig,
     locationsService,
     memberDirectoryService,
+    subscriptionGuard,
+    trialWorker: new TrialWorker(prisma, notificationService),
     notificationRules,
     notificationService,
     notificationsService,

@@ -22,7 +22,7 @@ import { useAuth } from "@/controllers/providers/auth-provider";
 import { useConfirm } from "@/shared/views/components/confirm-dialog";
 import { useAppRole } from "@/shared/services/hooks/use-app-role";
 import { useOrg } from "@/shared/services/hooks/use-organization";
-import { OrganizationSwitcher } from "./header/switchers";
+import { OrganizationSwitcher, WorkspaceSwitcher } from "./header/switchers";
 
 type AppRouter = ReturnType<typeof useRouter>;
 
@@ -100,7 +100,8 @@ const homeSections = [
 export function AppSidebar() {
   const pathname = usePathname();
   const router = useRouter();
-  const { collapsed, isMobile } = useSidebar();
+  const { collapsed, isMobile, setOpenMobile } = useSidebar();
+  React.useEffect(() => setOpenMobile(false), [pathname, isMobile, setOpenMobile]);
   const { permissions } = useOrg();
   const role = useAppRole();
   // The sidebar footer keeps the personal page; the rest of secondaryNav is reached from pages and search.
@@ -115,15 +116,16 @@ export function AppSidebar() {
 
   return (
     <Sidebar label="Dashboard navigation">
-      <SidebarHeader>
+      <SidebarHeader className={isMobile ? "pr-14" : undefined}>
         <Link href={routes.dashboard} aria-label={`${branding.name} dashboard`} className="rounded-lg focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sidebar-ring/40">
           <Logo size="sm" showWordmark={!collapsed || isMobile} />
           {(!collapsed || isMobile) && <span className="mt-1 block text-xs text-muted-foreground">{branding.platform}</span>}
         </Link>
       </SidebarHeader>
       {isMobile && (
-        <div className="px-3 pb-2">
+        <div className="flex flex-col items-start px-3 pb-2">
           <OrganizationSwitcher />
+          <WorkspaceSwitcher />
         </div>
       )}
       <SidebarContent>

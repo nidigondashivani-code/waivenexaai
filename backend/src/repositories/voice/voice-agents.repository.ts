@@ -1,3 +1,4 @@
+import { reserveTrialVoice } from '#app/services/billing/subscription-guard.js';
 import { ilike, sortArgs } from '#app/dto/common/pagination.js';
 import { USER_SUMMARY_SELECT } from '#app/models/user-summary.js';
 import type { Prisma } from '#app/prisma/generated/prisma/client.js';
@@ -133,7 +134,8 @@ export class VoiceAgentsRepository {
     return tx.voiceKnowledgeSource.count({ where: { organizationId, id: { in: ids } } });
   }
 
-  create(data: Prisma.VoiceAgentUncheckedCreateInput, tx: Transaction): Promise<AgentRow> {
+  async create(data: Prisma.VoiceAgentUncheckedCreateInput, tx: Transaction): Promise<AgentRow> {
+    await reserveTrialVoice(tx, data.organizationId, 'agent');
     return tx.voiceAgent.create({ data });
   }
 

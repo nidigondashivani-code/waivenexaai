@@ -6,9 +6,11 @@ import { ApiError } from "@/services/api/client";
 import { oauthErrorMessage, signInErrorMessage } from "@/services/api/errors";
 import { useRouter } from "@/shared/controllers/router";
 import { useUrlParams } from "@/shared/services/hooks/use-url-params";
-import { validateEmail } from "@/shared/services/utils/validation";
+import { validateSignupEmail } from "../utils/password-rules";
 import { PROVIDER_NAMES, TOASTS } from "../constants";
 import type { LoginErrors } from "../types";
+
+const INVALID_LOGIN = "Invalid email address or password.";
 
 /** Sign-in state and flow: password step, hand-over to two-step verification, and leaving the page. */
 export function useLoginForm() {
@@ -23,6 +25,27 @@ export function useLoginForm() {
   const [ready, setReady] = React.useState(false);
   const [rememberMe, setRememberMe] = React.useState(false);
   const [errors, setErrors] = React.useState<LoginErrors>({});
+  const touched = React.useRef(new Set<"email" | "password">());
+  function bind(field: "email" | "password") {
+    function check(value: string, edited = false) {
+      const message = field === "email" ? validateSignupEmail(value) : value ? undefined : "Password is required.";
+      setErrors((prev) => {
+        if (prev.password === INVALID_LOGIN) return edited ? { [field]: message } : prev;
+        return prev[field] === message ? prev : { ...prev, [field]: message };
+      });
+    }
+    return {
+      disabled: submitting,
+      onBlur(event: React.FocusEvent<HTMLInputElement>) {
+        touched.current.add(field);
+        check(event.currentTarget.value);
+      },
+      onChange(event: React.ChangeEvent<HTMLInputElement>) {
+        if (field === "email") setEmail(event.currentTarget.value);
+        if (touched.current.has(field)) check(event.currentTarget.value, true);
+      },
+    };
+  }
   const [submitting, setSubmitting] = React.useState(false);
   // State updates are async; the ref stops a second submit (double click, Enter + click) right away.
   const inFlight = React.useRef(false);
@@ -32,6 +55,8 @@ export function useLoginForm() {
   const [formVersion, resetFields] = React.useReducer((version: number) => version + 1, 0);
   const clearCredentials = React.useCallback(() => {
     setEmail("");
+    touched.current.clear();
+    setErrors({});
     resetFields();
   }, []);
   React.useEffect(() => {
@@ -73,8 +98,13 @@ export function useLoginForm() {
     if (inFlight.current) return;
     const email = emailRef.current?.value ?? "";
     const password = passwordRef.current?.value ?? "";
-    const invalid = { email: validateEmail(email) ?? undefined, password: password ? undefined : "Enter your password." };
-    if (invalid.email || invalid.password) return setErrors(invalid);
+    const invalid = { email: validateSignupEmail(email), password: password ? undefined : "Password is required." };
+    touched.current.add("email").add("password");
+    if (invalid.email || invalid.password) {
+      setErrors(invalid);
+      (invalid.email ? emailRef : passwordRef).current?.focus();
+      return;
+    }
 
     const normalized = email.trim().toLowerCase();
     inFlight.current = true;
@@ -94,11 +124,20 @@ export function useLoginForm() {
         router.push(`/verify-email?email=${encodeURIComponent(normalized)}`);
         return;
       }
-      if (!(err instanceof ApiError)) console.error("[sign-in]", err);
-      clearCredentials();
-      const message = signInErrorMessage(err);
-      setErrors({ form: message });
-      toast.error(err instanceof ApiError && err.code === "INVALID_CREDENTIALS" ? TOASTS.invalidCredentials : message);
+      if (err instanceof ApiError && (err.status === 401 || err.code === "INVALID_CREDENTIALS")) {
+        setErrors({ password: INVALID_LOGIN });
+        requestAnimationFrame(() => {
+          passwordRef.current?.focus();
+          passwordRef.current?.select();
+        });
+      } else {
+        clearCredentials();
+        toast.error(err instanceof ApiError && (err.status === 429 || err.status >= 500)
+          ? signInErrorMessage(err)
+          : err instanceof ApiError && err.status === 0
+            ? "Can't reach the server. Check your connection and try again."
+            : "Unable to sign in. Please try again.");
+      }
     }
     inFlight.current = false;
     setSubmitting(false);
@@ -109,7 +148,7 @@ export function useLoginForm() {
     emailRef,
     passwordRef,
     email,
-    setEmail,
+    bind,
     rememberMe,
     setRememberMe,
     ready,

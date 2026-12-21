@@ -20,6 +20,7 @@ export const registerRules = [
     'name',
     { clean: trim },
     [maxLength(100), 'Full name must be 100 characters or fewer.'],
+    [minLength(2), 'Full name must be at least 2 characters.'],
     [notEmpty, 'Full name is required.'],
     [isText, 'Full name is required.'],
   ),
@@ -27,8 +28,8 @@ export const registerRules = [
   field(
     'email',
     { clean: normalizeEmail },
-    [maxLength(254), 'Enter a valid email address.'],
-    [isEmail, 'Enter a valid email address.'],
+    [maxLength(254), 'Please enter a valid email address.'],
+    [isEmail, 'Please enter a valid email address.'],
     [notEmpty, 'Email address is required.'],
   ),
   field(
@@ -43,7 +44,7 @@ export const registerRules = [
     [notEmpty, 'Password is required.'],
     [isText, 'Password is required.'],
   ),
-  field('confirmPassword', {}, [notEmpty, 'Confirm password is required.'], [isText, 'Confirm password is required.']),
+  field('confirmPassword', {}, [notEmpty, 'Please confirm your password.'], [isText, 'Please confirm your password.']),
   field('terms', {}, [(value) => value === true, 'You must accept the Terms and Conditions.']),
 ];
 
@@ -58,8 +59,8 @@ export const registerWithOrganizationRules = [
 ];
 
 export const loginRules = [
-  email(),
-  field('password', {}, [maxLength(128), 'password must be shorter than or equal to 128 characters'], [notEmpty, 'password should not be empty'], [isText, 'password must be a string']),
+  field('email', { clean: normalizeEmail }, [maxLength(254), 'Please enter a valid email address.'], [isEmail, 'Please enter a valid email address.'], [notEmpty, 'Email address is required.']),
+  field('password', {}, [maxLength(128), 'password must be shorter than or equal to 128 characters'], [notEmpty, 'Password is required.'], [isText, 'Password is required.']),
   field('rememberMe', { optional: true }, [isFlag, 'rememberMe must be a boolean value']),
 ];
 

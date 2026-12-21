@@ -1,3 +1,4 @@
+import { SubscriptionGuard } from '#app/services/billing/subscription-guard.js';
 import { BadRequestException, ForbiddenException, UnauthorizedException } from '#app/utils/http-exceptions.js';
 import type { AuthUser } from '#app/types/auth-user.js';
 import type { Request } from 'express';
@@ -21,6 +22,7 @@ export class MembershipResolver {
     private readonly memberships: MembershipRepository,
     private readonly permissions: PermissionResolver,
     private readonly policy: AccessPolicyService,
+    private readonly subscriptions?: SubscriptionGuard,
   ) {}
 
   resolveOrganizationId(req: Request): string | null {
@@ -92,6 +94,7 @@ export class MembershipResolver {
         principal: req.apiKey ? 'api_key' : 'user',
       };
     }
+    await this.subscriptions?.request(req, organizationId, resolved.principal === 'user' ? resolved.userId : null);
     req.membership = resolved;
     RequestContext.patch({ organizationId });
     return resolved;

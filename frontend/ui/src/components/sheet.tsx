@@ -12,7 +12,7 @@ export const SheetTrigger = SheetPrimitive.Trigger;
 export const SheetClose = SheetPrimitive.Close;
 
 const sheetVariants = cva(
-  "fixed z-50 flex flex-col gap-4 bg-card text-card-foreground shadow-2xl outline-none transition ease-in-out data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:duration-200 data-[state=open]:duration-300",
+  "fixed z-50 flex max-h-dvh max-w-full flex-col overflow-y-auto overscroll-contain [overflow-wrap:anywhere] gap-4 bg-card text-card-foreground shadow-2xl outline-none transition ease-in-out data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:duration-200 data-[state=open]:duration-300",
   {
     variants: {
       side: {
@@ -48,10 +48,10 @@ export function SheetContent({ side, className, showClose = true, children, ...p
 }
 
 export function SheetHeader({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("flex flex-col gap-1.5 p-5 pr-12", className)} {...props} />;
+  return <div className={cn("flex shrink-0 flex-col gap-1.5 p-5 pr-12", className)} {...props} />;
 }
 export function SheetFooter({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("mt-auto flex flex-col gap-2 p-5", className)} {...props} />;
+  return <div className={cn("mt-auto flex shrink-0 flex-col gap-2 p-5", className)} {...props} />;
 }
 export function SheetTitle({ className, ...props }: React.ComponentProps<typeof SheetPrimitive.Title>) {
   return <SheetPrimitive.Title className={cn("text-lg font-bold", className)} {...props} />;

@@ -1,4 +1,5 @@
-import { Alert, Checkbox, FormField, Input, Label, PasswordInput } from "@wavenexa/ui";
+import { AuthField } from "./AuthField";
+import { Alert, Checkbox, Input, Label, PasswordInput } from "@wavenexa/ui";
 import { Lock, Mail } from "lucide-react";
 import { Link, dynamic } from "@/shared/controllers/router";
 import { PanelSkeleton } from "@/shared/views/components/lazy";
@@ -45,12 +46,12 @@ export function LoginForm({ login }: { login: LoginFormState }) {
           e.preventDefault();
           void login.submit();
         }}
-        className="grid gap-3.5"
+        className="grid gap-1"
       >
         {notice && <Alert variant="success" title={notice} />}
         {oauthError && <Alert variant="destructive" title={oauthError} />}
         {errors.form && <Alert variant="destructive" title={errors.form} />}
-        <FormField label="Email" error={errors.email}>
+        <AuthField label="Email Address" error={errors.email}>
           <Input
             ref={login.emailRef}
             type="email"
@@ -62,12 +63,13 @@ export function LoginForm({ login }: { login: LoginFormState }) {
             placeholder="you@company.com"
             size="md"
             startAdornment={<Mail />}
-            onChange={(e) => login.setEmail(e.target.value)}
+            {...login.bind("email")}
           />
-        </FormField>
-        <FormField label="Password" error={errors.password}>
+        </AuthField>
+        <AuthField label="Password" error={errors.password}>
           <PasswordInput
             ref={login.passwordRef}
+            {...login.bind("password")}
             readOnly
             onFocus={(event) => { event.currentTarget.readOnly = false; }}
             autoComplete="new-password"
@@ -76,8 +78,8 @@ export function LoginForm({ login }: { login: LoginFormState }) {
             size="md"
             startAdornment={<Lock />}
           />
-        </FormField>
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        </AuthField>
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
           <div className="flex items-center gap-2.5">
             <Checkbox id="remember" checked={login.rememberMe} onCheckedChange={(v) => login.setRememberMe(v === true)} />
             <Label htmlFor="remember" className="font-normal text-ink-600">

@@ -1,7 +1,9 @@
+import { checkTrials } from './check-trials.mjs';
 import assert from "node:assert/strict";
 
 export async function checkLocal(app) {
   const { prisma: db, services } = app.container;
+  await checkTrials(app);
   const base = app.url;
   const res = await fetch(base + "/api/v1/health/db");
   assert.equal(res.status, 200);

@@ -16,7 +16,7 @@ export function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section id={id} aria-labelledby={labelledBy ?? `${id}-title`} className={cn("relative py-20 sm:py-24", className)}>
+    <section id={id} aria-labelledby={labelledBy ?? `${id}-title`} className={cn("relative py-12 sm:py-20 lg:py-24", className)}>
       <div className={cn("container-site", containerClassName)}>{children}</div>
     </section>
   );
@@ -64,7 +64,7 @@ export function SectionHeading({
       className={cn("flex max-w-3xl flex-col gap-4", align === "center" ? "mx-auto items-center text-center" : "items-start text-left", className)}
     >
       {kicker && <Kicker>{kicker}</Kicker>}
-      <Heading id={`${id}-title`} className="text-balance text-3xl font-extrabold tracking-[-0.03em] text-foreground sm:text-4xl lg:text-5xl">
+      <Heading id={`${id}-title`} className="text-balance [overflow-wrap:anywhere] text-[clamp(1.6rem,7vw,1.875rem)] font-extrabold tracking-[-0.03em] text-foreground sm:text-4xl lg:text-5xl">
         {title} {highlight && <span className="text-gradient">{highlight}</span>}
       </Heading>
       {lead && <p className="text-pretty text-base leading-relaxed text-muted-foreground sm:text-lg">{lead}</p>}

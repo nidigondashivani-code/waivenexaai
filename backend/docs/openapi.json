@@ -21043,6 +21043,151 @@
      }
     }
    }
+  },
+  "/api/v1/organizations/{organizationId}/trial": {
+   "get": {
+    "operationId": "trialStatus",
+    "parameters": [
+     {
+      "name": "organizationId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid"
+      }
+     }
+    ],
+    "tags": [
+     "billing"
+    ],
+    "responses": {
+     "200": {
+      "description": "Success"
+     },
+     "403": {
+      "description": "Access denied"
+     }
+    }
+   }
+  },
+  "/api/v1/organizations/{organizationId}/trial/request": {
+   "post": {
+    "operationId": "requestUpgrade",
+    "parameters": [
+     {
+      "name": "organizationId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid"
+      }
+     }
+    ],
+    "tags": [
+     "billing"
+    ],
+    "responses": {
+     "200": {
+      "description": "Success"
+     },
+     "403": {
+      "description": "Access denied"
+     }
+    }
+   }
+  },
+  "/api/v1/platform/trials": {
+   "get": {
+    "operationId": "listTrials",
+    "parameters": [],
+    "tags": [
+     "billing"
+    ],
+    "responses": {
+     "200": {
+      "description": "Success"
+     },
+     "403": {
+      "description": "Access denied"
+     }
+    }
+   }
+  },
+  "/api/v1/platform/trials/logs": {
+   "get": {
+    "operationId": "trialLog",
+    "parameters": [],
+    "tags": [
+     "billing"
+    ],
+    "responses": {
+     "200": {
+      "description": "Success"
+     },
+     "403": {
+      "description": "Access denied"
+     }
+    }
+   }
+  },
+  "/api/v1/platform/trials/policy": {
+   "post": {
+    "operationId": "configureTrials",
+    "parameters": [],
+    "tags": [
+     "billing"
+    ],
+    "responses": {
+     "200": {
+      "description": "Success"
+     },
+     "403": {
+      "description": "Access denied"
+     }
+    }
+   }
+  },
+  "/api/v1/platform/trials/{id}": {
+   "post": {
+    "operationId": "manageTrial",
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid"
+      }
+     }
+    ],
+    "tags": [
+     "billing"
+    ],
+    "responses": {
+     "200": {
+      "description": "Success"
+     },
+     "403": {
+      "description": "Access denied"
+     }
+    }
+   }
+  },
+  "/api/v1/public/platform": {
+   "get": {
+    "operationId": "publicPlatform",
+    "tags": [
+     "public"
+    ],
+    "responses": {
+     "200": {
+      "description": "Public platform totals"
+     }
+    }
+   }
   }
  },
  "info": {

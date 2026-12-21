@@ -5,6 +5,8 @@
  */
 import type { VoiceProviderKey, VoiceSettings } from "@/features/voice-platform/shared/models/types";
 import type { CloneResult, ProviderConnectionResult, ProviderHealthResult, ProviderVoice, Transcription } from "../core/types";
+import { readActiveOrganizationId } from "@/services/auth/active-organization";
+import { tokenStore } from "@/services/api/client";
 import { API_URL } from "@/config/runtime";
 import { PROVIDER_CONFIG_HEADER, PROVIDER_KEY_HEADER } from "./constants";
 
@@ -53,6 +55,11 @@ export function voiceGateway(provider: VoiceProviderKey, creds: GatewayCredentia
   async function call(method: string, path: string, body?: BodyInit, extra: Record<string, string> = {}): Promise<Response> {
     let res: Response;
     try {
+      if (!opts.origin && !opts.fetch) {
+        const token = tokenStore.get();
+        const org = readActiveOrganizationId();
+        if (token && org) extra = { ...extra, Authorization: "Bearer " + token, "x-organization-id": org };
+      }
       res = await doFetch(`${base}${path}`, { method, headers: { ...headers, ...extra }, body });
     } catch {
       throw new GatewayError(503, "GATEWAY_UNREACHABLE", "The voice gateway could not be reached.");

@@ -1,7 +1,8 @@
+import { TrialBoundary } from "./trial-boundary";
 import { Logo } from "@/components/branding/Logo";
 import * as React from "react";
 import { usePathname, useRouter } from "@/shared/controllers/router";
-import { MotionFeatures, SidebarInset, SidebarProvider, Skeleton, Spinner, TooltipProvider } from "@wavenexa/ui";
+import { useBreakpoint, MotionFeatures, SidebarInset, SidebarProvider, Skeleton, Spinner, TooltipProvider } from "@wavenexa/ui";
 import { routes } from "@/config/routes";
 import { useRequireAuth } from "@/controllers/providers/auth-provider";
 import { ConfirmProvider } from "@/shared/views/components/confirm-dialog";
@@ -35,14 +36,17 @@ function ShellSkeleton() {
 }
 
 function Shell({ children }: { children: React.ReactNode }) {
+  const tablet = !useBreakpoint("lg");
+  const [tabletCollapsed, setTabletCollapsed] = React.useState(true);
   const required = dashboardPermission(usePathname());
   const { permissions } = useOrg();
   const blocked = required && !permissions.has(required);
   const [collapsed, setCollapsed] = React.useState(() => localStorage.getItem(COLLAPSED_KEY) === "1");
   return (
     <SidebarProvider
-      collapsed={collapsed}
+      collapsed={tablet ? tabletCollapsed : collapsed}
       onCollapsedChange={(value) => {
+        if (tablet) return setTabletCollapsed(value);
         localStorage.setItem(COLLAPSED_KEY, value ? "1" : "0");
         setCollapsed(value);
       }}
@@ -50,8 +54,8 @@ function Shell({ children }: { children: React.ReactNode }) {
       <AppSidebar />
       <SidebarInset>
         <DashboardTopbar />
-        <main id="main" className="flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-          <div className="mx-auto w-full max-w-7xl">{blocked ? <ErrorState error={{ status: 403 }} /> : children}</div>
+        <main id="main" className="min-w-0 flex-1 px-3 py-4 min-[375px]:px-4 sm:py-6 sm:px-6 lg:px-8 lg:py-8">
+          <div className="@container/workspace mx-auto w-full min-w-0 max-w-7xl [overflow-wrap:anywhere]"><TrialBoundary>{blocked ? <ErrorState error={{ status: 403 }} /> : children}</TrialBoundary></div>
         </main>
       </SidebarInset>
     </SidebarProvider>

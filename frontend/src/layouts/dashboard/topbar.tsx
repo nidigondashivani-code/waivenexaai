@@ -50,7 +50,7 @@ export function DashboardTopbar() {
           <>
             <SidebarTrigger />
             <span aria-hidden className="mx-1 hidden h-5 w-px bg-border sm:block" />
-            <div className="hidden items-center gap-1 lg:flex">
+            <div className="flex min-w-0 items-center gap-1 max-md:hidden [&>button]:min-w-0 [&>button]:shrink">
               <OrganizationSwitcher />
               <span aria-hidden className="text-muted-foreground/50">/</span>
               <WorkspaceSwitcher />
@@ -68,14 +68,14 @@ export function DashboardTopbar() {
             <button
               type="button"
               onClick={() => setSearchOpen(true)}
-              className="hidden h-9 w-56 items-center gap-2 rounded-lg border border-input bg-surface px-3 text-sm text-muted-foreground shadow-xs transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40 md:flex"
+              className="hidden h-9 w-56 items-center gap-2 rounded-lg border border-input bg-surface px-3 text-sm text-muted-foreground shadow-xs transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40 xl:flex"
               aria-label="Search (Ctrl K)"
             >
               <Search className="size-4" aria-hidden />
               <span className="flex-1 text-left">Search…</span>
               <Kbd>Ctrl K</Kbd>
             </button>
-            <Button variant="ghost" size="icon-sm" className="md:hidden" aria-label="Search" onClick={() => setSearchOpen(true)}>
+            <Button variant="ghost" size="icon-sm" className="xl:hidden" aria-label="Search" onClick={() => setSearchOpen(true)}>
               <Search />
             </Button>
             <QuickActions />

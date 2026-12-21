@@ -27,7 +27,7 @@ export function createRouteGuards({ config, services }: Container): RouteGuards 
     ...createRateLimiters(config, services.rateLimitStorage),
     authenticate: createAuthenticate(services.apiKeyAuthService, services.tokenService, services.sessionService),
     requireRoles: createRequireRoles(services.membershipResolver),
-    requirePermissions: createRequirePermissions(services.membershipResolver),
+    requirePermissions: createRequirePermissions(services.membershipResolver, services.subscriptionGuard),
     oauth: createOAuth(config),
     storageUpload: (field) =>
       uploadFile(field, {

@@ -69,7 +69,7 @@ function Fact({ label, children }: { label: string; children: React.ReactNode })
   return (
     <div className="min-w-0">
       <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className="mt-0.5 truncate text-sm font-semibold">{children}</dd>
+      <dd className="mt-0.5 break-words text-sm font-semibold">{children}</dd>
     </div>
   );
 }
@@ -91,7 +91,7 @@ function Bubble({ turn, agentName, customerName, index }: { turn: ConversationTu
       transition={{ duration: 0.2, delay: Math.min(index * 0.025, 0.4) }}
       className={cn("flex min-w-0", agent ? "justify-start" : "justify-end")}
     >
-      <div className={cn("grid max-w-[88%] gap-1 sm:max-w-[78%]", agent ? "justify-items-start" : "justify-items-end")}>
+      <div className={cn("grid min-w-0 grid-cols-1 [overflow-wrap:anywhere] max-w-[92%] gap-1 sm:max-w-[78%]", agent ? "justify-items-start" : "justify-items-end")}>
         <div className="flex flex-wrap items-center gap-1.5 text-2xs text-muted-foreground">
           <span className="font-semibold text-foreground">{agent ? `${agentName} (AI)` : customerName}</span>
           <span className="font-mono tabular-nums">{mmss(turn.atMs)}</span>
@@ -157,7 +157,7 @@ function DetailSkeleton() {
   return (
     <div className="grid gap-4" aria-busy="true" aria-label="Loading conversation">
       <Skeleton className="h-24 w-full rounded-2xl" />
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-4 @4xl/workspace:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <Skeleton className="h-[28rem] w-full rounded-2xl" />
         <div className="grid gap-4">
           <Skeleton className="h-40 w-full rounded-2xl" />
@@ -177,7 +177,7 @@ function Body({ c }: { c: VoiceConversationDetail }) {
     <>
       <Card className="relative overflow-hidden border-border bg-surface/70 backdrop-blur-md">
         <div aria-hidden className="pointer-events-none absolute -right-20 -top-20 size-56 rounded-full bg-primary/10 blur-3xl" />
-        <dl className="relative grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-7">
+        <dl className="relative grid grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-4">
           <Fact label="Customer">{c.customer.name}</Fact>
           <Fact label="Agent">{agentName}</Fact>
           <Fact label="Channel">{channel}</Fact>
@@ -195,7 +195,7 @@ function Body({ c }: { c: VoiceConversationDetail }) {
         </dl>
       </Card>
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-4 @4xl/workspace:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <div className="grid min-w-0 content-start gap-4">
           <Card className="min-w-0">
             <CardHeader>

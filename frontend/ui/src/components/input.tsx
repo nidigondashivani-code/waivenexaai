@@ -44,13 +44,13 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
         ref={ref}
         type={type}
         aria-invalid={invalid || props["aria-invalid"] || undefined}
-        className={cn(inputVariants({ size }), startAdornment && "pl-9", endAdornment && "pr-10", className)}
+        className={cn(inputVariants({ size }), startAdornment && "pl-9", endAdornment && "pr-10 max-sm:pr-12", className)}
         {...props}
       />
     );
     if (!startAdornment && !endAdornment) return input;
     return (
-      <div className={cn("relative flex w-full items-center", wrapperClassName)}>
+      <div className={cn("relative flex min-w-0 w-full max-w-full items-center", wrapperClassName)}>
         {startAdornment && (
           <span className="pointer-events-none absolute left-3 flex items-center text-muted-foreground [&_svg]:size-4">{startAdornment}</span>
         )}
@@ -76,7 +76,7 @@ export const PasswordInput = React.forwardRef<HTMLInputElement, Omit<InputProps,
           onClick={() => setVisible((v) => !v)}
           aria-label={visible ? "Hide password" : "Show password"}
           aria-pressed={visible}
-          className="grid size-7 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          className="grid size-7 max-sm:size-9 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
         >
           {visible ? <EyeOff /> : <Eye />}
         </button>

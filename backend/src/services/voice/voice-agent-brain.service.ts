@@ -1,3 +1,4 @@
+import type { SubscriptionGuard } from '#app/services/billing/subscription-guard.js';
 import { HttpException } from '#app/utils/http-exceptions.js';
 import { LlmError, type ChatReply, type ChatRequest } from '#app/services/ai/llm/llm-provider.interface.js';
 import { LlmService } from '#app/services/ai/llm/llm.service.js';
@@ -28,6 +29,7 @@ export class VoiceAgentBrainService {
     private readonly llm: LlmService,
     private readonly settings: SettingsService,
     private readonly speech: VoiceSpeechService,
+    private readonly subscriptions?: SubscriptionGuard,
   ) {}
 
   /** The model request for one turn: the agent persona, the org's AI defaults, history and the message. */
@@ -62,6 +64,7 @@ export class VoiceAgentBrainService {
     const { request, language, handoffMessage } = await this.prepare(caller, agentId, dto, signal);
     let llm;
     try {
+      await this.subscriptions?.provider(caller.organizationId);
       llm = await this.llm.chat(request);
     } catch (e) {
       if (e instanceof LlmError) throw voiceError(e.status, `LLM_${e.code}`, e.message);
@@ -144,6 +147,7 @@ export class VoiceAgentBrainService {
     };
 
     let llm: ChatReply;
+    await this.subscriptions?.provider(caller.organizationId);
     const stream = this.llm.chatStream(request);
     try {
       while (true) {

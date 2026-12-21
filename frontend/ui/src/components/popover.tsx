@@ -17,7 +17,7 @@ export function PopoverContent({ className, align = "center", sideOffset = 6, ..
       <PopoverPrimitive.Content
         align={align}
         sideOffset={sideOffset}
-        className={cn(floatingSurface, "w-72 origin-(--radix-popover-content-transform-origin) p-4 outline-none", className)}
+        className={cn(floatingSurface, "w-72 max-w-[min(calc(100vw-1.5rem),var(--radix-popover-content-available-width))] max-h-(--radix-popover-content-available-height) overflow-y-auto overscroll-contain origin-(--radix-popover-content-transform-origin) p-4 outline-none", className)}
         {...props}
       />
     </PopoverPrimitive.Portal>

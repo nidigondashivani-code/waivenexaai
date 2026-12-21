@@ -48,7 +48,7 @@ describe('Auth flow (e2e, in-memory Prisma)', () => {
       code: 'VALIDATION_FAILED',
     });
     expect(res.body.message).toEqual(
-      expect.arrayContaining(['property isAdmin should not exist', 'Enter a valid email address.']),
+      expect.arrayContaining(['property isAdmin should not exist', 'Please enter a valid email address.']),
     );
     expect(res.headers['x-request-id']).toBe('test-req-1');
   });

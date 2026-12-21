@@ -162,9 +162,9 @@ export function DataTable<T>({
   const showToolbar = !!state || !!toolbar || !!onExport;
 
   return (
-    <div className={cn("grid gap-3", className)}>
+    <div className={cn("grid min-w-0 grid-cols-1 gap-3", className)}>
       {showToolbar && (
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
           {state && onStateChange && (
             <DebouncedSearch
               value={state.search}
@@ -202,7 +202,7 @@ export function DataTable<T>({
               Reset
             </Button>
           )}
-          <div className="flex items-center gap-2 sm:ml-auto">
+          <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
             {fetching && !loading && <span className="text-xs text-muted-foreground" aria-live="polite">Updating…</span>}
             {onExport && (
               <Button variant="outline" size="sm" leftIcon={<Download />} onClick={onExport}>
@@ -241,7 +241,7 @@ export function DataTable<T>({
                 </TableHead>
               )}
               {columns.map((c) => (
-                <TableHead key={c.id} className={cn(c.hideOnMobile && "hidden md:table-cell", c.headerClassName)} aria-sort={c.sortField && state?.sort === c.sortField ? (state.order === "asc" ? "ascending" : "descending") : undefined}>
+                <TableHead key={c.id} className={c.headerClassName} aria-sort={c.sortField && state?.sort === c.sortField ? (state.order === "asc" ? "ascending" : "descending") : undefined}>
                   {c.sortField && onSort ? (
                     <TableSortButton direction={state?.sort === c.sortField ? (state.order ?? "asc") : false} onClick={() => onSort(c.sortField!)}>
                       {c.header}
@@ -294,7 +294,7 @@ export function DataTable<T>({
                       </TableCell>
                     )}
                     {columns.map((c) => (
-                      <TableCell key={c.id} className={cn(c.hideOnMobile && "hidden md:table-cell", c.className)}>
+                      <TableCell key={c.id} className={c.className}>
                         {c.cell(row)}
                       </TableCell>
                     ))}
@@ -331,8 +331,8 @@ export function DataTable<T>({
       )}
 
       {state && onStateChange && total > 0 && (
-        <div className="flex flex-col items-center justify-between gap-3 text-sm text-muted-foreground sm:flex-row">
-          <div className="flex items-center gap-3">
+        <div className="flex flex-col items-center justify-between gap-3 text-sm text-muted-foreground sm:flex-row sm:flex-wrap">
+          <div className="flex flex-wrap items-center justify-center gap-3">
             <span>
               {(state.page - 1) * state.pageSize + 1}–{Math.min(state.page * state.pageSize, total)} of {total.toLocaleString()}
             </span>

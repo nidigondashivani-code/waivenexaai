@@ -5,8 +5,8 @@ import { useOrg } from "@/shared/services/hooks/use-organization";
 import { knowledgeRequest } from "@/features/knowledge-platform/services/api";
 import type { Base, Collection, PageResult } from "@/features/knowledge-platform/models/types";
 
-export const fieldStyle = "w-full rounded-lg border border-border bg-background px-3 py-2 text-sm";
-export const panel = "rounded-xl border border-border bg-card p-4 sm:p-5";
+export const fieldStyle = "min-w-0 max-w-full w-full rounded-lg border border-border bg-background px-3 py-2 text-sm";
+export const panel = "min-w-0 rounded-xl border border-border bg-card p-4 sm:p-5";
 
 /** True while the response mentions a document version that is still being indexed. */
 const isIndexing = (data: unknown) => !!data && /"status":"(QUEUED|PROCESSING)"/.test(JSON.stringify(data));
@@ -33,7 +33,7 @@ export function useKnowledgeWrite() {
 }
 
 export function Field({ label, children }: { label: string; children: ReactNode }) {
-  return <label className="grid gap-1.5 text-sm font-medium">{label}{children}</label>;
+  return <label className="grid grid-cols-1 gap-1.5 text-sm font-medium">{label}{children}</label>;
 }
 
 export function TextField({ label, name, value, required, type = "text" }: {
@@ -76,7 +76,7 @@ export function QueryState({ pending, error, empty }: { pending?: boolean; error
 }
 
 export function DataTable({ headers, rows }: { headers: string[]; rows: ReactNode[][] }) {
-  return <div className="overflow-x-auto rounded-xl border border-border bg-card">
+  return <div tabIndex={0} role="region" aria-label="Knowledge records" className="min-w-0 max-w-full overscroll-x-contain [overflow-wrap:normal] overflow-x-auto rounded-xl border border-border bg-card">
     <table className="w-full text-left text-sm">
       <thead className="border-b border-border bg-muted/50"><tr>{headers.map((header) =>
         <th key={header} scope="col" className="whitespace-nowrap px-4 py-3 font-semibold">{header}</th>)}</tr></thead>
@@ -89,7 +89,7 @@ export function DataTable({ headers, rows }: { headers: string[]; rows: ReactNod
 }
 
 export function Pager({ next, after, setAfter }: { next?: string | null; after: string; setAfter: (value: string) => void }) {
-  return (after || next) && <div className="flex gap-2">
+  return (after || next) && <div className="flex flex-wrap gap-2">
     <Button variant="outline" size="sm" disabled={!after} onClick={() => setAfter("")}>First page</Button>
     <Button variant="outline" size="sm" disabled={!next} onClick={() => setAfter(next!)}>Next page</Button>
   </div>;

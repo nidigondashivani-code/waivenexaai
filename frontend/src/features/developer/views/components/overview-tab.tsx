@@ -22,11 +22,11 @@ export function OverviewTab({ onNavigate }: { onNavigate: (tab: string) => void 
   const base = orgBaseUrl(organizationId);
 
   return (
-    <div className="grid gap-6">
+    <div className="grid grid-cols-1 gap-6">
       {error ? (
         <ErrorState error={error} onRetry={() => refetch()} />
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-4 @xl/workspace:grid-cols-2 @5xl/workspace:grid-cols-4">
           {isLoading || !data ? (
             Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-28 rounded-2xl" />)
           ) : (
@@ -40,34 +40,34 @@ export function OverviewTab({ onNavigate }: { onNavigate: (tab: string) => void 
         </div>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 @3xl/workspace:grid-cols-2">
         <SectionCard title="Connection details" description="Everything a client needs to talk to this organization.">
-          <dl className="grid gap-4 text-sm">
-            <div className="grid gap-1.5">
+          <dl className="grid grid-cols-1 gap-4 text-sm">
+            <div className="grid grid-cols-1 gap-1.5">
               <dt className="text-muted-foreground">API base URL</dt>
               <dd>
                 <CodeValue value={API_URL} />
               </dd>
             </div>
-            <div className="grid gap-1.5">
+            <div className="grid grid-cols-1 gap-1.5">
               <dt className="text-muted-foreground">Organization base URL</dt>
               <dd>
                 <CodeValue value={base} />
               </dd>
             </div>
-            <div className="grid gap-1.5">
+            <div className="grid grid-cols-1 gap-1.5">
               <dt className="text-muted-foreground">Organization ID</dt>
               <dd>
                 <CodeValue value={organizationId} />
               </dd>
             </div>
-            <div className="grid gap-1.5">
+            <div className="grid grid-cols-1 gap-1.5">
               <dt className="text-muted-foreground">Authentication</dt>
               <dd className="flex flex-wrap gap-1.5">
-                <Badge variant="secondary" className="font-mono">
+                <Badge variant="secondary" className="max-w-full whitespace-normal font-mono">
                   x-api-key: wnk_…
                 </Badge>
-                <Badge variant="outline" className="font-mono">
+                <Badge variant="outline" className="max-w-full whitespace-normal font-mono">
                   Authorization: Bearer wnk_…
                 </Badge>
               </dd>
@@ -76,10 +76,10 @@ export function OverviewTab({ onNavigate }: { onNavigate: (tab: string) => void 
         </SectionCard>
 
         <SectionCard title="Documentation" description="Interactive reference generated from the live API.">
-          <div className="grid gap-3">
+          <div className="grid grid-cols-1 gap-3">
             <a href={API_DOCS_URL} target="_blank" rel="noreferrer" className="group flex items-center gap-3 rounded-xl border border-border p-3.5 transition-colors hover:border-primary/40 hover:bg-primary-soft/30">
               <BookOpen className="size-5 text-primary" aria-hidden />
-              <span className="grid flex-1">
+              <span className="grid min-w-0 flex-1 grid-cols-1">
                 <span className="text-sm font-semibold">API reference (Swagger)</span>
                 <span className="text-xs text-muted-foreground">Every endpoint, schema and error code. Try requests with your key.</span>
               </span>
@@ -87,7 +87,7 @@ export function OverviewTab({ onNavigate }: { onNavigate: (tab: string) => void 
             </a>
             <a href={OPENAPI_JSON_URL} target="_blank" rel="noreferrer" className="group flex items-center gap-3 rounded-xl border border-border p-3.5 transition-colors hover:border-primary/40 hover:bg-primary-soft/30">
               <AppWindow className="size-5 text-primary" aria-hidden />
-              <span className="grid flex-1">
+              <span className="grid min-w-0 flex-1 grid-cols-1">
                 <span className="text-sm font-semibold">OpenAPI document (JSON)</span>
                 <span className="text-xs text-muted-foreground">Generate a typed client in any language.</span>
               </span>
@@ -101,7 +101,7 @@ export function OverviewTab({ onNavigate }: { onNavigate: (tab: string) => void 
       </div>
 
       <SectionCard title="Quickstart" description="From zero to your first authenticated request.">
-        <ol className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <ol className="grid grid-cols-1 gap-4 @xl/workspace:grid-cols-2 @5xl/workspace:grid-cols-4">
           {STEPS.map((s, i) => (
             <li key={s.title} className="grid content-start gap-2 rounded-xl border border-border p-4">
               <span className="grid size-7 place-items-center rounded-full bg-primary-soft text-xs font-bold text-primary-soft-foreground">{i + 1}</span>

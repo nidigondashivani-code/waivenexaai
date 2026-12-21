@@ -37,12 +37,11 @@ function renderForm() {
   return userEvent.setup();
 }
 
-async function fillValid(user: ReturnType<typeof userEvent.setup>) {
+function fillValid() {
   type(/^Full Name/, "Asha Rao");
   type(/^Email Address/, "Founder@Example.com");
   type(/^Password/, PASSWORD);
   type(/^Confirm Password/, PASSWORD);
-  await user.click(screen.getByRole("checkbox"));
 }
 
 const createAccount = (user: ReturnType<typeof userEvent.setup>) => user.click(screen.getByRole("button", { name: "Create Account" }));
@@ -67,7 +66,7 @@ it("shows nothing while typing before the first attempt", () => {
 it("validates every field at once on submit, marks them invalid and calls no API", async () => {
   const user = renderForm();
   await createAccount(user);
-  for (const message of ["Full name is required.", "Email address is required.", "Password is required.", "Confirm password is required.", "You must accept the Terms and Conditions."]) {
+  for (const message of ["Full name is required.", "Email address is required.", "Password is required.", "Please confirm your password."]) {
     expect(await screen.findByText(message)).toBeTruthy();
   }
   for (const label of [/^Full Name/, /^Email Address/, /^Password/, /^Confirm Password/]) {
@@ -88,14 +87,14 @@ it("re-checks fields as they are corrected after the first attempt", async () =>
   type(/^Confirm Password/, "Abcdefg1?");
   expect(await screen.findByText("Passwords do not match.")).toBeTruthy();
   type(/^Email Address/, "bad");
-  expect(await screen.findByText("Enter a valid email address.")).toBeTruthy();
+  expect(await screen.findByText("Please enter a valid email address.")).toBeTruthy();
 });
 
 it("sends only the accepted fields once, then moves to the code step", async () => {
   let resolve!: (v: unknown) => void;
   register.mockReturnValue(new Promise((r) => (resolve = r)));
   const user = renderForm();
-  await fillValid(user);
+  fillValid();
   await createAccount(user);
   await user.keyboard("{Enter}");
   expect(register).toHaveBeenCalledTimes(1);
@@ -109,7 +108,7 @@ it("verifies the 4-digit code and routes like any sign-in", async () => {
   register.mockResolvedValue({ verificationRequired: true, otp: OTP });
   verifyEmail.mockResolvedValue({ accessToken: "t" });
   const user = renderForm();
-  await fillValid(user);
+  fillValid();
   await createAccount(user);
   await screen.findByRole("heading", { name: "Verify Your Email" });
   await user.click(screen.getAllByRole("textbox", { name: /of 4/ })[0]!);
@@ -121,20 +120,33 @@ it("verifies the 4-digit code and routes like any sign-in", async () => {
 it("shows API errors under their fields and keeps an email-taken error while other fields change", async () => {
   register.mockRejectedValue(new ApiError(409, { code: "EMAIL_TAKEN", message: "Taken" } as never));
   const user = renderForm();
-  await fillValid(user);
+  fillValid();
   await createAccount(user);
-  await screen.findByText(/already exists/);
+  await screen.findByText(/Unable to register/);
   type(/^Full Name/, "Asha R");
-  expect(screen.getByText(/already exists/)).toBeTruthy();
+  expect(screen.getByText(/Unable to register/)).toBeTruthy();
   type(/^Email Address/, "other@example.com");
-  await waitFor(() => expect(screen.queryByText(/already exists/)).toBeNull());
+  await waitFor(() => expect(screen.queryByText(/Unable to register/)).toBeNull());
 });
 
 it("puts a server password rejection under the password field", async () => {
   register.mockRejectedValue(new ApiError(400, { code: "WEAK_PASSWORD", message: "This password is too common. Choose a less predictable one." } as never));
   const user = renderForm();
-  await fillValid(user);
+  fillValid();
   await createAccount(user);
   await screen.findByText("This password is too common. Choose a less predictable one.");
   expect(field(/^Password/).getAttribute("aria-invalid")).toBe("true");
+});
+
+it("checks blurred fields and rechecks confirmation when the password changes", () => {
+  renderForm();
+  fireEvent.blur(field(/^Full Name/));
+  expect(screen.getByText("Full name is required.")).toBeTruthy();
+  expect(field(/^Email Address/).hasAttribute("aria-invalid")).toBe(false);
+  fillValid();
+  fireEvent.blur(field(/^Confirm Password/));
+  type(/^Password/, PASSWORD + "2");
+  expect(screen.getByText("Passwords do not match.")).toBeTruthy();
+  type(/^Password/, PASSWORD);
+  expect(field(/^Confirm Password/).hasAttribute("aria-invalid")).toBe(false);
 });

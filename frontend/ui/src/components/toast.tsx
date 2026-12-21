@@ -14,6 +14,7 @@ export function Toaster(props: ToasterProps) {
     <Sonner
       theme={(resolvedTheme as ToasterProps["theme"]) ?? "system"}
       position="bottom-right"
+      mobileOffset={16}
       gap={10}
       icons={{
         success: <CheckCircle2 className="size-4.5 text-success" />,
@@ -24,7 +25,7 @@ export function Toaster(props: ToasterProps) {
       }}
       toastOptions={{
         classNames: {
-          toast: "group !rounded-xl !border !border-border !bg-popover !text-popover-foreground !shadow-lg !font-sans !gap-3 !p-4",
+          toast: "group [overflow-wrap:anywhere] !rounded-xl !border !border-border !bg-popover !text-popover-foreground !shadow-lg !font-sans !gap-3 !p-4",
           title: "!text-sm !font-semibold",
           description: "!text-xs !text-muted-foreground",
           actionButton: "!rounded-md !bg-primary !text-primary-foreground !font-semibold",

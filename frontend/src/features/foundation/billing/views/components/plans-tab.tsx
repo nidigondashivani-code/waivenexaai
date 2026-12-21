@@ -1,10 +1,11 @@
+import { PriceNote, useCurrency } from "@/currency";
 import * as React from "react";
 import { dynamic } from "@/shared/controllers/router";
 import { Badge, Button, Card, Skeleton, Tabs, TabsList, TabsTrigger, cn } from "@wavenexa/ui";
 import { Check } from "lucide-react";
 import { ErrorState, formatNumber, useCan } from "@/shared";
 import { usePlans } from "@/features/foundation/billing/services/api";
-import { formatMoney, type BillingCycle, type Plan, type PlanLimits } from "@/features/foundation/billing/models/types";
+import { type BillingCycle, type Plan, type PlanLimits } from "@/features/foundation/billing/models/types";
 
 // Mounted only while a plan change is being confirmed: the dialog downloads on first use.
 const ChangePlanDialog = dynamic(() => import("./change-plan-dialog").then((m) => m.ChangePlanDialog), { loading: () => null });
@@ -20,6 +21,7 @@ const LIMIT_ROWS: { key: keyof PlanLimits; label: string; fmt: (n: number) => st
 
 /** Plan comparison with monthly / yearly pricing; choosing a plan opens the change dialog. */
 export function PlansTab() {
+  const display = useCurrency();
   const { data, isLoading, error, refetch } = usePlans();
   const canManage = useCan("billing:manage");
   const [cycle, setCycle] = React.useState<BillingCycle | null>(null);
@@ -27,7 +29,7 @@ export function PlansTab() {
 
   if (isLoading) {
     return (
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-4 @xl/workspace:grid-cols-2 @6xl/workspace:grid-cols-4">
         {Array.from({ length: 4 }, (_, i) => (
           <Skeleton key={i} className="h-96 rounded-2xl" />
         ))}
@@ -37,7 +39,7 @@ export function PlansTab() {
   if (error || !data) return <ErrorState error={error} onRetry={() => refetch()} />;
   const activeCycle = cycle ?? data.currentCycle;
   const yearlySaving = (p: Plan) => (p.monthlyPrice > 0 ? Math.round((1 - p.yearlyPrice / (p.monthlyPrice * 12)) * 100) : 0);
-  const maxSaving = Math.max(0, ...data.plans.map(yearlySaving));
+  const maxSaving = Object.keys(display.settings.prices).length ? 0 : Math.max(0, ...data.plans.map(yearlySaving));
 
   return (
     <div className="grid gap-4">
@@ -48,9 +50,9 @@ export function PlansTab() {
             <TabsTrigger value="YEARLY">Yearly{maxSaving > 0 ? ` · save up to ${maxSaving}%` : ""}</TabsTrigger>
           </TabsList>
         </Tabs>
-        <p className="text-sm text-muted-foreground">Prices in {data.currency}. Change the currency in Billing details.</p>
+        <p className="text-sm text-muted-foreground"><PriceNote /></p>
       </div>
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-4 @xl/workspace:grid-cols-2 @6xl/workspace:grid-cols-4">
         {data.plans.map((p) => {
           const price = activeCycle === "YEARLY" ? p.yearlyPrice : p.monthlyPrice;
           const isCurrent = p.current && activeCycle === data.currentCycle;
@@ -62,10 +64,10 @@ export function PlansTab() {
               </div>
               <p className="min-h-10 text-sm text-muted-foreground">{p.description}</p>
               <p className="tabular-nums">
-                <span className="text-3xl font-extrabold">{price === 0 ? "Free" : formatMoney(price, data.currency)}</span>
+                <span className="text-2xl break-words font-extrabold">{price === 0 ? "Free" : display.price(p.id,activeCycle==="YEARLY"?"yearly":"monthly",price/100,data.currency)}</span>
                 {price > 0 && <span className="text-sm text-muted-foreground"> / {activeCycle === "YEARLY" ? "year" : "month"}</span>}
               </p>
-              {canManage && (
+              {canManage && !data.approvalRequired && (
                 <Button variant={p.recommended && !isCurrent ? "primary" : "outline"} disabled={isCurrent} onClick={() => setTarget(p)}>
                   {isCurrent ? "Your plan" : p.rank > (data.plans.find((x) => x.current)?.rank ?? 0) ? `Upgrade to ${p.name}` : p.current ? `Switch to ${activeCycle.toLowerCase()}` : `Switch to ${p.name}`}
                 </Button>

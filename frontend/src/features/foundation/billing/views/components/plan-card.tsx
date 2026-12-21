@@ -1,3 +1,4 @@
+import { PriceNote, useCurrency } from "@/currency";
 import * as React from "react";
 import { z } from "zod";
 import { Alert, Badge, Button, Skeleton } from "@wavenexa/ui";
@@ -17,6 +18,7 @@ const couponSchema = z.object({
 
 /** Current plan, renewal and cancellation. */
 export function PlanCard({ onChangePlan }: { onChangePlan: () => void }) {
+  const display = useCurrency();
   const { data, isLoading, error, refetch } = useBillingOverview();
   const canManage = useCan("billing:manage");
   const confirm = useConfirm();
@@ -40,7 +42,7 @@ export function PlanCard({ onChangePlan }: { onChangePlan: () => void }) {
       description={
         paid ? (
           <span className="tabular-nums">
-            {formatMoney(s.price, s.currency)} per {s.billingCycle === "YEARLY" ? "year" : "month"}
+            {display.price(s.planId,s.billingCycle==="YEARLY"?"yearly":"monthly",s.price/100,s.currency)} per {s.billingCycle === "YEARLY" ? "year" : "month"} <PriceNote />
           </span>
         ) : (
           "Free forever, with limits. Upgrade for more members, storage and usage."

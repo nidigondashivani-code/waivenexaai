@@ -20,7 +20,7 @@ export function SelectTrigger({
     <SelectPrimitive.Trigger
       data-size={size}
       className={cn(
-        "flex w-full items-center justify-between gap-2 whitespace-nowrap rounded-lg border border-input bg-surface px-3 text-sm text-foreground shadow-xs outline-none transition-[border-color,box-shadow]",
+        "flex min-w-0 w-full max-w-full [&>span]:truncate items-center justify-between gap-2 whitespace-nowrap rounded-lg border border-input bg-surface px-3 text-sm text-foreground shadow-xs outline-none transition-[border-color,box-shadow]",
         "data-[size=sm]:h-8 data-[size=sm]:text-xs data-[size=md]:h-10 data-[size=lg]:h-12",
         "focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/20 aria-invalid:border-destructive",
         "data-[placeholder]:text-ink-400 disabled:cursor-not-allowed disabled:opacity-60",
@@ -44,7 +44,7 @@ export function SelectContent({ className, children, position = "popper", ...pro
         position={position}
         className={cn(
           floatingSurface,
-          "relative max-h-(--radix-select-content-available-height) min-w-32 origin-(--radix-select-content-transform-origin) p-0",
+          "relative max-w-[calc(100vw-1.5rem)] [overflow-wrap:anywhere] max-h-(--radix-select-content-available-height) min-w-32 origin-(--radix-select-content-transform-origin) p-0",
           position === "popper" && "w-full min-w-(--radix-select-trigger-width) data-[side=bottom]:translate-y-1.5 data-[side=top]:-translate-y-1.5",
           className,
         )}

@@ -13,11 +13,14 @@ export interface TableProps extends React.TableHTMLAttributes<HTMLTableElement> 
 export function Table({ className, containerClassName, stickyHeader, density = "default", ...props }: TableProps) {
   return (
     <div
+      tabIndex={0}
+      role="region"
+      aria-label={props["aria-label"] ?? "Scrollable table"}
       data-density={density}
       data-sticky={stickyHeader || undefined}
-      className={cn("group/table relative w-full overflow-auto rounded-xl border border-border bg-card scrollbar-thin", containerClassName)}
+      className={cn("group/table relative min-w-0 w-full max-w-full overflow-auto overscroll-x-contain rounded-xl border border-border bg-card scrollbar-thin", containerClassName)}
     >
-      <table className={cn("w-full caption-bottom border-collapse text-sm", className)} {...props} />
+      <table className={cn("w-full [overflow-wrap:normal] caption-bottom border-collapse text-sm", className)} {...props} />
     </div>
   );
 }

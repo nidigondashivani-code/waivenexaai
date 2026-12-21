@@ -44,7 +44,7 @@ export function ChartContainer({ config, className, children, style, ...props }:
     <ChartContext.Provider value={{ config }}>
       <div
         className={cn(
-          "aspect-video w-full text-xs",
+          "aspect-video min-w-0 w-full max-w-full [contain:inline-size] text-xs [&_.recharts-legend-wrapper]:max-w-full [&_.recharts-wrapper]:max-w-full",
           "[&_.recharts-cartesian-axis-tick_text]:fill-muted-foreground [&_.recharts-cartesian-grid_line[stroke='#ccc']]:stroke-border/70",
           "[&_.recharts-curve.recharts-tooltip-cursor]:stroke-border [&_.recharts-rectangle.recharts-tooltip-cursor]:fill-muted/60",
           "[&_.recharts-polar-grid_[stroke='#ccc']]:stroke-border [&_.recharts-reference-line_[stroke='#ccc']]:stroke-border",
@@ -54,7 +54,7 @@ export function ChartContainer({ config, className, children, style, ...props }:
         style={{ ...vars, ...style }}
         {...props}
       >
-        <Recharts.ResponsiveContainer width="100%" height="100%">
+        <Recharts.ResponsiveContainer width="100%" height="100%" minWidth={0}>
           {children}
         </Recharts.ResponsiveContainer>
       </div>
@@ -109,7 +109,7 @@ export function ChartTooltipContent({
   const { config } = useChart();
   if (!active || !payload?.length) return null;
   return (
-    <div className={cn("grid min-w-36 gap-1.5 rounded-lg border border-border bg-popover px-3 py-2 text-xs text-popover-foreground shadow-lg", className)}>
+    <div className={cn("grid min-w-36 max-w-[calc(100vw-3rem)] [overflow-wrap:anywhere] gap-1.5 rounded-lg border border-border bg-popover px-3 py-2 text-xs text-popover-foreground shadow-lg", className)}>
       {!hideLabel && label !== undefined && <div className="font-semibold">{labelFormatter ? labelFormatter(label) : label}</div>}
       <div className="grid gap-1">
         {payload.map((item, i) => {
@@ -146,12 +146,12 @@ export function ChartLegendContent({ payload, className, verticalAlign = "bottom
   const { config } = useChart();
   if (!payload?.length) return null;
   return (
-    <div className={cn("flex flex-wrap items-center justify-center gap-4", verticalAlign === "top" ? "pb-3" : "pt-3", className)}>
+    <div className={cn("flex max-w-full flex-wrap items-center justify-center gap-x-3 gap-y-1", verticalAlign === "top" ? "pb-3" : "pt-3", className)}>
       {payload.map((item, i) => {
         const key = typeof item.dataKey === "string" ? item.dataKey : String(item.value ?? i);
         const cfg = config[key];
         return (
-          <div key={key} className="flex items-center gap-1.5 text-muted-foreground">
+          <div key={key} className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
             {cfg?.icon ? <cfg.icon className="size-3" /> : <span className="size-2.5 rounded-[2px]" style={{ backgroundColor: item.color }} />}
             {cfg?.label ?? String(item.value ?? key)}
           </div>

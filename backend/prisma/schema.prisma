@@ -1042,6 +1042,11 @@ model StoredFile {
 // ── Billing ──────────────────────────────────────────────────────────────────
 
 enum SubscriptionStatus {
+  TRIAL_ACTIVE
+  TRIAL_EXPIRED
+  SUSPENDED
+  CANCELLED
+  EXPIRED
   TRIALING
   ACTIVE
   PAST_DUE
@@ -1080,6 +1085,15 @@ model Subscription {
   currentPeriodEnd       DateTime
   cancelAtPeriodEnd      Boolean            @default(false)
   trialEndsAt            DateTime?
+  trialStartedAt         DateTime?
+  trialUsed              Boolean @default(false)
+  trialLimit             Int @default(50)
+  trialUsage             Int @default(0)
+  trialCalls             Int @default(0)
+  trialAgents            Int @default(0)
+  activatedAt            DateTime?
+  trialNotices           String[] @default([])
+  requestedPlan          String?
   couponCode             String?
   /// "manual" | "stripe" | "razorpay"
   provider               String             @default("manual")
@@ -1090,6 +1104,7 @@ model Subscription {
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
+  @@index([status, trialEndsAt])
   @@map("subscriptions")
 }
 
@@ -2141,4 +2156,18 @@ model KnowledgeAuditEvent {
 
   @@index([organizationId, createdAt, id])
   @@map("knowledge_audit_events")
+}
+
+model TrialPolicy {
+  id Int @id @default(1)
+  hours Int @default(48)
+  operations Int @default(50)
+  updatedAt DateTime @default(now()) @updatedAt
+  @@map("trial_policy")
+}
+
+model DisplayPricing {
+  id Int @id
+  version Int @default(0)
+  settings Json
 }

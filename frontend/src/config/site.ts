@@ -40,8 +40,6 @@ export const appLinks = {
 export const navLinks = [
   { label: "Platform", href: "/#platform" },
   { label: "Products", href: "/#products" },
-  { label: "Integrations", href: "/#integrations" },
-  { label: "Security", href: "/#security" },
   { label: "Pricing", href: "/#pricing" },
   { label: "FAQ", href: "/#faq" },
 ] as const;
@@ -280,12 +278,29 @@ export type PricingTier = {
 
 export const pricingTiers: PricingTier[] = [
   {
+    name: "Free Trial",
+    description: "Test your first voice agents with your team.",
+    monthly: 0,
+    annual: 0,
+    unit: "for 2 days",
+    cta: "Start Your 2-Day Free Trial",
+    href: appLinks.signUp,
+    features: [
+      "Configure up to 5 AI agents",
+      "5 simulated calls in total",
+      "Voice Studio previews",
+      "Knowledge base access",
+      "Call history and analytics",
+      "No credit card required",
+    ],
+  },
+  {
     name: "Starter",
     description: "For teams launching their first AI agent.",
     monthly: 99,
     annual: 79,
     unit: "per workspace / month",
-    cta: "Start free trial",
+    cta: "Start Your 2-Day Free Trial",
     href: appLinks.signUp,
     features: ["2 AI agents", "1,000 voice minutes", "5,000 WhatsApp conversations", "Knowledge base up to 500 docs", "Email support"],
   },
@@ -295,7 +310,7 @@ export const pricingTiers: PricingTier[] = [
     monthly: 499,
     annual: 399,
     unit: "per workspace / month",
-    cta: "Start free trial",
+    cta: "Start Your 2-Day Free Trial",
     href: appLinks.signUp,
     featured: true,
     features: [
@@ -345,11 +360,11 @@ export const faqs = [
   },
   {
     q: "How is pricing calculated?",
-    a: "Plans include a monthly allowance of voice minutes and WhatsApp conversations. Usage above the allowance is billed at transparent per-unit rates, and annual plans save 20%. Enterprise plans offer committed-use discounts.",
+    a: "Plans include a monthly allowance of voice minutes and WhatsApp conversations. Usage above the allowance is billed at transparent per-unit rates, and annual savings vary by region. Enterprise plans offer committed-use discounts.",
   },
   {
     q: "Is there a free trial?",
-    a: "Starter and Growth plans include a 14-day free trial with full features and no credit card required. You can also book a guided demo built around your own use case.",
+    a: "Eligible new organizations get a 2-day free trial with usage limits. No credit card required. You can also book a guided demo built around your own use case.",
   },
 ] as const;
 
@@ -385,7 +400,6 @@ export const footerColumns = [
     links: [
       { label: "Privacy", href: "#" },
       { label: "Terms", href: "#" },
-      { label: "Security", href: "/#security" },
       { label: "DPA", href: "#" },
     ],
   },

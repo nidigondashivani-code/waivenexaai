@@ -18,7 +18,7 @@ export interface Analytics {
 }
 
 export function Metrics({ entries }: { entries: [string, string | number][] }) {
-  return <dl className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{entries.map(([label, value]) => <div key={label} className={panel}>
+  return <dl className="grid grid-cols-1 gap-3 @lg/workspace:grid-cols-2 @4xl/workspace:grid-cols-4">{entries.map(([label, value]) => <div key={label} className={panel}>
     <dt className="text-sm text-muted-foreground">{label}</dt><dd className="mt-2 text-2xl font-semibold text-primary">{value}</dd>
   </div>)}</dl>;
 }
@@ -39,7 +39,7 @@ export function DashboardPage({ showAnalytics }: { showAnalytics: boolean }) {
   return <div className="space-y-5">
     <Metrics entries={metrics} />
     <QueryState error={analytics.error} />
-    <div className="grid gap-5 xl:grid-cols-2">
+    <div className="grid grid-cols-1 gap-5 @4xl/workspace:grid-cols-2">
       <section className="space-y-2"><h2 className="font-semibold">Recently uploaded documents</h2>
         <DataTable headers={["Document", "Uploaded"]} rows={data.latest.map((item) => [item.title, showDate(item.createdAt)])} /></section>
       <section className="space-y-2"><h2 className="font-semibold">Processing queue</h2>

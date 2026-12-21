@@ -57,7 +57,7 @@ export function TestRunPanel({ workflow, dirty, canRun }: { workflow: VoiceWorkf
         <DemoPill />
       </div>
       <form
-        className="grid gap-2"
+        className="grid grid-cols-1 gap-2"
         onSubmit={(e) => {
           e.preventDefault();
           run();
@@ -66,7 +66,7 @@ export function TestRunPanel({ workflow, dirty, canRun }: { workflow: VoiceWorkf
         <Textarea value={input} onChange={(e) => setInput(e.target.value)} rows={2} maxLength={500} aria-label="Caller says" placeholder="What the caller says…" />
         <div className="flex flex-wrap gap-1.5">
           {SAMPLES.map((s) => (
-            <button key={s} type="button" onClick={() => setInput(s)} className={cn("max-w-full truncate rounded-full border px-2.5 py-1 text-2xs font-medium transition-colors", input === s ? "border-primary/40 bg-primary/5 text-primary" : "border-border text-muted-foreground hover:text-foreground")}>
+            <button key={s} type="button" onClick={() => setInput(s)} className={cn("max-w-full whitespace-normal text-left rounded-full border px-2.5 py-1 text-2xs font-medium transition-colors", input === s ? "border-primary/40 bg-primary/5 text-primary" : "border-border text-muted-foreground hover:text-foreground")}>
               {s}
             </button>
           ))}
@@ -87,8 +87,8 @@ export function TestRunPanel({ workflow, dirty, canRun }: { workflow: VoiceWorkf
 
       <AnimatePresence mode="wait">
         {trace && (
-          <motion.div key={`${trace.workflowId}-${trace.input}-${trace.totalMs}`} initial={reduce ? false : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="grid gap-3" aria-live="polite">
-            <ol className="grid gap-1.5">
+          <motion.div key={`${trace.workflowId}-${trace.input}-${trace.totalMs}`} initial={reduce ? false : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="grid grid-cols-1 gap-3" aria-live="polite">
+            <ol className="grid grid-cols-1 gap-1.5">
               {trace.steps.slice(0, shown).map((s) => {
                 const St = STATUS[s.status];
                 const Icon = STEP_ICONS[s.type];
@@ -114,7 +114,7 @@ export function TestRunPanel({ workflow, dirty, canRun }: { workflow: VoiceWorkf
               })}
             </ol>
             {done && (
-              <motion.div initial={reduce ? false : { opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} className="grid gap-2 rounded-2xl border border-primary/20 bg-primary/5 p-3">
+              <motion.div initial={reduce ? false : { opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} className="grid grid-cols-1 gap-2 rounded-2xl border border-primary/20 bg-primary/5 p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                   <span className={cn("inline-flex items-center gap-1.5 font-semibold", errors ? "text-destructive" : "text-success-700 dark:text-success")}>
                     {errors ? <XCircle className="size-3.5" aria-hidden /> : <CheckCircle2 className="size-3.5" aria-hidden />}

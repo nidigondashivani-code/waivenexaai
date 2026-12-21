@@ -1,3 +1,4 @@
+import { SubscriptionGuard } from '#app/services/billing/subscription-guard.js';
 import { Logger } from '#app/logs/logger.js';
 import { randomUUID } from 'node:crypto';
 import { UnitOfWork } from '#app/prisma/unit-of-work.js';
@@ -24,6 +25,7 @@ export class KnowledgeIndexer {
     private readonly settings: KnowledgeSettingsRepository,
     private readonly embeddings: EmbeddingClient,
     private readonly config: KnowledgeConfig,
+    private readonly subscriptions?: SubscriptionGuard,
   ) {}
 
   start() {
@@ -53,6 +55,7 @@ export class KnowledgeIndexer {
     try {
       const version = await this.index.findVersionWithDocument(versionId);
       if (!version) return;
+      await this.subscriptions?.operation(version.document.organizationId);
       const settings = await this.settings.find(version.document.organizationId) ?? defaults;
       const chunks = splitText(version.text, settings.chunkSize, settings.chunkOverlap)
         .map((chunk) => ({ ...chunk, id: randomUUID(), versionId }));
@@ -60,6 +63,7 @@ export class KnowledgeIndexer {
       if (settings.embeddingModel) {
         for (let i = 0; i < chunks.length; i += 64) {
           if (!await this.index.renewLease(versionId, leaseToken, new Date(Date.now() + 1_800_000))) return;
+          await this.subscriptions?.operation(version.document.organizationId, true);
           vectors.push(...await this.embeddings.embed(settings.embeddingModel, chunks.slice(i, i + 64).map((chunk) => chunk.text)));
         }
       }

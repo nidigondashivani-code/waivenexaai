@@ -35,7 +35,7 @@ const ALL = "__all";
 export function LogFilterBar(props: LogFilterBarProps) {
   const today = new Date().toISOString().slice(0, 10);
   return (
-    <div className="grid gap-2 rounded-2xl border border-border bg-card p-3 shadow-sm" role="search" aria-label="Filters">
+    <div className="grid grid-cols-1 gap-2 rounded-2xl border border-border bg-card p-3 shadow-sm" role="search" aria-label="Filters">
       <div className="flex flex-col gap-2 lg:flex-row lg:flex-wrap lg:items-center">
         <DebouncedSearch
           value={props.search}
@@ -88,7 +88,7 @@ export function LogFilterBar(props: LogFilterBarProps) {
           To
           <Input type="date" size="sm" className="w-36" min={props.from} max={today} value={props.to ?? ""} onChange={(e) => props.onRange({ from: props.from, to: e.target.value || undefined })} aria-label="To date" />
         </label>
-        <div className="flex gap-1" role="group" aria-label="Quick ranges">
+        <div className="flex flex-wrap gap-1" role="group" aria-label="Quick ranges">
           {[
             { label: "24h", days: 1 },
             { label: "7d", days: 7 },
@@ -105,7 +105,7 @@ export function LogFilterBar(props: LogFilterBarProps) {
             </Button>
           ))}
         </div>
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex flex-wrap items-center gap-2">
           {props.fetching && (
             <span className="text-xs text-muted-foreground" aria-live="polite">
               Updatingâ€¦

@@ -1,3 +1,4 @@
+import { reserveTrialVoice } from '#app/services/billing/subscription-guard.js';
 import type { Prisma } from '#app/prisma/generated/prisma/client.js';
 import { ilike, pageArgs, sortArgs } from '#app/dto/common/pagination.js';
 import { PrismaService } from '#app/prisma/prisma.service.js';
@@ -35,7 +36,11 @@ export class VoiceCallsRepository {
   }
 
   create(organizationId: string, data: NewCall): Promise<CallRow> {
-    return this.prisma.voiceCall.create({ data: { organizationId, ...data }, include: CALL_RELATIONS });
+    return this.prisma.$transaction(async tx => {
+      const simulated = (data.metadata as { simulated?: boolean } | null)?.simulated === true;
+      await reserveTrialVoice(tx, organizationId, 'call', simulated);
+      return tx.voiceCall.create({ data: { ...data, organizationId }, include: CALL_RELATIONS });
+    });
   }
 
   findRaw(organizationId: string, id: string) {

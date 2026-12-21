@@ -45,7 +45,7 @@ export function OtpInput({
   const focus = (i: number) => refs.current[Math.max(0, Math.min(length - 1, i))]?.focus();
 
   return (
-    <div role="group" aria-label={ariaLabel} className={cn("flex gap-2 sm:gap-2.5", className)}>
+    <div role="group" aria-label={ariaLabel} className={cn("flex min-w-0 gap-1.5 min-[375px]:gap-2 sm:gap-2.5", className)}>
       {chars.map((ch, i) => (
         <input
           key={i}
@@ -92,7 +92,7 @@ export function OtpInput({
             }
           }}
           className={cn(
-            "h-14 w-full min-w-0 max-w-14 rounded-xl border border-input bg-surface text-center font-mono text-xl font-medium text-foreground shadow-xs outline-none",
+            "h-12 sm:h-14 w-full min-w-0 max-w-14 rounded-xl border border-input bg-surface text-center font-mono text-xl font-medium text-foreground shadow-xs outline-none",
             "transition-[border-color,box-shadow,transform] duration-150",
             "focus:scale-[1.04] focus:border-ring focus:ring-[3px] focus:ring-ring/20",
             ch && "border-primary/40 bg-primary-soft/30",

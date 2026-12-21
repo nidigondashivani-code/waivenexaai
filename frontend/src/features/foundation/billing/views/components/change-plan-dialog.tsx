@@ -79,6 +79,7 @@ export function ChangePlanDialog({ plan, cycle, onClose }: { plan: Plan; cycle: 
         ) : q ? (
           <div className="grid gap-3">
             <table className="w-full text-sm">
+              <caption className="mb-2 text-left font-medium">Actual billing amounts in {q.currency}</caption>
               <tbody className="divide-y divide-border">
                 {q.lineItems.map((l, i) => (
                   <tr key={i}>

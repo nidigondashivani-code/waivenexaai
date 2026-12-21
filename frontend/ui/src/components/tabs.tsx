@@ -26,7 +26,7 @@ export function Tabs({ variant = "pills", value, defaultValue, onValueChange, cl
           setInternal(v);
           onValueChange?.(v);
         }}
-        className={cn("flex flex-col gap-4", className)}
+        className={cn("flex min-w-0 flex-col gap-4", className)}
         {...props}
       />
     </TabsContext.Provider>
@@ -38,7 +38,7 @@ export function TabsList({ className, ...props }: React.ComponentProps<typeof Ta
   return (
     <TabsPrimitive.List
       className={cn(
-        "inline-flex w-fit items-center text-muted-foreground",
+        "inline-flex w-fit max-w-full items-center overflow-x-auto overscroll-x-contain scrollbar-thin text-muted-foreground",
         variant === "pills" && "h-10 gap-1 rounded-xl bg-muted p-1",
         variant === "underline" && "h-10 w-full gap-6 border-b border-border",
         className,
@@ -55,7 +55,7 @@ export function TabsTrigger({ className, value, children, ...props }: React.Comp
     <TabsPrimitive.Trigger
       value={value}
       className={cn(
-        "relative inline-flex h-full items-center justify-center gap-1.5 whitespace-nowrap text-sm font-semibold outline-none transition-colors",
+        "relative inline-flex h-full shrink-0 items-center justify-center gap-1.5 whitespace-nowrap text-sm font-semibold outline-none transition-colors",
         "hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/30 disabled:pointer-events-none disabled:opacity-50 data-[state=active]:text-foreground",
         "[&_svg]:size-4 [&_svg]:shrink-0",
         ctx.variant === "pills" && "rounded-lg px-3",

@@ -1,3 +1,4 @@
+import type { SubscriptionGuard } from '#app/services/billing/subscription-guard.js';
 import type { RequestHandler } from 'express';
 import { type Permission, ROLE_RANK, type Role, roleSatisfies } from '#app/constants/rbac.js';
 import type { MembershipResolver } from '#app/services/rbac/membership-resolver.service.js';
@@ -29,7 +30,7 @@ export const createRequireRoles =
 
 /** Requires ALL listed permissions, checked against the caller's effective set in the organization. */
 export const createRequirePermissions =
-  (memberships: MembershipResolver) =>
+  (memberships: MembershipResolver, subscriptions?: SubscriptionGuard) =>
   (...required: [Permission, ...Permission[]]): RequestHandler =>
   async (req, _res, next) => {
     const membership = await memberships.resolve(req);
@@ -41,5 +42,6 @@ export const createRequirePermissions =
         details: { missing, role: membership.role },
       });
     }
+    await subscriptions?.request(req, membership.organizationId, membership.principal === 'user' ? membership.userId : null, true);
     next();
   };

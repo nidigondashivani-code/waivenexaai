@@ -1,3 +1,4 @@
+import { effectiveStatus } from './subscription-guard.js';
 import { BadRequestException, ConflictException, NotFoundException } from '#app/utils/http-exceptions.js';
 import { Logger } from '#app/logs/logger.js';
 import { AppConfigService } from '#app/config/app-config.service.js';
@@ -109,6 +110,7 @@ export class BillingService {
     const currency = await this.currency(organizationId);
     return {
       currency,
+      approvalRequired: sub.trialUsed && !this.providers.get().hostedCheckout,
       currentPlanId: sub.planKey,
       currentCycle: sub.billingCycle,
       plans: PLANS.map((p) => ({
@@ -222,6 +224,10 @@ export class BillingService {
     const provider = this.providers.get();
     if (provider.hostedCheckout && q.total > 0) {
       const base = this.config.frontendUrl;
+      if (!isBillingCurrency(q.currency) || !Number.isSafeInteger(q.total) ||
+          (provider.name === 'razorpay' && q.currency !== 'INR')) {
+        throw new BadRequestException('Unsupported checkout currency or amount');
+      }
       const checkout = await provider.createCheckoutSession({
         organizationId,
         planId: q.planId,
@@ -266,6 +272,10 @@ export class BillingService {
     const plan = requirePlan(c.planId ?? '');
     const cycle: BillingCycleName = c.cycle === 'YEARLY' ? 'YEARLY' : 'MONTHLY';
     const q = await this.quote(organizationId, plan.id, cycle);
+    if (c.currency !== q.currency || !Number.isSafeInteger(c.amount) || c.amount <= 0 ||
+        (c.expectedAmount != null && c.expectedAmount !== c.amount)) {
+      throw new ConflictException('Payment does not match the checkout currency or amount');
+    }
     const coupon = c.couponCode ? await this.couponRepo.findByCode(c.couponCode) : null;
     const result = await this.applyChange(organizationId, { ...q, coupon_: coupon }, provider.name, {
       amount: c.amount,
@@ -286,6 +296,9 @@ export class BillingService {
     paid: { amount: number; reference: string; methodLabel: string | null } | null,
   ) {
     const before = await this.ensureSubscription(organizationId);
+    if (before.trialUsed && (!paid || before.status === 'SUSPENDED' || q.planId === 'free')) {
+      throw new ConflictException({ code: 'APPROVAL_REQUIRED', message: 'Request a plan from your trial panel for administrator approval.' });
+    }
     const unpaid = await this.currentPeriodUnpaidInvoice(organizationId, before);
     if (unpaid) await this.invoices.void(organizationId, unpaid);
     if (q.coupon_) {
@@ -302,6 +315,7 @@ export class BillingService {
       billingCycle: q.billingCycle,
       seats,
       status: 'ACTIVE',
+      ...(before.trialUsed && { activatedAt: new Date(), requestedPlan: null }),
       currentPeriodStart: q.periodStart,
       currentPeriodEnd: q.periodEnd,
       cancelAtPeriodEnd: false,
@@ -476,6 +490,7 @@ export class BillingService {
         sub = (await this.repo.findSubscription(organizationId))!;
       }
     }
+    if (sub.trialUsed) return { ...sub, status: effectiveStatus(sub) };
     if (sub.currentPeriodEnd.getTime() <= Date.now()) sub = await this.rollover(sub);
     return this.refreshStatus(sub);
   }

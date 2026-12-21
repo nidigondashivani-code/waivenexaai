@@ -32,7 +32,7 @@ if (!temporary) {
 }
 
 const db = await PGlite.create({ dataDir: temporary ? "memory://" : dir + "/postgres", extensions: { vector } });
-const socket = new PGLiteSocketServer({ db, host: "127.0.0.1", port: 0 });
+const socket = new PGLiteSocketServer({ db, maxConnections: check ? 4 : 1, host: "127.0.0.1", port: 0 });
 let app;
 async function close() {
   await app?.close();

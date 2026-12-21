@@ -1,3 +1,5 @@
+import isEmail from "validator/lib/isEmail";
+
 /**
  * Create Account validation. Rules and messages match RegisterDto on the API, so both sides accept and
  * refuse the same input (the API also refuses passwords from a common-password list). Sign-in never
@@ -5,8 +7,6 @@
  */
 export const SIGNUP_PASSWORD_MIN = 8;
 export const SIGNUP_PASSWORD_MAX = 128;
-
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 /** Password rules in the order they are reported: the first unmet one is shown. */
 const PASSWORD_RULES: readonly { test: (pw: string) => boolean; message: string }[] = [
@@ -22,13 +22,14 @@ const PASSWORD_RULES: readonly { test: (pw: string) => boolean; message: string 
 export function validateSignupName(name: string): string | undefined {
   const value = name.trim();
   if (!value) return "Full name is required.";
-  if (value.length > 100) return "Full name must be 100 characters or fewer.";
+  if ([...value].length < 2) return "Full name must be at least 2 characters.";
+  if ([...value].length > 100) return "Full name must be 100 characters or fewer.";
 }
 
 export function validateSignupEmail(email: string): string | undefined {
   const value = email.trim();
   if (!value) return "Email address is required.";
-  if (value.length > 254 || !EMAIL_RE.test(value)) return "Enter a valid email address.";
+  if (value.length > 254 || !isEmail(value)) return "Please enter a valid email address.";
 }
 
 export function validateSignupPassword(password: string): string | undefined {
@@ -37,10 +38,6 @@ export function validateSignupPassword(password: string): string | undefined {
 }
 
 export function validateSignupConfirmation(password: string, confirmPassword: string): string | undefined {
-  if (!confirmPassword) return "Confirm password is required.";
+  if (!confirmPassword) return "Please confirm your password.";
   if (confirmPassword !== password) return "Passwords do not match.";
-}
-
-export function validateSignupTerms(accepted: boolean): string | undefined {
-  return accepted ? undefined : "You must accept the Terms and Conditions.";
 }

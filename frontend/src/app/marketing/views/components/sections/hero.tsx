@@ -14,7 +14,7 @@ export function Hero() {
       <div aria-hidden className="bg-aurora absolute inset-0 -z-10" />
       <div aria-hidden className="bg-dot-grid mask-fade-b absolute inset-x-0 top-0 -z-10 h-[620px] opacity-60" />
 
-      <div className="container-site grid items-center gap-14 lg:grid-cols-[1.05fr_1fr] lg:gap-10">
+      <div className="container-site grid grid-cols-1 items-center gap-9 sm:gap-14 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-10">
         <div className="flex flex-col items-center text-center lg:items-start lg:text-left">
           <Reveal>
             <a href="#products" className="group inline-flex">
@@ -28,7 +28,7 @@ export function Hero() {
           <Reveal preset="rise">
             <h1
               id="hero-title"
-              className="mt-6 text-balance text-[2.6rem] font-extrabold leading-[1.04] tracking-[-0.04em] text-foreground sm:text-6xl lg:text-[4.1rem]"
+              className="mt-6 text-balance text-[clamp(1.875rem,9vw,2.6rem)] font-extrabold leading-[1.04] tracking-[-0.04em] text-foreground sm:text-6xl lg:text-[clamp(3rem,5vw,4.1rem)]"
             >
               {branding.hero}
             </h1>
@@ -52,7 +52,7 @@ export function Hero() {
           <Reveal delay={0.24}>
             <p className="mt-5 flex items-center gap-2 text-sm text-muted-foreground">
               <ShieldCheck aria-hidden className="size-4 text-success" />
-              14-day free trial · No credit card · SOC 2 Type II
+              2-day free trial · No credit card · SOC 2 Type II
             </p>
           </Reveal>
 

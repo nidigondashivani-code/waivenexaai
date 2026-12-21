@@ -17,7 +17,7 @@ export function AppHeader({ start, center, end, sticky = true, className, childr
   return (
     <header
       className={cn(
-        "z-20 flex h-(--header-height) shrink-0 items-center gap-3 border-b border-border px-4 sm:px-6",
+        "z-20 flex h-(--header-height) shrink-0 items-center gap-1 border-b border-border px-2 min-[375px]:gap-2 sm:px-5",
         sticky ? "glass sticky top-0" : "bg-surface",
         className,
       )}
@@ -27,7 +27,7 @@ export function AppHeader({ start, center, end, sticky = true, className, childr
         <>
           <div className="flex min-w-0 flex-1 items-center gap-2">{start}</div>
           {center && <div className="hidden w-full max-w-md md:block">{center}</div>}
-          <div className="flex flex-1 items-center justify-end gap-1.5">{end}</div>
+          <div className="flex shrink-0 items-center justify-end gap-0 min-[375px]:gap-1 sm:gap-1.5">{end}</div>
         </>
       )}
     </header>
@@ -50,13 +50,13 @@ export function PageHeader({ title, description, breadcrumb, actions, eyebrow, c
   return (
     <div className={cn("flex flex-col gap-4 pb-6", className)} {...props}>
       {breadcrumb}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
         <div className="min-w-0 space-y-1.5">
           {eyebrow}
           <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">{title}</h1>
           {description && <p className="max-w-2xl text-sm text-muted-foreground">{description}</p>}
         </div>
-        {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
+        {actions && <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2 [&>div]:flex-wrap">{actions}</div>}
       </div>
       {children}
     </div>

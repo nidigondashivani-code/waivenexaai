@@ -2,7 +2,7 @@ import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "../lib/utils";
 
-export const cardVariants = cva("flex flex-col rounded-2xl text-card-foreground", {
+export const cardVariants = cva("flex min-w-0 flex-col rounded-2xl text-card-foreground", {
   variants: {
     variant: {
       default: "border border-border bg-card shadow-sm",
@@ -14,7 +14,7 @@ export const cardVariants = cva("flex flex-col rounded-2xl text-card-foreground"
     interactive: {
       true: "cursor-pointer transition-[transform,box-shadow,border-color] duration-200 ease-(--ease-standard) hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-lg",
     },
-    padding: { none: "", sm: "gap-3 p-4", md: "gap-5 p-6", lg: "gap-6 p-8" },
+    padding: { none: "", sm: "gap-3 p-4", md: "gap-5 p-6 max-sm:p-4", lg: "gap-6 p-8 max-sm:p-4" },
   },
   defaultVariants: { variant: "default", padding: "md" },
 });
@@ -29,7 +29,7 @@ Card.displayName = "Card";
 export function CardHeader({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={cn("grid auto-rows-min grid-rows-[auto_auto] items-start gap-1 has-[[data-slot=card-action]]:grid-cols-[1fr_auto]", className)}
+      className={cn("grid min-w-0 grid-cols-1 auto-rows-min grid-rows-[auto_auto] items-start gap-1 sm:has-[[data-slot=card-action]]:grid-cols-[minmax(0,1fr)_auto]", className)}
       {...props}
     />
   );
@@ -41,7 +41,7 @@ export function CardDescription({ className, ...props }: React.HTMLAttributes<HT
   return <p className={cn("text-sm text-muted-foreground", className)} {...props} />;
 }
 export function CardAction({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div data-slot="card-action" className={cn("col-start-2 row-span-2 row-start-1 self-start justify-self-end", className)} {...props} />;
+  return <div data-slot="card-action" className={cn("min-w-0 max-w-full self-start sm:col-start-2 sm:row-span-2 sm:row-start-1 sm:justify-self-end", className)} {...props} />;
 }
 export function CardContent({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return <div className={cn(className)} {...props} />;

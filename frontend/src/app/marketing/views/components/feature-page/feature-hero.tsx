@@ -21,7 +21,7 @@ export function FeatureHero({ mod, content }: { mod: PlatformModule; content: Fe
 
       <div className="container-site">
         <nav aria-label="Breadcrumb">
-          <ol className="flex items-center gap-1.5 text-sm text-muted-foreground">
+          <ol className="flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground">
             <li>
               <Link href={routes.features} className={`${linkFocus} transition-colors hover:text-primary`}>
                 Products
@@ -38,7 +38,7 @@ export function FeatureHero({ mod, content }: { mod: PlatformModule; content: Fe
           </ol>
         </nav>
 
-        <div className="mt-8 grid items-center gap-14 lg:mt-10 lg:grid-cols-[1fr_1.05fr] lg:gap-12">
+        <div className="mt-8 grid grid-cols-1 items-center gap-10 sm:gap-14 lg:mt-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-12">
           <div className="flex flex-col items-start">
             <Reveal className="flex items-center gap-3">
               <span aria-hidden className="grid size-10 place-items-center rounded-xl bg-brand-gradient text-white shadow-glow">
@@ -50,7 +50,7 @@ export function FeatureHero({ mod, content }: { mod: PlatformModule; content: Fe
             <Reveal preset="rise">
               <h1
                 id="feature-title"
-                className="mt-6 text-balance text-[2.4rem] font-extrabold leading-[1.06] tracking-[-0.04em] text-foreground sm:text-5xl lg:text-[3.5rem]"
+                className="mt-6 text-balance text-[clamp(1.8rem,8vw,2.4rem)] [overflow-wrap:anywhere] font-extrabold leading-[1.06] tracking-[-0.04em] text-foreground sm:text-5xl lg:text-[3.5rem]"
               >
                 {hero.title} <span className="text-gradient">{hero.highlight}</span>
               </h1>
@@ -62,7 +62,7 @@ export function FeatureHero({ mod, content }: { mod: PlatformModule; content: Fe
 
             <Reveal delay={0.18} className="mt-9 flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
               <Button asChild size="lg" rightIcon={<ArrowRight />}>
-                <Link href={routes.register}>Start free trial</Link>
+                <Link href={routes.register}>Start Your 2-Day Free Trial</Link>
               </Button>
               <Button asChild size="lg" variant="outline" leftIcon={<CalendarDays className="text-primary" />}>
                 <a href={appLinks.sales}>Book a demo</a>
@@ -78,7 +78,7 @@ export function FeatureHero({ mod, content }: { mod: PlatformModule; content: Fe
               </p>
               <p className="flex items-center gap-2">
                 <ShieldCheck aria-hidden className="size-4 text-success" />
-                14-day free trial · No credit card · SOC 2 Type II
+                2-day free trial · No credit card · SOC 2 Type II
               </p>
             </Reveal>
           </div>

@@ -69,7 +69,7 @@ export function CompactStepper({ current, reached, onSelect, disabled }: Stepper
   const step = BUILDER_STEPS[current - 1]!;
   return (
     <nav aria-label="Builder steps" className="grid gap-3">
-      <div className="flex items-baseline justify-between gap-2">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
         <p className="min-w-0 truncate text-sm font-semibold">
           <span className="text-muted-foreground">Step {current} of 10 · </span>
           {step.title}
@@ -77,7 +77,7 @@ export function CompactStepper({ current, reached, onSelect, disabled }: Stepper
         <span className="shrink-0 text-xs font-medium tabular-nums text-muted-foreground">{current * 10}%</span>
       </div>
       <Progress value={current * 10} className="h-1.5" aria-label="Builder progress" />
-      <ol className="flex items-center justify-between gap-1">
+      <ol className="flex flex-wrap items-center justify-between gap-1">
         {BUILDER_STEPS.map((s) => {
           const active = s.step === current;
           const enabled = canOpen(s.step, reached, disabled) || active;
@@ -90,7 +90,7 @@ export function CompactStepper({ current, reached, onSelect, disabled }: Stepper
                 aria-label={`Step ${s.step}: ${s.title}`}
                 aria-current={active ? "step" : undefined}
                 className={cn(
-                  "grid size-6 place-items-center rounded-full text-[10px] font-bold tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/30",
+                  "grid size-8 place-items-center rounded-full text-[10px] font-bold tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/30",
                   active ? "bg-primary text-primary-foreground" : s.step <= reached ? "bg-primary-soft text-primary-soft-foreground" : "bg-muted text-muted-foreground",
                 )}
               >

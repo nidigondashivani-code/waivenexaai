@@ -17,7 +17,6 @@ import {
   validateSignupEmail,
   validateSignupName,
   validateSignupPassword,
-  validateSignupTerms,
 } from "@/modules/authentication/utils/password-rules";
 
 beforeEach(() => {
@@ -29,12 +28,13 @@ describe("Create Account validation (same rules and wording as the API)", () => 
   it("full name is required, whitespace does not count", () => {
     expect(validateSignupName("")).toBe("Full name is required.");
     expect(validateSignupName("   ")).toBe("Full name is required.");
-    expect(validateSignupName("A")).toBeUndefined();
+    expect(validateSignupName(" A ")).toBe("Full name must be at least 2 characters.");
+    expect(validateSignupName("Al")).toBeUndefined();
   });
 
   it("email is required and must be valid", () => {
     expect(validateSignupEmail("")).toBe("Email address is required.");
-    expect(validateSignupEmail("not-an-email")).toBe("Enter a valid email address.");
+    expect(validateSignupEmail("not-an-email")).toBe("Please enter a valid email address.");
     expect(validateSignupEmail(" a@b.co ")).toBeUndefined();
   });
 
@@ -50,11 +50,10 @@ describe("Create Account validation (same rules and wording as the API)", () => 
     expect(validateSignupPassword(password)).toBe(message);
   });
 
-  it("confirmation is required and must match; terms must be accepted", () => {
-    expect(validateSignupConfirmation("Abcdef1!", "")).toBe("Confirm password is required.");
+  it("confirmation is required and must match", () => {
+    expect(validateSignupConfirmation("Abcdef1!", "")).toBe("Please confirm your password.");
     expect(validateSignupConfirmation("Abcdef1!", "Abcdef1?")).toBe("Passwords do not match.");
     expect(validateSignupConfirmation("Abcdef1!", "Abcdef1!")).toBeUndefined();
-    expect(validateSignupTerms(false)).toBe("You must accept the Terms and Conditions.");
   });
 });
 

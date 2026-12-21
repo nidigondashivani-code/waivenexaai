@@ -1,8 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import request from 'supertest';
-import { createTestApp, type TestApp } from '../support/test-app.js';
-import { createFakePrisma } from '../support/fake-prisma.js';
-import { createMailMock } from '../support/mail-mock.js';
+import type { TestApp } from '../support/test-app.js';
+import { createFoundationApp } from '../support/foundation-app.js';
 
 const G = '/api/v1/voice/gateway';
 const KEY = 'sk_test_key';
@@ -35,13 +34,14 @@ function fakeVendor(calls: Call[]) {
 
 describe('Voice gateway (e2e)', () => {
   let app: TestApp;
-  let http: ReturnType<typeof request>;
+  let http: ReturnType<typeof request.agent>;
   const calls: Call[] = [];
 
   beforeAll(async () => {
     delete process.env.ELEVENLABS_API_KEY;
-    app = await createTestApp({ prisma: createFakePrisma(), mail: createMailMock() });
-    http = request(app.getHttpServer());
+    const fixture = await createFoundationApp();
+    app = fixture.app;
+    http = request.agent(app.getHttpServer()).set(fixture.as(fixture.owner.token)).set('x-organization-id', fixture.orgId);
     jest.spyOn(globalThis, 'fetch').mockImplementation(fakeVendor(calls));
   });
 
@@ -56,7 +56,12 @@ describe('Voice gateway (e2e)', () => {
 
   const withKey = { 'x-voice-provider-key': KEY };
 
-  it('is public: answers without a session, with no-store and the gateway error body', async () => {
+  it('requires authentication before contacting a provider', async () => {
+    await request(app.getHttpServer()).get(G + '/elevenlabs/voices').set(withKey).expect(401);
+    expect(calls).toHaveLength(0);
+  });
+
+  it('returns no-store and the gateway error body for an authenticated request', async () => {
     const res = await http.get(`${G}/elevenlabs/nope`).expect(404);
     expect(res.body).toEqual({ statusCode: 404, code: 'NOT_FOUND', message: 'Unknown voice gateway route.' });
     expect(res.headers['cache-control']).toBe('no-store');

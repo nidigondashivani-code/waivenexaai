@@ -70,17 +70,17 @@ export function VoiceAgentsPage() {
       {canCreate && <TemplateGallery />}
 
       <section aria-labelledby="agents-heading" className="grid gap-4">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between">
           <h2 id="agents-heading" className="text-lg font-bold tracking-tight">
             Your agents {data && <span className="ml-1 text-sm font-medium text-muted-foreground tabular-nums">({data.total})</span>}
           </h2>
-          <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
+          <div className="grid grid-cols-1 min-[375px]:grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
             <SearchInput
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search agents…"
               aria-label="Search agents"
-              className="col-span-2 sm:w-56"
+              className="min-[375px]:col-span-2 sm:w-56"
             />
             <Select value={status} onValueChange={setStatus}>
               <SelectTrigger className="w-full sm:w-36" aria-label="Filter by status">
@@ -124,7 +124,7 @@ export function VoiceAgentsPage() {
         {error ? (
           <ErrorState error={error} onRetry={() => void refetch()} />
         ) : isLoading || !data ? (
-          <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3" aria-busy="true" aria-label="Loading agents">
+          <div className="grid grid-cols-1 gap-4 @2xl/workspace:grid-cols-2 @6xl/workspace:grid-cols-3" aria-busy="true" aria-label="Loading agents">
             {Array.from({ length: 6 }, (_, i) => (
               <Card key={i} className="gap-4">
                 <div className="flex items-center gap-3">
@@ -164,7 +164,7 @@ export function VoiceAgentsPage() {
             }
           />
         ) : (
-          <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 @2xl/workspace:grid-cols-2 @6xl/workspace:grid-cols-3">
             {data.items.map((a, i) => (
               <AgentCard key={a.id} agent={a} index={i} />
             ))}

@@ -1,3 +1,4 @@
+import { useCurrency } from "@/currency";
 import * as React from "react";
 import { AnimatePresence } from "framer-motion";
 import * as m from "framer-motion/m";
@@ -18,27 +19,25 @@ export function Pricing() {
         kicker="Pricing"
         title="Simple plans that"
         highlight="scale with you."
-        lead="Start free for 14 days. Upgrade, downgrade or cancel any time. No setup fees."
+        lead="Explore GAVOX AI free for 48 hours. No credit card required."
       />
 
       <BillingToggle value={billing} onChange={setBilling} />
 
-      <Stagger inView className="mt-12 grid items-stretch gap-6 lg:grid-cols-3">
+      <Stagger inView className="mt-12 grid grid-cols-1 items-stretch gap-6 sm:grid-cols-2 xl:grid-cols-4">
         {pricingTiers.map((tier) => (
           <StaggerItem key={tier.name} className="h-full">
             <PlanCard tier={tier} billing={billing} />
           </StaggerItem>
         ))}
       </Stagger>
-
-      <p className="mt-8 text-center text-sm text-muted-foreground">
-        Prices in USD, excluding taxes. Additional usage billed at transparent per-minute and per-conversation rates.
-      </p>
     </Section>
   );
 }
 
 function BillingToggle({ value, onChange }: { value: Billing; onChange: (b: Billing) => void }) {
+  const {settings,code} = useCurrency();
+  const regional = Object.keys(settings.prices).some(key=>key.startsWith(code+".marketing-"));
   const options: { id: Billing; label: string }[] = [
     { id: "monthly", label: "Monthly" },
     { id: "annual", label: "Annual" },
@@ -77,11 +76,7 @@ function BillingToggle({ value, onChange }: { value: Billing; onChange: (b: Bill
                 />
               )}
               {o.label}
-              {o.id === "annual" && (
-                <span className={cn("rounded-full px-1.5 py-px text-[10px] font-bold", selected ? "bg-white/20 text-white" : "bg-success/12 text-success-700")}>
-                  −20%
-                </span>
-              )}
+              {o.id === "annual" && !regional && <span className="rounded-full bg-primary/10 px-1.5 text-xs">&minus;20%</span>}
             </button>
           );
         })}
@@ -91,13 +86,14 @@ function BillingToggle({ value, onChange }: { value: Billing; onChange: (b: Bill
 }
 
 function PlanCard({ tier, billing }: { tier: PricingTier; billing: Billing }) {
+  const {price:format} = useCurrency();
   const price = billing === "annual" ? tier.annual : tier.monthly;
   const featured = !!tier.featured;
 
   return (
     <div
       className={cn(
-        "relative flex h-full flex-col rounded-3xl p-7 transition-[transform,box-shadow] duration-300 hover:-translate-y-1 motion-reduce:hover:translate-y-0",
+        "relative flex h-full flex-col rounded-3xl p-6 xl:px-5 transition-[transform,box-shadow] duration-300 hover:-translate-y-1 motion-reduce:hover:translate-y-0",
         featured
           ? "bg-gradient-to-b from-[#10275c] to-[#1d4596] text-white shadow-2xl ring-1 ring-primary/40"
           : "glass-card hover:shadow-xl",
@@ -109,14 +105,14 @@ function PlanCard({ tier, billing }: { tier: PricingTier; billing: Billing }) {
         </span>
       )}
       <h3 className={cn("text-lg font-bold", featured ? "text-white" : "text-foreground")}>{tier.name}</h3>
-      <p className={cn("mt-1.5 text-sm", featured ? "text-white/70" : "text-muted-foreground")}>{tier.description}</p>
+      <p className={cn("mt-1.5 text-sm md:min-h-10", featured ? "text-white/70" : "text-muted-foreground")}>{tier.description}</p>
 
-      <div className="mt-6 flex min-h-[3.75rem] items-end gap-2">
+      <div className="mt-6 flex flex-wrap min-h-[4.75rem] items-end gap-2">
         {price === null ? (
           <span className="text-4xl font-extrabold tracking-tight">Custom</span>
         ) : (
           <>
-            <span className="relative overflow-hidden text-5xl font-extrabold tracking-tight">
+            <span className="relative min-w-0 overflow-hidden text-2xl [overflow-wrap:anywhere] font-extrabold tracking-tight">
               <AnimatePresence mode="popLayout" initial={false}>
                 <m.span
                   key={price}
@@ -126,13 +122,13 @@ function PlanCard({ tier, billing }: { tier: PricingTier; billing: Billing }) {
                   exit={{ y: -24, opacity: 0 }}
                   transition={{ duration: 0.25 }}
                 >
-                  ${price}
+                  {format("marketing-"+tier.name.toLowerCase(), billing==="annual"?"yearly":"monthly", price*(billing==="annual"?12:1),"USD",billing==="annual"?12:1)}
                 </m.span>
               </AnimatePresence>
             </span>
             <span className={cn("pb-1.5 text-xs leading-tight", featured ? "text-white/70" : "text-muted-foreground")}>
               {tier.unit}
-              {billing === "annual" && <span className="block">billed annually</span>}
+              {price > 0 && billing === "annual" && <span className="block">billed annually</span>}
             </span>
           </>
         )}
@@ -140,7 +136,7 @@ function PlanCard({ tier, billing }: { tier: PricingTier; billing: Billing }) {
 
       <Button
         asChild
-        className={cn("mt-7", featured && "bg-white text-[#10275c] hover:bg-white/90 hover:brightness-100")}
+        className={cn("mt-7 min-h-12 xl:min-h-16 h-auto whitespace-normal px-3 py-2 text-center", featured && "bg-white text-[#10275c] hover:bg-white/90 hover:brightness-100")}
         variant={featured ? "primary" : "outline"}
         size="lg"
         fullWidth

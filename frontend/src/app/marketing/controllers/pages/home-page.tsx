@@ -4,10 +4,8 @@ import { JsonLd } from "@/app/marketing/views/components/json-ld";
 import { Analytics } from "@/app/marketing/views/components/sections/analytics";
 import { FinalCta } from "@/app/marketing/views/components/sections/final-cta";
 import { Hero } from "@/app/marketing/views/components/sections/hero";
-import { Integrations } from "@/app/marketing/views/components/sections/integrations";
 import { PlatformOverview } from "@/app/marketing/views/components/sections/platform-overview";
 import { ProductEcosystem } from "@/app/marketing/views/components/sections/product-ecosystem";
-import { Security } from "@/app/marketing/views/components/sections/security";
 import { TrustedBy } from "@/app/marketing/views/components/sections/trusted-by";
 import {
   AgentBuilderVisualLazy as AgentBuilderVisual,
@@ -46,8 +44,6 @@ export default function HomePage() {
       <FeatureSplit id="knowledge" content={featureSections.knowledge} visual={<RagVisual />} href={featurePath(getModule("knowledge"))} reverse tinted />
       <FeatureSplit id="workflows" content={featureSections.workflows} visual={<WorkflowVisual />} href={featurePath(getModule("workflows"))} />
       <Analytics />
-      <Integrations />
-      <Security />
       <Pricing />
       <Faq />
       <FinalCta />

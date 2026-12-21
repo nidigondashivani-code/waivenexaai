@@ -4,7 +4,7 @@ import { cn } from "../lib/utils";
 import { buttonVariants } from "./button";
 
 export function Pagination({ className, ...props }: React.HTMLAttributes<HTMLElement>) {
-  return <nav role="navigation" aria-label="pagination" className={cn("flex items-center gap-1", className)} {...props} />;
+  return <nav role="navigation" aria-label="pagination" className={cn("flex flex-wrap items-center justify-center gap-1", className)} {...props} />;
 }
 
 export function PaginationButton({ active, className, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement> & { active?: boolean }) {

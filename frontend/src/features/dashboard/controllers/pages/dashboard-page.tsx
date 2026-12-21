@@ -161,7 +161,7 @@ export function DashboardPage() {
       </Card>
 
       {/* KPIs */}
-      <Stagger className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" interval={0.04}>
+      <Stagger className="grid gap-4 @xl/workspace:grid-cols-2 @5xl/workspace:grid-cols-4" interval={0.04}>
         {can.workspaces && (
           <KpiWidget
             label="Workspace"
@@ -251,7 +251,7 @@ export function DashboardPage() {
 
       {/* Consumption this billing period */}
       {can.billing && (
-        <Stagger className="grid gap-4 sm:grid-cols-3" interval={0.05}>
+        <Stagger className="grid gap-4 @3xl/workspace:grid-cols-3" interval={0.05}>
           {(
             [
               { key: "aiCredits", label: "AI credits", icon: <Sparkles />, tone: "primary", unit: "credits" },
@@ -280,7 +280,7 @@ export function DashboardPage() {
 
       {/* Security and platform health */}
       {(can.security || can.system) && (
-        <Stagger className={cn("grid gap-4", can.security && can.system && "lg:grid-cols-2")} interval={0.06}>
+        <Stagger className={cn("grid gap-4", can.security && can.system && "@4xl/workspace:grid-cols-2")} interval={0.06}>
           {can.security && (
             <PanelWidget title="Security score" description="Based on your organization's security policies" href={routes.security} hrefLabel="Improve" state={state}>
               {data?.security && <SecurityScore data={data.security} />}
@@ -295,10 +295,10 @@ export function DashboardPage() {
       )}
 
       {/* Activity, notifications and shortcuts */}
-      <Stagger className={cn("grid gap-4", can.activity ? "lg:grid-cols-3" : "lg:grid-cols-2")} interval={0.06}>
+      <Stagger className={cn("grid gap-4", can.activity ? "@4xl/workspace:grid-cols-3" : "@4xl/workspace:grid-cols-2")} interval={0.06}>
         {can.activity && (
           <PanelWidget
-            className="lg:col-span-2 lg:row-span-2"
+            className="@4xl/workspace:col-span-2 @4xl/workspace:row-span-2"
             title="Recent activities"
             description="The latest sign-ins and changes across the organization"
             href={routes.activity}

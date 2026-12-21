@@ -31,7 +31,7 @@ afterEach(cleanup);
 
 async function fill() {
   const user = userEvent.setup();
-  await user.type(screen.getByLabelText("Email"), "Asha@Example.com");
+  await user.type(screen.getByLabelText("Email Address"), "Asha@Example.com");
   await user.type(screen.getByLabelText("Password"), "s3cret-Pass");
   return user;
 }
@@ -41,10 +41,10 @@ it("clears both fields and masks the password after a failed sign-in", async () 
   render(<LoginPage />, { wrapper: MemoryRouter });
   const user = await fill();
   await user.click(screen.getByRole("button", { name: "Sign In" }));
-  await screen.findByText(/can't reach the server/i);
+  await waitFor(() => expect(toastError).toHaveBeenCalledWith(expect.stringMatching(/can't reach the server/i)));
   const password = screen.getByLabelText<HTMLInputElement>("Password");
   expect(password.value).toBe("");
-  expect(screen.getByLabelText<HTMLInputElement>("Email").value).toBe("");
+  expect(screen.getByLabelText<HTMLInputElement>("Email Address").value).toBe("");
   expect(password.type).toBe("password");
   expect(password.autocomplete).toBe("new-password");
 });
@@ -63,30 +63,28 @@ it("shows no demo accounts or operational claims", () => {
   expect(container.textContent).not.toMatch(/demo|operational|teams/i);
 });
 
-it("offers Google and Microsoft only (no GitHub)", () => {
+it("offers only Google for social sign-in", () => {
   render(<LoginPage />, { wrapper: MemoryRouter });
   expect(screen.getByRole("button", { name: "Continue with Google" })).toBeTruthy();
-  expect(screen.getByRole("button", { name: "Continue with Microsoft" })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Continue with Microsoft" })).toBeNull();
   expect(screen.queryByRole("button", { name: /GitHub/ })).toBeNull();
 });
 
 it("re-checks the API and explains when a provider isn't configured, without moving the card", async () => {
   render(<LoginPage />, { wrapper: MemoryRouter });
   const user = userEvent.setup();
-  for (const name of ["Google", "Microsoft"]) {
-    toastError.mockClear();
-    const calls = oauthProviders.mock.calls.length;
-    await user.click(screen.getByRole("button", { name: `Continue with ${name}` }));
-    await waitFor(() => expect(toastError).toHaveBeenCalledWith(`${name} sign-in is not available`, expect.anything()));
-    expect(oauthProviders.mock.calls.length).toBeGreaterThan(calls);
-  }
+  toastError.mockClear();
+  const calls = oauthProviders.mock.calls.length;
+  await user.click(screen.getByRole("button", { name: `Continue with Google` }));
+  await waitFor(() => expect(toastError).toHaveBeenCalledWith(`Google sign-in is not available`, expect.anything()));
+  expect(oauthProviders.mock.calls.length).toBeGreaterThan(calls);
   expect(screen.queryByRole("status")).toBeNull();
 });
 
 it("starts empty and clears both fields on history restore", async () => {
   render(<LoginPage />, { wrapper: MemoryRouter });
   function checkBlank() {
-    for (const label of ["Email", "Password"]) {
+    for (const label of ["Email Address", "Password"]) {
       const input = screen.getByLabelText<HTMLInputElement>(label);
       expect(input.value).toBe("");
       expect(input.readOnly).toBe(true);
@@ -96,4 +94,28 @@ it("starts empty and clears both fields on history restore", async () => {
   await fill();
   fireEvent(window, new PageTransitionEvent("pageshow", { persisted: true }));
   checkBlank();
+});
+
+it("focuses the first error and revalidates without sending invalid credentials", () => {
+  render(<LoginPage />, { wrapper: MemoryRouter });
+  const email = screen.getByLabelText("Email Address");
+  fireEvent.submit(email.closest("form")!);
+  expect(document.activeElement).toBe(email);
+  expect(screen.getByText("Password is required.")).toBeTruthy();
+  fireEvent.change(email, { target: { value: "bad" } });
+  expect(screen.getByText("Please enter a valid email address.")).toBeTruthy();
+  fireEvent.change(email, { target: { value: "a@example.com" } });
+  expect(email.hasAttribute("aria-invalid")).toBe(false);
+  expect(signIn).not.toHaveBeenCalled();
+});
+
+it("shows a generic credential error until either credential changes", async () => {
+  signIn.mockRejectedValue(new ApiError(401, { code: "INVALID_CREDENTIALS", message: "private detail" } as never));
+  render(<LoginPage />, { wrapper: MemoryRouter });
+  const user = await fill();
+  await user.keyboard("{Enter}");
+  await screen.findByText("Invalid email address or password.");
+  expect(screen.queryByText("private detail")).toBeNull();
+  fireEvent.change(screen.getByLabelText("Email Address"), { target: { value: "b@example.com" } });
+  expect(screen.getByLabelText("Password").hasAttribute("aria-invalid")).toBe(false);
 });

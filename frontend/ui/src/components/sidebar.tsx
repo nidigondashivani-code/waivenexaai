@@ -3,7 +3,7 @@
 import * as React from "react";
 import * as SlotPrimitive from "radix-ui/slot";
 import * as m from "framer-motion/m";
-import { PanelLeft } from "lucide-react";
+import { Menu, PanelLeft } from "lucide-react";
 import { cn } from "../lib/utils";
 import { spring } from "../tokens/motion";
 import { useIsMobile } from "../hooks/use-media-query";
@@ -15,6 +15,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "./popo
 interface SidebarContextValue {
   collapsed: boolean;
   setCollapsed: (value: boolean) => void;
+  triggerRef: React.RefObject<HTMLButtonElement | null>;
   openMobile: boolean;
   setOpenMobile: (value: boolean) => void;
   isMobile: boolean;
@@ -48,6 +49,7 @@ export function SidebarProvider({
   ...props
 }: SidebarProviderProps) {
   const isMobile = useIsMobile();
+  const triggerRef = React.useRef<HTMLButtonElement>(null);
   const [internal, setInternal] = React.useState(defaultCollapsed);
   const [openMobile, setOpenMobile] = React.useState(false);
   const collapsed = collapsedProp ?? internal;
@@ -78,7 +80,7 @@ export function SidebarProvider({
   }, [shortcut, toggle]);
 
   const value = React.useMemo(
-    () => ({ collapsed, setCollapsed, openMobile, setOpenMobile, isMobile, toggle }),
+    () => ({ triggerRef, collapsed, setCollapsed, openMobile, setOpenMobile, isMobile, toggle }),
     [collapsed, setCollapsed, openMobile, isMobile, toggle],
   );
 
@@ -106,15 +108,20 @@ export interface SidebarProps extends React.HTMLAttributes<HTMLElement> {
 
 /** Desktop: sticky rail that animates between expanded and collapsed. Mobile: slide-in sheet. */
 export function Sidebar({ width = 256, collapsedWidth = 68, label = "Main navigation", className, style, children, ...props }: SidebarProps) {
-  const { collapsed, isMobile, openMobile, setOpenMobile } = useSidebar();
+  const { triggerRef, collapsed, isMobile, openMobile, setOpenMobile } = useSidebar();
 
   if (isMobile) {
     return (
       <Sheet open={openMobile} onOpenChange={setOpenMobile}>
-        <SheetContent side="left" showClose={false} className="w-72 gap-0 border-sidebar-border bg-sidebar p-0 text-sidebar-foreground">
+        <SheetContent side="left" onCloseAutoFocus={(event) => {
+          if (triggerRef.current) {
+            event.preventDefault();
+            triggerRef.current.focus({ preventScroll: true });
+          }
+        }} className="w-[min(90vw,20rem)] gap-0 border-sidebar-border bg-sidebar p-0 text-sidebar-foreground">
           <SheetTitle className="sr-only">{label}</SheetTitle>
           <SheetDescription className="sr-only">Navigate between sections</SheetDescription>
-          <nav aria-label={label} data-collapsed={false} className="group/sidebar flex h-full flex-col">
+          <nav aria-label={label} data-collapsed={false} className="group/sidebar flex h-full min-h-0 flex-col">
             {children}
           </nav>
         </SheetContent>
@@ -256,11 +263,13 @@ export function SidebarMenuBadge({ className, ...props }: React.HTMLAttributes<H
 
 /** Button that collapses the sidebar (desktop) or opens it (mobile). */
 export function SidebarTrigger({ className, onClick, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement>) {
-  const { toggle, collapsed } = useSidebar();
+  const { triggerRef, toggle, collapsed, isMobile, openMobile } = useSidebar();
   return (
     <button
       type="button"
-      aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+      ref={triggerRef}
+      aria-expanded={isMobile ? openMobile : !collapsed}
+      aria-label={isMobile ? "Open navigation" : collapsed ? "Expand sidebar" : "Collapse sidebar"}
       onClick={(e) => {
         onClick?.(e);
         toggle();
@@ -271,7 +280,7 @@ export function SidebarTrigger({ className, onClick, ...props }: React.ButtonHTM
       )}
       {...props}
     >
-      <PanelLeft className="size-[18px]" />
+      {isMobile ? <Menu className="size-5" /> : <PanelLeft className="size-[18px]" />}
     </button>
   );
 }
