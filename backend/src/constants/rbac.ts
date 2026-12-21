@@ -106,7 +106,19 @@ export const PERMISSION_CATALOG = [
   def('settings:update', 'Settings', 'Edit settings', 'Change organization, workspace and AI default settings.'),
   // Capabilities consumed by business modules
   def('ai:access', 'AI', 'AI access', 'Use AI employees, agents and AI features in every module.'),
-  def('analytics:read', 'Analytics', 'View analytics', 'See dashboards and reports.'),
+  def('analytics:read', 'Analytics', 'View analytics', 'See dashboards and reports, and your own analytics.'),
+  def('analytics:organization', 'Analytics', 'View organization analytics', 'See organization-wide analytics and how each employee is doing.'),
+  def('credits:read', 'Credits', 'View credits', 'See the credit wallet, every credit transaction and usage across the organization.'),
+  // CRM
+  def('lead:read', 'Leads', 'View leads', 'See leads: your own, or every lead with "Assign leads".'),
+  def('lead:create', 'Leads', 'Create leads', 'Add leads.'),
+  def('lead:update', 'Leads', 'Edit leads', 'Change lead details and status, add notes and close leads.'),
+  def('lead:assign', 'Leads', 'Assign leads', 'Assign leads to employees and work with every lead in the organization.'),
+  def('lead:delete', 'Leads', 'Delete leads', 'Delete leads and their history.'),
+  def('task:read', 'Tasks', 'View tasks', 'See tasks: your own, or every task with "Create tasks".'),
+  def('task:create', 'Tasks', 'Create tasks', 'Create and assign tasks and work with every task in the organization.'),
+  def('task:update', 'Tasks', 'Update tasks', 'Change tasks: employees change the status of their own.'),
+  def('task:delete', 'Tasks', 'Delete tasks', 'Delete tasks.'),
   // Voice Platform
   def('knowledge:read', 'Knowledge Platform', 'Read knowledge', 'Read and retrieve accessible organizational knowledge.'),
   def('knowledge:manage', 'Knowledge Platform', 'Manage knowledge', 'Manage knowledge sources, processing and configuration.'),
@@ -150,6 +162,8 @@ const MEMBER_READ: Permission[] = [
 const MEMBER: Permission[] = [
   ...MEMBER_READ, 'storage:create', 'integration:read', 'ai:access',
   'voice:create', 'voice:delete', 'voice:publish', 'voice:clone', 'knowledge:manage',
+  // CRM: employees work their own leads and tasks; assigning work stays with the owner.
+  'lead:read', 'lead:create', 'lead:update', 'task:read', 'task:update',
 ];
 /** Legacy access excludes owner-only membership operations. */
 const ADMIN: Permission[] = PERMISSIONS.filter((p) => p !== 'org:delete' && p !== 'billing:manage' && p !== 'member:invite' && p !== 'member:import');

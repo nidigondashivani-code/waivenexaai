@@ -62,7 +62,11 @@ describe('Voice Platform × ElevenLabs (e2e, in-memory Prisma, fake ElevenLabs)'
     f = await createFoundationApp();
     admin = await f.member('voice-admin@example.com', 'ADMIN');
     member = await f.member('voice-member@example.com', 'MEMBER');
-    viewer = await f.member('voice-viewer@example.com', 'VIEWER');
+    viewer = await f.member('voice-viewer@example.com', 'MEMBER');
+    // Every employee builds with voice by default; this one is restricted to looking and listening.
+    for (const permission of ['voice:create', 'voice:delete', 'voice:publish', 'voice:clone', 'ai:access']) {
+      await f.http.put(`${f.base}/permissions/users/${viewer.userId}/overrides`).set(f.as(f.owner.token)).send({ permission, effect: 'DENY' }).expect(200);
+    }
     const sales = await f.db.department.create({ data: { organizationId: f.orgId, name: 'Sales' } });
     await f.db.membership.update({ where: { id: member.membershipId }, data: { departmentId: sales.id } });
     await f.db.membership.update({ where: { id: viewer.membershipId }, data: { departmentId: sales.id } });
@@ -687,7 +691,7 @@ describe('Voice Platform × ElevenLabs (e2e, in-memory Prisma, fake ElevenLabs)'
     const sample = fakeMp3('a voice sample');
 
     await f.http.post(v('/clones')).set(f.as(viewer.token)).field('name', 'Founder').field('speakerName', 'Asha Rao').field('consent', 'true')
-      .attach('files', sample, { filename: 'a.mp3', contentType: 'audio/mpeg' }).expect(403); // VIEWER lacks voice:clone
+      .attach('files', sample, { filename: 'a.mp3', contentType: 'audio/mpeg' }).expect(403); // voice:clone was taken from this employee
     await f.http.post(v('/clones')).set(f.as(admin.token)).field('name', 'Founder').field('speakerName', 'Asha Rao').field('consent', 'false')
       .attach('files', sample, { filename: 'a.mp3', contentType: 'audio/mpeg' }).expect(400)
       .expect(({ body }) => expect(body.code).toBe('VOICE_CLONE_CONSENT_REQUIRED'));

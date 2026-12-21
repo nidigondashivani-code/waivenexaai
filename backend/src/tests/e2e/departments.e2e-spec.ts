@@ -15,8 +15,8 @@ describe('Departments (e2e, in-memory Prisma)', () => {
 
   beforeAll(async () => {
     f = await createFoundationApp();
-    manager = await f.member('manager@example.com', 'MANAGER');
-    viewer = await f.member('viewer@example.com', 'VIEWER');
+    manager = await f.member('manager@example.com', 'ADMIN');
+    viewer = await f.member('viewer@example.com', 'MEMBER');
   });
 
   afterAll(async () => {
@@ -70,7 +70,7 @@ describe('Departments (e2e, in-memory Prisma)', () => {
   });
 
   it('replaces members, always keeping the head', async () => {
-    await f.http.put(`${f.base}/departments/${deptId}/members`).set(f.as(manager.token)).send({ userIds: [viewer.userId] }).expect(403);
+    await f.http.put(`${f.base}/departments/${deptId}/members`).set(f.as(viewer.token)).send({ userIds: [viewer.userId] }).expect(403);
     const res = await f.http
       .put(`${f.base}/departments/${deptId}/members`)
       .set(f.as(f.owner.token))
@@ -80,11 +80,12 @@ describe('Departments (e2e, in-memory Prisma)', () => {
     expect(res.body.memberCount).toBe(2);
   });
 
-  it('enforces permissions: viewers read, managers update, only admins+ create/delete', async () => {
+  it('enforces permissions: employees read only, admins and owners create, update and delete', async () => {
+    await f.http.get(`${f.base}/departments/${deptId}`).set(f.as(viewer.token)).expect(200);
     await f.http.post(`${f.base}/departments`).set(f.as(viewer.token)).send({ name: 'Nope' }).expect(403);
-    await f.http.post(`${f.base}/departments`).set(f.as(manager.token)).send({ name: 'Nope' }).expect(403);
+    await f.http.patch(`${f.base}/departments/${deptId}`).set(f.as(viewer.token)).send({ description: 'Nope' }).expect(403);
     await f.http.patch(`${f.base}/departments/${deptId}`).set(f.as(manager.token)).send({ description: 'Updated' }).expect(200);
-    await f.http.delete(`${f.base}/departments/${deptId}`).set(f.as(manager.token)).expect(403);
+    await f.http.delete(`${f.base}/departments/${deptId}`).set(f.as(viewer.token)).expect(403);
   });
 
   it('honours custom roles and per-user overrides (cache invalidated on change)', async () => {

@@ -12,8 +12,8 @@ describe('Activity & audit logs (e2e, in-memory Prisma)', () => {
   beforeAll(async () => {
     f = await createFoundationApp();
     admin = await f.member('admin@example.com', 'ADMIN');
-    manager = await f.member('manager@example.com', 'MANAGER');
-    viewer = await f.member('viewer@example.com', 'VIEWER');
+    manager = await f.member('manager@example.com', 'ADMIN');
+    viewer = await f.member('viewer@example.com', 'MEMBER');
     const dept = await f.http.post(`${f.base}/departments`).set(f.as(f.owner.token)).send({ name: 'Support', description: 'Tier 1' }).expect(201);
     deptId = dept.body.id;
     await f.http.patch(`${f.base}/departments/${deptId}`).set(f.as(admin.token)).send({ description: 'Tier 1 and 2' }).expect(200);
@@ -113,7 +113,8 @@ describe('Activity & audit logs (e2e, in-memory Prisma)', () => {
     it('enforces activity:read / activity:export', async () => {
       await f.http.get(`${f.base}/activity`).set(f.as(viewer.token)).expect(403);
       await f.http.get(`${f.base}/activity`).set(f.as(manager.token)).expect(200);
-      await f.http.get(`${f.base}/activity/export`).set(f.as(manager.token)).expect(403);
+      await f.http.get(`${f.base}/activity/export`).set(f.as(viewer.token)).expect(403);
+      await f.http.get(`${f.base}/activity/export`).set(f.as(manager.token)).expect(200);
       await f.http.get(`${f.base}/activity`).expect(401);
     });
   });
@@ -181,8 +182,8 @@ describe('Activity & audit logs (e2e, in-memory Prisma)', () => {
     });
 
     it('enforces audit:read / audit:export', async () => {
-      await f.http.get(`${f.base}/audit`).set(f.as(manager.token)).expect(403);
       await f.http.get(`${f.base}/audit`).set(f.as(viewer.token)).expect(403);
+      await f.http.get(`${f.base}/audit/export`).set(f.as(viewer.token)).expect(403);
       await f.http.get(`${f.base}/audit`).set(f.as(admin.token)).expect(200);
       await f.http.get(`${f.base}/audit/export`).set(f.as(admin.token)).expect(200);
     });

@@ -12,8 +12,8 @@ describe('Workspaces (e2e, in-memory Prisma)', () => {
   beforeAll(async () => {
     f = await createFoundationApp();
     admin = await f.member('admin@example.com', 'ADMIN');
-    manager = await f.member('manager@example.com', 'MANAGER');
-    viewer = await f.member('viewer@example.com', 'VIEWER');
+    manager = await f.member('manager@example.com', 'ADMIN');
+    viewer = await f.member('viewer@example.com', 'MEMBER');
   });
 
   afterAll(async () => {
@@ -137,12 +137,12 @@ describe('Workspaces (e2e, in-memory Prisma)', () => {
   });
 
   it('enforces permissions', async () => {
-    await f.http.post(`${f.base}/workspaces`).set(f.as(manager.token)).send({ name: 'Nope' }).expect(403);
+    await f.http.post(`${f.base}/workspaces`).set(f.as(viewer.token)).send({ name: 'Nope' }).expect(403);
     await f.http.patch(`${f.base}/workspaces/${wsId}`).set(f.as(viewer.token)).send({ name: 'Nope' }).expect(403);
-    await f.http.post(`${f.base}/workspaces/${wsId}/archive`).set(f.as(manager.token)).expect(403);
+    await f.http.post(`${f.base}/workspaces/${wsId}/archive`).set(f.as(viewer.token)).expect(403);
     await f.http.post(`${f.base}/workspaces/${wsId}/members`).set(f.as(viewer.token)).send({ userIds: [viewer.userId] }).expect(403);
     await f.http.patch(`${f.base}/workspaces/${wsId}/settings`).set(f.as(viewer.token)).send({ color: '#000000' }).expect(403);
-    await f.http.delete(`${f.base}/workspaces/${wsId}`).set(f.as(manager.token)).expect(403);
+    await f.http.delete(`${f.base}/workspaces/${wsId}`).set(f.as(viewer.token)).expect(403);
     await f.http.get(`${f.base}/workspaces/00000000-0000-4000-8000-000000000000`).set(f.as(viewer.token)).expect(404);
   });
 

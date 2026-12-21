@@ -20,8 +20,8 @@ describe('Billing (e2e, in-memory Prisma, manual provider)', () => {
   beforeAll(async () => {
     f = await createFoundationApp();
     admin = await f.member('admin@example.com', 'ADMIN');
-    manager = await f.member('manager@example.com', 'MANAGER');
-    viewer = await f.member('viewer@example.com', 'VIEWER');
+    manager = await f.member('manager@example.com', 'ADMIN');
+    viewer = await f.member('viewer@example.com', 'MEMBER');
   });
 
   afterAll(async () => {

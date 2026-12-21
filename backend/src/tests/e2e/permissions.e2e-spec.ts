@@ -77,7 +77,7 @@ describe('Permissions (e2e, in-memory Prisma)', () => {
     const m = await f.http.get(`${f.base}/permissions/matrix`).set(f.as(viewer.token)).expect(200);
     expect(m.body.roles.map((r: { key: string }) => r.key)).toEqual(['OWNER', 'MEMBER', 'sales']);
     expect(m.body.roles[0]).toMatchObject({ system: true, editable: false });
-    expect(m.body.roles[3]).toMatchObject({ id: roleId, editable: true, permissions: ['crm:read'] });
+    expect(m.body.roles[2]).toMatchObject({ id: roleId, editable: true, permissions: ['crm:read'] });
 
     const updated = await f.http
       .put(`${f.base}/permissions/matrix`)
@@ -110,7 +110,7 @@ describe('Permissions (e2e, in-memory Prisma)', () => {
       .send({ changes: [{ roleId: '00000000-0000-4000-8000-000000000000', permission: 'team:read', granted: true }] })
       .expect(400)
       .expect(({ body }) => expect(body.code).toBe('ROLE_NOT_FOUND'));
-    await f.http.put(`${f.base}/permissions/matrix`).set(f.as(manager.token)).send({ changes: [{ roleId, permission: 'team:read', granted: true }] }).expect(403);
+    await f.http.put(`${f.base}/permissions/matrix`).set(f.as(viewer.token)).send({ changes: [{ roleId, permission: 'team:read', granted: true }] }).expect(403);
   });
 
   it("shows a member's effective permissions with their sources", async () => {
@@ -187,17 +187,17 @@ describe('Permissions (e2e, in-memory Prisma)', () => {
       .expect(403)
       .expect(({ body }) => expect(body.code).toBe('ROLE_HIERARCHY'));
     await f.http
-      .put(`${f.base}/permissions/users/${viewer.userId}/overrides`)
-      .set(f.as(manager.token))
+      .put(`${f.base}/permissions/users/${employee.userId}/overrides`)
+      .set(f.as(viewer.token))
       .send({ permission: 'team:read', effect: 'DENY' })
       .expect(403)
       .expect(({ body }) => expect(body.code).toBe('INSUFFICIENT_PERMISSIONS'));
   });
 
   it('enforces permissions on custom permission CRUD', async () => {
-    await f.http.post(`${f.base}/permissions/custom`).set(f.as(manager.token)).send({ key: 'x:read', name: 'Nope', module: 'X' }).expect(403);
+    await f.http.post(`${f.base}/permissions/custom`).set(f.as(viewer.token)).send({ key: 'x:read', name: 'Nope', module: 'X' }).expect(403);
     await f.http.patch(`${f.base}/permissions/custom/${permId}`).set(f.as(viewer.token)).send({ name: 'Nope' }).expect(403);
-    await f.http.delete(`${f.base}/permissions/custom/${permId}`).set(f.as(manager.token)).expect(403);
+    await f.http.delete(`${f.base}/permissions/custom/${permId}`).set(f.as(viewer.token)).expect(403);
     await f.http.get(`${f.base}/permissions/custom`).set(f.as(viewer.token)).expect(200);
   });
 

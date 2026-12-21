@@ -8,6 +8,12 @@ export class MembershipRepository {
     return this.prisma.membership.findUnique({ where: { userId_organizationId: { userId, organizationId } } });
   }
 
+  /** "ACTIVE" | "SUSPENDED" (null when the organization does not exist). */
+  async organizationStatus(organizationId: string): Promise<string | null> {
+    const org = await this.prisma.organization.findUnique({ where: { id: organizationId }, select: { status: true } });
+    return org?.status ?? null;
+  }
+
   /** Departments a person works for through their teams. */
   async teamDepartmentIds(userId: string, organizationId: string): Promise<string[]> {
     const rows = await this.prisma.teamMember.findMany({

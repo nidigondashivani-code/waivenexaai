@@ -35,6 +35,9 @@ import { InvoicesService } from '#app/services/billing/invoices.service.js';
 import { PaymentMethodsService } from '#app/services/billing/payment-methods.service.js';
 import { BillingProviderFactory } from '#app/services/billing/providers/billing-providers.js';
 import { CreditService } from '#app/services/billing/credit.service.js';
+import { LeadsService } from '#app/services/leads/leads.service.js';
+import { AnalyticsService } from '#app/services/analytics/analytics.service.js';
+import { PlatformService } from '#app/services/platform/platform.service.js';
 import { UsageService } from '#app/services/billing/usage.service.js';
 import { CacheService } from '#app/services/cache/cache.service.js';
 import { RateLimitStorage } from '#app/services/cache/rate-limit.storage.js';
@@ -186,6 +189,7 @@ export function createServices({ config, prisma, mail, repositories: r }: Servic
 
   // services/billing
   const billingProviderFactory = new BillingProviderFactory(config);
+  const creditService = new CreditService(r.creditsRepository, usageService, domainEventsService, () => billingProviderFactory.get().name);
   const invoicesService = new InvoicesService(r.invoicesRepository, r.paymentMethodsRepository, auditService, domainEventsService);
   const couponsService = new CouponsService(r.couponsRepository);
   const billingService = new BillingService(r.billingRepository, r.invoicesRepository, r.couponsRepository, usageService, billingProviderFactory, invoicesService, couponsService, auditService, domainEventsService, config);
@@ -217,7 +221,7 @@ export function createServices({ config, prisma, mail, repositories: r }: Servic
   const knowledgeConfig = new KnowledgeConfig();
   const embeddingClient = new EmbeddingClient(knowledgeConfig);
   const knowledgeIndexer = new KnowledgeIndexer(unitOfWork, r.knowledgeIndexRepository, r.knowledgeSettingsRepository, embeddingClient, knowledgeConfig);
-  const knowledgeService = new KnowledgeService(unitOfWork, r.knowledgeDirectoryRepository, r.knowledgeBasesRepository, r.knowledgeCollectionsRepository, r.knowledgeDocumentsRepository, r.knowledgeAuditRepository, r.knowledgeSettingsRepository, r.knowledgeSearchRepository, embeddingClient, auditService);
+  const knowledgeService = new KnowledgeService(unitOfWork, r.knowledgeDirectoryRepository, r.knowledgeBasesRepository, r.knowledgeCollectionsRepository, r.knowledgeDocumentsRepository, r.knowledgeAuditRepository, r.knowledgeSettingsRepository, r.knowledgeSearchRepository, embeddingClient, auditService, creditService);
   const ingestionClient = new IngestionClient(knowledgeConfig);
   const knowledgeIngestionService = new KnowledgeIngestionService(knowledgeService, ingestionClient, knowledgeConfig);
 
@@ -239,7 +243,7 @@ export function createServices({ config, prisma, mail, repositories: r }: Servic
   const organizationSettingsService = new OrganizationSettingsService(r.organizationSettingsRepository, organizationChangeRecorder);
 
   // services/organizations
-  const organizationsService = new OrganizationsService(r.organizationsRepository, unitOfWork);
+  const organizationsService = new OrganizationsService(r.organizationsRepository, unitOfWork, creditService);
 
   // services/permissions
   const permissionCatalogService = new PermissionCatalogService(r.permissionsRepository);
@@ -285,11 +289,11 @@ export function createServices({ config, prisma, mail, repositories: r }: Servic
   const voiceLibraryService = new VoiceLibraryService(r.voiceLibraryRepository, voiceProviderManager, cacheService, config);
   const voiceProfilesService = new VoiceProfilesService(r.voiceProfilesRepository, voiceLibraryService, auditService);
   const voiceAudioStorage = new VoiceAudioStorage(config);
-  const voiceUsageService = new VoiceUsageService(r.voiceUsageRepository, voiceAudioStorage);
+  const voiceUsageService = new VoiceUsageService(r.voiceUsageRepository, voiceAudioStorage, creditService);
   const voiceSpeechService = new VoiceSpeechService(r.voiceSpeechRepository, voiceProviderManager, voiceLibraryService, voiceUsageService, config);
   const voiceAgentVoiceService = new VoiceAgentVoiceService(r.voiceAgentsRepository, voiceProviderManager, voiceLibraryService, voiceProfilesService, voiceSpeechService, auditService);
   const agentDraftsService = new AgentDraftsService(unitOfWork, r.voiceAgentsRepository, voiceAgentVoiceService, auditService);
-  const voiceAgentBrainService = new VoiceAgentBrainService(r.voiceAgentsRepository, llmService, settingsService, voiceSpeechService, knowledgeService);
+  const voiceAgentBrainService = new VoiceAgentBrainService(r.voiceAgentsRepository, llmService, settingsService, voiceSpeechService, knowledgeService, creditService);
   const voiceOptionsService = new VoiceOptionsService(r.voiceOptionsRepository, unitOfWork, voiceLibraryService, auditService);
   const voiceCallsService = new VoiceCallsService(r.voiceCallsRepository, voiceOptionsService, auditService);
   const voiceCatalogService = new VoiceCatalogService(r.voiceCatalogRepository, unitOfWork, auditService);
@@ -312,10 +316,19 @@ export function createServices({ config, prisma, mail, repositories: r }: Servic
   const workspacesService = new WorkspacesService(r.workspacesRepository, memberDirectoryService, auditService, domainEventsService);
 
   // composed from the services above
-  const organizationSignupService = new OrganizationSignupService(authService, organizationsService, r.userAccountRepository, new CreditService(r.creditsRepository));
+  const organizationSignupService = new OrganizationSignupService(authService, organizationsService, r.userAccountRepository, creditService);
+
+  // CRM, analytics and the platform administrators' API
+  const leadsService = new LeadsService(r.leadsRepository, memberDirectoryService, auditService, domainEventsService);
+  const analyticsService = new AnalyticsService(r.analyticsRepository, creditService);
+  const platformService = new PlatformService(r.platformRepository, creditService, auditService, domainEventsService);
   const profileService = new ProfileService(r.userAccountRepository, authService, auditService);
 
   return {
+    creditService,
+    leadsService,
+    analyticsService,
+    platformService,
     domainEventsService,
     activityExportService,
     activityQueryService,

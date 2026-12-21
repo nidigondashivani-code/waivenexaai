@@ -36,7 +36,7 @@ describe('Notifications (e2e, in-memory Prisma)', () => {
     f = await createFoundationApp();
     admin = await f.member('admin@example.com', 'ADMIN');
     member = await f.member('member@example.com', 'MEMBER');
-    viewer = await f.member('viewer@example.com', 'VIEWER');
+    viewer = await f.member('viewer@example.com', 'MEMBER');
     events = f.app.get(DomainEventsService);
     fetchMock = jest.fn<(...args: FetchArgs) => Promise<Response>>(async () => new Response('{"sid":"SM1"}', { status: 201 }));
     jest.spyOn(globalThis, 'fetch').mockImplementation(fetchMock as unknown as typeof fetch);

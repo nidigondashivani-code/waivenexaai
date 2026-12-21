@@ -1,3 +1,4 @@
+import type { CreditService } from '#app/services/billing/credit.service.js';
 import { BadRequestException, ForbiddenException, NotFoundException } from '#app/utils/http-exceptions.js';
 import { Logger } from '#app/logs/logger.js';
 import { AuditService, type AuditActionName } from '#app/services/audit/audit.service.js';
@@ -41,6 +42,8 @@ export class KnowledgeService {
     private readonly searchIndex: KnowledgeSearchRepository,
     private readonly embeddings: EmbeddingClient,
     private readonly organizationAudit: AuditService,
+    /** Charges one credit per search (absent in unit tests that do not meter credits) */
+    private readonly credits?: Pick<CreditService, 'assertAvailable' | 'charge'>,
   ) {}
 
   private async scope(member: ResolvedMembership): Promise<Scope> {
@@ -317,6 +320,7 @@ export class KnowledgeService {
   async search(member: ResolvedMembership, input: Input, retrieve = false) {
     const started = performance.now();
     const scope = await this.scope(member);
+    await this.credits?.assertAvailable(scope.organizationId, 'knowledge_search');
     const query = string(input.query, 1000);
     const consumer = string(input.consumer, 80, 'dashboard');
     const topK = integer(input.topK, 1, 50, 8);
@@ -331,6 +335,7 @@ export class KnowledgeService {
     const tag = input.tag ? string(input.tag, 64) : null;
     const hits = await this.searchIndex.search({ scope, query, mode, topK, vector, model, baseId, collectionId, language, tag });
     const latencyMs = Math.round(performance.now() - started);
+    await this.credits?.charge({ organizationId: scope.organizationId, userId: member.userId, feature: 'knowledge_search', metadata: { consumer, mode, results: hits.length } });
     if (retrieve) {
       await this.searchIndex.logRetrieval({ organizationId: scope.organizationId, consumer, resultCount: hits.length, latencyMs });
     } else {

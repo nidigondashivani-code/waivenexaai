@@ -35,7 +35,7 @@ export const MODEL_NAMES = [
   'role', 'permission', 'userRole', 'userPermission', 'apiKey', 'apiKeyUsage', 'apiRequestLog', 'oAuthApp', 'webhook',
   'webhookDelivery', 'integration', 'notification', 'notificationPreference', 'activityLog', 'auditLog', 'storedFile',
   'subscription', 'billingAccount', 'invoice', 'payment', 'paymentMethod', 'coupon', 'usageRecord', 'securitySettings',
-  'blockedIp', 'creditWallet',
+  'blockedIp', 'creditWallet', 'creditTransaction', 'subscriptionPlan', 'lead', 'leadActivity', 'task', 'platformSetting',
   // Voice Platform
   'voiceProvider', 'voice', 'voiceFavorite', 'voiceProfile', 'voiceClone', 'voiceAgent', 'voiceSettings', 'voiceAnalytics',
   'voiceGeneration', 'voiceCall', 'voiceAgentKnowledge', 'voiceKnowledgeSource', 'voiceWorkflow', 'knowledgeBase',
@@ -45,7 +45,7 @@ export type ModelName = (typeof MODEL_NAMES)[number];
 const DEFAULTS: Record<ModelName, Row> = {
   user: {
     passwordHash: null, emailVerifiedAt: null, avatarUrl: null, passwordChangedAt: null, firstName: null, lastName: null,
-    phone: null, lastLoginAt: null, mfaSecretEnc: null, mfaEnabledAt: null, mfaRecoveryCodes: [],
+    phone: null, lastLoginAt: null, mfaSecretEnc: null, mfaEnabledAt: null, mfaRecoveryCodes: [], platformRole: 'USER',
   },
   oAuthAccount: { email: null },
   session: { userAgent: null, ip: null, rememberMe: false, revokedAt: null, revokedReason: null },
@@ -55,6 +55,7 @@ const DEFAULTS: Record<ModelName, Row> = {
   organization: {
     size: null, industry: null, createdById: null, legalName: null, website: null, description: null,
     country: null, timezone: 'UTC', currency: 'USD', defaultLanguage: 'en', languages: ['en'],
+    status: 'ACTIVE', suspendedAt: null, suspendedReason: null,
   },
   workspace: { createdById: null, description: null, status: 'ACTIVE', archivedAt: null },
   membership: {
@@ -106,7 +107,7 @@ const DEFAULTS: Record<ModelName, Row> = {
   },
   storedFile: { workspaceId: null, category: 'OTHER', uploadedById: null, metadata: null, deletedAt: null },
   subscription: {
-    planKey: 'free', status: 'ACTIVE', billingCycle: 'MONTHLY', seats: 1, cancelAtPeriodEnd: false, trialEndsAt: null,
+    planKey: 'free', planId: null, status: 'ACTIVE', billingCycle: 'MONTHLY', seats: 1, cancelAtPeriodEnd: false, trialEndsAt: null,
     couponCode: null, provider: 'manual', providerCustomerId: null, providerSubscriptionId: null,
   },
   billingAccount: {
@@ -173,14 +174,20 @@ const DEFAULTS: Record<ModelName, Row> = {
   },
   voiceWorkflow: { departmentId: null, createdById: null, description: '', status: 'ACTIVE', steps: [] },
   knowledgeBase: { archivedAt: null, departmentId: null },
-  creditWallet: { allocatedCredits: 0, purchasedCredits: 0, usedCredits: 0, expiresAt: null },
+  creditWallet: { allocatedCredits: 0, purchasedCredits: 0, usedCredits: 0, expiredCredits: 0, periodStart: new Date(0), expiresAt: null },
+  creditTransaction: { userId: null, metadata: null },
+  subscriptionPlan: { monthlyCredits: 0, voiceMinutes: 0, aiRequests: 0, storageGb: 1, teamLimit: null, description: null, features: [], sortOrder: 0, active: true },
+  lead: { company: null, phone: null, email: null, assignedEmployeeId: null, status: 'NEW', priority: 'MEDIUM', notes: null, source: null, createdById: null, closedAt: null },
+  leadActivity: { userId: null, metadata: null },
+  task: { leadId: null, assignedEmployeeId: null, description: null, status: 'TODO', dueAt: null, completedAt: null, createdById: null },
+  platformSetting: { updatedById: null },
 };
 const HAS_UPDATED_AT = new Set<ModelName>([
   'user', 'oAuthAccount', 'organization', 'workspace', 'membership',
   'organizationBranding', 'organizationBusinessHour', 'holiday', 'organizationSettings',
   'organizationLocation', 'workspaceSettings', 'department', 'team', 'role', 'permission', 'apiKey', 'oAuthApp', 'webhook',
   'webhookDelivery', 'integration', 'notificationPreference', 'storedFile', 'subscription', 'billingAccount', 'invoice',
-  'usageRecord', 'securitySettings', 'creditWallet',
+  'usageRecord', 'securitySettings', 'creditWallet', 'subscriptionPlan', 'lead', 'task', 'platformSetting',
   'voiceProvider', 'voice', 'voiceProfile', 'voiceClone', 'voiceAgent', 'voiceSettings', 'voiceKnowledgeSource', 'voiceWorkflow',
 ]);
 
@@ -215,6 +222,8 @@ const UNIQUES: Partial<Record<ModelName, string[][]>> = {
   storedFile: [['storageKey']],
   subscription: [['organizationId']],
   creditWallet: [['organizationId']],
+  subscriptionPlan: [['key']],
+  platformSetting: [['key']],
   billingAccount: [['organizationId']],
   invoice: [['number']],
   coupon: [['code']],
@@ -254,8 +263,19 @@ const RELATIONS: Partial<Record<ModelName, Record<string, Relation>>> = {
     memberships: { model: 'membership', local: 'id', foreign: 'organizationId', many: true },
     workspaces: { model: 'workspace', local: 'id', foreign: 'organizationId', many: true },
     subscription: { model: 'subscription', local: 'id', foreign: 'organizationId' },
+    creditWallet: { model: 'creditWallet', local: 'id', foreign: 'organizationId' },
     securitySettings: { model: 'securitySettings', local: 'id', foreign: 'organizationId' },
   },
+  lead: {
+    assignedEmployee: { model: 'user', local: 'assignedEmployeeId', foreign: 'id' },
+    tasks: { model: 'task', local: 'id', foreign: 'leadId', many: true },
+    activities: { model: 'leadActivity', local: 'id', foreign: 'leadId', many: true },
+  },
+  task: {
+    assignedEmployee: { model: 'user', local: 'assignedEmployeeId', foreign: 'id' },
+    lead: { model: 'lead', local: 'leadId', foreign: 'id' },
+  },
+  creditTransaction: { user: { model: 'user', local: 'userId', foreign: 'id' } },
   workspace: {
     organization: { model: 'organization', local: 'organizationId', foreign: 'id' },
     members: { model: 'workspaceMember', local: 'id', foreign: 'workspaceId', many: true },
@@ -368,6 +388,7 @@ const CASCADE: Partial<Record<ModelName, [ModelName, string][]>> = {
       'apiKey', 'apiRequestLog', 'oAuthApp', 'webhook', 'webhookDelivery', 'integration', 'notification',
       'notificationPreference', 'activityLog', 'auditLog', 'storedFile', 'subscription', 'billingAccount', 'invoice',
       'payment', 'paymentMethod', 'usageRecord', 'securitySettings', 'blockedIp',
+      'creditWallet', 'creditTransaction', 'lead', 'leadActivity', 'task',
       'voiceProvider', 'voice', 'voiceProfile', 'voiceClone', 'voiceAgent', 'voiceSettings', 'voiceAnalytics', 'voiceGeneration',
     ] as ModelName[]).map((m) => [m, 'organizationId'] as [ModelName, string]),
   ],
@@ -554,6 +575,8 @@ export class FakePrisma {
   declare auditLog: any; declare storedFile: any; declare subscription: any; declare billingAccount: any;
   declare invoice: any; declare payment: any; declare paymentMethod: any; declare coupon: any; declare usageRecord: any;
   declare securitySettings: any; declare blockedIp: any; declare creditWallet: any;
+  declare creditTransaction: any; declare subscriptionPlan: any; declare lead: any; declare leadActivity: any;
+  declare task: any; declare platformSetting: any;
   declare voiceProvider: any; declare voice: any; declare voiceFavorite: any; declare voiceProfile: any; declare voiceClone: any;
   declare voiceAgent: any; declare voiceSettings: any; declare voiceAnalytics: any; declare voiceGeneration: any;
   declare voiceCall: any; declare voiceAgentKnowledge: any;

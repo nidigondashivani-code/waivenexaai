@@ -251,6 +251,13 @@ export class EnvironmentVariables {
   @Transform(toBool) @IsBoolean()
   ELEVENLABS_MOCK = false;
 
+  /**
+   * Development only: `npm run db:seed` also adds sample leads and tasks to organizations that have none.
+   * Refused when NODE_ENV=production.
+   */
+  @Transform(toBool) @IsBoolean()
+  SEED_DEMO_DATA = false;
+
   /** Simulated ElevenLabs time to first byte in mock mode, so latency measurements stay realistic. */
   @Transform(toInt) @IsInt() @Min(0) @Max(10_000)
   ELEVENLABS_MOCK_LATENCY_MS = 300;
@@ -313,6 +320,9 @@ export function validateEnv(raw: Record<string, unknown>): EnvironmentVariables 
   }
   if (env.BCRYPT_ROUNDS < 10 && env.NODE_ENV === 'production') {
     throw new Error('Invalid environment configuration:\n  - BCRYPT_ROUNDS: use at least 10 in production.');
+  }
+  if (env.SEED_DEMO_DATA && env.NODE_ENV === 'production') {
+    throw new Error('Invalid environment configuration:\n  - SEED_DEMO_DATA: sample data cannot be seeded in production.');
   }
   if (env.ELEVENLABS_MOCK && env.NODE_ENV === 'production') {
     throw new Error('Invalid environment configuration:\n  - ELEVENLABS_MOCK: the ElevenLabs mock cannot run in production (it fakes speech).');

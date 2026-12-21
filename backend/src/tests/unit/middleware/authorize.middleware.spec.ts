@@ -35,7 +35,11 @@ describe('RBAC middleware', () => {
   beforeEach(() => {
     findUnique = jest.fn<(args: unknown) => Promise<unknown>>();
     assertPolicy = jest.fn<(...args: unknown[]) => Promise<void>>().mockResolvedValue(undefined);
-    const prisma = { membership: { findUnique }, teamMember: { findMany: async () => [] } } as unknown as PrismaService;
+    const prisma = {
+      membership: { findUnique },
+      organization: { findUnique: async () => ({ status: 'ACTIVE' }) },
+      teamMember: { findMany: async () => [] },
+    } as unknown as PrismaService;
     const permissionResolver = {
       forMember: async (_org: string, _user: string, role: Role) => computeEffectivePermissions(role),
     } as unknown as PermissionResolver;

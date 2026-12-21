@@ -38,7 +38,7 @@ describe('Sector workspace (e2e, in-memory Prisma)', () => {
       dept[name] = (await f.http.post(`${f.base}/departments`).set(f.as(f.owner.token)).send({ name }).expect(201)).body.id;
     }
     people.sales = await hire('sales@example.com', undefined, 'Sales');
-    people.colleague = await hire('colleague@example.com', 'MANAGER', 'Sales');
+    people.colleague = await hire('colleague@example.com', 'MEMBER', 'Sales');
     people.support = await hire('support@example.com', 'MEMBER', 'Support');
     const provider = (await f.http.get(v('/providers')).set(f.as(f.owner.token)).expect(200)).body.items[0];
     await f.db.voice.create({ data: { organizationId: f.orgId, providerId: provider.id, providerVoiceId: 'el_rachel', name: 'Rachel', languages: ['en-US'] } });
@@ -50,9 +50,9 @@ describe('Sector workspace (e2e, in-memory Prisma)', () => {
     await f?.close();
   });
 
-  it('invites employees straight into a department, as Employee unless the owner says otherwise', async () => {
+  it('invites employees straight into a department, as Employee whether or not the owner names the role', async () => {
     const list = await f.http.get(`${f.base}/users?departmentId=${dept.Sales}`).set(f.as(f.owner.token)).expect(200);
-    expect(list.body.items.map((u: { email: string; role: string }) => [u.email, u.role]).sort()).toEqual([['colleague@example.com', 'MANAGER'], ['sales@example.com', 'MEMBER']]);
+    expect(list.body.items.map((u: { email: string; role: string }) => [u.email, u.role]).sort()).toEqual([['colleague@example.com', 'MEMBER'], ['sales@example.com', 'MEMBER']]);
     await f.http.post(`${f.base}/users/invite`).set(f.as(people.colleague!.token)).send({ email: 'x@example.com', role: 'MEMBER' }).expect(403);
   });
 

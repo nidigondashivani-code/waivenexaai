@@ -98,6 +98,15 @@ import { voiceAgentsRoutes } from './voice/voice-agents.routes.js';
 import { VoiceGatewayController } from '#app/controllers/voice-gateway/voice-gateway.controller.js';
 import { voiceGatewayRoutes } from './voice-gateway/voice-gateway.routes.js';
 
+import { leadsRoutes, tasksRoutes } from './leads/leads.routes.js';
+import { LeadsController } from '#app/controllers/leads/leads.controller.js';
+import { creditsRoutes } from './credits/credits.routes.js';
+import { CreditsController } from '#app/controllers/credits/credits.controller.js';
+import { analyticsRoutes } from './analytics/analytics.routes.js';
+import { AnalyticsController } from '#app/controllers/analytics/analytics.controller.js';
+import { platformRoutes } from './platform/platform.routes.js';
+import { PlatformController } from '#app/controllers/platform/platform.controller.js';
+
 export interface MountedRoutes {
   path: string;
   router: Router;
@@ -144,6 +153,11 @@ export function apiRoutes({ config, prisma, services: s }: Container, guards: Ro
     { path: '/organizations/:organizationId/developer', router: developerRoutes(new DeveloperController(s.developerService, s.apiKeysService), guards) },
     { path: '/organizations/:organizationId/settings/ai', router: settingsRoutes(new SettingsController(s.settingsService), guards) },
     { path: '/organizations/:organizationId/dashboard', router: dashboardRoutes(new DashboardController(s.dashboardService), guards) },
+    { path: '/organizations/:organizationId/leads', router: leadsRoutes(new LeadsController(s.leadsService), guards) },
+    { path: '/organizations/:organizationId/tasks', router: tasksRoutes(new LeadsController(s.leadsService), guards) },
+    { path: '/organizations/:organizationId/credits', router: creditsRoutes(new CreditsController(s.creditService), guards) },
+    { path: '/organizations/:organizationId/analytics', router: analyticsRoutes(new AnalyticsController(s.analyticsService), guards) },
+    { path: '/platform', router: platformRoutes(new PlatformController(s.platformService), new AuthController(s.authService, s.signupGuardService, s.passwordResetService, s.refreshCookieService), s.platformService, guards) },
     { path: '/organizations/:organizationId/search', router: searchRoutes(new SearchController(s.searchService), guards) },
     { path: '/knowledge', router: knowledgeRoutes(new KnowledgeController(s.knowledgeService, s.knowledgeIngestionService), guards) },
     { path: '/organizations/:organizationId/voice', router: voiceHistoryRoutes(new VoiceHistoryController(s.voiceHistoryService), guards) },

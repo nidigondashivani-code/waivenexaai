@@ -35,9 +35,9 @@ describe('Storage (e2e, in-memory Prisma, local driver)', () => {
 
   beforeAll(async () => {
     f = await createFoundationApp();
-    manager = await f.member('manager@example.com', 'MANAGER');
+    manager = await f.member('manager@example.com', 'ADMIN');
     member = await f.member('member@example.com', 'MEMBER');
-    viewer = await f.member('viewer@example.com', 'VIEWER');
+    viewer = await f.member('viewer@example.com', 'MEMBER');
   });
 
   afterAll(async () => {
@@ -190,9 +190,13 @@ describe('Storage (e2e, in-memory Prisma, local driver)', () => {
     f.db.tables.storedFile = f.db.tables.storedFile.filter((r) => r.id !== filler.id);
   });
 
-  it('enforces permissions: viewers read, members upload, managers delete', async () => {
-    await f.http.post(`${f.base}/storage/files`).set(f.as(viewer.token)).attach('file', pdf, 'x.pdf').expect(403);
+  it('enforces permissions: employees read and upload, only admins and owners delete', async () => {
     await f.http.delete(`${f.base}/storage/files/${pdfId}`).set(f.as(member.token)).expect(403);
+    await f.http.delete(`${f.base}/storage/files/${pdfId}`).set(f.as(viewer.token)).expect(403);
+    // Every base role may upload now; storage:create is still enforced for someone it was taken from.
+    await f.http.put(`${f.base}/permissions/users/${viewer.userId}/overrides`).set(f.as(f.owner.token)).send({ permission: 'storage:create', effect: 'DENY' }).expect(200);
+    await f.http.post(`${f.base}/storage/files`).set(f.as(viewer.token)).attach('file', pdf, 'x.pdf').expect(403);
+    await f.http.get(`${f.base}/storage/files`).set(f.as(viewer.token)).expect(200);
   });
 
   it('deletes a file: hidden from lists, bytes removed, audited and logged', async () => {

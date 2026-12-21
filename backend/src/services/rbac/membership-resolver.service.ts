@@ -54,8 +54,15 @@ export class MembershipResolver {
 
     const ip = getRequestMeta(req).ip;
     let resolved: ResolvedMembership;
+    // Suspended by the platform: closed to everyone, API keys included, until it is reactivated.
+    const suspended = async () => {
+      if ((await this.memberships.organizationStatus(organizationId)) === 'SUSPENDED') {
+        throw new ForbiddenException({ message: 'This organization has been suspended. Contact GAVOX AI support.', code: 'ORGANIZATION_SUSPENDED' });
+      }
+    };
 
     if (req.apiKey && req.apiKey.kind === 'ORGANIZATION') {
+      await suspended();
       await this.policy.assert(organizationId, ip, null);
       resolved = {
         id: null,
@@ -81,6 +88,7 @@ export class MembershipResolver {
             : { message: 'Accept your invitation to access this organization', code: 'INVITATION_PENDING' },
         );
       }
+      await suspended();
       await this.policy.assert(organizationId, ip, userId);
       let permissions = await this.permissions.forMember(organizationId, userId, membership.role);
       // Personal access tokens are capped by their scopes.

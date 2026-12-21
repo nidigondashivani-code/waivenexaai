@@ -20,8 +20,8 @@ describe('Dashboard overview (e2e, in-memory Prisma)', () => {
   beforeAll(async () => {
     f = await createFoundationApp();
     url = `${f.base}/dashboard/overview`;
-    viewer = await f.member('viewer@example.com', 'VIEWER');
-    manager = await f.member('manager@example.com', 'MANAGER');
+    viewer = await f.member('viewer@example.com', 'MEMBER');
+    manager = await f.member('manager@example.com', 'ADMIN');
     const org = f.orgId;
     await f.db.membership.create({ data: { userId: (await f.signUp('invitee@example.com')).userId, organizationId: org, role: 'MEMBER', status: 'INVITED' } });
     await f.db.user.update({ where: { id: f.owner.userId }, data: { mfaEnabledAt: new Date() } });
@@ -104,7 +104,8 @@ describe('Dashboard overview (e2e, in-memory Prisma)', () => {
 
   it('reflects a subscription when one exists (after the cache is dropped)', async () => {
     const end = new Date(Date.now() + 20 * 86_400_000);
-    await f.db.subscription.create({ data: { organizationId: f.orgId, planKey: 'growth', status: 'TRIALING', currentPeriodStart: new Date(), currentPeriodEnd: end, seats: 10 } });
+    // Every organization starts with a Free subscription row; this one moved to a paid plan.
+    await f.db.subscription.update({ where: { organizationId: f.orgId }, data: { planKey: 'growth', status: 'TRIALING', currentPeriodStart: new Date(), currentPeriodEnd: end, seats: 10 } });
     const cached = await f.http.get(url).set(f.as(f.owner.token)).expect(200);
     expect(cached.body.subscription.planKey).toBe('free'); // 30 s cache
     await f.app.get(DashboardService).invalidate(f.orgId);
@@ -114,21 +115,22 @@ describe('Dashboard overview (e2e, in-memory Prisma)', () => {
     expect(body.subscription).toMatchObject({ planKey: 'growth', planName: 'Growth', status: 'TRIALING', source: 'subscription', seats: 10, renewsAt: end.toISOString() });
   });
 
-  it('hides the sections a viewer cannot read', async () => {
+  it('hides the sections an employee cannot read', async () => {
     const { body } = await f.http.get(url).set(f.as(viewer.token)).expect(200);
     expect(Object.keys(body).sort()).toEqual(
-      ['departments', 'generatedAt', 'organization', 'people', 'roles', 'storage', 'system', 'teams', 'workspaces'].sort(),
+      ['departments', 'generatedAt', 'integrations', 'organization', 'people', 'roles', 'storage', 'system', 'teams', 'workspaces'].sort(),
     );
   });
 
-  it('shows managers activity, API and billing sections but not security', async () => {
+  it('shows admins the activity, API, billing and security sections', async () => {
     const { body } = await f.http.get(url).set(f.as(manager.token)).expect(200);
     expect(body).toHaveProperty('recentActivity');
     expect(body).toHaveProperty('apiUsage');
     expect(body).toHaveProperty('webhooks');
     expect(body).toHaveProperty('usage');
     expect(body).toHaveProperty('integrations');
-    expect(body).not.toHaveProperty('security');
+    expect(body).toHaveProperty('subscription');
+    expect(body).toHaveProperty('security');
   });
 
   it('requires a member of the organization', async () => {

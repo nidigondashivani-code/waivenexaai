@@ -211,6 +211,10 @@ model Organization {
   defaultLanguage        String                  @default("en")
   languages              String[]                @default(["en"])
   createdById            String?                 @db.Uuid
+  /// "ACTIVE" | "SUSPENDED". A suspended organization is closed to its members until the platform reactivates it.
+  status                 String                  @default("ACTIVE")
+  suspendedAt            DateTime?
+  suspendedReason        String?
   createdAt              DateTime                @default(now())
   updatedAt              DateTime                @updatedAt
 
@@ -241,6 +245,7 @@ model Organization {
   subscription            Subscription?
   employees               Employee[]
   leads                   Lead[]
+  leadActivities          LeadActivity[]
   tasks                   Task[]
   creditWallet            CreditWallet?
   creditTransactions      CreditTransaction[]
@@ -457,19 +462,47 @@ model Lead {
   phone              String?
   email              String?
   assignedEmployeeId String?  @db.Uuid
+  /// "NEW" | "CONTACTED" | "QUALIFIED" | "PROPOSAL" | "WON" | "LOST"
   status             String   @default("NEW")
+  /// "LOW" | "MEDIUM" | "HIGH" | "URGENT"
   priority           String   @default("MEDIUM")
   notes              String?
+  source             String?
+  createdById        String?  @db.Uuid
+  /// Set when the lead is closed as WON or LOST
+  closedAt           DateTime?
   createdAt          DateTime @default(now())
   updatedAt          DateTime @updatedAt
 
   organization     Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   assignedEmployee User?        @relation("LeadEmployee", fields: [assignedEmployeeId], references: [id], onDelete: SetNull)
   tasks            Task[]
+  activities       LeadActivity[]
 
   @@index([organizationId, status, priority])
   @@index([organizationId, assignedEmployeeId])
   @@map("leads")
+}
+
+/// The history of a lead: one row per change, note or assignment, oldest first makes the timeline.
+model LeadActivity {
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String   @db.Uuid
+  leadId         String   @db.Uuid
+  /// Who did it (null for the system)
+  userId         String?  @db.Uuid
+  /// "CREATED" | "UPDATED" | "ASSIGNED" | "STATUS_CHANGED" | "NOTE" | "CLOSED" | "REOPENED"
+  type           String
+  description    String
+  metadata       Json?
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  lead         Lead         @relation(fields: [leadId], references: [id], onDelete: Cascade)
+
+  @@index([leadId, createdAt])
+  @@index([organizationId, userId, createdAt])
+  @@map("lead_activities")
 }
 
 model Task {
@@ -479,7 +512,9 @@ model Task {
   assignedEmployeeId String?   @db.Uuid
   title              String
   description        String?
+  /// "TODO" | "IN_PROGRESS" | "DONE"
   status             String    @default("TODO")
+  createdById        String?   @db.Uuid
   dueAt              DateTime?
   completedAt        DateTime?
   createdAt          DateTime  @default(now())
@@ -504,6 +539,10 @@ model SubscriptionPlan {
   aiRequests      Int            @default(0)
   storageGb       Int            @default(1)
   teamLimit       Int?
+  description     String?
+  /// What the plan unlocks, as shown to customers
+  features        String[]       @default([])
+  sortOrder       Int            @default(0)
   active          Boolean        @default(true)
   createdAt       DateTime       @default(now())
   updatedAt       DateTime       @updatedAt
@@ -518,6 +557,10 @@ model CreditWallet {
   allocatedCredits  Int       @default(0)
   purchasedCredits  Int       @default(0)
   usedCredits       Int       @default(0)
+  /// Unused plan credits that lapsed at the end of earlier periods (running total)
+  expiredCredits    Int       @default(0)
+  /// Start of the period `allocatedCredits` and `usedCredits` count for; it ends at `expiresAt`
+  periodStart       DateTime  @default(now())
   expiresAt         DateTime?
   createdAt         DateTime  @default(now())
   updatedAt         DateTime  @updatedAt
@@ -547,6 +590,16 @@ model CreditTransaction {
   @@index([organizationId, userId, createdAt])
   @@index([walletId, createdAt])
   @@map("credit_transactions")
+}
+
+/// Platform-wide settings, changed by platform administrators only.
+model PlatformSetting {
+  key         String   @id
+  value       Json
+  updatedById String?  @db.Uuid
+  updatedAt   DateTime @updatedAt
+
+  @@map("platform_settings")
 }
 
 model OrganizationLocation {

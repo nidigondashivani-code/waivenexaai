@@ -13,6 +13,7 @@ import { VoiceAgentsRepository } from '#app/repositories/voice/voice-agents.repo
 import { buildAgentSystemPrompt, isHandoff, toSpokenText } from '#app/utils/voice/agent-prompt.js';
 import { SentenceChunker } from '#app/utils/voice/sentence-chunker.js';
 import { VoiceSpeechService, type Caller } from './voice-speech.service.js';
+import type { CreditService } from '#app/services/billing/credit.service.js';
 
 /** Spoken replies are short; the organization's maxOutputTokens applies below this cap. */
 const MAX_REPLY_TOKENS = 400;
@@ -37,7 +38,18 @@ export class VoiceAgentBrainService {
     private readonly settings: SettingsService,
     private readonly speech: VoiceSpeechService,
     private readonly knowledge: KnowledgeService,
+    /** Charges one credit per reply (absent in unit tests that do not meter credits) */
+    private readonly credits?: Pick<CreditService, 'assertAvailable' | 'charge'>,
   ) {}
+
+  private charge(caller: Caller, agentId: string, llm: { model: string; promptTokens?: number | null; completionTokens?: number | null }) {
+    return this.credits?.charge({
+      organizationId: caller.organizationId,
+      userId: caller.userId,
+      feature: 'ai_chat',
+      metadata: { agentId, model: llm.model, promptTokens: llm.promptTokens ?? null, completionTokens: llm.completionTokens ?? null },
+    });
+  }
 
   /** Passages for this question, or undefined when no knowledge base is attached. */
   private async facts(organizationId: string, agent: AgentRow, dto: AgentRespondDto): Promise<SearchHit[] | undefined> {
@@ -68,6 +80,7 @@ export class VoiceAgentBrainService {
     const { organizationId } = caller;
     const agent = await this.agents.findById(organizationId, agentId);
     if (!agent) throw voiceError(404, 'VOICE_AGENT_NOT_FOUND', 'Voice agent not found.');
+    await this.credits?.assertAvailable(organizationId, 'ai_chat');
     const [org, ai, facts] = await Promise.all([
       this.agents.organizationName(organizationId),
       this.settings.getAi(organizationId),
@@ -104,6 +117,7 @@ export class VoiceAgentBrainService {
       throw e;
     }
     const reply = toSpokenText(llm.text) || handoffMessage;
+    await this.charge(caller, agentId, llm);
 
     const base = {
       agentId,
@@ -206,6 +220,7 @@ export class VoiceAgentBrainService {
     await emitted;
 
     const reply = toSpokenText(llm.text) || handoffMessage;
+    await this.charge(caller, agentId, llm);
     timings.totalMs = Date.now() - started;
     await emit({
       type: 'done',

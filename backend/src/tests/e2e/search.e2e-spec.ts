@@ -19,8 +19,8 @@ describe('Global search (e2e, in-memory Prisma)', () => {
 
   beforeAll(async () => {
     f = await createFoundationApp();
-    viewer = await f.member('nova.viewer@example.com', 'VIEWER');
-    manager = await f.member('manager@example.com', 'MANAGER');
+    viewer = await f.member('nova.viewer@example.com', 'MEMBER');
+    manager = await f.member('manager@example.com', 'ADMIN');
     await f.db.user.update({ where: { id: viewer.userId }, data: { name: 'Nova Viewer' } });
     const org = f.orgId;
     ids.department = (await f.db.department.create({ data: { organizationId: org, name: 'Nova Research' } })).id;
@@ -78,7 +78,7 @@ describe('Global search (e2e, in-memory Prisma)', () => {
   it('filters by the caller’s permissions', async () => {
     const res = await search(viewer.token, 'q=nova').expect(200);
     const types = new Set((res.body.results as Result[]).map((r) => r.type));
-    expect([...types].sort()).toEqual(['department', 'file', 'role', 'team', 'user', 'workspace']);
+    expect([...types].sort()).toEqual(['department', 'file', 'integration', 'role', 'team', 'user', 'workspace']);
   });
 
   it('supports types and limit', async () => {

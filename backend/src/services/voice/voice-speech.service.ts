@@ -163,6 +163,7 @@ export class VoiceSpeechService {
   async synthesize(caller: Caller, dto: SpeechDto, opts: { kind?: GenerationKind; signal?: AbortSignal; maxChars?: number } = {}): Promise<SynthesisOutcome> {
     const target = await this.resolve(caller.organizationId, dto);
     this.requireLive(target);
+    if (opts.kind !== 'PREVIEW') await this.usage.assertCredits(caller.organizationId);
     const { text, chunks } = this.prepare(target, dto.text, opts.maxChars ?? this.config.get('VOICE_TTS_MAX_CHARS'));
     const row = target.provider;
     const outputFormat = dto.outputFormat ?? row.outputFormat;
@@ -212,6 +213,7 @@ export class VoiceSpeechService {
   async stream(caller: Caller, dto: SpeechDto, sink: AudioSink, opts: { kind?: GenerationKind } = {}): Promise<void> {
     const target = await this.resolve(caller.organizationId, dto);
     this.requireLive(target);
+    if (opts.kind !== 'PREVIEW') await this.usage.assertCredits(caller.organizationId);
     if (!target.provider.capabilities.includes('streaming')) throw voiceError(400, 'VOICE_PROVIDER_NO_STREAMING', `${target.provider.name} does not support streaming.`);
     const { text, chunks } = this.prepare(target, dto.text, this.config.get('VOICE_TTS_MAX_CHARS'));
     const row = target.provider;
