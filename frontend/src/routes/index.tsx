@@ -240,6 +240,7 @@ export const appRoutes: RouteObject[] = [
           { path: "platform/dashboard", handle: titled("GAVOX Platform"), lazy: route(() => import("@/features/super-admin/controllers/pages/super-admin-page")) },
           { path: "platform/website", handle: titled("Landing Page CMS"), lazy: page(() => import("@/features/super-admin/website-cms").then((m) => m.WebsiteCmsPage)) },
           { path: "admin", handle: titled("Super Admin"), lazy: route(() => import("@/features/super-admin/controllers/pages/super-admin-page")) },
+          { path: "admin/login", handle: titled("Super Admin Sign In"), lazy: route(() => import("@/features/super-admin/controllers/pages/super-admin-login-page")) },
           { path: "*", handle: meta(notFoundMetadata), Component: NotFound },
         ],
       },

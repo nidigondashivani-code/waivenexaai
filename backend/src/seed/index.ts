@@ -9,6 +9,7 @@ import { UsageRepository } from '#app/repositories/billing/usage.repository.js';
 import { CreditService } from '#app/services/billing/credit.service.js';
 import { UsageService } from '#app/services/billing/usage.service.js';
 import { DomainEventsService } from '#app/events/domain-events.service.js';
+import { hashPassword } from '#app/utils/password/password-hash.js';
 import { seed, seedDemoData } from './seed.js';
 
 async function main(): Promise<void> {
@@ -18,11 +19,32 @@ async function main(): Promise<void> {
   const prisma = new PrismaService(config);
   await prisma.start();
   try {
-    const email = config.optional('SUPER_ADMIN_EMAIL');
-    const { rolesAdded, superAdmins } = await seed(new SeedRepository(prisma), email);
+    const email = (config.optional('SUPER_ADMIN_EMAIL') ?? (config.isProduction ? undefined : 'superadmin@gavox.ai'))?.trim().toLowerCase();
+    const password = config.optional('SUPER_ADMIN_PASSWORD') ?? (config.isProduction ? undefined : 'SuperAdmin@123!');
+    if (email && password) {
+      const passwordHash = await hashPassword(password);
+      await prisma.user.upsert({
+        where: { email },
+        create: {
+          email,
+          name: 'GAVOX Super Admin',
+          passwordHash,
+          passwordChangedAt: new Date(),
+          emailVerifiedAt: new Date(),
+          status: 'ACTIVE',
+          platformRole: 'SUPER_ADMIN',
+        },
+        update: {
+          passwordHash,
+          emailVerifiedAt: new Date(),
+          status: 'ACTIVE',
+          platformRole: 'SUPER_ADMIN',
+        },
+      });
+      logger.log(`Super Admin account ready: ${email}`);
+    }
+    const { rolesAdded } = await seed(new SeedRepository(prisma), email);
     logger.log(`AI Developer role added to ${rolesAdded} organization(s)`);
-    if (email && !superAdmins) logger.warn('SUPER_ADMIN_EMAIL does not match a verified account; nobody was made Super Admin');
-    else if (superAdmins) logger.log('Super Admin granted to SUPER_ADMIN_EMAIL');
 
     const credits = new CreditService(new CreditsRepository(prisma), new UsageService(new UsageRepository(prisma)), new DomainEventsService());
     const plans = await credits.plans();

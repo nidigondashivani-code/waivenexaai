@@ -93,7 +93,7 @@ export default function SuperAdminPage() {
         <p className="mt-2 max-w-md text-sm text-slate-600">
           Only GAVOX AI platform owners with the SUPER_ADMIN role can access this panel.
         </p>
-        <Button className="mt-6" onClick={() => router.push("/login")}>
+        <Button className="mt-6" onClick={() => router.push("/admin/login")}>
           Sign in as Super Admin
         </Button>
       </div>
@@ -135,7 +135,7 @@ export default function SuperAdminPage() {
         <div className="border-t border-slate-200 p-3">
           <button
             type="button"
-            onClick={() => router.push("/login")}
+            onClick={() => router.push("/admin/login")}
             className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm font-medium text-slate-600 hover:bg-slate-100"
           >
             <LogOut className="size-4" />
