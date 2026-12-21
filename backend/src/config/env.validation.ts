@@ -200,6 +200,15 @@ export class EnvironmentVariables {
   BILLING_PROVIDER: 'manual' | 'stripe' | 'razorpay' = 'manual';
 
   @Transform(emptyToUndefined) @IsOptional() @IsString()
+  STRIPE_SECRET_KEY?: string;
+
+  @Transform(emptyToUndefined) @IsOptional() @IsString()
+  STRIPE_WEBHOOK_SECRET?: string;
+
+  @Transform(emptyToUndefined) @IsOptional() @IsString()
+  STRIPE_PUBLIC_KEY?: string;
+
+  @Transform(emptyToUndefined) @IsOptional() @IsString()
   RAZORPAY_KEY_ID?: string;
 
   @Transform(emptyToUndefined) @IsOptional() @IsString()

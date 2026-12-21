@@ -24,6 +24,7 @@ export const routes = {
   dashboard: "/dashboard",
   dashboardAdmin: "/dashboard/admin",
   dashboardEmployee: "/dashboard/employee",
+  superAdminWebsite: "/dashboard/admin/website",
   // Foundation platform
   organization: "/dashboard/organization",
   workspaces: "/dashboard/workspaces",

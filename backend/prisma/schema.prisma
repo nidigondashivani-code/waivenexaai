@@ -89,6 +89,7 @@ model User {
   userPermissions         UserPermission[]
   notifications           Notification[]
   notificationPreferences NotificationPreference[]
+  mediaUploads            Media[]
   employeeProfiles        Employee[]
   assignedLeads           Lead[]                   @relation("LeadEmployee")
   assignedTasks           Task[]                   @relation("TaskEmployee")
@@ -558,13 +559,24 @@ model SubscriptionPlan {
   /// Length of the free trial this plan gives (0 = no trial)
   trialDays            Int            @default(0)
   /// The matching plan at Razorpay, created on first use
-  razorpayPlanId       String?
-  razorpayYearlyPlanId String?
+  razorpayPlanId        String?
+  razorpayYearlyPlanId  String?
+  /// The matching recurring Price at Stripe, created on first use or seeded
+  stripePriceId         String?
+  stripeYearlyPriceId   String?
   recommended          Boolean        @default(false)
   description          String?
   /// What the plan unlocks, as shown to customers
-  features             String[]       @default([])
-  sortOrder            Int            @default(0)
+  features              String[]       @default([])
+  /// What is excluded on this plan, as shown to customers
+  limitations           String[]       @default([])
+  voiceCloningEnabled   Boolean        @default(false)
+  whatsappEnabled       Boolean        @default(false)
+  multipleAgentsEnabled Boolean        @default(false)
+  bulkCallingEnabled    Boolean        @default(false)
+  automationEnabled     Boolean        @default(false)
+  apiAccessEnabled      Boolean        @default(false)
+  sortOrder             Int            @default(0)
   active               Boolean        @default(true)
   createdAt            DateTime       @default(now())
   updatedAt            DateTime       @updatedAt
@@ -622,6 +634,167 @@ model PlatformSetting {
   updatedAt   DateTime @updatedAt
 
   @@map("platform_settings")
+}
+
+model FeatureManagement {
+  id             String   @id @default(uuid()) @db.Uuid
+  key            String   @unique
+  name           String
+  description    String?
+  enabled        Boolean  @default(true)
+  availablePlans String[] @default([])
+  usageLimit     Int?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@map("feature_management")
+}
+
+enum WebsitePublishStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+/// Platform-wide landing website page builder data. It is intentionally not tenant-scoped.
+model WebsiteSection {
+  id               String               @id @default(uuid()) @db.Uuid
+  sectionName      String               @unique
+  draftContent     Json                 @default("{}")
+  publishedContent Json                 @default("{}")
+  displayOrder     Int                  @default(0)
+  isVisible        Boolean              @default(true)
+  status           WebsitePublishStatus @default(DRAFT)
+  draftVersion     Int                  @default(1)
+  publishedVersion Int                  @default(0)
+  publishedAt      DateTime?
+  updatedById      String?              @db.Uuid
+  createdAt        DateTime             @default(now())
+  updatedAt        DateTime             @updatedAt
+
+  contents WebsiteContent[]
+
+  @@index([displayOrder, isVisible, status])
+  @@map("website_sections")
+}
+
+model WebsiteContent {
+  id          String   @id @default(uuid()) @db.Uuid
+  sectionId   String   @db.Uuid
+  title       String
+  description String?
+  imageUrl    String?
+  buttonText  String?
+  buttonLink  String?
+  metadata    Json     @default("{}")
+  displayOrder Int     @default(0)
+  status      WebsitePublishStatus @default(DRAFT)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  section WebsiteSection @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+
+  @@index([sectionId, displayOrder, status])
+  @@map("website_content")
+}
+
+model Media {
+  id           String   @id @default(uuid()) @db.Uuid
+  fileName     String
+  url          String
+  fileType     String
+  storageKey   String?
+  uploadedById String?  @db.Uuid
+  createdAt    DateTime @default(now())
+
+  uploadedBy User? @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
+
+  @@index([fileType, createdAt])
+  @@index([uploadedById])
+  @@map("media")
+}
+
+model SEOSettings {
+  id                    String   @id @default("default")
+  metaTitle             String?
+  metaDescription       String?
+  keywords              String[] @default([])
+  ogImage               String?
+  twitterCardImage      String?
+  googleAnalyticsId     String?
+  searchConsoleVerification String?
+  updatedById           String?  @db.Uuid
+  updatedAt             DateTime @updatedAt
+
+  @@map("seo_settings")
+}
+
+model WebsiteSettings {
+  id             String   @id @default("default")
+  brandName      String?
+  logoUrl        String?
+  faviconUrl     String?
+  footerLogoUrl  String?
+  primaryColor   String?
+  secondaryColor String?
+  contactEmail   String?
+  phoneNumber    String?
+  socialLinks    Json     @default("{}")
+  address        String?
+  footerContent  String?
+  copyrightText  String?
+  updatedById    String?  @db.Uuid
+  updatedAt      DateTime @updatedAt
+
+  @@map("website_settings")
+}
+
+model Testimonial {
+  id           String               @id @default(uuid()) @db.Uuid
+  customerName String
+  companyName  String?
+  profileImage String?
+  review       String
+  rating       Int                  @default(5)
+  status       WebsitePublishStatus @default(DRAFT)
+  displayOrder Int                  @default(0)
+  createdAt    DateTime             @default(now())
+  updatedAt    DateTime             @updatedAt
+
+  @@index([status, displayOrder])
+  @@map("testimonials")
+}
+
+model Faq {
+  id           String               @id @default(uuid()) @db.Uuid
+  question     String
+  answer       String
+  category     String?
+  displayOrder Int                  @default(0)
+  status       WebsitePublishStatus @default(DRAFT)
+  createdAt    DateTime             @default(now())
+  updatedAt    DateTime             @updatedAt
+
+  @@index([status, displayOrder])
+  @@map("faqs")
+}
+
+model BlogPost {
+  id              String               @id @default(uuid()) @db.Uuid
+  title           String
+  slug            String               @unique
+  thumbnail       String?
+  content         String
+  author          String?
+  seoTitle        String?
+  seoDescription  String?
+  status          WebsitePublishStatus @default(DRAFT)
+  publishedAt     DateTime?
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
+
+  @@index([status, publishedAt])
+  @@map("blog_posts")
 }
 
 model OrganizationLocation {

@@ -22,6 +22,7 @@ export interface NavItem {
   permission?: string;
   /** Extra words for search ("people", "members" → Users). */
   keywords?: string[];
+  appRoles?: readonly AppRole[];
 }
 
 export interface NavSection {
@@ -81,6 +82,13 @@ export const dashboardNav: NavSection[] = [
       { label: "Security", href: routes.security, icon: "Lock", permission: "security:read", description: "2FA, password policy, sessions, devices, IPs", keywords: ["2fa", "mfa", "sso", "password", "sessions", "ip", "devices"] },
       { label: "Developer", href: routes.developer, icon: "Code2", permission: "developer:access", description: "API docs, webhooks, tokens, logs", keywords: ["api", "sdk", "oauth", "tokens", "logs", "webhooks"] },
       { label: "Settings", href: routes.settings, icon: "Settings", permission: "settings:read", description: "Organization, workspace, localization, appearance, AI defaults", keywords: ["ai", "prompt", "localization", "appearance"] },
+    ],
+  },
+  {
+    id: "super-admin",
+    label: "GAVOX Platform",
+    items: [
+      { label: "Landing Page CMS", href: routes.superAdminWebsite, icon: "Globe", appRoles: ["SUPER_ADMIN"], description: "Manage landing page content, publishing, media and SEO", keywords: ["cms", "website", "hero", "features", "faq", "blog"] },
     ],
   },
 ];
@@ -160,7 +168,7 @@ const SIDEBAR_HIDDEN: Partial<Record<AppRole, readonly string[]>> = {
 export function visibleNav(permissions: ReadonlySet<string>, role?: AppRole | null, sections: NavSection[] = dashboardNav): NavSection[] {
   const hidden = (role && SIDEBAR_HIDDEN[role]) ?? [];
   return sections
-    .map((s) => ({ ...s, items: s.items.filter((i) => !hidden.includes(i.href) && (!i.permission || permissions.has(i.permission))) }))
+    .map((s) => ({ ...s, items: s.items.filter((i) => !hidden.includes(i.href) && (!i.appRoles || (role && i.appRoles.includes(role))) && (!i.permission || permissions.has(i.permission))) }))
     .filter((s) => s.items.length > 0);
 }
 

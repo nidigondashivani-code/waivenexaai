@@ -13,6 +13,8 @@ import { BillingRepository } from '#app/repositories/billing/billing.repository.
 import { AnalyticsRepository } from '#app/repositories/analytics/analytics.repository.js';
 import { LeadsRepository } from '#app/repositories/leads/leads.repository.js';
 import { PlatformRepository } from '#app/repositories/platform/platform.repository.js';
+import { SuperAdminRepository } from '#app/repositories/platform/super-admin.repository.js';
+import { WebsiteRepository } from '#app/repositories/platform/website.repository.js';
 import { CouponsRepository } from '#app/repositories/billing/coupons.repository.js';
 import { CreditsRepository } from '#app/repositories/billing/credits.repository.js';
 import { InvoicesRepository } from '#app/repositories/billing/invoices.repository.js';
@@ -91,6 +93,8 @@ export function createRepositories(prisma: PrismaService) {
     analyticsRepository: new AnalyticsRepository(prisma),
     leadsRepository: new LeadsRepository(prisma),
     platformRepository: new PlatformRepository(prisma),
+    superAdminRepository: new SuperAdminRepository(prisma),
+    websiteRepository: new WebsiteRepository(prisma),
     invoicesRepository: new InvoicesRepository(prisma),
     paymentMethodsRepository: new PaymentMethodsRepository(prisma),
     paymentTransactionsRepository: new PaymentTransactionsRepository(prisma),

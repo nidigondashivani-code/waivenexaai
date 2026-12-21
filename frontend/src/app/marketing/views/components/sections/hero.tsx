@@ -7,8 +7,22 @@ import { Button, Reveal } from "@wavenexa/ui";
 import { AiEcosystem } from "@/app/marketing/views/components/visuals/ai-ecosystem";
 import { Kicker } from "@/app/marketing/views/components/section";
 import { appLinks, heroStats } from "@/config/site";
+import { request } from "@/services/api/client";
+import { useQuery } from "@tanstack/react-query";
+
+type PublishedWebsiteContent = { sections?: Array<{ sectionName: string; publishedContent?: Record<string, unknown> }> };
+
+async function fetchPublishedWebsiteContent() {
+  try { return await request<PublishedWebsiteContent>("/website/content", { auth: false }); } catch { return null; }
+}
 
 export function Hero() {
+  const { data: cms } = useQuery({ queryKey: ["public", "website-content"], queryFn: fetchPublishedWebsiteContent, staleTime: 60_000 });
+  const hero = cms?.sections?.find((section) => section.sectionName.toLowerCase() === "hero")?.publishedContent;
+  const heading = typeof hero?.heading === "string" ? hero.heading : branding.hero;
+  const subheading = typeof hero?.subheading === "string" ? hero.subheading : branding.subheading;
+  const createText = typeof hero?.ctaButtonText === "string" ? hero.ctaButtonText : branding.create;
+  const createLink = typeof hero?.ctaButtonLink === "string" ? hero.ctaButtonLink : appLinks.signUp;
   return (
     <section aria-labelledby="hero-title" className="relative overflow-hidden pt-[calc(var(--nav-height)+3rem)] pb-16 sm:pb-24 lg:pt-[calc(var(--nav-height)+4.5rem)]">
       <div aria-hidden className="bg-aurora absolute inset-0 -z-10" />
@@ -30,19 +44,19 @@ export function Hero() {
               id="hero-title"
               className="mt-6 text-balance text-[2.6rem] font-extrabold leading-[1.04] tracking-[-0.04em] text-foreground sm:text-6xl lg:text-[4.1rem]"
             >
-              {branding.hero}
+              {heading}
             </h1>
           </Reveal>
 
           <Reveal preset="rise">
             <p className="mt-6 max-w-xl text-pretty text-base leading-relaxed text-muted-foreground sm:text-lg">
-              {branding.subheading}
+              {subheading}
             </p>
           </Reveal>
 
           <Reveal delay={0.18} className="mt-9 flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
             <Button asChild size="lg" rightIcon={<ArrowRight />}>
-              <Link href={appLinks.signUp}>{branding.create}</Link>
+              <Link href={createLink}>{createText}</Link>
             </Button>
             <Button asChild size="lg" variant="outline" leftIcon={<PlayCircle className="text-primary" />}>
               <Link href={routes.voice.library}>{branding.explore}</Link>

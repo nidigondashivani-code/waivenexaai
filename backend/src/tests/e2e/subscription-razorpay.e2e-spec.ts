@@ -14,6 +14,9 @@ describe('Subscription, 2-Day Free Trial, Razorpay & Credits (e2e, in-memory Pri
     process.env.RAZORPAY_KEY_ID = 'rzp_test_key123';
     process.env.RAZORPAY_KEY_SECRET = 'rzp_test_secret_456';
     process.env.RAZORPAY_WEBHOOK_SECRET = 'rzp_wh_secret_789';
+    process.env.STRIPE_SECRET_KEY = 'sk_test_gavox_123';
+    process.env.STRIPE_WEBHOOK_SECRET = 'whsec_test_gavox_456';
+    process.env.STRIPE_PUBLIC_KEY = 'pk_test_gavox_789';
     f = await createFoundationApp();
     employee = await f.member('employee@example.com', 'MEMBER');
   });
@@ -35,7 +38,13 @@ describe('Subscription, 2-Day Free Trial, Razorpay & Credits (e2e, in-memory Pri
     const keys = res.body.data.plans.map((p: { key: string }) => p.key);
     expect(keys).toEqual(expect.arrayContaining(['free', 'starter', 'professional', 'business', 'enterprise']));
     const trial = res.body.data.plans.find((p: { key: string }) => p.key === 'free');
-    expect(trial).toMatchObject({ isTrial: true, trialDays: 2, monthlyCredits: 1000, voiceMinutes: 50, maxUsers: 1, maxAgents: 1, maxDocuments: 10 });
+    expect(trial).toMatchObject({ isTrial: true, trialDays: 2, credits: 1000, monthlyCredits: 1000, voiceMinutes: 50, maxUsers: 1, maxAgents: 1, maxDocuments: 10, voiceCloningEnabled: false, whatsappEnabled: false, bulkCallingEnabled: false });
+    const pro = res.body.data.plans.find((p: { key: string }) => p.key === 'professional');
+    expect(pro).toMatchObject({ credits: 8000, voiceCloningEnabled: true, whatsappEnabled: false, bulkCallingEnabled: false });
+    const biz = res.body.data.plans.find((p: { key: string }) => p.key === 'business');
+    expect(biz).toMatchObject({ credits: 15000, voiceCloningEnabled: true, whatsappEnabled: true, bulkCallingEnabled: false });
+    const ent = res.body.data.plans.find((p: { key: string }) => p.key === 'enterprise');
+    expect(ent).toMatchObject({ credits: 20000, voiceCloningEnabled: true, whatsappEnabled: true, bulkCallingEnabled: true });
   });
 
   it('starts a 2-day free trial without calling Razorpay and allocates 1000 credits', async () => {
@@ -129,7 +138,7 @@ describe('Subscription, 2-Day Free Trial, Razorpay & Credits (e2e, in-memory Pri
       .send({ razorpay_payment_id: 'pay_RzpTest12345', razorpay_subscription_id: 'sub_RzpTest12345', razorpay_signature: 'a'.repeat(64) })
       .expect(400);
 
-    // Valid signature activates subscription & allocates 10,000 starter credits
+    // Valid signature activates subscription & allocates 3,000 starter credits
     const validSig = createHmac('sha256', 'rzp_test_secret_456').update('pay_RzpTest12345|sub_RzpTest12345').digest('hex');
     const verifyRes = await f.http
       .post('/api/subscription/verify')
@@ -140,7 +149,13 @@ describe('Subscription, 2-Day Free Trial, Razorpay & Credits (e2e, in-memory Pri
     expect(verifyRes.body.data).toMatchObject({ status: 'active', subscription: { planId: 'starter', status: 'ACTIVE' } });
 
     const bal = await f.http.get('/api/credits/balance').set(asOrg(f.owner.token)).expect(200);
-    expect(bal.body.data).toMatchObject({ planKey: 'starter', allocatedCredits: 10_000, remainingCredits: 10_000 });
+    expect(bal.body.data).toMatchObject({ planKey: 'starter', allocatedCredits: 3_000, remainingCredits: 3_000 });
+
+    // Feature access control: Starter blocks voiceCloning, whatsapp, bulkCalling
+    const planAccess = f.app.container.services.planAccessService;
+    await expect(planAccess.assertFeature(f.orgId, 'voiceCloning')).rejects.toMatchObject({ status: 402, response: { code: 'VOICE_CLONING_NOT_IN_PLAN' } });
+    await expect(planAccess.assertFeature(f.orgId, 'whatsapp')).rejects.toMatchObject({ status: 402, response: { code: 'WHATSAPP_NOT_IN_PLAN' } });
+    await expect(planAccess.assertFeature(f.orgId, 'bulkCalling')).rejects.toMatchObject({ status: 402, response: { code: 'BULK_CALLING_NOT_IN_PLAN' } });
 
     // Cross-org isolation: another org cannot verify this checkout
     const otherOrg = await f.app.container.services.organizationsService.create(f.owner.userId, { name: 'Other Org' });
@@ -201,5 +216,114 @@ describe('Subscription, 2-Day Free Trial, Razorpay & Credits (e2e, in-memory Pri
       status: 402,
       response: { code: 'INSUFFICIENT_CREDITS', message: INSUFFICIENT_CREDITS_MESSAGE },
     });
+  });
+
+  it('creates a Stripe subscription checkout, handles webhooks, and upgrades an organization without data loss', async () => {
+    const upgradeOrg = await f.app.container.services.organizationsService.create(f.owner.userId, { name: 'Stripe Upgrade Org' });
+    await f.app.container.services.creditService.initializeOrganization(upgradeOrg.id, 'free');
+
+    // Free Trial cannot open Stripe checkout
+    await f.http
+      .post('/api/subscription/create-checkout')
+      .set(asOrg(f.owner.token, upgradeOrg.id))
+      .send({ planId: 'free' })
+      .expect(400);
+
+    globalThis.fetch = (async (url: string | URL | Request, init?: RequestInit) => {
+      const target = String(url);
+      if (target.endsWith('/v1/prices') && init?.method === 'POST') {
+        return new Response(JSON.stringify({ id: 'price_stripe_pro_1' }), { status: 200 });
+      }
+      if (target.endsWith('/v1/checkout/sessions') && init?.method === 'POST') {
+        return new Response(
+          JSON.stringify({ id: 'cs_test_123456', url: 'https://checkout.stripe.com/c/pay/cs_test_123456', status: 'open', payment_status: 'unpaid' }),
+          { status: 200 },
+        );
+      }
+      if (target.includes('/v1/subscriptions/sub_stripe_1') && init?.method === 'GET') {
+        const nowSec = Math.floor(Date.now() / 1000);
+        return new Response(
+          JSON.stringify({
+            id: 'sub_stripe_1',
+            status: 'active',
+            customer: 'cus_stripe_1',
+            current_period_start: nowSec,
+            current_period_end: nowSec + 30 * 86400,
+            metadata: { organizationId: upgradeOrg.id, planKey: 'professional', billingCycle: 'MONTHLY' },
+          }),
+          { status: 200 },
+        );
+      }
+      return new Response(JSON.stringify({ error: { message: 'unexpected stripe call' } }), { status: 400 });
+    }) as typeof fetch;
+
+    const checkoutRes = await f.http
+      .post('/api/subscription/create-checkout')
+      .set(asOrg(f.owner.token, upgradeOrg.id))
+      .send({ planId: 'professional' })
+      .expect(200);
+
+    expect(checkoutRes.body.data).toMatchObject({
+      success: true,
+      checkoutUrl: 'https://checkout.stripe.com/c/pay/cs_test_123456',
+      sessionId: 'cs_test_123456',
+    });
+    expect(JSON.stringify(checkoutRes.body)).not.toContain('sk_test_gavox_123');
+
+    const signStripe = (payload: string) => {
+      const ts = Math.floor(Date.now() / 1000);
+      const sig = createHmac('sha256', 'whsec_test_gavox_456').update(`${ts}.${payload}`).digest('hex');
+      return `t=${ts},v1=${sig}`;
+    };
+
+    // Invalid signature rejected
+    const failedEvent = JSON.stringify({
+      id: 'evt_stripe_fail_1',
+      type: 'invoice.payment_failed',
+      data: {
+        object: {
+          id: 'in_fail_1',
+          amount_due: 499900,
+          currency: 'inr',
+          subscription_details: { metadata: { organizationId: upgradeOrg.id, planKey: 'professional', billingCycle: 'MONTHLY' } },
+        },
+      },
+    });
+    await f.http.post('/api/webhooks/stripe').set('Content-Type', 'application/json').set('stripe-signature', 't=1,v1=bad').send(failedEvent).expect(401);
+
+    // Failed payment does not activate Professional plan
+    await f.http.post('/api/webhooks/stripe').set('Content-Type', 'application/json').set('stripe-signature', signStripe(failedEvent)).send(failedEvent).expect(200);
+    const afterFailSub = await f.db.subscription.findUnique({ where: { organizationId: upgradeOrg.id } });
+    expect(afterFailSub.planKey).toBe('free');
+
+    // Successful checkout.session.completed upgrades organization & allocates 8,000 Professional credits
+    const successEvent = JSON.stringify({
+      id: 'evt_stripe_ok_1',
+      type: 'checkout.session.completed',
+      data: {
+        object: {
+          id: 'cs_test_123456',
+          payment_status: 'paid',
+          amount_total: 499900,
+          currency: 'inr',
+          customer: 'cus_stripe_1',
+          subscription: 'sub_stripe_1',
+          metadata: { organizationId: upgradeOrg.id, planKey: 'professional', billingCycle: 'MONTHLY' },
+        },
+      },
+    });
+    const whOk = await f.http
+      .post('/api/webhooks/stripe')
+      .set('Content-Type', 'application/json')
+      .set('stripe-signature', signStripe(successEvent))
+      .send(successEvent)
+      .expect(200);
+    expect(whOk.body).toEqual({ received: true });
+
+    const upgradedSub = await f.db.subscription.findUnique({ where: { organizationId: upgradeOrg.id } });
+    expect(upgradedSub).toMatchObject({ planKey: 'professional', status: 'ACTIVE', provider: 'stripe', providerSubscriptionId: 'sub_stripe_1', providerCustomerId: 'cus_stripe_1' });
+
+    const bal = await f.http.get('/api/credits/balance').set(asOrg(f.owner.token, upgradeOrg.id)).expect(200);
+    expect(bal.body.data).toMatchObject({ planKey: 'professional', allocatedCredits: 8_000, remainingCredits: 8_000 });
   });
 });

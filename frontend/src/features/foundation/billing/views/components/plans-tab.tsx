@@ -1,7 +1,7 @@
 import * as React from "react";
 import { dynamic } from "@/shared/controllers/router";
 import { Badge, Button, Card, Skeleton, Tabs, TabsList, TabsTrigger, cn } from "@wavenexa/ui";
-import { Check } from "lucide-react";
+import { Check, X } from "lucide-react";
 import { ErrorState, formatNumber, useCan } from "@/shared";
 import { usePlans } from "@/features/foundation/billing/services/api";
 import { formatMoney, type BillingCycle, type Plan, type PlanLimits } from "@/features/foundation/billing/models/types";
@@ -83,6 +83,12 @@ export function PlansTab() {
                   <li key={f} className="flex items-start gap-2">
                     <Check className="mt-0.5 size-4 shrink-0 text-success" aria-hidden />
                     {f}
+                  </li>
+                ))}
+                {(p.limitations ?? []).map((l) => (
+                  <li key={l} className="flex items-start gap-2 text-muted-foreground">
+                    <X className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
+                    <span className="line-through">{l}</span>
                   </li>
                 ))}
               </ul>

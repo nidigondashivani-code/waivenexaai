@@ -98,6 +98,8 @@ import { voiceProfilesRoutes } from './voice/voice-profiles.routes.js';
 import { VoiceAgentsController } from '#app/controllers/voice/voice-agents.controller.js';
 import { voiceAgentsRoutes } from './voice/voice-agents.routes.js';
 import { VoiceGatewayController } from '#app/controllers/voice-gateway/voice-gateway.controller.js';
+import { WebsiteCmsController } from '#app/controllers/platform/website-cms.controller.js';
+import { websiteCmsRoutes, publicWebsiteRoutes } from './platform/website-cms.routes.js';
 import { voiceGatewayRoutes } from './voice-gateway/voice-gateway.routes.js';
 
 import { leadsRoutes, tasksRoutes } from './leads/leads.routes.js';
@@ -108,6 +110,8 @@ import { analyticsRoutes } from './analytics/analytics.routes.js';
 import { AnalyticsController } from '#app/controllers/analytics/analytics.controller.js';
 import { platformRoutes } from './platform/platform.routes.js';
 import { PlatformController } from '#app/controllers/platform/platform.controller.js';
+import { superAdminRoutes } from './platform/super-admin.routes.js';
+import { SuperAdminController } from '#app/controllers/platform/super-admin.controller.js';
 
 export interface MountedRoutes {
   path: string;
@@ -150,11 +154,11 @@ export function apiRoutes({ config, prisma, services: s }: Container, guards: Ro
     { path: '/organizations/:organizationId/audit', router: auditRoutes(new AuditController(s.auditQueryService, s.activityExportService), guards) },
     { path: '/organizations/:organizationId/storage', router: storageRoutes(new StorageController(s.storageService), guards) },
     { path: '/organizations/:organizationId/billing', router: billingRoutes(new BillingController(s.billingService, s.invoicesService, s.paymentMethodsService, s.billingProviderFactory), guards) },
-    { path: '/organizations/:organizationId/billing/subscription', router: subscriptionRoutes(new SubscriptionController(s.subscriptionService), guards) },
-    { path: '/plans', router: plansRoutes(new SubscriptionController(s.subscriptionService), guards) },
-    { path: '/subscription', router: subscriptionRoutes(new SubscriptionController(s.subscriptionService), guards) },
+    { path: '/organizations/:organizationId/billing/subscription', router: subscriptionRoutes(new SubscriptionController(s.subscriptionService, s.stripeSubscriptionService), guards) },
+    { path: '/plans', router: plansRoutes(new SubscriptionController(s.subscriptionService, s.stripeSubscriptionService), guards) },
+    { path: '/subscription', router: subscriptionRoutes(new SubscriptionController(s.subscriptionService, s.stripeSubscriptionService), guards) },
     { path: '/credits', router: topLevelCreditsRoutes(new CreditsController(s.creditService), guards) },
-    { path: '/webhooks', router: razorpayWebhookRoutes(new SubscriptionController(s.subscriptionService), guards) },
+    { path: '/webhooks', router: razorpayWebhookRoutes(new SubscriptionController(s.subscriptionService, s.stripeSubscriptionService), guards) },
     { path: '/organizations/:organizationId/security', router: securityRoutes(new SecurityController(s.securitySettingsService, s.blockedIpsService, s.memberSessionsService, s.securityScoreService), guards) },
     { path: '/sso', router: ssoLoginRoutes(new SsoLoginController(s.ssoLoginService, config, s.refreshCookieService), guards) },
     { path: '/organizations/:organizationId/developer', router: developerRoutes(new DeveloperController(s.developerService, s.apiKeysService), guards) },
@@ -165,6 +169,9 @@ export function apiRoutes({ config, prisma, services: s }: Container, guards: Ro
     { path: '/organizations/:organizationId/credits', router: creditsRoutes(new CreditsController(s.creditService), guards) },
     { path: '/organizations/:organizationId/analytics', router: analyticsRoutes(new AnalyticsController(s.analyticsService), guards) },
     { path: '/platform', router: platformRoutes(new PlatformController(s.platformService), new AuthController(s.authService, s.signupGuardService, s.passwordResetService, s.refreshCookieService), s.platformService, guards) },
+    { path: '/admin', router: superAdminRoutes(new SuperAdminController(s.superAdminService, s.platformService), s.platformService, guards) },
+    { path: '/admin/website', router: websiteCmsRoutes(new WebsiteCmsController(s.websiteCmsService), s.platformService, guards) },
+    { path: '/website', router: publicWebsiteRoutes(new WebsiteCmsController(s.websiteCmsService), guards) },
     { path: '/organizations/:organizationId/search', router: searchRoutes(new SearchController(s.searchService), guards) },
     { path: '/knowledge', router: knowledgeRoutes(new KnowledgeController(s.knowledgeService, s.knowledgeIngestionService), guards) },
     { path: '/organizations/:organizationId/voice', router: voiceHistoryRoutes(new VoiceHistoryController(s.voiceHistoryService), guards) },

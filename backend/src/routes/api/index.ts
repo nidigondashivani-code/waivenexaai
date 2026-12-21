@@ -9,6 +9,8 @@ import { analyticsRoutes } from '#app/routes/analytics/analytics.routes.js';
 import { AnalyticsController } from '#app/controllers/analytics/analytics.controller.js';
 import { platformRoutes } from '#app/routes/platform/platform.routes.js';
 import { PlatformController } from '#app/controllers/platform/platform.controller.js';
+import { superAdminRoutes } from '#app/routes/platform/super-admin.routes.js';
+import { SuperAdminController } from '#app/controllers/platform/super-admin.controller.js';
 import { AuthController } from '#app/controllers/auth/auth.controller.js';
 import type { Container } from '#app/container/index.js';
 import { ENVELOPE_PREFIX } from '#app/constants/api.js';
@@ -21,6 +23,8 @@ import { RefreshCookieService } from '#app/services/auth/refresh-cookie.service.
 import { authApiRoutes } from './auth.routes.js';
 import { organizationsApiRoutes } from './organizations.routes.js';
 import { usersApiRoutes } from './users.routes.js';
+import { WebsiteCmsController } from '#app/controllers/platform/website-cms.controller.js';
+import { websiteCmsRoutes, publicWebsiteRoutes } from '#app/routes/platform/website-cms.routes.js';
 
 const MESSAGES: Record<string, string> = { POST: 'Created successfully', PATCH: 'Updated successfully', PUT: 'Updated successfully', DELETE: 'Deleted successfully' };
 
@@ -44,7 +48,7 @@ export function envelopeRoutes({ config, services: s }: Container, guards: Route
   const auth = new AuthApiController(s.authService, s.organizationSignupService, s.signupGuardService, s.passwordResetService, cookie);
   const organizations = new OrganizationsApiController(s.organizationsService, s.organizationProfileService);
   const leads = new LeadsController(s.leadsService);
-  const subscriptionController = new SubscriptionController(s.subscriptionService);
+  const subscriptionController = new SubscriptionController(s.subscriptionService, s.stripeSubscriptionService);
   const creditsController = new CreditsController(s.creditService);
   return [
     { path: '/auth', router: authApiRoutes(auth, guards) },
@@ -63,5 +67,11 @@ export function envelopeRoutes({ config, services: s }: Container, guards: Route
       path: '/platform',
       router: enveloped(platformRoutes(new PlatformController(s.platformService), new AuthController(s.authService, s.signupGuardService, s.passwordResetService, cookie), s.platformService, guards)),
     },
+    {
+      path: '/admin',
+      router: enveloped(superAdminRoutes(new SuperAdminController(s.superAdminService, s.platformService), s.platformService, guards)),
+    },
+    { path: '/admin/website', router: enveloped(websiteCmsRoutes(new WebsiteCmsController(s.websiteCmsService), s.platformService, guards)) },
+    { path: '/website', router: enveloped(publicWebsiteRoutes(new WebsiteCmsController(s.websiteCmsService), guards)) },
   ];
 }

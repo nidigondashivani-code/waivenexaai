@@ -48,6 +48,7 @@ export interface Plan {
   yearlyPrice: number;
   limits: PlanLimits;
   features: string[];
+  limitations?: string[];
   recommended: boolean;
   current: boolean;
 }

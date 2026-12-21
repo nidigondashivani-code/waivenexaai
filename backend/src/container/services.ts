@@ -36,12 +36,16 @@ import { PaymentMethodsService } from '#app/services/billing/payment-methods.ser
 import { PlanAccessService } from '#app/services/billing/plan-access.service.js';
 import { BillingProviderFactory } from '#app/services/billing/providers/billing-providers.js';
 import { RazorpayGateway } from '#app/services/billing/providers/razorpay-gateway.js';
+import { StripeGateway } from '#app/services/billing/providers/stripe-gateway.js';
+import { StripeSubscriptionService } from '#app/services/billing/stripe-subscription.service.js';
 import { SubscriptionService } from '#app/services/billing/subscription.service.js';
 import { TrialExpiryWorker } from '#app/services/billing/trial-expiry.worker.js';
 import { CreditService } from '#app/services/billing/credit.service.js';
 import { LeadsService } from '#app/services/leads/leads.service.js';
 import { AnalyticsService } from '#app/services/analytics/analytics.service.js';
 import { PlatformService } from '#app/services/platform/platform.service.js';
+import { SuperAdminService } from '#app/services/platform/super-admin.service.js';
+import { WebsiteCmsService } from '#app/services/platform/website-cms.service.js';
 import { UsageService } from '#app/services/billing/usage.service.js';
 import { CacheService } from '#app/services/cache/cache.service.js';
 import { RateLimitStorage } from '#app/services/cache/rate-limit.storage.js';
@@ -200,7 +204,9 @@ export function createServices({ config, prisma, mail, repositories: r }: Servic
   const billingService = new BillingService(r.billingRepository, r.invoicesRepository, r.couponsRepository, usageService, billingProviderFactory, invoicesService, couponsService, auditService, domainEventsService, config);
   const paymentMethodsService = new PaymentMethodsService(r.paymentMethodsRepository, auditService, domainEventsService);
   const razorpayGateway = new RazorpayGateway(config);
+  const stripeGateway = new StripeGateway(config);
   const subscriptionService = new SubscriptionService(billingService, creditService, razorpayGateway, r.paymentTransactionsRepository, billingProviderFactory, auditService);
+  const stripeSubscriptionService = new StripeSubscriptionService(billingService, creditService, stripeGateway, r.paymentTransactionsRepository, auditService, config);
   const trialExpiryWorker = new TrialExpiryWorker(subscriptionService, config);
 
   // services/cache
@@ -305,7 +311,7 @@ export function createServices({ config, prisma, mail, repositories: r }: Servic
   const voiceOptionsService = new VoiceOptionsService(r.voiceOptionsRepository, unitOfWork, voiceLibraryService, auditService);
   const voiceCallsService = new VoiceCallsService(r.voiceCallsRepository, voiceOptionsService, auditService);
   const voiceCatalogService = new VoiceCatalogService(r.voiceCatalogRepository, unitOfWork, auditService);
-  const voiceClonesService = new VoiceClonesService(r.voiceClonesRepository, voiceProviderManager, voiceLibraryService, cacheService, auditService);
+  const voiceClonesService = new VoiceClonesService(r.voiceClonesRepository, voiceProviderManager, voiceLibraryService, cacheService, auditService, planAccessService);
   const voiceDashboardService = new VoiceDashboardService(r.voiceReportsRepository, voiceCallsService, cacheService);
   const voiceSectorsService = new VoiceSectorsService(r.voiceSectorsRepository, auditService);
   const voiceGenerationsService = new VoiceGenerationsService(voiceUsageService, voiceAudioStorage);
@@ -330,6 +336,8 @@ export function createServices({ config, prisma, mail, repositories: r }: Servic
   const leadsService = new LeadsService(r.leadsRepository, memberDirectoryService, auditService, domainEventsService);
   const analyticsService = new AnalyticsService(r.analyticsRepository, creditService);
   const platformService = new PlatformService(r.platformRepository, creditService, auditService, domainEventsService);
+  const superAdminService = new SuperAdminService(r.superAdminRepository, platformService, creditService, auditService, billingService);
+  const websiteCmsService = new WebsiteCmsService(r.websiteRepository, auditService);
   const profileService = new ProfileService(r.userAccountRepository, authService, auditService);
 
   return {
@@ -337,6 +345,8 @@ export function createServices({ config, prisma, mail, repositories: r }: Servic
     leadsService,
     analyticsService,
     platformService,
+    superAdminService,
+    websiteCmsService,
     domainEventsService,
     activityExportService,
     activityQueryService,
@@ -367,6 +377,8 @@ export function createServices({ config, prisma, mail, repositories: r }: Servic
     paymentMethodsService,
     planAccessService,
     razorpayGateway,
+    stripeGateway,
+    stripeSubscriptionService,
     subscriptionService,
     trialExpiryWorker,
     billingProviderFactory,

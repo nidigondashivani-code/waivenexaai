@@ -121,3 +121,12 @@ export class ConfirmCheckoutDto {
   @IsString() @Matches(/^[A-Za-z0-9_]{6,255}$/, { message: 'sessionId must be a gateway checkout id' })
   sessionId!: string;
 }
+
+/** POST /subscription/create-checkout (Stripe Subscription Checkout) */
+export class CreateStripeCheckoutDto {
+  @IsString() @Length(2, 100)
+  planId!: string;
+
+  @IsOptional() @IsIn(['MONTHLY', 'YEARLY'])
+  billingCycle?: 'MONTHLY' | 'YEARLY';
+}

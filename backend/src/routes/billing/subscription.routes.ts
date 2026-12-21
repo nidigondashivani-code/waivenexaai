@@ -2,7 +2,7 @@ import { Router } from 'express';
 import type { RouteGuards } from '#app/middleware/index.js';
 import { validateBody, validateQuery } from '#app/middleware/validate.middleware.js';
 import type { SubscriptionController } from '#app/controllers/billing/subscription.controller.js';
-import { CreateSubscriptionDto, VerifySubscriptionDto } from '#app/dto/billing/billing.dto.js';
+import { ConfirmCheckoutDto, CreateStripeCheckoutDto, CreateSubscriptionDto, VerifySubscriptionDto } from '#app/dto/billing/billing.dto.js';
 import { PaginationQueryDto } from '#app/dto/common/pagination.js';
 
 /** Mounted at `/plans` (public pricing page). */
@@ -43,6 +43,22 @@ export function subscriptionRoutes(
     validateBody(VerifySubscriptionDto),
     controller.verify,
   );
+  router.post(
+    '/create-checkout',
+    rateLimit('billing.change'),
+    authenticate,
+    requirePermissions('billing:manage'),
+    validateBody(CreateStripeCheckoutDto),
+    controller.createCheckout,
+  );
+  router.post(
+    '/confirm-checkout',
+    rateLimit('billing.confirmCheckout'),
+    authenticate,
+    requirePermissions('billing:manage'),
+    validateBody(ConfirmCheckoutDto),
+    controller.confirmStripeCheckout,
+  );
   router.post('/cancel', rateLimit('billing.cancel'), authenticate, requirePermissions('billing:manage'), controller.cancel);
   router.get(
     '/payments',
@@ -55,9 +71,10 @@ export function subscriptionRoutes(
   return router;
 }
 
-/** Mounted at `/webhooks` (public gateway webhook endpoint, verified by HMAC signature). */
+/** Mounted at `/webhooks` (public gateway webhook endpoints, verified by HMAC signature). */
 export function razorpayWebhookRoutes(controller: SubscriptionController, { rateLimit }: RouteGuards): Router {
   const router = Router();
   router.post('/razorpay', rateLimit('webhooks.razorpay'), controller.webhook);
+  router.post('/stripe', rateLimit('webhooks.stripe'), controller.stripeWebhook);
   return router;
 }

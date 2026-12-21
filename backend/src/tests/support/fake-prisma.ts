@@ -35,7 +35,7 @@ export const MODEL_NAMES = [
   'role', 'permission', 'userRole', 'userPermission', 'apiKey', 'apiKeyUsage', 'apiRequestLog', 'oAuthApp', 'webhook',
   'webhookDelivery', 'integration', 'notification', 'notificationPreference', 'activityLog', 'auditLog', 'storedFile',
   'subscription', 'billingAccount', 'invoice', 'payment', 'paymentMethod', 'coupon', 'usageRecord', 'securitySettings',
-  'blockedIp', 'creditWallet', 'creditTransaction', 'subscriptionPlan', 'paymentTransaction', 'lead', 'leadActivity', 'task', 'platformSetting',
+  'blockedIp', 'creditWallet', 'creditTransaction', 'subscriptionPlan', 'paymentTransaction', 'lead', 'leadActivity', 'task', 'platformSetting', 'featureManagement',
   // Voice Platform
   'voiceProvider', 'voice', 'voiceFavorite', 'voiceProfile', 'voiceClone', 'voiceAgent', 'voiceSettings', 'voiceAnalytics',
   'voiceGeneration', 'voiceCall', 'voiceAgentKnowledge', 'voiceKnowledgeSource', 'voiceWorkflow', 'knowledgeBase',
@@ -176,19 +176,20 @@ const DEFAULTS: Record<ModelName, Row> = {
   knowledgeBase: { archivedAt: null, departmentId: null },
   creditWallet: { allocatedCredits: 0, purchasedCredits: 0, usedCredits: 0, expiredCredits: 0, periodStart: new Date(0), expiresAt: null },
   creditTransaction: { userId: null, metadata: null },
-  subscriptionPlan: { monthlyCredits: 0, voiceMinutes: 0, aiRequests: 0, storageGb: 1, teamLimit: null, description: null, features: [], sortOrder: 0, active: true },
+  subscriptionPlan: { monthlyCredits: 0, voiceMinutes: 0, aiRequests: 0, storageGb: 1, teamLimit: null, description: null, features: [], limitations: [], voiceCloningEnabled: false, whatsappEnabled: false, multipleAgentsEnabled: false, bulkCallingEnabled: false, automationEnabled: false, apiAccessEnabled: false, stripePriceId: null, stripeYearlyPriceId: null, sortOrder: 0, active: true },
   paymentTransaction: { razorpayPaymentId: null, razorpaySubscriptionId: null, eventId: null, planKey: null, billingCycle: null, amount: 0, currency: 'INR', paymentMethod: null, failureReason: null, metadata: {} },
   lead: { company: null, phone: null, email: null, assignedEmployeeId: null, status: 'NEW', priority: 'MEDIUM', notes: null, source: null, createdById: null, closedAt: null },
   leadActivity: { userId: null, metadata: null },
   task: { leadId: null, assignedEmployeeId: null, description: null, status: 'TODO', dueAt: null, completedAt: null, createdById: null },
   platformSetting: { updatedById: null },
+  featureManagement: { description: null, enabled: true, availablePlans: [], usageLimit: null },
 };
 const HAS_UPDATED_AT = new Set<ModelName>([
   'user', 'oAuthAccount', 'organization', 'workspace', 'membership',
   'organizationBranding', 'organizationBusinessHour', 'holiday', 'organizationSettings',
   'organizationLocation', 'workspaceSettings', 'department', 'team', 'role', 'permission', 'apiKey', 'oAuthApp', 'webhook',
   'webhookDelivery', 'integration', 'notificationPreference', 'storedFile', 'subscription', 'billingAccount', 'invoice',
-  'usageRecord', 'securitySettings', 'creditWallet', 'subscriptionPlan', 'lead', 'task', 'platformSetting',
+  'usageRecord', 'securitySettings', 'creditWallet', 'subscriptionPlan', 'lead', 'task', 'platformSetting', 'featureManagement',
   'voiceProvider', 'voice', 'voiceProfile', 'voiceClone', 'voiceAgent', 'voiceSettings', 'voiceKnowledgeSource', 'voiceWorkflow',
 ]);
 
@@ -226,6 +227,7 @@ const UNIQUES: Partial<Record<ModelName, string[][]>> = {
   subscriptionPlan: [['key']],
   paymentTransaction: [['eventId']],
   platformSetting: [['key']],
+  featureManagement: [['key']],
   billingAccount: [['organizationId']],
   invoice: [['number']],
   coupon: [['code']],
@@ -578,7 +580,7 @@ export class FakePrisma {
   declare invoice: any; declare payment: any; declare paymentMethod: any; declare coupon: any; declare usageRecord: any;
   declare securitySettings: any; declare blockedIp: any; declare creditWallet: any;
   declare creditTransaction: any; declare subscriptionPlan: any; declare paymentTransaction: any; declare lead: any; declare leadActivity: any;
-  declare task: any; declare platformSetting: any;
+  declare task: any; declare platformSetting: any; declare featureManagement: any;
   declare voiceProvider: any; declare voice: any; declare voiceFavorite: any; declare voiceProfile: any; declare voiceClone: any;
   declare voiceAgent: any; declare voiceSettings: any; declare voiceAnalytics: any; declare voiceGeneration: any;
   declare voiceCall: any; declare voiceAgentKnowledge: any;

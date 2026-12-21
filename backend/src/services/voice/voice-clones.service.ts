@@ -13,6 +13,7 @@ import { VoiceLibraryService } from './voice-library.service.js';
 import { VoiceProviderManager } from './voice-provider-manager.service.js';
 import type { Caller } from './voice-speech.service.js';
 import { canManage, currentSector, sectorFor } from '#app/utils/sector-scope.js';
+import type { PlanAccessService } from '#app/services/billing/plan-access.service.js';
 
 const MODULE = 'voice';
 export const CLONE_LIMITS = {
@@ -48,6 +49,7 @@ export class VoiceClonesService {
     private readonly library: VoiceLibraryService,
     private readonly cache: CacheService,
     private readonly audit: AuditService,
+    private readonly planAccess?: PlanAccessService,
   ) {}
 
   /** The provider clones are made with: the default one if it can clone, else any enabled one that can. */
@@ -169,6 +171,7 @@ export class VoiceClonesService {
   }
 
   async create(caller: Caller, dto: CreateCloneDto, files: UploadedSample[] | undefined) {
+    await this.planAccess?.assertFeature(caller.organizationId, 'voiceCloning');
     if (!dto.consent) throw voiceError(400, 'VOICE_CLONE_CONSENT_REQUIRED', 'Confirm that the speaker consented to having their voice cloned.');
     if (dto.type === 'professional') {
       throw voiceError(501, 'VOICE_FEATURE_UNAVAILABLE', 'Professional voice cloning needs identity verification and hours of audio: create it in the provider console, then sync the library. Instant cloning is available here.');

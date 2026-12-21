@@ -12,7 +12,7 @@ export function ChangePlanDialog({ plan, cycle, onClose }: { plan: Plan; cycle: 
   const [coupon, setCoupon] = React.useState<string | undefined>(undefined);
   const [submitError, setSubmitError] = React.useState<string | null>(null);
   const preview = usePlanPreview({ planId: plan.id, billingCycle: cycle, couponCode: coupon });
-  const { changePlan, createSubscription, verifySubscription } = useBillingMutations();
+  const { changePlan, createSubscription, createStripeCheckout, verifySubscription } = useBillingMutations();
   const providerName = useBillingOverview().data?.provider.name;
   const hosted = !!useBillingOverview().data?.provider.hostedCheckout;
   const q = preview.data;
@@ -21,6 +21,13 @@ export function ChangePlanDialog({ plan, cycle, onClose }: { plan: Plan; cycle: 
   const confirm = async () => {
     setSubmitError(null);
     try {
+      if (providerName === "stripe") {
+        const res = await createStripeCheckout.mutateAsync({ planId: plan.id, billingCycle: cycle });
+        if (res.checkoutUrl) {
+          window.location.href = res.checkoutUrl;
+          return;
+        }
+      }
       if (providerName === "razorpay") {
         const res = await createSubscription.mutateAsync({ planKey: plan.id, billingCycle: cycle });
         if (res.status === "checkout_required" && res.checkout) {

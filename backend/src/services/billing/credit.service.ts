@@ -41,6 +41,7 @@ function planView(p: SubscriptionPlan) {
     name: p.name,
     description: p.description ?? null,
     monthlyCredits: p.monthlyCredits,
+    credits: p.monthlyCredits,
     aiRequests: p.aiRequests,
     voiceMinutes: p.voiceMinutes,
     storageGb: p.storageGb,
@@ -57,8 +58,16 @@ function planView(p: SubscriptionPlan) {
     customPricing: p.customPricing,
     trialDays: p.trialDays,
     razorpayPlanId: p.razorpayPlanId ?? null,
+    stripePriceId: p.stripePriceId ?? null,
     recommended: p.recommended,
     features: p.features,
+    limitations: p.limitations ?? [],
+    voiceCloningEnabled: p.voiceCloningEnabled ?? false,
+    whatsappEnabled: p.whatsappEnabled ?? false,
+    multipleAgentsEnabled: p.multipleAgentsEnabled ?? false,
+    bulkCallingEnabled: p.bulkCallingEnabled ?? false,
+    automationEnabled: p.automationEnabled ?? false,
+    apiAccessEnabled: p.apiAccessEnabled ?? false,
     sortOrder: p.sortOrder,
     active: p.active,
     updatedAt: p.updatedAt,
@@ -120,6 +129,11 @@ export class CreditService {
     return this.plansReady;
   }
 
+  async reloadPlans(): Promise<void> {
+    this.plansReady = null;
+    await this.ensurePlans();
+  }
+
   async plans(): Promise<PlanView[]> {
     await this.ensurePlans();
     return (await this.repo.plans()).map(planView);
@@ -142,6 +156,16 @@ export class CreditService {
   /** Remembers the plan created at Razorpay for this plan and billing cycle. */
   async saveGatewayPlanId(key: string, cycle: 'MONTHLY' | 'YEARLY', gatewayPlanId: string): Promise<void> {
     await this.repo.updatePlan(key, cycle === 'YEARLY' ? { razorpayYearlyPlanId: gatewayPlanId } : { razorpayPlanId: gatewayPlanId });
+  }
+
+  async saveStripePriceId(key: string, cycle: 'MONTHLY' | 'YEARLY', priceId: string): Promise<void> {
+    await this.repo.updatePlan(key, cycle === 'YEARLY' ? { stripeYearlyPriceId: priceId } : { stripePriceId: priceId });
+  }
+
+  async planRowByIdOrKey(idOrKey: string): Promise<SubscriptionPlan | null> {
+    await this.ensurePlans();
+    const all = await this.repo.plans();
+    return all.find((p) => p.id === idOrKey || p.key === idOrKey) ?? null;
   }
 
   async planRow(key: string): Promise<SubscriptionPlan | null> {

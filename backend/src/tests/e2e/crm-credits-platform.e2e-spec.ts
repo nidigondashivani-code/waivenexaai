@@ -46,7 +46,7 @@ describe('CRM, credits, analytics and platform (e2e, in-memory Prisma)', () => {
   it('stores the plan catalog in the database', async () => {
     const res = await f.http.get(`${f.base}/credits/plans`).set(f.as(alice.token)).expect(200);
     expect(res.body.plans.map((p: { key: string }) => p.key)).toEqual(['free', 'starter', 'professional', 'business', 'enterprise']);
-    expect(res.body.plans[1]).toMatchObject({ key: 'starter', monthlyCredits: 10000, voiceMinutes: 500, userLimit: 5 });
+    expect(res.body.plans[1]).toMatchObject({ key: 'starter', monthlyCredits: 3000, voiceMinutes: 500, userLimit: 5 });
   });
 
   // ── Credits ───────────────────────────────────────────────────────────
@@ -106,7 +106,7 @@ describe('CRM, credits, analytics and platform (e2e, in-memory Prisma)', () => {
     await f.http.post(`${f.base}/billing/subscription/change`).set(f.as(f.owner.token)).send({ planId: 'starter', billingCycle: 'MONTHLY' }).expect(200);
     await f.flush();
     const res = await f.http.get(`${f.base}/credits`).set(f.as(f.owner.token)).expect(200);
-    expect(res.body).toMatchObject({ planKey: 'starter', allocatedCredits: 10000 });
+    expect(res.body).toMatchObject({ planKey: 'starter', allocatedCredits: 3000 });
     const sub = await f.db.subscription.findUnique({ where: { organizationId: f.orgId } });
     const starter = await f.db.subscriptionPlan.findUnique({ where: { key: 'starter' } });
     expect(sub.planId).toBe(starter.id);
@@ -209,7 +209,7 @@ describe('CRM, credits, analytics and platform (e2e, in-memory Prisma)', () => {
     expect(res.body.leads).toMatchObject({ total: 2, open: 1, closed: 1, won: 1, lost: 0, conversionRate: 100, closedThisMonth: 1 });
     expect(res.body.tasks).toMatchObject({ total: 1, completed: 1, overdue: 0 });
     expect(res.body.ai).toMatchObject({ requests: 3, creditsUsed: 5 });
-    expect(res.body.credits).toMatchObject({ allocated: 10000 });
+    expect(res.body.credits).toMatchObject({ allocated: 3000 });
     expect(res.body.subscription).toMatchObject({ planKey: 'starter', status: 'ACTIVE' });
     expect(res.body.usage.series).toHaveLength(30);
     const bobRow = res.body.employeeProductivity.find((p: { user: { id: string } }) => p.user.id === bob.userId);
@@ -287,7 +287,7 @@ describe('CRM, credits, analytics and platform (e2e, in-memory Prisma)', () => {
 
     // Extra credits do not lapse and show in the wallet.
     const granted = await f.http.post(`${API}/platform/organizations/${f.orgId}/credits`).set(f.as(token)).send({ amount: 500, reason: 'Goodwill' }).expect(200);
-    expect(granted.body).toMatchObject({ purchasedCredits: 500, remainingCredits: 10500 });
+    expect(granted.body).toMatchObject({ purchasedCredits: 500, remainingCredits: 3500 });
 
     // Plans live in the database and can be changed.
     const plan = await f.http.patch(`${API}/platform/plans/free`).set(f.as(token)).send({ monthlyCredits: 1500, userLimit: 5 }).expect(200);

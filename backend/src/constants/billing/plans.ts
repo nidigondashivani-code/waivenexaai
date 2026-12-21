@@ -40,6 +40,15 @@ export interface PlanPrice {
   yearly: number;
 }
 
+export interface PlanCapabilities {
+  voiceCloningEnabled: boolean;
+  whatsappEnabled: boolean;
+  multipleAgentsEnabled: boolean;
+  bulkCallingEnabled: boolean;
+  automationEnabled: boolean;
+  apiAccessEnabled: boolean;
+}
+
 export interface PlanDefinition {
   id: PlanId;
   name: string;
@@ -52,7 +61,9 @@ export interface PlanDefinition {
   /** Priced per customer: not available in self-service */
   custom: boolean;
   limits: PlanLimits;
+  capabilities: PlanCapabilities;
   features: string[];
+  limitations: string[];
   /** Highlight in the comparison table */
   recommended?: boolean;
   active: boolean;
@@ -80,6 +91,13 @@ export interface PlanRow {
   maxAgents?: number | null;
   maxDocuments?: number | null;
   features: string[];
+  limitations: string[];
+  voiceCloningEnabled: boolean;
+  whatsappEnabled: boolean;
+  multipleAgentsEnabled: boolean;
+  bulkCallingEnabled: boolean;
+  automationEnabled: boolean;
+  apiAccessEnabled: boolean;
   recommended: boolean;
   active: boolean;
 }
@@ -91,32 +109,47 @@ export const DEFAULT_PLANS: readonly PlanRow[] = [
   row({
     key: 'free', name: 'Free Trial', description: 'Try GAVOX AI free for 2 days. No card needed.', sortOrder: 0,
     price: 0, yearlyPrice: 0, priceUsd: 0, yearlyPriceUsd: 0, customPricing: false, trialDays: 2,
-    monthlyCredits: 1_000, voiceMinutes: 50, teamLimit: 1, maxAgents: 1, maxDocuments: 10, storageGb: 1, whatsappMessages: 100, aiRequests: 10_000,
-    features: ['1,000 AI credits', '50 voice minutes', '1 voice agent', '1 user', '10 knowledge documents'], recommended: false,
+    monthlyCredits: 1_000, voiceMinutes: 50, teamLimit: 1, maxAgents: 1, maxDocuments: 10, storageGb: 1, whatsappMessages: 0, aiRequests: 10_000,
+    voiceCloningEnabled: false, whatsappEnabled: false, multipleAgentsEnabled: false, bulkCallingEnabled: false, automationEnabled: false, apiAccessEnabled: false,
+    features: ['Basic AI Chat', 'Basic AI Agent Testing', 'Basic Knowledge Base', 'Basic Analytics', '1 AI Agent', '1 User Account'],
+    limitations: ['Voice Cloning', 'WhatsApp Integration', 'Multiple AI Agents', 'Bulk Calling'],
+    recommended: false,
   }),
   row({
     key: 'starter', name: 'Starter', description: 'For small teams getting started with AI voice agents.', sortOrder: 1,
     price: 99_900, yearlyPrice: 999_000, priceUsd: 1_200, yearlyPriceUsd: 12_000, customPricing: false, trialDays: 0,
-    monthlyCredits: 10_000, voiceMinutes: 500, teamLimit: 5, maxAgents: 2, maxDocuments: 100, storageGb: 10, whatsappMessages: 2_000, aiRequests: 100_000,
-    features: ['10,000 AI credits a month', '500 voice minutes', '2 voice agents', '5 users', '100 knowledge documents', 'Email support'], recommended: false,
+    monthlyCredits: 3_000, voiceMinutes: 500, teamLimit: 5, maxAgents: 1, maxDocuments: 100, storageGb: 10, whatsappMessages: 0, aiRequests: 100_000,
+    voiceCloningEnabled: false, whatsappEnabled: false, multipleAgentsEnabled: false, bulkCallingEnabled: false, automationEnabled: false, apiAccessEnabled: false,
+    features: ['Everything in Free Trial', 'AI Agent Builder', 'Create 1 Custom AI Agent', 'Basic CRM', 'Lead Management', 'Basic Analytics', 'Knowledge Base', 'Email Support'],
+    limitations: ['Voice Cloning', 'WhatsApp Integration', 'Multiple AI Agents', 'Bulk Calling'],
+    recommended: false,
   }),
   row({
     key: 'professional', name: 'Professional', description: 'For growing teams running daily operations on GAVOX AI.', sortOrder: 2,
     price: 499_900, yearlyPrice: 4_999_000, priceUsd: 5_900, yearlyPriceUsd: 59_000, customPricing: false, trialDays: 0,
-    monthlyCredits: 75_000, voiceMinutes: 5_000, teamLimit: 25, maxAgents: 10, maxDocuments: null, storageGb: 100, whatsappMessages: 10_000, aiRequests: 1_000_000,
-    features: ['75,000 AI credits a month', '5,000 voice minutes', '10 voice agents', '25 users', 'Unlimited knowledge documents', 'Priority support'], recommended: true,
+    monthlyCredits: 8_000, voiceMinutes: 5_000, teamLimit: 25, maxAgents: 10, maxDocuments: null, storageGb: 100, whatsappMessages: 0, aiRequests: 1_000_000,
+    voiceCloningEnabled: true, whatsappEnabled: false, multipleAgentsEnabled: true, bulkCallingEnabled: false, automationEnabled: true, apiAccessEnabled: true,
+    features: ['Everything in Starter', 'Voice Cloning', 'Advanced AI Agent Builder', 'Custom AI Voice', 'Advanced Knowledge Base', 'RAG AI Search', 'Conversation Analytics', 'Workflow Automation', 'API Access'],
+    limitations: ['WhatsApp Integration', 'Bulk Calling'],
+    recommended: true,
   }),
   row({
     key: 'business', name: 'Business', description: 'For larger teams with high call volumes.', sortOrder: 3,
     price: 1_499_900, yearlyPrice: 14_999_000, priceUsd: 17_900, yearlyPriceUsd: 179_000, customPricing: false, trialDays: 0,
-    monthlyCredits: 250_000, voiceMinutes: 20_000, teamLimit: 100, maxAgents: 50, maxDocuments: null, storageGb: 500, whatsappMessages: 50_000, aiRequests: 5_000_000,
-    features: ['250,000 AI credits a month', '20,000 voice minutes', '50 voice agents', '100 users', 'Unlimited knowledge documents', 'SSO and IP allowlist'], recommended: false,
+    monthlyCredits: 15_000, voiceMinutes: 20_000, teamLimit: 100, maxAgents: 50, maxDocuments: null, storageGb: 500, whatsappMessages: 50_000, aiRequests: 5_000_000,
+    voiceCloningEnabled: true, whatsappEnabled: true, multipleAgentsEnabled: true, bulkCallingEnabled: false, automationEnabled: true, apiAccessEnabled: true,
+    features: ['Everything in Professional', 'Premium Voice Cloning', 'Multiple AI Agents', 'WhatsApp Integration', 'Team Collaboration', 'Advanced CRM', 'Advanced Analytics', 'Workflow Automation', 'Webhooks', 'Priority Support'],
+    limitations: ['Bulk Calling'],
+    recommended: false,
   }),
   row({
     key: 'enterprise', name: 'Enterprise', description: 'Custom pricing, credits and limits for large organizations.', sortOrder: 4,
     price: 0, yearlyPrice: 0, priceUsd: 0, yearlyPriceUsd: 0, customPricing: true, trialDays: 0,
-    monthlyCredits: 1_000_000, voiceMinutes: 100_000, teamLimit: null, maxAgents: null, maxDocuments: null, storageGb: 1_000, whatsappMessages: 100_000, aiRequests: 10_000_000,
-    features: ['Custom AI credits', 'Unlimited users', 'Unlimited voice agents', 'Dedicated success manager', 'Custom contract'], recommended: false,
+    monthlyCredits: 20_000, voiceMinutes: 100_000, teamLimit: null, maxAgents: null, maxDocuments: null, storageGb: 1_000, whatsappMessages: 100_000, aiRequests: 10_000_000,
+    voiceCloningEnabled: true, whatsappEnabled: true, multipleAgentsEnabled: true, bulkCallingEnabled: true, automationEnabled: true, apiAccessEnabled: true,
+    features: ['Everything in Business', 'Unlimited AI Agents', 'Enterprise Voice Cloning', 'WhatsApp Business Integration', 'Bulk Calling', 'Large Scale Automation', 'Custom AI Workflows', 'Enterprise API Access', 'Dedicated Infrastructure', 'Dedicated Support'],
+    limitations: [],
+    recommended: false,
   }),
 ];
 
@@ -148,7 +181,16 @@ export function toPlanDefinition(r: PlanRow): PlanDefinition {
       whatsappMessages: r.whatsappMessages,
       apiCalls: r.aiRequests,
     },
+    capabilities: {
+      voiceCloningEnabled: r.voiceCloningEnabled,
+      whatsappEnabled: r.whatsappEnabled,
+      multipleAgentsEnabled: r.multipleAgentsEnabled,
+      bulkCallingEnabled: r.bulkCallingEnabled,
+      automationEnabled: r.automationEnabled,
+      apiAccessEnabled: r.apiAccessEnabled,
+    },
     features: r.features,
+    limitations: r.limitations ?? [],
     recommended: r.recommended,
     active: r.active,
   };
@@ -183,6 +225,11 @@ export function trialPlan(): PlanDefinition {
 /** Limits for a plan key; unknown keys get the trial limits (fail closed). */
 export function planLimits(planId: string): PlanLimits {
   return (byId.get(planId) ?? trialPlan()).limits;
+}
+
+/** Feature flags for a plan key; unknown keys get the trial capabilities (fail closed). */
+export function planCapabilities(planId: string): PlanCapabilities {
+  return (byId.get(planId) ?? trialPlan()).capabilities;
 }
 
 export function planPrice(plan: PlanDefinition, currency: BillingCurrency, cycle: BillingCycleName): number {

@@ -139,6 +139,11 @@ export function useBillingMutations() {
       invalidate: [...invalidate, qk(organizationId, "credits")],
       onError: () => true,
     }),
+    createStripeCheckout: useApiMutation<{ planId: string; billingCycle: BillingCycle }, { success: boolean; checkoutUrl: string; sessionId: string }>({
+      mutationFn: (body) => api.post("/billing/subscription/create-checkout", body),
+      invalidate,
+      onError: () => true,
+    }),
     verifySubscription: useApiMutation<RazorpaySuccessResponse, { status: string; subscription: Subscription }>({
       mutationFn: (body) => api.post("/billing/subscription/verify", { ...body }),
       invalidate: [...invalidate, qk(organizationId, "credits")],
