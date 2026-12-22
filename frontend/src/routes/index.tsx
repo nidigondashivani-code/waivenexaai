@@ -9,6 +9,7 @@ import { branding } from "@/config/branding";
  *   /forgot-password, /reset-password,
  *   /auth/callback, /invite, /onboarding
  *   /dashboard/**                       dashboard layout (DashboardShell); /dashboard/voice/** adds the voice player
+ *   /dashboard/subscription-required    where a locked organization (no usable subscription) is sent
  *   *                                   not found
  *
  * The guard route at the top runs src/shared/controllers/router/guards.ts before every navigation (session redirects
@@ -21,7 +22,8 @@ import { featurePath, getModuleBySlug } from "@/config/modules";
 import { routes as paths } from "@/config/routes";
 import { getFeaturePage } from "@/app/marketing/models/constants/feature-pages";
 import type { RouteHandle } from "@/shared/controllers/router/document-meta";
-import { routeRedirect, hasSessionHintCookie } from "@/shared/controllers/router/guards";
+import { routeRedirect, hasSessionHintCookie, subscriptionLockRedirect } from "@/shared/controllers/router/guards";
+import { isSubscriptionLocked } from "@/services/auth/subscription-lock";
 import type { Metadata } from "@/shared/controllers/router/metadata";
 import { registerRoutesForPrefetch } from "@/shared/controllers/router/prefetch";
 import { rootMetadata } from "@/config/seo";
@@ -183,6 +185,7 @@ const dashboard: RouteObject = {
         { path: "api-keys", handle: titled("API Keys"), lazy: page(() => import("@/features/developer/apikeys").then((m) => m.ApiKeysPage)) },
         { path: "audit", handle: titled("Audit Logs"), lazy: page(() => import("@/features/foundation/audit").then((m) => m.AuditPage)) },
         { path: "billing", handle: titled("Billing"), lazy: page(() => import("@/features/foundation/billing").then((m) => m.BillingPage)) },
+        { path: "subscription-required", handle: titled("Subscription required"), lazy: page(() => import("@/features/foundation/billing").then((m) => m.SubscriptionRequiredPage)) },
         { path: "departments", handle: titled("Departments"), lazy: page(() => import("@/features/organization/departments").then((m) => m.DepartmentsPage)) },
         { path: "developer", handle: titled("Developer"), lazy: page(() => import("@/features/developer").then((m) => m.DeveloperPage)) },
         { path: "integrations", handle: titled("Integrations"), lazy: page(() => import("@/features/foundation/integrations").then((m) => m.IntegrationsPage)) },
@@ -228,6 +231,9 @@ export const appRoutes: RouteObject[] = [
           const url = new URL(request.url);
           const to = routeRedirect(url.pathname, url.search, hasSessionHintCookie(document.cookie));
           if (to) throw redirect(to);
+          // A locked organization (trial ended, no usable plan) only opens billing, the account page and the upgrade page.
+          const locked = subscriptionLockRedirect(url.pathname, isSubscriptionLocked());
+          if (locked) throw redirect(locked);
           return null;
         },
         shouldRevalidate: () => true,

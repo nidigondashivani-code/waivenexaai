@@ -27,7 +27,7 @@ export interface FoundationApp {
    * organizations start on the 2-day trial with 1 user, 1 agent and 10 documents: tests that need
    * more room call this first.
    */
-  usePlan: (planKey: 'starter' | 'professional' | 'business' | 'enterprise') => Promise<void>;
+  usePlan: (planKey: 'starter' | 'professional' | 'business' | 'enterprise', organizationId?: string) => Promise<void>;
   /** Wait for domain-event handlers (activity log, webhooks, notifications) to finish. */
   flush: () => Promise<void>;
   close: () => Promise<void>;
@@ -60,16 +60,16 @@ export async function createFoundationApp(): Promise<FoundationApp> {
     return { ...user, membershipId: m.id as string };
   };
 
-  const usePlan = async (planKey: string) => {
+  const usePlan = async (planKey: string, organizationId: string = orgId) => {
     const plan = await db.subscriptionPlan.findUnique({ where: { key: planKey } });
     if (!plan) throw new Error(`Unknown plan ${planKey}`);
     const now = new Date();
     const end = new Date(now.getTime() + 30 * 86_400_000);
     await db.subscription.update({
-      where: { organizationId: orgId },
+      where: { organizationId },
       data: { planKey, planId: plan.id, status: 'ACTIVE', seats: plan.teamLimit ?? 1000, trialEndsAt: null, startedAt: now, currentPeriodStart: now, currentPeriodEnd: end },
     });
-    await db.creditWallet.update({ where: { organizationId: orgId }, data: { allocatedCredits: plan.monthlyCredits, usedCredits: 0, periodStart: now, expiresAt: end } });
+    await db.creditWallet.update({ where: { organizationId }, data: { allocatedCredits: plan.monthlyCredits, usedCredits: 0, periodStart: now, expiresAt: end } });
   };
 
   const flush = async () => {

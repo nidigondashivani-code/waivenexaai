@@ -1,4 +1,6 @@
 import { PricingAdmin } from "@/layouts/dashboard/pricing-admin";
+import { PlansAdmin } from "@/features/super-admin/views/components/plans-admin";
+import { PaymentsAdmin } from "@/features/super-admin/views/components/payments-admin";
 import * as React from "react";
 import {
   Activity,
@@ -13,6 +15,7 @@ import {
   PanelLeft,
   Mic,
   Plug,
+  Receipt,
   ScrollText,
   Settings,
   Shield,
@@ -30,7 +33,6 @@ import {
   useAdminMutations,
   useAdminOrganizationDetail,
   useAdminOrganizations,
-  useAdminPlans,
   useAdminSettings,
   useAdminSubscriptions,
   useAdminUsers,
@@ -42,6 +44,7 @@ type NavKey =
   | "users"
   | "subscriptions"
   | "plans"
+  | "payments"
   | "credits"
   | "ai-usage"
   | "revenue"
@@ -57,6 +60,7 @@ const MENU: { key: NavKey; label: string; icon: React.ComponentType<{ className?
   { key: "users", label: "Users", icon: Users },
   { key: "subscriptions", label: "Subscriptions", icon: CreditCard },
   { key: "plans", label: "Plans & Pricing", icon: Sliders },
+  { key: "payments", label: "Payments", icon: Receipt },
   { key: "credits", label: "Credit Management", icon: Coins },
   { key: "ai-usage", label: "AI Usage Analytics", icon: Activity },
   { key: "revenue", label: "Revenue Analytics", icon: DollarSign },
@@ -88,7 +92,6 @@ export default function SuperAdminPage() {
   const orgDetail = useAdminOrganizationDetail(selectedOrgId);
   const users = useAdminUsers(search);
   const subs = useAdminSubscriptions();
-  const plans = useAdminPlans();
   const credits = useAdminCredits();
   const features = useAdminFeatures();
   const logs = useAdminAuditLogs();
@@ -559,18 +562,11 @@ export default function SuperAdminPage() {
           {section === "plans" && (
             <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
               <div className="col-span-full"><PricingAdmin /></div>
-              {(plans.data?.plans ?? []).map((p) => (
-                <Card key={String(p.key)} className="bg-white p-5">
-                  <div className="flex items-center justify-between">
-                    <h3 className="text-base font-bold">{String(p.name)}</h3>
-                    <Badge variant="soft">{String(p.key)}</Badge>
-                  </div>
-                  <p className="mt-2 text-2xl font-extrabold">{p.customPricing ? "Custom" : formatInr(Number(p.price ?? 0))}</p>
-                  <p className="mt-1 text-sm text-slate-500">{formatNumber(Number(p.monthlyCredits ?? 0))} AI Credits / month</p>
-                </Card>
-              ))}
+              <div className="col-span-full"><PlansAdmin /></div>
             </div>
           )}
+
+          {section === "payments" && <PaymentsAdmin />}
 
           {section === "credits" && (
             <div className="space-y-4">

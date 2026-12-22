@@ -15,8 +15,16 @@ import {
   type DataTableColumn,
 } from "@/shared";
 import { MountOnOpen } from "@/shared/views/components/lazy";
-import { useBillingMutations, useBillingOverview, useInvoiceDownload, useInvoices, usePaymentMethods, usePayments } from "@/features/foundation/billing/services/api";
-import { formatMoney, type Invoice, type Payment } from "@/features/foundation/billing/models/types";
+import {
+  useBillingMutations,
+  useBillingOverview,
+  useInvoiceDownload,
+  useInvoices,
+  usePaymentMethods,
+  usePayments,
+  useSubscriptionPayments,
+} from "@/features/foundation/billing/services/api";
+import { formatMoney, type Invoice, type Payment, type SubscriptionPayment } from "@/features/foundation/billing/models/types";
 
 // On-demand overlay: downloads the first time an invoice is opened.
 const InvoiceSheet = dynamic(() => import("./invoice-detail").then((m) => m.InvoiceSheet), { loading: () => null });
@@ -83,7 +91,8 @@ export function InvoicesTab() {
         ]}
         emptyState={<p className="p-8 text-center text-sm text-muted-foreground">No invoices yet. They appear here when you move to a paid plan.</p>}
       />
-      <PaymentsCard />
+      {/* Offline (manual) billing records payments against invoices; a gateway reports its own transactions. */}
+      {manual ? <PaymentsCard /> : <SubscriptionPaymentsCard />}
       <MountOnOpen open={!!openId}>
         <InvoiceSheet id={openId} onClose={() => setOpenId(null)} onPay={canManage && manual ? setPaying : undefined} />
       </MountOnOpen>
@@ -151,6 +160,53 @@ function PaymentsCard() {
           onRetry={() => refetch()}
           searchPlaceholder="Search reference or method"
           emptyState={<p className="p-8 text-center text-sm text-muted-foreground">No payments yet.</p>}
+        />
+      )}
+    </SectionCard>
+  );
+}
+
+/** Payment history from the payment gateway: every charge, renewal and failed attempt of the subscription. */
+export function SubscriptionPaymentsCard() {
+  const list = useListState({ pageSize: 10 });
+  const { data, isLoading, isFetching, error, refetch } = useSubscriptionPayments({ page: list.state.page, pageSize: list.state.pageSize });
+  const columns: DataTableColumn<SubscriptionPayment>[] = [
+    { id: "timestamp", header: "Payment Date", cell: (p) => <span className="text-sm">{formatDateTime(p.timestamp)}</span> },
+    { id: "plan", header: "Plan", cell: (p) => <span className="text-sm font-medium">{p.planName ?? p.planKey ?? "—"}</span> },
+    { id: "amount", header: "Amount", cell: (p) => <span className="font-semibold tabular-nums">{formatMoney(p.amount, p.currency)}</span> },
+    { id: "razorpayPaymentId", header: "Razorpay Payment ID", cell: (p) => <span className="font-mono text-xs">{p.razorpayPaymentId ?? "—"}</span>, hideOnMobile: true },
+    {
+      id: "status",
+      header: "Status",
+      cell: (p) => (
+        <span className="grid justify-items-start gap-1">
+          <StatusBadge status={p.status} />
+          {p.failureReason && <span className="text-xs text-muted-foreground">{p.failureReason}</span>}
+        </span>
+      ),
+    },
+    { id: "invoiceNumber", header: "Invoice Number", cell: (p) => <span className="font-mono text-sm">{p.invoiceNumber ?? "—"}</span>, hideOnMobile: true },
+  ];
+  return (
+    <SectionCard title="Payment history" description="Every payment made for this organization's subscription.">
+      {error && !data ? (
+        <Alert variant="destructive" title="Couldn't load payments" />
+      ) : (
+        <DataTable
+          label="Payment history"
+          columns={columns}
+          rows={data?.items}
+          total={data?.total}
+          pageCount={data?.pageCount}
+          getRowId={(p) => p.id}
+          state={list.state}
+          onStateChange={list.set}
+          searchable={false}
+          loading={isLoading}
+          fetching={isFetching}
+          error={error}
+          onRetry={() => refetch()}
+          emptyState={<p className="p-8 text-center text-sm text-muted-foreground">No payments yet. They appear here after your first paid plan.</p>}
         />
       )}
     </SectionCard>

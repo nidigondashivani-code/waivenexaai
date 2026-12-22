@@ -1,6 +1,8 @@
-import { NotFoundException } from '#app/utils/http-exceptions.js';
+import { BadRequestException, ConflictException, NotFoundException } from '#app/utils/http-exceptions.js';
 import { paginated, type PaginationQueryDto } from '#app/dto/common/pagination.js';
-import { getPlan, type BillingCycleName } from '#app/constants/billing/plans.js';
+import { getPlan, PLAN_KEY_PATTERN, TRIAL_PLAN_ID, type BillingCycleName } from '#app/constants/billing/plans.js';
+import { subscriptionAccess } from '#app/services/billing/subscription-state.js';
+import type { SubscriptionService } from '#app/services/billing/subscription.service.js';
 import { remainingCredits, type CreditService } from '#app/services/billing/credit.service.js';
 import type { BillingService } from '#app/services/billing/billing.service.js';
 import { addMonths } from '#app/services/billing/billing.service.js';
@@ -25,6 +27,7 @@ export class SuperAdminService {
     private readonly credits: CreditService,
     private readonly audit: AuditService,
     private readonly billing?: BillingService,
+    private readonly subscriptionService?: SubscriptionService,
   ) {}
 
   async dashboard() {
@@ -168,6 +171,9 @@ export class SuperAdminService {
         planKey: s.planKey,
         planName: getPlan(s.planKey)?.name ?? s.planKey,
         status: s.status,
+        // What the organization experiences: a suspended organization is locked whatever its plan says.
+        state: s.organization.status === 'SUSPENDED' ? 'SUSPENDED' : subscriptionAccess(s).state,
+        trialEndsAt: s.trialEndsAt,
         billingCycle: s.billingCycle,
         startDate: s.currentPeriodStart,
         renewalDate: s.currentPeriodEnd,
@@ -180,9 +186,47 @@ export class SuperAdminService {
     );
   }
 
+  /** The plan catalog with how many organizations are on each plan. */
+  async plans() {
+    const [plans, subscribers] = await Promise.all([this.credits.plans(), this.credits.subscribersByPlan()]);
+    return { plans: plans.map((p) => ({ ...p, activeSubscribers: subscribers.get(p.key) ?? 0 })) };
+  }
+
+  /**
+   * Deletes a plan nobody is subscribed to. The trial plan stays: every new organization starts on it.
+   * Past invoices and payments keep the plan's name, so history is unaffected.
+   */
+  async deletePlan(idOrKey: string, actorId: string) {
+    const row = await this.credits.planRowByIdOrKey(idOrKey);
+    if (!row) throw new NotFoundException({ message: 'Plan not found', code: 'PLAN_NOT_FOUND' });
+    if (row.key === TRIAL_PLAN_ID) {
+      throw new ConflictException({ message: 'The free trial plan cannot be deleted. Deactivate it instead.', code: 'PLAN_PROTECTED' });
+    }
+    const subscribers = (await this.credits.subscribersByPlan()).get(row.key) ?? 0;
+    if (subscribers > 0) {
+      throw new ConflictException({ message: 'This plan has active subscribers and cannot be deleted.', code: 'PLAN_IN_USE', details: { activeSubscribers: subscribers } });
+    }
+    await this.credits.deletePlan(row.key);
+    await this.audit.deleted('platform', 'SubscriptionPlan', { id: row.id, key: row.key, name: row.name, actorId }, null);
+    return { deleted: true };
+  }
+
+  /** Payment history of every organization. */
+  async payments(q: PaginationQueryDto) {
+    if (!this.subscriptionService) return paginated([], 0, q);
+    return this.subscriptionService.allPayments(q);
+  }
+
   async createPlan(input: Parameters<SuperAdminRepository['createPlan']>[0], actorId: string) {
     void actorId;
-    const created = await this.repo.createPlan(input);
+    const key = String(input?.key ?? '').trim().toLowerCase();
+    const invalid = (message: string) => new BadRequestException({ message, code: 'INVALID_PLAN' });
+    if (!PLAN_KEY_PATTERN.test(key)) throw invalid('A plan needs a key of lowercase letters, digits, hyphens or underscores');
+    if (!String(input.name ?? '').trim()) throw invalid('A plan needs a name');
+    if (!Number.isFinite(Number(input.price)) || Number(input.price) < 0) throw invalid('The price must be zero or more');
+    if (!Number.isInteger(Number(input.monthlyCredits)) || Number(input.monthlyCredits) < 0) throw invalid('Credits must be a whole number, zero or more');
+    if (await this.credits.planRowByIdOrKey(key)) throw new ConflictException({ message: 'A plan with this key already exists', code: 'PLAN_EXISTS' });
+    const created = await this.repo.createPlan({ ...input, key });
     await this.credits.reloadPlans();
     await this.audit.created('platform', 'SubscriptionPlan', { ...created, actorId }, null);
     return created;

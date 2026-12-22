@@ -7,7 +7,7 @@ import { openRazorpaySubscriptionCheckout } from "@/features/foundation/billing/
 import { formatMoney, type BillingCycle, type Plan } from "@/features/foundation/billing/models/types";
 
 /** Preview (proration, credit, coupon, blockers) and confirm a plan change. */
-export function ChangePlanDialog({ plan, cycle, onClose }: { plan: Plan; cycle: BillingCycle; onClose: () => void }) {
+export function ChangePlanDialog({ plan, cycle, onClose }: { plan: Pick<Plan, "id" | "name">; cycle: BillingCycle; onClose: () => void }) {
   const [couponDraft, setCouponDraft] = React.useState("");
   const [coupon, setCoupon] = React.useState<string | undefined>(undefined);
   const [submitError, setSubmitError] = React.useState<string | null>(null);

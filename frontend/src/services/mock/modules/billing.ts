@@ -18,6 +18,7 @@ import type {
   BillingCycle,
   BillingOverview,
   Coupon,
+  CurrentSubscription,
   Invoice,
   InvoiceDetail,
   InvoiceLine,
@@ -28,7 +29,10 @@ import type {
   PlanId,
   PlanLimits,
   PlanQuote,
+  PublicPlanCatalog,
   Subscription,
+  SubscriptionPayment,
+  SubscriptionState,
   UsageMetric,
   UsageSummary,
 } from "@/features/foundation/billing/models/types";
@@ -551,6 +555,16 @@ const subAudit = (s: SubscriptionRow) => ({
 const log = (ctx: OrgContext, action: string, description: string, target: { type: string; id: string }, metadata?: Record<string, unknown>) =>
   logActivity(ctx, { category: "ORGANIZATION", action, description, target, metadata: metadata ?? null });
 
+/** The API's subscription `state` for a stored status. */
+const SUBSCRIPTION_STATE: Record<Subscription["status"], SubscriptionState> = {
+  TRIALING: "TRIAL",
+  ACTIVE: "ACTIVE",
+  EXPIRED: "EXPIRED",
+  PAST_DUE: "PAYMENT_FAILED",
+  CANCELED: "CANCELLED",
+  PAUSED: "PAUSED",
+};
+
 /* ── routes ─────────────────────────────────────────────────────────────── */
 
 function routes(r: Router) {
@@ -588,6 +602,93 @@ function routes(r: Router) {
       };
     },
     { permission: "billing:read" },
+  );
+
+  /* subscription lifecycle: the state the dashboard lock reads, the gateway payment history, the public catalog */
+  r.org.get(
+    "/billing/subscription/current",
+    (ctx): CurrentSubscription => {
+      const sub = subscriptionView(ctx.db, currentSubscription(ctx.db, ctx.organizationId));
+      const state = SUBSCRIPTION_STATE[sub.status];
+      const usable = state === "TRIAL" || state === "ACTIVE" || sub.status === "PAST_DUE";
+      const credits = usageSummary(ctx.db, ctx.organizationId).metrics.find((m) => m.key === "ai_credits");
+      const allocated = credits?.limit ?? 0;
+      const used = credits?.used ?? 0;
+      return {
+        subscription: {
+          planId: sub.planId,
+          planName: sub.planName,
+          status: sub.status,
+          state,
+          usable,
+          restriction: usable ? null : { code: "SUBSCRIPTION_REQUIRED", message: "This feature requires an active subscription. Please upgrade your plan." },
+          trialEndDate: sub.trialEndsAt,
+          trialDaysRemaining: sub.status === "TRIALING" && sub.trialEndsAt ? Math.max(0, Math.ceil((Date.parse(sub.trialEndsAt) - Date.now()) / DAY)) : null,
+          nextBillingDate: sub.renewsAt,
+          autoRenew: !sub.cancelAtPeriodEnd,
+          currentPeriodEnd: sub.currentPeriodEnd,
+        },
+        credits: { allocated, used, remaining: Math.max(0, allocated - used), percentUsed: allocated ? Math.min(100, Math.round((used / allocated) * 100)) : 0, periodEnd: sub.currentPeriodEnd },
+        gateway: { provider: PROVIDER.name, configured: PROVIDER.configured, razorpayKeyId: null },
+      };
+    },
+    { permission: "billing:read" },
+  );
+
+  r.org.get(
+    "/billing/subscription/payments",
+    (ctx) => {
+      const sub = subscriptionView(ctx.db, currentSubscription(ctx.db, ctx.organizationId));
+      const rows = paymentsTable(ctx.db).filter((p) => p.organizationId === ctx.organizationId);
+      const page = paginate(rows, ctx.query, { sorters: { createdAt: (p) => p.createdAt }, defaultSort: "createdAt", defaultOrder: "desc" });
+      return {
+        ...page,
+        items: page.items.map((p): SubscriptionPayment => {
+          const view = paymentView(ctx.db, p);
+          return {
+            id: view.id,
+            timestamp: view.createdAt,
+            planKey: sub.planId,
+            planName: sub.planName,
+            amount: view.amount,
+            currency: view.currency,
+            razorpayPaymentId: view.provider === "razorpay" ? view.providerRef : null,
+            status: view.status,
+            event: null,
+            invoiceNumber: view.invoiceNumber,
+            paymentMethod: view.methodLabel,
+            failureReason: view.failureReason,
+          };
+        }),
+      };
+    },
+    { permission: "billing:read" },
+  );
+
+  r.get(
+    "/plans",
+    (): PublicPlanCatalog => ({
+      currency: "INR",
+      plans: PLANS.map((p) => ({
+        key: p.id,
+        name: p.name,
+        description: p.description,
+        price: p.prices.INR.monthly,
+        yearlyPrice: p.prices.INR.yearly,
+        currency: "INR",
+        trialDays: p.id === "free" ? 2 : 0,
+        isTrial: p.id === "free",
+        customPricing: p.id === "enterprise",
+        monthlyCredits: p.limits.aiCredits ?? 0,
+        voiceMinutes: p.limits.voiceMinutes ?? 0,
+        maxUsers: p.limits.seats,
+        maxAgents: null,
+        maxDocuments: null,
+        features: [...p.features],
+        recommended: !!p.recommended,
+      })),
+    }),
+    { public: true },
   );
 
   r.org.get(

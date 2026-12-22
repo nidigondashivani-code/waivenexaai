@@ -122,8 +122,11 @@ export class SubscriptionService {
     const sub = await this.billing.ensureSubscription(organizationId);
     const [currency, wallet] = await Promise.all([this.billing.currency(organizationId), this.credits.wallet(organizationId)]);
     const provider = this.providers.get();
+    const view = this.billing.subscriptionView(sub, currency);
+    // A checkout was opened in the last half hour and its payment has not arrived: the plan is not active yet.
+    const pending = await this.transactions.openCheckout(organizationId, new Date(Date.now() - 30 * 60_000));
     return {
-      subscription: this.billing.subscriptionView(sub, currency),
+      subscription: { ...view, paymentPending: !!pending, state: pending && !view.usable ? ('PAYMENT_PENDING' as const) : view.state },
       credits: {
         allocated: wallet.allocatedCredits,
         purchased: wallet.purchasedCredits,
@@ -291,9 +294,28 @@ export class SubscriptionService {
     return view;
   }
 
+  /** The organization's payment history: date, plan, amount, gateway payment id, status and invoice number. */
   async payments(organizationId: string, q: { page: number; pageSize: number }) {
     const [rows, total] = await this.transactions.page(organizationId, q);
-    return paginated(rows.map(transactionView), total, q);
+    const invoices = await this.transactions.invoiceNumbers(rows.flatMap((r) => (r.razorpayPaymentId ? [r.razorpayPaymentId] : [])));
+    return paginated(rows.map((r) => ({ ...transactionView(r), invoiceNumber: (r.razorpayPaymentId && invoices.get(r.razorpayPaymentId)) || null })), total, q);
+  }
+
+  /** Payment history of every organization (platform administrators). */
+  async allPayments(q: { page: number; pageSize: number }) {
+    const [rows, total] = await this.transactions.pageAll(q);
+    const invoices = await this.transactions.invoiceNumbers(rows.flatMap((r) => (r.razorpayPaymentId ? [r.razorpayPaymentId] : [])));
+    return paginated(
+      rows.map((r) => ({ ...transactionView(r), organization: r.organization, invoiceNumber: (r.razorpayPaymentId && invoices.get(r.razorpayPaymentId)) || null })),
+      total,
+      q,
+    );
+  }
+
+  /** Tells owners whose trial ends within a day (once per trial). Returns how many were told. */
+  async remindExpiringTrials(): Promise<number> {
+    await this.credits.ensurePlans();
+    return this.billing.remindExpiringTrials();
   }
 
   // ── Trial expiry ────────────────────────────────────────────────────────

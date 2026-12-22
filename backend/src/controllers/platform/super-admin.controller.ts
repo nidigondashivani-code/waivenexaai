@@ -69,7 +69,13 @@ export class SuperAdminController {
   subscriptions = async (req: Request, res: Response): Promise<void> =>
     reply(res, 200, await this.admin.subscriptions(validatedQuery<PaginationQueryDto>(req)));
 
-  plans = async (_req: Request, res: Response): Promise<void> => reply(res, 200, await this.platform.plans());
+  plans = async (_req: Request, res: Response): Promise<void> => reply(res, 200, await this.admin.plans());
+
+  deletePlan = async (req: Request, res: Response): Promise<void> =>
+    reply(res, 200, await this.admin.deletePlan(pathParam(req, 'id'), currentUser(req).id));
+
+  payments = async (req: Request, res: Response): Promise<void> =>
+    reply(res, 200, await this.admin.payments(validatedQuery<PaginationQueryDto>(req)));
 
   createPlan = async (req: Request, res: Response): Promise<void> =>
     reply(res, 201, await this.admin.createPlan(req.body, currentUser(req).id));

@@ -4,7 +4,8 @@ import { TRIAL_PLAN_ID } from '#app/constants/billing/plans.js';
 export type SubscriptionState = 'TRIAL' | 'ACTIVE' | 'EXPIRED' | 'CANCELLED' | 'PAUSED' | 'PAYMENT_FAILED';
 
 export const TRIAL_EXPIRED_MESSAGE = 'Your free trial has expired. Upgrade your plan.';
-export const INSUFFICIENT_CREDITS_MESSAGE = 'Insufficient credits. Please upgrade your plan.';
+export const INSUFFICIENT_CREDITS_MESSAGE = 'You have exhausted your AI credits. Please renew or upgrade your subscription.';
+export const SUBSCRIPTION_REQUIRED_MESSAGE = 'This feature requires an active subscription. Please upgrade your plan.';
 
 export interface SubscriptionLike {
   planKey: string;

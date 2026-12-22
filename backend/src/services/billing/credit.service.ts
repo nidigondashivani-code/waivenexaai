@@ -39,6 +39,7 @@ function planView(p: SubscriptionPlan) {
     id: p.id,
     key: p.key,
     name: p.name,
+    createdAt: p.createdAt,
     description: p.description ?? null,
     monthlyCredits: p.monthlyCredits,
     credits: p.monthlyCredits,
@@ -120,7 +121,10 @@ export class CreditService {
    */
   ensurePlans(): Promise<void> {
     this.plansReady ??= (async () => {
-      for (const p of DEFAULT_PLANS) await this.repo.ensurePlan({ ...p });
+      // Defaults are only for an empty table: a plan an administrator deleted must not come back.
+      if ((await this.repo.plans()).length === 0) {
+        for (const p of DEFAULT_PLANS) await this.repo.ensurePlan({ ...p });
+      }
       setPlanCatalog(await this.repo.plans());
     })().catch((err) => {
       this.plansReady = null;
@@ -160,6 +164,17 @@ export class CreditService {
 
   async saveStripePriceId(key: string, cycle: 'MONTHLY' | 'YEARLY', priceId: string): Promise<void> {
     await this.repo.updatePlan(key, cycle === 'YEARLY' ? { stripeYearlyPriceId: priceId } : { stripePriceId: priceId });
+  }
+
+  /** Removes a plan from the catalog. The caller has checked that nobody is subscribed to it. */
+  async deletePlan(key: string): Promise<void> {
+    await this.repo.deletePlan(key);
+    setPlanCatalog(await this.repo.plans());
+  }
+
+  /** Organizations on each plan whose subscription is still running (trial, active, payment failed, paused). */
+  async subscribersByPlan(): Promise<Map<string, number>> {
+    return new Map((await this.repo.subscribersByPlan()).map((r) => [r.planKey, r._count._all]));
   }
 
   async planRowByIdOrKey(idOrKey: string): Promise<SubscriptionPlan | null> {
@@ -436,6 +451,16 @@ export class CreditService {
     }
   }
 
+  /** Call before an AI action that costs a known number of credits: usable subscription and enough balance. */
+  async assertBalance(organizationId: string, required: number): Promise<void> {
+    const access = subscriptionAccess(await this.repo.subscription(organizationId));
+    if (!access.usable) throw new HttpException({ message: access.message!, code: access.code! }, 402);
+    const remaining = remainingCredits(await this.current(organizationId));
+    if (remaining < required) {
+      throw new HttpException({ message: INSUFFICIENT_CREDITS_MESSAGE, code: 'INSUFFICIENT_CREDITS', details: { required, remaining } }, 402);
+    }
+  }
+
   /**
    * Records one AI action: takes its cost from the wallet and writes the transaction. Called after the
    * action succeeded, so it never throws: a metering failure must not fail the request it describes.
@@ -456,6 +481,7 @@ export class CreditService {
           metadata: { ...(input.metadata ?? {}), units: input.units ?? 1 } as object,
         });
         await this.usage.increment(input.organizationId, 'ai_credits', amount);
+        this.warnWhenLow(wallet, amount);
         if (!input.silent) {
           this.events.publish('credits.used', input.organizationId, { feature: input.feature, label: CREDIT_FEATURES[input.feature].label, credits: amount, ...(input.metadata ?? {}) });
         }
@@ -466,6 +492,18 @@ export class CreditService {
       this.logger.error(`Could not record ${amount} credit(s) of ${input.feature} for ${input.organizationId}: ${(err as Error).message}`);
     }
     return 0;
+  }
+
+  /** Tells the owner once, at the moment the balance drops below 10% of the period's credits. */
+  private warnWhenLow(before: CreditWallet, spent: number): void {
+    const total = before.allocatedCredits + before.purchasedCredits;
+    if (total <= 0) return;
+    const threshold = total * 0.1;
+    const was = remainingCredits(before);
+    const now = Math.max(0, was - spent);
+    if (was >= threshold && now < threshold) {
+      this.events.publish('credits.low', before.organizationId, { remaining: now, total, percent: Math.round((now / total) * 100) }, { target: { type: 'credit_wallet', id: before.id } });
+    }
   }
 
   /** Extra credits on top of the plan (platform administrators; later: a paid top-up). They do not lapse. */

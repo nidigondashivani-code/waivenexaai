@@ -336,7 +336,7 @@ export function createServices({ config, prisma, mail, repositories: r }: Servic
   const leadsService = new LeadsService(r.leadsRepository, memberDirectoryService, auditService, domainEventsService);
   const analyticsService = new AnalyticsService(r.analyticsRepository, creditService);
   const platformService = new PlatformService(r.platformRepository, creditService, auditService, domainEventsService);
-  const superAdminService = new SuperAdminService(r.superAdminRepository, platformService, creditService, auditService, billingService);
+  const superAdminService = new SuperAdminService(r.superAdminRepository, platformService, creditService, auditService, billingService, subscriptionService);
   const websiteCmsService = new WebsiteCmsService(r.websiteRepository, auditService);
   const profileService = new ProfileService(r.userAccountRepository, authService, auditService);
 

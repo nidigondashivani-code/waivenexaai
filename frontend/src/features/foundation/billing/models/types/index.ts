@@ -238,6 +238,89 @@ export interface RazorpayCreateResult {
   subscription: Subscription | null;
 }
 
+/* ── Subscription lifecycle (backend /billing/subscription/*, public /plans) ─── */
+
+export type SubscriptionState = "TRIAL" | "ACTIVE" | "EXPIRED" | "PAYMENT_PENDING" | "PAYMENT_FAILED" | "CANCELLED" | "PAUSED";
+
+/** `GET /billing/subscription/current`: the plan, whether it may be used, credits and the gateway. */
+export interface CurrentSubscription {
+  subscription: {
+    planId: PlanId;
+    planName: string;
+    status: string;
+    state: SubscriptionState;
+    /** False when the organization is locked: premium APIs answer 402 until a paid plan is active. */
+    usable: boolean;
+    restriction: { code: string; message: string } | null;
+    trialEndDate: string | null;
+    trialDaysRemaining: number | null;
+    nextBillingDate: string | null;
+    autoRenew: boolean;
+    currentPeriodEnd?: string | null;
+  };
+  credits: { allocated: number; used: number; remaining: number; percentUsed: number; periodEnd: string | null };
+  gateway: { provider: string; configured: boolean; razorpayKeyId: string | null };
+}
+
+/** One plan of the public catalog (`GET /plans`). Prices are in minor units. */
+export interface PublicPlan {
+  key: string;
+  name: string;
+  description: string | null;
+  price: number;
+  yearlyPrice: number;
+  currency: string;
+  trialDays: number;
+  isTrial: boolean;
+  customPricing: boolean;
+  monthlyCredits: number;
+  voiceMinutes: number;
+  maxUsers: number | null;
+  maxAgents: number | null;
+  maxDocuments: number | null;
+  features: string[];
+  recommended: boolean;
+}
+
+export interface PublicPlanCatalog {
+  currency: string;
+  plans: PublicPlan[];
+}
+
+/** One row of `GET /billing/subscription/payments`. `amount` is in minor units. */
+export interface SubscriptionPayment {
+  id: string;
+  timestamp: string;
+  planKey: string | null;
+  planName: string | null;
+  amount: number;
+  currency: string;
+  razorpayPaymentId: string | null;
+  status: string;
+  event: string | null;
+  invoiceNumber: string | null;
+  paymentMethod: string | null;
+  failureReason: string | null;
+}
+
+/** Why the dashboard is locked, in the words of the Subscription Required page. */
+export function lockHeading(sub: Pick<CurrentSubscription["subscription"], "state"> & { isTrial: boolean; trialDays?: number | null }): string {
+  if (sub.isTrial && (sub.state === "EXPIRED" || sub.state === "TRIAL")) return `Your ${sub.trialDays && sub.trialDays > 0 ? sub.trialDays : 2}-day Free Trial has ended.`;
+  switch (sub.state) {
+    case "PAUSED":
+      return "Your subscription is paused.";
+    case "EXPIRED":
+    case "CANCELLED":
+      return "Your subscription has ended.";
+    case "PAYMENT_FAILED":
+      return "Your last payment failed.";
+    case "PAYMENT_PENDING":
+      return "Your payment is pending.";
+    default:
+      return "Your subscription is not active.";
+  }
+}
+
 /** "$1,234.50" / "₹1,999.00" from minor units. */
 export function formatMoney(minor: number, currency: string): string {
   return new Intl.NumberFormat(undefined, { style: "currency", currency }).format(minor / 100);

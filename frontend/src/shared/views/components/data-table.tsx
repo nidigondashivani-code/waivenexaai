@@ -85,6 +85,8 @@ export interface DataTableProps<T> {
   error?: unknown;
   onRetry?: () => void;
   searchPlaceholder?: string;
+  /** False for lists the API cannot search: hides the search box (pagination stays). Default true. */
+  searchable?: boolean;
   filters?: DataTableFilter[];
   /** Extra toolbar content (right side), e.g. buttons. */
   toolbar?: React.ReactNode;
@@ -120,6 +122,7 @@ export function DataTable<T>({
   error,
   onRetry,
   searchPlaceholder = "Search…",
+  searchable = true,
   filters,
   toolbar,
   onExport,
@@ -159,13 +162,13 @@ export function DataTable<T>({
       return next;
     });
 
-  const showToolbar = !!state || !!toolbar || !!onExport;
+  const showToolbar = (!!state && (searchable || !!filters?.length)) || !!toolbar || !!onExport;
 
   return (
     <div className={cn("grid min-w-0 grid-cols-1 gap-3", className)}>
       {showToolbar && (
         <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-          {state && onStateChange && (
+          {state && onStateChange && searchable && (
             <DebouncedSearch
               value={state.search}
               onSearch={(search) => onStateChange({ search })}

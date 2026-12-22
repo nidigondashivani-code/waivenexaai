@@ -13,7 +13,9 @@ import { WorkspaceProvider } from "@/services/contexts/workspace-context";
 
 import { dashboardPermission } from "@/config/navigation";
 import { useOrg } from "@/shared/services/hooks/use-organization";
-import { ErrorState } from "@/shared/views/components/states";
+import { ErrorState, PageSkeleton } from "@/shared/views/components/states";
+import { isAllowedWhileLocked } from "@/config/routes";
+import { useSubscriptionGate } from "./subscription-gate";
 
 const COLLAPSED_KEY = "wn_sidebar_collapsed";
 
@@ -38,9 +40,14 @@ function ShellSkeleton() {
 function Shell({ children }: { children: React.ReactNode }) {
   const tablet = !useBreakpoint("lg");
   const [tabletCollapsed, setTabletCollapsed] = React.useState(true);
-  const required = dashboardPermission(usePathname());
+  const pathname = usePathname();
+  const required = dashboardPermission(pathname);
   const { permissions } = useOrg();
   const blocked = required && !permissions.has(required);
+  // Subscription lock: a locked organization is sent to the upgrade page. While the first answer is on
+  // its way a restricted page waits; a failed or forbidden request opens the page (the API enforces the lock).
+  const gate = useSubscriptionGate();
+  const held = !!gate.redirectTo || (gate.checking && !isAllowedWhileLocked(pathname));
   const [collapsed, setCollapsed] = React.useState(() => localStorage.getItem(COLLAPSED_KEY) === "1");
   return (
     <SidebarProvider
@@ -55,7 +62,7 @@ function Shell({ children }: { children: React.ReactNode }) {
       <SidebarInset>
         <DashboardTopbar />
         <main id="main" className="min-w-0 flex-1 px-3 py-4 min-[375px]:px-4 sm:py-6 sm:px-6 lg:px-8 lg:py-8">
-          <div className="@container/workspace mx-auto w-full min-w-0 max-w-7xl [overflow-wrap:anywhere]">{blocked ? <ErrorState error={{ status: 403 }} /> : children}</div>
+          <div className="@container/workspace mx-auto w-full min-w-0 max-w-7xl [overflow-wrap:anywhere]">{held ? <PageSkeleton /> : blocked ? <ErrorState error={{ status: 403 }} /> : children}</div>
         </main>
       </SidebarInset>
     </SidebarProvider>

@@ -930,3 +930,12 @@ Not implemented yet:
 - A real mail provider: implement `MailService` and bind it in `MailModule`.
 - Account lockout beyond rate limiting.
 - A refresh "grace window" for multi-tab races: the frontend should serialise refreshes instead.
+
+### Subscription lock, plan management and guards
+
+- **Lock after expiry.** When a trial or plan has ended (or is paused), every route guarded by a premium permission (`ai`, `voice`, `knowledge`, `lead`, `task`, `analytics`, `integration`, `webhook`) answers `402 SUBSCRIPTION_REQUIRED` — "This feature requires an active subscription. Please upgrade your plan." — with `details: { state, reason }`. Profile, organization, billing, plans, payment history, credits (read-only) and notifications stay reachable. No data is deleted; access returns as soon as a plan is active. The check lives in `requirePermissions`, so it cannot be skipped from the frontend.
+- **Named guards** (`RouteGuards` in `src/middleware/index.ts`): `authenticateUser`, `requireActiveSubscription`, `requireFeature(name)`, `checkCredits(n)`, `requireOrganizationOwner`, `requireSuperAdmin`.
+- **Plans (Super Admin).** `GET /admin/plans` (with `activeSubscribers`, `createdAt`), `POST /admin/plans`, `PUT /admin/plans/:id`, `DELETE /admin/plans/:id` (`409 PLAN_IN_USE` while organizations are subscribed, `409 PLAN_PROTECTED` for the trial plan). Default plans are seeded only into an empty table, so a deleted plan stays deleted.
+- **Payment history.** Owner: `GET /subscription/payments` (now with `invoiceNumber`). Super Admin: `GET /admin/payments` for every organization.
+- **Notifications to the owner** (in-app, plus email when mail is configured): trial ends in 1 day, trial expired, payment successful, payment failed, subscription renewed, credits below 10%.
+- Tests: `src/tests/e2e/subscription-lock.e2e-spec.ts`.

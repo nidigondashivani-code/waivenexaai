@@ -24312,7 +24312,11 @@
    "post": {}
   },
   "/api/v1/admin/plans/{id}": {
-   "put": {}
+   "put": {},
+   "delete": {}
+  },
+  "/api/v1/admin/payments": {
+   "get": {}
   },
   "/api/v1/admin/credits": {
    "get": {}

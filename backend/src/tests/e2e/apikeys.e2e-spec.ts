@@ -15,6 +15,7 @@ describe('API keys (e2e, in-memory Prisma)', () => {
 
   beforeAll(async () => {
     f = await createFoundationApp();
+    await f.usePlan('business');
     manager = await f.member('manager@example.com', 'ADMIN');
     viewer = await f.member('viewer@example.com', 'MEMBER');
   });
@@ -185,6 +186,7 @@ describe('API keys (e2e, in-memory Prisma)', () => {
   it('keeps tenants apart', async () => {
     const other = await f.signUp('other-owner@example.com');
     const org = await f.http.post('/api/v1/organizations').set(f.as(other.token)).send({ name: 'Other Org' }).expect(201);
+    await f.usePlan('business', org.body.id);
     const created = await f.http
       .post(`/api/v1/organizations/${org.body.id}/api-keys`)
       .set(f.as(other.token))

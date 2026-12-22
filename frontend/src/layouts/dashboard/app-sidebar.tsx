@@ -16,7 +16,7 @@ import {
   useBreakpoint,
 } from "@wavenexa/ui";
 import { dashboardNav, isNavItemActive, isVoicePath, secondaryNav, visibleNav, voiceNav, type NavItem } from "@/config/navigation";
-import { routes } from "@/config/routes";
+import { isAllowedWhileLocked, routes } from "@/config/routes";
 import { isKnowledgePath, knowledgeNav, knowledgePath } from "@/features/knowledge-platform/models/constants/navigation";
 import { SiteIcon } from "@/shared/views/icons";
 import { useAuth } from "@/controllers/providers/auth-provider";
@@ -25,6 +25,7 @@ import { useAppRole } from "@/shared/services/hooks/use-app-role";
 import { useOrg } from "@/shared/services/hooks/use-organization";
 import { usePlanCapabilities, type PlanCapabilities } from "@/features/foundation/billing/services/api";
 import { AppsLauncher, HelpMenu } from "./header/menus";
+import { useDashboardLock } from "./subscription-gate";
 import { OrganizationSwitcher, WorkspaceSwitcher } from "./header/switchers";
 
 type AppRouter = ReturnType<typeof useRouter>;
@@ -115,6 +116,8 @@ const homeSections = [
   })),
 ];
 
+const upgradeItem: NavItem = { label: "Upgrade plan", href: routes.subscriptionRequired, icon: "Lock", description: "Choose a plan to unlock the dashboard" };
+
 export function AppSidebar() {
   const pathname = usePathname();
   const router = useRouter();
@@ -128,9 +131,13 @@ export function AppSidebar() {
   const inVoice = isVoicePath(pathname);
   const inKnowledge = isKnowledgePath(pathname);
   const inPlatform = inVoice || inKnowledge;
-  const sections = visibleNav(permissions, role, inKnowledge
-    ? [{ id: "knowledge", label: "Knowledge Intelligence", items: knowledgeNav }]
-    : inVoice ? voiceNav : homeSections);
+  // Locked organization (no usable subscription): only the pages that still open are listed.
+  const { locked } = useDashboardLock();
+  const sections = locked
+    ? [{ id: "subscription", label: "Subscription", items: [upgradeItem, ...visibleNav(permissions, role, dashboardNav).flatMap((s) => s.items).filter((i) => isAllowedWhileLocked(i.href))] }]
+    : visibleNav(permissions, role, inKnowledge
+      ? [{ id: "knowledge", label: "Knowledge Intelligence", items: knowledgeNav }]
+      : inVoice ? voiceNav : homeSections);
   const back: NavItem = { label: "Back to Dashboard", href: routes.dashboard, icon: "ArrowLeft", exact: true };
 
   return (
@@ -154,7 +161,7 @@ export function AppSidebar() {
             )}
           </div>
         )}
-        {inPlatform && (
+        {inPlatform && !locked && (
           <SidebarGroup>
             <SidebarMenu>
               <NavLink item={back} pathname={pathname} router={router} />

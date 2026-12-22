@@ -2,7 +2,7 @@ import { HttpException } from '#app/utils/http-exceptions.js';
 import { getPlan, planCapabilities, planLimits, type PlanCapabilities } from '#app/constants/billing/plans.js';
 import type { DbClient } from '#app/prisma/unit-of-work.js';
 import type { CreditsRepository } from '#app/repositories/billing/credits.repository.js';
-import { subscriptionAccess } from './subscription-state.js';
+import { SUBSCRIPTION_REQUIRED_MESSAGE, subscriptionAccess } from './subscription-state.js';
 
 export type PlanResource = 'users' | 'agents' | 'documents';
 export type PlanFeature = 'voiceCloning' | 'whatsapp' | 'multipleAgents' | 'bulkCalling' | 'automation' | 'apiAccess';
@@ -33,6 +33,21 @@ export class PlanAccessService {
   async assertUsable(organizationId: string, db?: DbClient): Promise<void> {
     const access = subscriptionAccess(await this.repo.subscription(organizationId, db));
     if (!access.usable) throw new HttpException({ message: access.message!, code: access.code! }, 402);
+  }
+
+  /**
+   * The lock on premium modules: 402 SUBSCRIPTION_REQUIRED once the trial or the plan has expired or
+   * is paused. `details.reason` says which (TRIAL_EXPIRED, SUBSCRIPTION_EXPIRED, SUBSCRIPTION_PAUSED).
+   * Nothing is deleted: the data is there again as soon as a plan is active.
+   */
+  async assertSubscription(organizationId: string, db?: DbClient): Promise<void> {
+    const access = subscriptionAccess(await this.repo.subscription(organizationId, db));
+    if (!access.usable) {
+      throw new HttpException(
+        { message: SUBSCRIPTION_REQUIRED_MESSAGE, code: 'SUBSCRIPTION_REQUIRED', details: { state: access.state, reason: access.code, explanation: access.message } },
+        402,
+      );
+    }
   }
 
   /** Call before using a plan-gated feature (Voice Cloning, WhatsApp, Multiple Agents, Bulk Calling, etc.). */

@@ -17,7 +17,8 @@ export function subscriptionRoutes(
   controller: SubscriptionController,
   { rateLimit, authenticate, requirePermissions }: RouteGuards,
 ): Router {
-  const router = Router();
+  // mergeParams: under `/organizations/:organizationId/billing/subscription` the organization comes from the path.
+  const router = Router({ mergeParams: true });
   router.get('/current', rateLimit('billing.overview'), authenticate, requirePermissions('billing:read'), controller.current);
   router.post(
     '/create',

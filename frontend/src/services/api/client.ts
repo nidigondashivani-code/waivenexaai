@@ -23,6 +23,26 @@ export class ApiError extends Error {
   }
 }
 
+/* ── 402 Payment Required: the subscription is not usable, or AI credits ran out. ─ */
+
+const paymentRequiredListeners = new Set<(error: ApiError) => void>();
+
+/**
+ * Called for every 402 the API answers (`SUBSCRIPTION_REQUIRED`, `INSUFFICIENT_CREDITS`), whichever
+ * screen or hook made the request. The dashboard shell listens to explain it and open the upgrade page.
+ */
+export function onPaymentRequired(fn: (error: ApiError) => void) {
+  paymentRequiredListeners.add(fn);
+  return () => {
+    paymentRequiredListeners.delete(fn);
+  };
+}
+
+function surface(error: ApiError): ApiError {
+  if (error.status === 402) paymentRequiredListeners.forEach((fn) => fn(error));
+  return error;
+}
+
 /* ── Access token: kept in memory only (never localStorage). ─────────────── */
 
 let sessionVersion = 0;
@@ -96,7 +116,9 @@ export async function request<T>(path: string, { method = "GET", body, auth = tr
   // mock never ships in builds that talk to a real API.
   if (isMockData) {
     const { mockRequest } = await import("@/services/mock");
-    return mockRequest<T>(method, path, body);
+    return mockRequest<T>(method, path, body).catch((err: unknown) => {
+      throw err instanceof ApiError ? surface(err) : err;
+    });
   }
   const isForm = typeof FormData !== "undefined" && body instanceof FormData;
   const send = () =>
@@ -129,7 +151,7 @@ export async function request<T>(path: string, { method = "GET", body, auth = tr
 
   if (res.status === 204) return undefined as T;
   const data = await res.json().catch(() => null);
-  if (!res.ok) throw new ApiError(res.status, data);
+  if (!res.ok) throw surface(new ApiError(res.status, data));
   return data as T;
 }
 
@@ -151,7 +173,7 @@ export async function download(path: string, fallbackName: string): Promise<void
   const sentToken = accessToken;
   let res = await get();
   if (res.status === 401 && (await retryWithCurrentSession(sentToken, version))) res = await get();
-  if (!res.ok) throw new ApiError(res.status, await res.json().catch(() => null));
+  if (!res.ok) throw surface(new ApiError(res.status, await res.json().catch(() => null)));
   const disposition = res.headers.get("content-disposition") ?? "";
   const name = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(disposition)?.[1];
   const url = URL.createObjectURL(await res.blob());

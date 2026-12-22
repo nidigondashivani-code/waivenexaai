@@ -26,6 +26,8 @@ export function useApiMutation<TVars = void, TData = unknown>(opts: ApiMutationO
     onError: (error, vars) => {
       const err = error instanceof ApiError ? error : new ApiError(0, null);
       if (opts.onError?.(err, vars)) return;
+      // A 402 is also explained by the dashboard shell under the same toast id, so it shows once.
+      if (err.status === 402 && err.code) return void toast.error(err.message, { id: err.code });
       toast.error(err.message, err.messages.length > 1 ? { description: err.messages.slice(1).join(" · ") } : undefined);
     },
   });

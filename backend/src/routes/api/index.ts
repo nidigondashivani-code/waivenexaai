@@ -69,7 +69,7 @@ export function envelopeRoutes({ config, services: s }: Container, guards: Route
     },
     {
       path: '/admin',
-      router: enveloped(superAdminRoutes(new SuperAdminController(s.superAdminService, s.platformService), s.platformService, guards)),
+      router: enveloped(superAdminRoutes(new SuperAdminController(s.superAdminService, s.platformService), guards)),
     },
     { path: '/admin/website', router: enveloped(websiteCmsRoutes(new WebsiteCmsController(s.websiteCmsService), s.platformService, guards)) },
     { path: '/website', router: enveloped(publicWebsiteRoutes(new WebsiteCmsController(s.websiteCmsService), guards)) },

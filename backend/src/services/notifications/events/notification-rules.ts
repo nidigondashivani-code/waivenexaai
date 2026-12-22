@@ -93,6 +93,30 @@ const RULES: Record<string, RuleFn> = {
     body: `${d.number ? `The payment for invoice ${d.number} failed` : 'A payment failed'}${d.reason ? `: ${d.reason}` : ''}. Update your payment method to avoid interruption.`,
     link: '/dashboard/billing',
   }),
+  'billing.trial_expiring': (d) => ({
+    permission: 'billing:manage', category: 'billing', severity: 'WARNING', title: 'Your free trial ends in 1 day',
+    body: `The trial ends on ${String(d.endsAt).slice(0, 10)}. Choose a plan to keep your agents, calls and knowledge base running.`, link: '/dashboard/billing',
+  }),
+  'billing.trial_expired': () => ({
+    permission: 'billing:manage', category: 'billing', severity: 'CRITICAL', title: 'Your free trial has ended',
+    body: 'Premium features are locked until you choose a plan. Your data, users, agents and knowledge base are kept.', link: '/dashboard/billing',
+  }),
+  'billing.subscription_expired': (d) => ({
+    permission: 'billing:manage', category: 'billing', severity: 'CRITICAL', title: `Your ${d.planName ?? ''} subscription has ended`.replace('  ', ' '),
+    body: 'Premium features are locked until you renew or choose a plan. Nothing has been deleted.', link: '/dashboard/billing',
+  }),
+  'billing.subscription_renewed': (d) => ({
+    permission: 'billing:manage', category: 'billing', severity: 'SUCCESS', title: `${d.planName ?? 'Subscription'} renewed`,
+    body: `Your credits have been refilled.${d.nextBillingDate ? ` Next billing date: ${String(d.nextBillingDate).slice(0, 10)}.` : ''}`, link: '/dashboard/billing',
+  }),
+  'billing.subscription_paused': (d) => ({
+    permission: 'billing:manage', category: 'billing', severity: 'WARNING', title: `${d.planName ?? 'Subscription'} paused`,
+    body: 'Premium features are locked while the subscription is paused.', link: '/dashboard/billing',
+  }),
+  'credits.low': (d) => ({
+    permission: 'billing:manage', category: 'billing', severity: 'WARNING', title: 'AI credits are running low',
+    body: `${d.remaining} of ${d.total} credits are left (${d.percent}%). Upgrade or renew to avoid interruptions.`, link: '/dashboard/billing',
+  }),
   'billing.usage_threshold': (d) => ({
     permission: 'billing:manage', category: 'billing', severity: Number(d.percent) >= 100 ? 'CRITICAL' : 'WARNING',
     title: `${String(d.metric).replace(/_/g, ' ')} at ${d.percent}% of your plan`, body: 'Upgrade the plan or reduce usage to avoid interruptions.',

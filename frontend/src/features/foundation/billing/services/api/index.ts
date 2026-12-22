@@ -10,6 +10,7 @@ import type {
   CreditTransactionItem,
   CreditUsageReport,
   CreditWallet,
+  CurrentSubscription,
   Invoice,
   InvoiceDetail,
   Payment,
@@ -18,8 +19,10 @@ import type {
   PlanCatalog,
   PlanId,
   PlanQuote,
+  PublicPlanCatalog,
   RazorpayCreateResult,
   Subscription,
+  SubscriptionPayment,
   UsageSummary,
 } from "@/features/foundation/billing/models/types";
 import type { RazorpaySuccessResponse } from "@/features/foundation/billing/services/utils/razorpay-checkout";
@@ -30,6 +33,50 @@ const MODULE = "billing";
 export function useBillingOverview() {
   const { organizationId, api } = useOrg();
   return useQuery({ queryKey: qk(organizationId, MODULE, "overview"), queryFn: () => api.get<BillingOverview>("/billing") });
+}
+
+/** The public plan catalog (`GET /plans`, no account needed): what the Subscription Required page offers. */
+export function usePublicPlans() {
+  return useQuery({ queryKey: ["public", "plans"], queryFn: () => request<PublicPlanCatalog>("/plans", { auth: false }), staleTime: 60_000 });
+}
+
+/**
+ * The organization's subscription: its state, whether it is usable, credits and the gateway. Fetched
+ * once and shared (the dashboard shell, the sidebar and the Subscription Required page read the same
+ * cache entry); every billing mutation refreshes it. Only asked for by members who may read billing:
+ * for everyone else, and whenever the request fails, the state is simply unknown.
+ */
+export function useSubscriptionStatus() {
+  const { organizationId, api, permissions } = useOrg();
+  return useQuery({
+    queryKey: qk(organizationId, MODULE, "subscription-current"),
+    queryFn: () => api.get<CurrentSubscription>("/billing/subscription/current"),
+    enabled: permissions.has("billing:read"),
+    retry: false,
+    refetchOnWindowFocus: true,
+  });
+}
+
+/**
+ * `locked` is true only when the API said so (`usable === false`). Not loaded, 403 for an employee,
+ * a network failure: all "unknown", which is not locked. The API enforces the lock itself.
+ */
+export function useSubscriptionLock() {
+  const { data, isLoading } = useSubscriptionStatus();
+  return { locked: data?.subscription.usable === false, checking: isLoading, current: data ?? null };
+}
+
+/** Payment history of the organization's subscription (Razorpay payments, renewals, failures). */
+export function useSubscriptionPayments(query: { page: number; pageSize: number }) {
+  const { organizationId, api } = useOrg();
+  return useQuery({
+    queryKey: qk(organizationId, MODULE, "subscription-payments", query),
+    queryFn: async ({ signal }): Promise<Paginated<SubscriptionPayment>> => {
+      const r = await api.get<Omit<Paginated<SubscriptionPayment>, "pageCount"> & { pageCount?: number }>("/billing/subscription/payments", query, { signal });
+      return { ...r, pageCount: r.pageCount ?? Math.max(1, Math.ceil(r.total / (r.pageSize || query.pageSize))) };
+    },
+    placeholderData: keepPreviousData,
+  });
 }
 
 export function usePlans() {

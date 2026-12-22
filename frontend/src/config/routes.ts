@@ -43,6 +43,8 @@ export const routes = {
   audit: "/dashboard/audit",
   storage: "/dashboard/storage",
   billing: "/dashboard/billing",
+  /** Shown instead of the dashboard while the organization has no usable subscription. */
+  subscriptionRequired: "/dashboard/subscription-required",
   security: "/dashboard/security",
   developer: "/dashboard/developer",
   settings: "/dashboard/settings",
@@ -89,6 +91,21 @@ export function matchesPrefix(pathname: string, prefix: string) {
 export const isProtectedPath = (pathname: string) => PROTECTED_PREFIXES.some((p) => matchesPrefix(pathname, p));
 export const isGuestOnlyPath = (pathname: string) => GUEST_ONLY_ROUTES.some((p) => pathname === p);
 export const isMarketingPath = (pathname: string) => pathname === routes.home || MARKETING_PREFIXES.some((p) => matchesPrefix(pathname, p));
+
+/**
+ * Dashboard pages that stay open while the organization's subscription is not usable (trial ended,
+ * payment failed, paused…): the lock page itself, billing (plans, invoices, payment history) and the
+ * person's own account. Everything else under `/dashboard` redirects to `routes.subscriptionRequired`.
+ * UX only: the API answers 402 for premium calls whatever the browser shows.
+ */
+export const SUBSCRIPTION_LOCK_ALLOWED_PREFIXES = [routes.subscriptionRequired, routes.billing, routes.account] as const;
+
+/** Whether `pathname` may render while the subscription is locked. Paths outside the dashboard are never locked. */
+export function isAllowedWhileLocked(pathname: string): boolean {
+  const path = pathname.toLowerCase().replace(/\/+$/, "") || "/";
+  if (!matchesPrefix(path, routes.dashboard)) return true;
+  return SUBSCRIPTION_LOCK_ALLOWED_PREFIXES.some((p) => matchesPrefix(path, p));
+}
 
 /**
  * Where to go after signing in. Only same-origin relative paths are accepted (no open redirects via

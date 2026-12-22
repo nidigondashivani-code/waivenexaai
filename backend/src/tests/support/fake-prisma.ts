@@ -326,6 +326,7 @@ const RELATIONS: Partial<Record<ModelName, Record<string, Relation>>> = {
   storedFile: { workspace: { model: 'workspace', local: 'workspaceId', foreign: 'id' } },
   invoice: { payments: { model: 'payment', local: 'id', foreign: 'invoiceId', many: true } },
   payment: { invoice: { model: 'invoice', local: 'invoiceId', foreign: 'id' } },
+  paymentTransaction: { organization: { model: 'organization', local: 'organizationId', foreign: 'id' } },
   voiceProvider: { voices: { model: 'voice', local: 'id', foreign: 'providerId', many: true } },
   voice: {
     provider: { model: 'voiceProvider', local: 'providerId', foreign: 'id' },

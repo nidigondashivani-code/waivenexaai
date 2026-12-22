@@ -25,6 +25,37 @@ export class PaymentTransactionsRepository {
     return this.prisma.paymentTransaction.findFirst({ where: { organizationId, razorpayPaymentId } });
   }
 
+  /** Invoice numbers of gateway payments, by the gateway's payment id. */
+  async invoiceNumbers(paymentIds: string[]): Promise<Map<string, string>> {
+    if (!paymentIds.length) return new Map();
+    const rows = await this.prisma.payment.findMany({
+      where: { providerRef: { in: paymentIds }, invoiceId: { not: null } },
+      select: { providerRef: true, invoice: { select: { number: true } } },
+    });
+    return new Map(rows.flatMap((r) => (r.providerRef && r.invoice ? [[r.providerRef, r.invoice.number] as [string, string]] : [])));
+  }
+
+  /** Every organization's transactions (platform administrators). */
+  pageAll(q: { page: number; pageSize: number }) {
+    return Promise.all([
+      this.prisma.paymentTransaction.findMany({ orderBy: { createdAt: 'desc' }, include: { organization: { select: { id: true, name: true } } }, ...pageArgs(q) }),
+      this.prisma.paymentTransaction.count(),
+    ]);
+  }
+
+  /** A checkout opened since `since` whose payment has not arrived yet. */
+  async openCheckout(organizationId: string, since: Date): Promise<PaymentTransaction | null> {
+    const checkout = await this.prisma.paymentTransaction.findFirst({
+      where: { organizationId, eventType: 'checkout.created', createdAt: { gte: since } },
+      orderBy: { createdAt: 'desc' },
+    });
+    if (!checkout?.razorpaySubscriptionId) return null;
+    const settled = await this.prisma.paymentTransaction.findFirst({
+      where: { organizationId, razorpaySubscriptionId: checkout.razorpaySubscriptionId, status: { in: ['CAPTURED', 'ACTIVE', 'FAILED', 'CANCELLED'] } },
+    });
+    return settled ? null : checkout;
+  }
+
   page(organizationId: string, q: { page: number; pageSize: number }) {
     const where = { organizationId };
     return Promise.all([

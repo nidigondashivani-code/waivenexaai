@@ -46,6 +46,19 @@ export class CreditsRepository {
     return this.prisma.subscriptionPlan.upsert({ where: { key: data.key }, create: data, update: {} });
   }
 
+  deletePlan(key: string): Promise<SubscriptionPlan> {
+    return this.prisma.subscriptionPlan.delete({ where: { key } });
+  }
+
+  /** Running subscriptions per plan (an expired or canceled one no longer counts as a subscriber). */
+  subscribersByPlan() {
+    return this.prisma.subscription.groupBy({
+      by: ['planKey'],
+      where: { status: { in: ['TRIALING', 'ACTIVE', 'PAST_DUE', 'PAUSED'] } },
+      _count: { _all: true },
+    });
+  }
+
   updatePlan(key: string, data: Prisma.SubscriptionPlanUpdateInput): Promise<SubscriptionPlan> {
     return this.prisma.subscriptionPlan.update({ where: { key }, data });
   }

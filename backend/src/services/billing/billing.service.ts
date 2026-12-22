@@ -547,6 +547,28 @@ export class BillingService {
     return after;
   }
 
+  /**
+   * Publishes `billing.trial_expiring` for every trial that ends within a day, once per trial (the
+   * activity log remembers that it was sent). The notification rules turn it into the owner's in-app
+   * notification and email.
+   */
+  async remindExpiringTrials(limit = 500): Promise<number> {
+    const now = new Date();
+    const soon = await this.repo.findTrialsEndingBetween(now, new Date(now.getTime() + DAY), limit);
+    let sent = 0;
+    for (const sub of soon) {
+      if (await this.repo.hasActivitySince(sub.organizationId, 'billing.trial_expiring', sub.trialStartedAt ?? sub.createdAt)) continue;
+      this.events.publish(
+        'billing.trial_expiring',
+        sub.organizationId,
+        { planKey: sub.planKey, planName: getPlan(sub.planKey)?.name ?? sub.planKey, endsAt: sub.trialEndsAt!.toISOString(), hoursLeft: Math.max(1, Math.round((sub.trialEndsAt!.getTime() - now.getTime()) / 3_600_000)) },
+        { target: { type: 'subscription', id: sub.id } },
+      );
+      sent++;
+    }
+    return sent;
+  }
+
   /** Expires every trial and canceled subscription whose end has passed (the scheduler calls this). */
   async expireDue(limit = 500): Promise<number> {
     const due = await this.repo.findDueForExpiry(new Date(), limit);
@@ -728,6 +750,11 @@ export class BillingService {
         periodStart: a.periodStart.toISOString(),
         periodEnd: a.periodEnd.toISOString(),
       }, { target: { type: 'subscription', id: after.id } });
+      if (before.planKey === plan.id && before.providerSubscriptionId === a.providerSubscriptionId && before.status !== 'TRIALING') {
+        this.events.publish('billing.subscription_renewed', organizationId, { planKey: plan.id, planName: plan.name, nextBillingDate: a.periodEnd.toISOString() }, {
+          target: { type: 'subscription', id: after.id },
+        });
+      }
     }
     const p = a.payment;
     if (p && p.amount > 0 && !(await this.invoiceRepo.findPaymentByReference(organizationId, a.provider, p.reference))) {

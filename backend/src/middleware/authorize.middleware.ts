@@ -2,6 +2,7 @@ import type { RequestHandler } from 'express';
 import { type Permission, ROLE_RANK, type Role, roleSatisfies } from '#app/constants/rbac.js';
 import type { MembershipResolver } from '#app/services/rbac/membership-resolver.service.js';
 import { ForbiddenException } from '#app/utils/http-exceptions.js';
+import { isPremiumPermission } from './subscription.middleware.js';
 
 /**
  * Minimum base role in the organization (OWNER > ADMIN > MEMBER). When several are
@@ -27,9 +28,13 @@ export const createRequireRoles =
     };
   };
 
-/** Requires ALL listed permissions, checked against the caller's effective set in the organization. */
+/**
+ * Requires ALL listed permissions, checked against the caller's effective set in the organization.
+ * A permission of a premium module (AI, voice, knowledge, leads, tasks, analytics, integrations,
+ * webhooks) also needs a usable subscription: `requireSubscription` answers 402 when it is not.
+ */
 export const createRequirePermissions =
-  (memberships: MembershipResolver) =>
+  (memberships: MembershipResolver, requireSubscription?: (organizationId: string) => Promise<void>) =>
   (...required: [Permission, ...Permission[]]): RequestHandler =>
   async (req, _res, next) => {
     const membership = await memberships.resolve(req);
@@ -41,5 +46,6 @@ export const createRequirePermissions =
         details: { missing, role: membership.role },
       });
     }
+    if (requireSubscription && required.some(isPremiumPermission)) await requireSubscription(membership.organizationId);
     next();
   };

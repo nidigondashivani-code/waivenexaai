@@ -46,6 +46,7 @@ describe('Webhooks (e2e, in-memory Prisma, stubbed fetch)', () => {
     // Configuration is validated when the application is first imported, so import it after setting env.
     const { createFoundationApp } = await import('../support/foundation-app.js');
     f = await createFoundationApp();
+    await f.usePlan('business');
     manager = await f.member('manager@example.com', 'ADMIN');
     viewer = await f.member('viewer@example.com', 'MEMBER');
   });

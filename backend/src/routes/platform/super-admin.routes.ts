@@ -1,22 +1,16 @@
-import { type RequestHandler, Router } from 'express';
+import { Router } from 'express';
 import type { RouteGuards } from '#app/middleware/index.js';
 import { uuidParams, validateQuery } from '#app/middleware/validate.middleware.js';
 import { PaginationQueryDto } from '#app/dto/common/pagination.js';
-import { currentUser } from '#app/helpers/request.js';
-import type { PlatformService } from '#app/services/platform/platform.service.js';
 import type { SuperAdminController } from '#app/controllers/platform/super-admin.controller.js';
 
 /**
  * Mounted at `/admin` (Super Admin Panel API).
  * Every endpoint requires JWT authentication + `SUPER_ADMIN` platform role.
  */
-export function superAdminRoutes(c: SuperAdminController, platform: PlatformService, { rateLimit, authenticate }: RouteGuards): Router {
+export function superAdminRoutes(c: SuperAdminController, { rateLimit, authenticateUser, requireSuperAdmin }: RouteGuards): Router {
   const router = Router();
-  const requireSuperAdmin: RequestHandler = async (req, _res, next) => {
-    await platform.assertAdmin(currentUser(req).id);
-    next();
-  };
-  const guard = [authenticate, requireSuperAdmin];
+  const guard = [authenticateUser, requireSuperAdmin];
 
   router.get('/dashboard', rateLimit('platform.overview'), ...guard, c.dashboard);
 
@@ -34,6 +28,8 @@ export function superAdminRoutes(c: SuperAdminController, platform: PlatformServ
   router.get('/plans', rateLimit('platform.plans'), ...guard, c.plans);
   router.post('/plans', rateLimit('platform.updatePlan'), ...guard, c.createPlan);
   router.put('/plans/:id', rateLimit('platform.updatePlan'), ...guard, c.updatePlan);
+  router.delete('/plans/:id', rateLimit('platform.updatePlan'), ...guard, c.deletePlan);
+  router.get('/payments', rateLimit('platform.plans'), ...guard, validateQuery(PaginationQueryDto), c.payments);
 
   router.get('/credits', rateLimit('platform.overview'), ...guard, validateQuery(PaginationQueryDto), c.credits);
   router.post('/credits/add', rateLimit('platform.grantCredits'), ...guard, c.addCredits);

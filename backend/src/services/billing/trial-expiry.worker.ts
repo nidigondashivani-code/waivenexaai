@@ -35,6 +35,8 @@ export class TrialExpiryWorker {
 
   async run(): Promise<number> {
     try {
+      const reminded = await this.subscriptions.remindExpiringTrials();
+      if (reminded > 0) this.logger.log(`Reminded ${reminded} organization(s) that their trial ends within a day`);
       const expired = await this.subscriptions.expireTrials();
       if (expired > 0) this.logger.log(`Expired ${expired} trial or canceled subscription(s)`);
       return expired;

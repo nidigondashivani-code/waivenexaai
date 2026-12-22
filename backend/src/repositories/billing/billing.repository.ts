@@ -40,6 +40,15 @@ export class BillingRepository {
     });
   }
 
+  /** Running trials that end inside the window. */
+  findTrialsEndingBetween(from: Date, to: Date, take: number): Promise<Subscription[]> {
+    return this.prisma.subscription.findMany({ where: { status: 'TRIALING', trialEndsAt: { gt: from, lte: to } }, orderBy: { trialEndsAt: 'asc' }, take });
+  }
+
+  async hasActivitySince(organizationId: string, action: string, since: Date): Promise<boolean> {
+    return (await this.prisma.activityLog.count({ where: { organizationId, action, createdAt: { gte: since } } })) > 0;
+  }
+
   findByProviderSubscription(provider: string, providerSubscriptionId: string): Promise<Subscription | null> {
     return this.prisma.subscription.findFirst({ where: { provider, providerSubscriptionId } });
   }

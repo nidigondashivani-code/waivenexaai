@@ -205,7 +205,7 @@ export function apiRoutes(container: Container, guards: RouteGuards): MountedRou
     { path: '/organizations/:organizationId/credits', router: creditsRoutes(new CreditsController(s.creditService), guards) },
     { path: '/organizations/:organizationId/analytics', router: analyticsRoutes(new AnalyticsController(s.analyticsService), guards) },
     { path: '/platform', router: platformRoutes(new PlatformController(s.platformService), new AuthController(s.authService, s.signupGuardService, s.passwordResetService, s.refreshCookieService), s.platformService, guards) },
-    { path: '/admin', router: superAdminRoutes(new SuperAdminController(s.superAdminService, s.platformService), s.platformService, guards) },
+    { path: '/admin', router: superAdminRoutes(new SuperAdminController(s.superAdminService, s.platformService), guards) },
     { path: '/admin/website', router: websiteCmsRoutes(new WebsiteCmsController(s.websiteCmsService), s.platformService, guards) },
     { path: '/website', router: publicWebsiteRoutes(new WebsiteCmsController(s.websiteCmsService), guards) },
     { path: '/organizations/:organizationId/search', router: searchRoutes(new SearchController(s.searchService), guards) },

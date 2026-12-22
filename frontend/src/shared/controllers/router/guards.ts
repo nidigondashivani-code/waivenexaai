@@ -12,10 +12,14 @@
  * boundary: the API authorises every request with the access token, and the dashboard layout
  * re-checks the session and signs out if the hint was stale.
  *
+ * - Subscription lock: while the active organization's subscription is not usable, every dashboard
+ *   page except billing, the account page and the lock page itself → `/dashboard/subscription-required`.
+ *   Also a routing decision only: the API answers 402 for premium calls.
+ *
  * Pure functions (no React, no DOM): the router loader and the tests call them.
  */
 import { dashboardPathForFeature, modules } from "@/config/modules";
-import { isGuestOnlyPath, isProtectedPath, loginUrl, matchesPrefix, routes, safeNext } from "@/config/routes";
+import { isAllowedWhileLocked, isGuestOnlyPath, isProtectedPath, loginUrl, matchesPrefix, routes, safeNext } from "@/config/routes";
 import { SESSION_HINT_COOKIE } from "@/services/auth/session-hint";
 
 /** Exact-path redirects of routes from the separate auth portal, before the platform became one app. */
@@ -82,4 +86,14 @@ export function routeRedirect(pathname: string, search: string, authed: boolean)
     moved = true;
   }
   return accessRedirect(path, query, authed) ?? (moved ? path + query : null);
+}
+
+/**
+ * The subscription lock for one URL: where a locked organization is sent instead of `pathname`, or
+ * null to render it. `locked` is false whenever the state is unknown (not loaded, request failed, or
+ * the member may not read billing), so a failed request never shuts the dashboard.
+ */
+export function subscriptionLockRedirect(pathname: string, locked: boolean): string | null {
+  if (!locked || isAllowedWhileLocked(pathname)) return null;
+  return routes.subscriptionRequired;
 }

@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { request } from "@/services/api/client";
 
 export interface AdminDashboardResponse {
@@ -117,6 +117,73 @@ export interface AdminFeatureRow {
   usageLimit: number | null;
 }
 
+/** One plan of the catalog (`GET /admin/plans`). Money is in minor units (paise); a null limit is unlimited. */
+export interface AdminPlan {
+  id: string;
+  key: string;
+  name: string;
+  description: string | null;
+  price: number;
+  yearlyPrice?: number | null;
+  currency: string;
+  billingCycle?: "MONTHLY" | "YEARLY";
+  trialDays: number;
+  customPricing: boolean;
+  monthlyCredits: number;
+  maxUsers: number | null;
+  maxAgents: number | null;
+  maxDocuments: number | null;
+  features: string[];
+  voiceCloningEnabled: boolean;
+  whatsappEnabled: boolean;
+  multipleAgentsEnabled: boolean;
+  bulkCallingEnabled: boolean;
+  automationEnabled: boolean;
+  apiAccessEnabled: boolean;
+  recommended?: boolean;
+  active: boolean;
+  /** Organizations whose subscription on this plan is still running. */
+  activeSubscribers?: number;
+  createdAt?: string | null;
+}
+
+/** What the plan form edits. `key` only matters when creating: it is the plan's permanent identifier. */
+export interface AdminPlanInput {
+  key: string;
+  name: string;
+  description: string;
+  price: number;
+  currency: string;
+  billingCycle: "MONTHLY" | "YEARLY";
+  trialDays: number;
+  monthlyCredits: number;
+  maxUsers: number | null;
+  maxAgents: number | null;
+  maxDocuments: number | null;
+  features: string[];
+  voiceCloningEnabled: boolean;
+  whatsappEnabled: boolean;
+  multipleAgentsEnabled: boolean;
+  bulkCallingEnabled: boolean;
+  automationEnabled: boolean;
+  apiAccessEnabled: boolean;
+  active: boolean;
+}
+
+/** One row of `GET /admin/payments`: a payment of any organization. `amount` is in minor units. */
+export interface AdminPaymentRow {
+  id: string;
+  timestamp: string;
+  organization: { id: string; name: string } | null;
+  planName: string | null;
+  amount: number;
+  currency: string;
+  razorpayPaymentId: string | null;
+  status: string;
+  event: string | null;
+  invoiceNumber: string | null;
+}
+
 export function useAdminDashboard() {
   return useQuery({
     queryKey: ["admin", "dashboard"],
@@ -158,7 +225,15 @@ export function useAdminSubscriptions() {
 export function useAdminPlans() {
   return useQuery({
     queryKey: ["admin", "plans"],
-    queryFn: () => request<{ plans: Record<string, unknown>[] }>("/admin/plans"),
+    queryFn: () => request<{ plans: AdminPlan[] }>("/admin/plans"),
+  });
+}
+
+export function useAdminPayments(page: number, pageSize = 25) {
+  return useQuery({
+    queryKey: ["admin", "payments", page, pageSize],
+    queryFn: () => request<{ items: AdminPaymentRow[]; total: number; page: number; pageSize: number }>(`/admin/payments?page=${page}&pageSize=${pageSize}`),
+    placeholderData: keepPreviousData,
   });
 }
 
@@ -223,6 +298,31 @@ export function useAdminMutations() {
     updatePlan: useMutation({
       mutationFn: ({ id, patch }: { id: string; patch: Record<string, unknown> }) =>
         request(`/admin/plans/${id}`, { method: "PUT", body: patch }),
+      onSuccess: invalidate,
+    }),
+    /**
+     * The create endpoint takes the plan's content; billing cycle and active status are columns it
+     * leaves at their defaults, so a non-default value is applied with an update right after.
+     */
+    createPlan: useMutation({
+      mutationFn: async ({ maxUsers, billingCycle, active, ...plan }: AdminPlanInput) => {
+        const created = await request<{ id: string; key: string }>("/admin/plans", { method: "POST", body: { ...plan, teamLimit: maxUsers } });
+        if (billingCycle !== "MONTHLY" || !active) await request(`/admin/plans/${created.id}`, { method: "PUT", body: { billingCycle, active } });
+        return created;
+      },
+      onSuccess: invalidate,
+      // The plan may exist even though its follow-up update failed.
+      onError: invalidate,
+    }),
+    /** Applies to new subscriptions: organizations already on the plan keep what they bought until they renew or are migrated. */
+    savePlan: useMutation({
+      mutationFn: ({ id, plan: { key: _key, maxUsers, ...plan } }: { id: string; plan: AdminPlanInput }) =>
+        request(`/admin/plans/${id}`, { method: "PUT", body: { ...plan, userLimit: maxUsers } }),
+      onSuccess: invalidate,
+    }),
+    /** 409 `PLAN_IN_USE` while organizations are subscribed to it, 409 `PLAN_PROTECTED` for the trial plan. */
+    deletePlan: useMutation({
+      mutationFn: (id: string) => request<{ deleted: boolean }>(`/admin/plans/${id}`, { method: "DELETE" }),
       onSuccess: invalidate,
     }),
     updateFeature: useMutation({

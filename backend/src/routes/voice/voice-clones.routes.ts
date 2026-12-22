@@ -12,7 +12,7 @@ const SAMPLES = uploadFiles('files', CLONE_LIMITS.maxFiles, {
 });
 
 /** Mounted at `/organizations/:organizationId/voice`. */
-export function voiceClonesRoutes(controller: VoiceClonesController, { rateLimit, authenticate, requirePermissions, synthesisRateLimit }: RouteGuards): Router {
+export function voiceClonesRoutes(controller: VoiceClonesController, { rateLimit, authenticate, requirePermissions, requireFeature, synthesisRateLimit }: RouteGuards): Router {
   const router = Router({ mergeParams: true });
   router.get(
     ['/clones/capabilities', '/cloning/capabilities'],
@@ -36,6 +36,7 @@ export function voiceClonesRoutes(controller: VoiceClonesController, { rateLimit
     rateLimit('voiceClones.create'),
     authenticate,
     requirePermissions('voice:clone'),
+    requireFeature('voiceCloning'),
     uuidParams('organizationId'),
     SAMPLES,
     validateBody(CreateCloneDto),

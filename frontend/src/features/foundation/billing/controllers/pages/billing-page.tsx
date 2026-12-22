@@ -19,7 +19,7 @@ const LABELS: Record<(typeof TABS)[number], string> = {
   overview: "Overview",
   plans: "Plans",
   credits: "Credits & Usage",
-  invoices: "Invoices",
+  invoices: "Invoices & payments",
   "payment-methods": "Payment methods",
   details: "Billing details",
 };
@@ -59,7 +59,7 @@ function useCheckoutReturn(): CheckoutState | null {
 
 /** Billing: plan and usage, plan comparison, invoices and payments, payment methods, billing details. */
 export function BillingPage() {
-  const [tab, setTab] = useTabParam(TABS, "overview", { usage: "overview" });
+  const [tab, setTab] = useTabParam(TABS, "overview", { usage: "overview", payments: "invoices", "payment-history": "invoices" });
   const checkout = useCheckoutReturn();
 
   return (
