@@ -234,35 +234,62 @@ export default function SuperAdminPage() {
                 </div>
               ) : (
                 <>
-                  <div className="grid gap-4 @xl/workspace:grid-cols-2 @5xl/workspace:grid-cols-4">
-                    <StatCard label="Total Organizations" value={formatNumber(dash.data.stats.totalOrganizations)} />
-                    <StatCard label="Active Organizations" value={formatNumber(dash.data.stats.activeOrganizations)} />
-                    <StatCard label="Total Users" value={formatNumber(dash.data.stats.totalUsers)} />
-                    <StatCard label="Active Subscriptions" value={formatNumber(dash.data.stats.activeSubscriptions)} />
-                    <StatCard label="Trial Users" value={formatNumber(dash.data.stats.trialUsers)} />
-                    <StatCard label="Monthly Revenue" value={formatInr(dash.data.stats.monthlyRevenue)} />
-                    <StatCard label="AI Credits Consumed" value={formatNumber(dash.data.stats.aiCreditsConsumed)} />
-                    <StatCard label="AI Calls Processed" value={formatNumber(dash.data.stats.aiCallsProcessed)} />
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:gap-4 xl:grid-cols-4">
+                    <StatCard label="Total Organizations" value={formatNumber(dash.data.stats.totalOrganizations)} onClick={() => setSection("organizations")} />
+                    <StatCard label="Active Organizations" value={formatNumber(dash.data.stats.activeOrganizations)} onClick={() => setSection("organizations")} />
+                    <StatCard label="Total Users" value={formatNumber(dash.data.stats.totalUsers)} onClick={() => setSection("users")} />
+                    <StatCard label="Active Subscriptions" value={formatNumber(dash.data.stats.activeSubscriptions)} onClick={() => setSection("subscriptions")} />
+                    <StatCard label="Trial Users" value={formatNumber(dash.data.stats.trialUsers)} onClick={() => setSection("subscriptions")} />
+                    <StatCard label="Monthly Revenue" value={formatInr(dash.data.stats.monthlyRevenue)} onClick={() => setSection("revenue")} />
+                    <StatCard label="AI Credits Consumed" value={formatNumber(dash.data.stats.aiCreditsConsumed)} onClick={() => setSection("credits")} />
+                    <StatCard label="AI Calls Processed" value={formatNumber(dash.data.stats.aiCallsProcessed)} onClick={() => setSection("voice")} />
                   </div>
-                  <div className="grid gap-4 @4xl/workspace:grid-cols-3">
-                    <Card className="bg-white p-5">
-                      <h2 className="flex items-center gap-2 text-sm font-bold"><BarChart3 className="size-4 text-primary" /> Revenue Overview</h2>
+                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+                    <Card
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => setSection("revenue")}
+                      onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setSection("revenue"); } }}
+                      className="cursor-pointer bg-white p-5 transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                    >
+                      <h2 className="flex items-center justify-between text-sm font-bold">
+                        <span className="flex items-center gap-2"><BarChart3 className="size-4 text-primary" /> Revenue Overview</span>
+                        <span className="text-xs font-medium text-primary">View →</span>
+                      </h2>
                       <dl className="mt-4 space-y-2 text-sm">
                         <div className="flex justify-between"><dt className="text-slate-500">Daily Revenue</dt><dd className="font-semibold">{formatInr(dash.data.analytics.revenue.daily)}</dd></div>
                         <div className="flex justify-between"><dt className="text-slate-500">Monthly Revenue</dt><dd className="font-semibold">{formatInr(dash.data.analytics.revenue.monthly)}</dd></div>
                         <div className="flex justify-between"><dt className="text-slate-500">Yearly Revenue</dt><dd className="font-semibold">{formatInr(dash.data.analytics.revenue.yearly)}</dd></div>
                       </dl>
                     </Card>
-                    <Card className="bg-white p-5">
-                      <h2 className="text-sm font-bold">Subscription Growth</h2>
+                    <Card
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => setSection("subscriptions")}
+                      onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setSection("subscriptions"); } }}
+                      className="cursor-pointer bg-white p-5 transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                    >
+                      <h2 className="flex items-center justify-between text-sm font-bold">
+                        <span>Subscription Growth</span>
+                        <span className="text-xs font-medium text-primary">View →</span>
+                      </h2>
                       <dl className="mt-4 space-y-2 text-sm">
                         {Object.entries(dash.data.analytics.subscriptionsByStatus).map(([k, v]) => (
                           <div key={k} className="flex justify-between"><dt className="text-slate-500">{k}</dt><dd className="font-semibold">{v}</dd></div>
                         ))}
                       </dl>
                     </Card>
-                    <Card className="bg-white p-5">
-                      <h2 className="text-sm font-bold">Voice AI &amp; Usage</h2>
+                    <Card
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => setSection("voice")}
+                      onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setSection("voice"); } }}
+                      className="cursor-pointer bg-white p-5 transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary md:col-span-2 xl:col-span-1"
+                    >
+                      <h2 className="flex items-center justify-between text-sm font-bold">
+                        <span>Voice AI &amp; Usage</span>
+                        <span className="text-xs font-medium text-primary">View →</span>
+                      </h2>
                       <dl className="mt-4 space-y-2 text-sm">
                         <div className="flex justify-between"><dt className="text-slate-500">Total Voice Agents</dt><dd className="font-semibold">{dash.data.analytics.voice.totalAgents}</dd></div>
                         <div className="flex justify-between"><dt className="text-slate-500">Active Agents</dt><dd className="font-semibold">{dash.data.analytics.voice.activeAgents}</dd></div>
@@ -689,10 +716,22 @@ export default function SuperAdminPage() {
   );
 }
 
-function StatCard({ label, value }: { label: string; value: string }) {
+function StatCard({ label, value, onClick }: { label: string; value: string; onClick?: () => void }) {
   return (
-    <Card className="min-w-0 bg-white p-4 sm:p-5">
-      <p className="text-xs font-medium text-slate-500">{label}</p>
+    <Card
+      role={onClick ? "button" : undefined}
+      tabIndex={onClick ? 0 : undefined}
+      onClick={onClick}
+      onKeyDown={onClick ? (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onClick(); } } : undefined}
+      className={cn(
+        "min-w-0 bg-white p-4 sm:p-5",
+        onClick && "cursor-pointer transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+      )}
+    >
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-xs font-medium text-slate-500">{label}</p>
+        {onClick && <span className="text-xs font-medium text-primary">→</span>}
+      </div>
       <p className="mt-1.5 text-xl font-extrabold tracking-tight text-slate-900 tabular-nums [overflow-wrap:anywhere] sm:text-2xl">{value}</p>
     </Card>
   );
