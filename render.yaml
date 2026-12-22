@@ -2,7 +2,7 @@ services:
   - type: web
     name: gavox-ai-api
     runtime: node
-    plan: starter
+    plan: free
     buildCommand: npm ci --include=dev && npm run build -w @wavenexa/api
     startCommand: npm run start:prod -w @wavenexa/api
     healthCheckPath: /api/v1/health
@@ -30,7 +30,7 @@ services:
       - key: TOKEN_HASH_SECRET
         generateValue: true
       - key: DATA_ENCRYPTION_KEY
-        generateValue: true
+        sync: false
       - key: BILLING_PROVIDER
         value: stripe
       - key: STRIPE_SECRET_KEY
