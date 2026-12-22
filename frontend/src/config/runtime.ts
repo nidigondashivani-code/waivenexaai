@@ -21,4 +21,10 @@ export const isMockAuth = AUTH_PROVIDER === "mock";
 export const isMockData = DATA_SOURCE === "mock";
 
 /** Base URL of backend, including /api/v1 (no trailing slash). */
-export const API_URL = (import.meta.env.VITE_API_URL?.trim() || "/api/v1").replace(/\/$/, "");
+export const API_URL = apiUrl(import.meta.env.VITE_API_URL);
+
+/** A bare origin (https://api.example.com) gets the /api/v1 prefix every route lives under. */
+function apiUrl(value: string | undefined): string {
+  const url = (value?.trim() || "/api/v1").replace(/\/+$/, "");
+  return /^https?:\/\/[^/]+$/i.test(url) ? `${url}/api/v1` : url;
+}
