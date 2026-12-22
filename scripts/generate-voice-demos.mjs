@@ -159,6 +159,7 @@ async function synthesize(apiKey, voiceId, text, voiceSettings) {
 async function main() {
   await loadEnvFile(join(ROOT, "backend", ".env.local"));
   await loadEnvFile(join(ROOT, "backend", ".env"));
+  await loadEnvFile(join(ROOT, "backend", ".env.render"));
   await loadEnvFile(join(ROOT, ".env.local"));
   await loadEnvFile(join(ROOT, ".env"));
 

@@ -127,7 +127,6 @@ interface VoiceCardProps {
   currentTime: number;
   duration: number;
   levels: number[] | null;
-  unavailable: boolean;
   reducedMotion: boolean;
   onToggle: (voice: DemoVoice) => void;
   onSeek: (voice: DemoVoice, ratio: number) => void;
@@ -142,7 +141,6 @@ function VoiceCard({
   currentTime,
   duration,
   levels,
-  unavailable,
   reducedMotion,
   onToggle,
   onSeek,
@@ -176,11 +174,6 @@ function VoiceCard({
           )}
         />
         <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#0B2A6F]/55 via-[#0B2A6F]/15 to-transparent" />
-        <div className="absolute top-3 left-3 flex flex-wrap items-center gap-1.5">
-          <span className="rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-semibold text-primary shadow-xs backdrop-blur">
-            {voice.gender}
-          </span>
-        </div>
         {isPlaying && (
           <m.span
             initial={reducedMotion ? false : { opacity: 0, scale: 0.9 }}
@@ -229,7 +222,6 @@ function VoiceCard({
                   isPlaying
                     ? "bg-primary shadow-glow hover:bg-primary/90"
                     : "bg-brand-gradient hover:brightness-105",
-                  unavailable && !isPlaying && "opacity-80",
                 )}
               >
                 {isLoading ? (
@@ -272,17 +264,15 @@ function VoiceCard({
               </span>
             </div>
 
-            <div className="mt-2 flex min-h-8 items-start gap-1.5 text-[11px] leading-snug">
+            <div className="mt-2 flex min-h-4 items-center gap-1.5 text-[11px] leading-snug">
               {error ? (
                 <span role="status" className="flex items-start gap-1 font-medium text-amber-700">
                   <AlertCircle aria-hidden className="mt-px size-3.5 shrink-0" />
                   <span>{error}</span>
                 </span>
-              ) : unavailable ? (
-                <span className="text-muted-foreground">Sample pending ElevenLabs setup</span>
               ) : (
                 <span className="text-muted-foreground">
-                  {isPlaying ? "Playing ElevenLabs demo sample" : "Click play to preview voice"}
+                  {isPlaying ? "Playing voice preview" : "Click play to preview voice"}
                 </span>
               )}
             </div>
@@ -306,7 +296,6 @@ export function VoiceExperience() {
   const [currentTime, setCurrentTime] = React.useState(0);
   const [durations, setDurations] = React.useState<Record<string, number>>({});
   const [errors, setErrors] = React.useState<Record<string, string>>({});
-  const [unavailable, setUnavailable] = React.useState<Record<string, boolean>>({});
   const [levels, setLevels] = React.useState<number[] | null>(null);
 
   const audioRef = React.useRef<HTMLAudioElement | null>(null);
@@ -350,24 +339,18 @@ export function VoiceExperience() {
       })
       .then((manifest) => {
         if (cancelled) return;
-        if (!manifest?.voices) {
-          setUnavailable(Object.fromEntries(DEMO_VOICES.map((v) => [v.id, true])));
-          return;
-        }
-        const missing: Record<string, boolean> = {};
+        if (!manifest?.voices) return;
         const knownDurations: Record<string, number> = {};
         for (const v of DEMO_VOICES) {
           const entry = manifest.voices[v.id];
-          if (!entry) missing[v.id] = true;
-          else if (typeof entry.durationSec === "number" && entry.durationSec > 0) {
+          if (entry && typeof entry.durationSec === "number" && entry.durationSec > 0) {
             knownDurations[v.id] = entry.durationSec;
           }
         }
-        if (Object.keys(missing).length) setUnavailable(missing);
         if (Object.keys(knownDurations).length) setDurations((prev) => ({ ...prev, ...knownDurations }));
       })
       .catch(() => {
-        if (!cancelled) setUnavailable(Object.fromEntries(DEMO_VOICES.map((v) => [v.id, true])));
+        // Keep the player in its clean resting state until audio assets are published.
       });
     return () => {
       cancelled = true;
@@ -471,7 +454,7 @@ export function VoiceExperience() {
             setPlayingId(null);
             setErrors((prev) => ({
               ...prev,
-              [voice.id]: "Unable to play this audio sample yet. Run the ElevenLabs demo generator to add it.",
+              [voice.id]: "Voice preview temporarily unavailable.",
             }));
           });
         return;
@@ -508,10 +491,9 @@ export function VoiceExperience() {
         stopMeter();
         setLoadingId(null);
         setPlayingId(null);
-        setUnavailable((prev) => ({ ...prev, [voice.id]: true }));
         setErrors((prev) => ({
           ...prev,
-          [voice.id]: "Audio pending generation. Run scripts/generate-voice-demos.mjs with ELEVENLABS_API_KEY.",
+          [voice.id]: "Voice preview temporarily unavailable.",
         }));
       };
 
@@ -582,7 +564,6 @@ export function VoiceExperience() {
               currentTime={activeId === voice.id ? currentTime : 0}
               duration={durations[voice.id] ?? 0}
               levels={activeId === voice.id ? levels : null}
-              unavailable={!!unavailable[voice.id]}
               reducedMotion={reducedMotion}
               onToggle={handleToggle}
               onSeek={handleSeek}
