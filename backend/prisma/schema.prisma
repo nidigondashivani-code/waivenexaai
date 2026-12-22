@@ -2626,3 +2626,19 @@ model DisplayPricing {
   version Int @default(0)
   settings Json
 }
+
+/// Contact details and screenshot are encrypted. Only platform support administrators can review.
+model SupportTicket {
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String?  @db.Uuid
+  userId         String?  @db.Uuid
+  category       String
+  priority       String
+  status         String   @default("OPEN")
+  details        String
+  screenshot     String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([createdAt, id])
+}

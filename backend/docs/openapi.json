@@ -1,6 +1,232 @@
 {
  "openapi": "3.0.0",
  "paths": {
+  "/api/v1/support/status": {
+   "get": {
+    "operationId": "SupportController_status",
+    "summary": "Check model availability",
+    "parameters": [],
+    "security": [],
+    "responses": {
+     "200": {
+      "description": "Check model availability"
+     }
+    },
+    "tags": [
+     "support"
+    ]
+   }
+  },
+  "/api/v1/support/public/chat": {
+   "post": {
+    "operationId": "SupportController_publicChat",
+    "summary": "Stream support replies as NDJSON",
+    "parameters": [],
+    "security": [],
+    "responses": {
+     "200": {
+      "description": "Stream support replies as NDJSON"
+     }
+    },
+    "tags": [
+     "support"
+    ]
+   }
+  },
+  "/api/v1/support/public/tickets": {
+   "post": {
+    "operationId": "SupportController_publicTicket",
+    "summary": "Create a confirmed support ticket with an optional PNG",
+    "parameters": [],
+    "security": [],
+    "responses": {
+     "201": {
+      "description": "Create a confirmed support ticket with an optional PNG"
+     }
+    },
+    "tags": [
+     "support"
+    ]
+   }
+  },
+  "/api/v1/support/member/chat": {
+   "post": {
+    "operationId": "SupportController_memberChat",
+    "summary": "Stream support replies as NDJSON",
+    "parameters": [
+     {
+      "name": "x-organization-id",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid"
+      }
+     }
+    ],
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Stream support replies as NDJSON"
+     }
+    },
+    "tags": [
+     "support"
+    ]
+   }
+  },
+  "/api/v1/support/member/tickets": {
+   "post": {
+    "operationId": "SupportController_memberTicket",
+    "summary": "Create a confirmed support ticket with an optional PNG",
+    "parameters": [
+     {
+      "name": "x-organization-id",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid"
+      }
+     }
+    ],
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "responses": {
+     "201": {
+      "description": "Create a confirmed support ticket with an optional PNG"
+     }
+    },
+    "tags": [
+     "support"
+    ]
+   }
+  },
+  "/api/v1/support/platform/chat": {
+   "post": {
+    "operationId": "SupportController_platformChat",
+    "summary": "Stream support replies as NDJSON",
+    "parameters": [],
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Stream support replies as NDJSON"
+     }
+    },
+    "tags": [
+     "support"
+    ]
+   }
+  },
+  "/api/v1/support/platform/tickets": {
+   "post": {
+    "operationId": "SupportController_platformTicket",
+    "summary": "Create a confirmed support ticket with an optional PNG",
+    "parameters": [],
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "responses": {
+     "201": {
+      "description": "Create a confirmed support ticket with an optional PNG"
+     }
+    },
+    "tags": [
+     "support"
+    ]
+   }
+  },
+  "/api/v1/support/tickets": {
+   "get": {
+    "operationId": "SupportController_list",
+    "summary": "List support tickets for platform administrators",
+    "parameters": [],
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "List support tickets for platform administrators"
+     }
+    },
+    "tags": [
+     "support"
+    ]
+   }
+  },
+  "/api/v1/support/tickets/{id}": {
+   "get": {
+    "operationId": "SupportController_get",
+    "summary": "Review a support ticket",
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid"
+      }
+     }
+    ],
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Review a support ticket"
+     }
+    },
+    "tags": [
+     "support"
+    ]
+   },
+   "patch": {
+    "operationId": "SupportController_update",
+    "summary": "Update a support ticket status",
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid"
+      }
+     }
+    ],
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Update a support ticket status"
+     }
+    },
+    "tags": [
+     "support"
+    ]
+   }
+  },
   "/api/v1/health": {
    "get": {
     "operationId": "HealthController_check",

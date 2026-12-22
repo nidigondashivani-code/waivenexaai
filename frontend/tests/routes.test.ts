@@ -103,6 +103,7 @@ describe("foundation sidebar", () => {
       "Security",
       "Developer",
       "Settings",
+      "Landing Page CMS",
     ]);
   });
 });

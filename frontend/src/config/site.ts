@@ -285,7 +285,7 @@ export const pricingTiers: PricingTier[] = [
     unit: "2-day free trial",
     cta: "Start 2-Day Free Trial",
     href: `${appLinks.signUp}?plan=free`,
-    features: ["1,000 AI Credits", "50 Voice Minutes", "1 AI Voice Agent", "1 User", "10 Knowledge Documents", "Basic Analytics & CRM Access"],
+    features: ["1,000 AI Credits", "50 Voice Minutes", "5 AI Voice Agents", "1 User", "10 Knowledge Documents", "Basic Analytics & CRM Access"],
   },
   {
     name: "Starter",

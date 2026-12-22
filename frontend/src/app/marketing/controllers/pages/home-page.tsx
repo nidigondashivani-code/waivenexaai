@@ -1,3 +1,4 @@
+import { SupportLauncher } from "@/features/support/SupportLauncher";
 import { dynamic } from "@/shared/controllers/router";
 import { FeatureSplit } from "@/app/marketing/views/components/feature-split";
 import { JsonLd } from "@/app/marketing/views/components/json-ld";
@@ -49,6 +50,7 @@ export default function HomePage() {
       <Pricing />
       <Faq />
       <FinalCta />
+      <SupportLauncher scope="public" />
     </>
   );
 }

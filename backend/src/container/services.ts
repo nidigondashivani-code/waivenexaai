@@ -9,6 +9,7 @@ import { DomainEventsService } from '#app/events/domain-events.service.js';
 import { ActivityExportService } from '#app/services/activity/activity-export.service.js';
 import { ActivityQueryService } from '#app/services/activity/activity-query.service.js';
 import { ActivityRecorder } from '#app/services/activity/activity-recorder.service.js';
+import { OllamaService } from '#app/services/ai/llm/ollama.service.js';
 import { LlmService } from '#app/services/ai/llm/llm.service.js';
 import { ApiKeyAuthService } from '#app/services/api-keys/api-key-auth.service.js';
 import { ApiKeyScopesService } from '#app/services/api-keys/api-key-scopes.service.js';
@@ -352,6 +353,7 @@ export function createServices({ config, prisma, mail, repositories: r }: Servic
     activityQueryService,
     activityRecorder,
     llmService,
+    ollamaService: new OllamaService(config),
     apiKeyAuthService,
     apiKeyScopesService,
     apiKeysService,

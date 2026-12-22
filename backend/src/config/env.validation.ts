@@ -285,11 +285,14 @@ export class EnvironmentVariables {
   @IsIn(['ollama', 'none'])
   LLM_PROVIDER: 'ollama' | 'none' = 'ollama';
 
-  /** Ollama server. Never exposed to the browser; keep it on a private network (Ollama has no auth). */
+  @IsOptional() @IsString()
+  OLLAMA_API_KEY?: string;
+
+  /** Only the exact HTTPS Ollama Cloud origin receives credentials. */
   @Matches(/^https?:\/\/[^\s/]+(:\d+)?\/?$/, { message: 'OLLAMA_BASE_URL must be an http(s) origin, e.g. http://localhost:11434' })
   OLLAMA_BASE_URL = 'http://localhost:11434';
 
-  /** Model tag, pulled beforehand with `ollama pull <model>`. */
+  /** Configured model tag. */
   @IsString() @Matches(/^[a-zA-Z0-9._:/-]{1,100}$/)
   OLLAMA_MODEL = 'qwen2.5:7b';
 

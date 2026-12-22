@@ -65,7 +65,7 @@ export class OllamaProvider implements LlmProvider {
     try {
       for await (const line of ndjsonLines(res.body)) {
         const chunk = JSON.parse(line) as OllamaChatResponse;
-        if (chunk.error) throw new LlmError('UPSTREAM', `Ollama: ${chunk.error}`, 502);
+        if (chunk.error) throw new LlmError('UPSTREAM', 'Ollama stream failed.', 502);
         const delta = chunk.message?.content ?? '';
         if (delta) {
           text += delta;
@@ -79,6 +79,7 @@ export class OllamaProvider implements LlmProvider {
       if (e instanceof SyntaxError) throw new LlmError('BAD_RESPONSE', 'Ollama sent an unreadable stream.', 502);
       throw new LlmError('TIMEOUT', `The language model stopped answering (${(e as Error).message}).`, 504);
     }
+    if (!last && this.baseUrl === 'https://ollama.com') throw new LlmError('BAD_RESPONSE', 'Incomplete cloud stream.', 502);
     if (!text.trim()) throw new LlmError('BAD_RESPONSE', 'The language model returned an empty reply.', 502);
     return {
       text: text.trim(),
@@ -95,6 +96,7 @@ export class OllamaProvider implements LlmProvider {
     return {
       model: this.model,
       messages: request.messages,
+      ...(this.baseUrl === 'https://ollama.com' ? { think: false } : {}),
       stream,
       ...(this.config.keepAlive ? { keep_alive: this.config.keepAlive } : {}),
       options: {
@@ -135,6 +137,7 @@ export class OllamaProvider implements LlmProvider {
   }
 
   private httpError(status: number, detail?: string): LlmError {
+    if (this.baseUrl === 'https://ollama.com') return new LlmError('UPSTREAM', 'Ollama Cloud HTTP ' + status, status);
     if (status === 404) return new LlmError('MODEL_NOT_FOUND', `The model ${this.model} is not installed in Ollama: run \`ollama pull ${this.model}\`.`, 503);
     return new LlmError('UPSTREAM', `Ollama answered ${status}${detail ? `: ${detail}` : ''}.`, 502);
   }

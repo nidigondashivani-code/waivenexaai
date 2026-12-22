@@ -59,10 +59,6 @@ export function WorkflowVisual() {
             );
           })}
         </ol>
-        <div className="mt-5 flex items-center justify-between rounded-xl bg-primary-soft/60 px-4 py-3 text-xs">
-          <span className="font-semibold text-primary-soft-foreground">Run #18,204</span>
-          <span className="font-mono text-muted-foreground">{step >= steps.length ? "completed in 3.8s" : "running…"}</span>
-        </div>
       </div>
     </VisualFrame>
   );

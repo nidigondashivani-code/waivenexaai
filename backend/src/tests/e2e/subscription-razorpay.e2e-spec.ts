@@ -38,7 +38,7 @@ describe('Subscription, 2-Day Free Trial, Razorpay & Credits (e2e, in-memory Pri
     const keys = res.body.data.plans.map((p: { key: string }) => p.key);
     expect(keys).toEqual(expect.arrayContaining(['free', 'starter', 'professional', 'business', 'enterprise']));
     const trial = res.body.data.plans.find((p: { key: string }) => p.key === 'free');
-    expect(trial).toMatchObject({ isTrial: true, trialDays: 2, credits: 1000, monthlyCredits: 1000, voiceMinutes: 50, maxUsers: 1, maxAgents: 1, maxDocuments: 10, voiceCloningEnabled: false, whatsappEnabled: false, bulkCallingEnabled: false });
+    expect(trial).toMatchObject({ isTrial: true, trialDays: 2, credits: 1000, monthlyCredits: 1000, voiceMinutes: 50, maxUsers: 1, maxAgents: 5, maxDocuments: 10, voiceCloningEnabled: false, whatsappEnabled: false, bulkCallingEnabled: false });
     const pro = res.body.data.plans.find((p: { key: string }) => p.key === 'professional');
     expect(pro).toMatchObject({ credits: 8000, voiceCloningEnabled: true, whatsappEnabled: false, bulkCallingEnabled: false });
     const biz = res.body.data.plans.find((p: { key: string }) => p.key === 'business');

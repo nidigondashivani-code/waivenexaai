@@ -1,6 +1,6 @@
 import { AnimatePresence } from "framer-motion";
 import * as m from "framer-motion/m";
-import { FileText, Search, ShieldCheck, Sparkles } from "lucide-react";
+import { FileText, Search, Sparkles } from "lucide-react";
 import { cn } from "@wavenexa/ui";
 import { VisualFrame } from "@/app/marketing/views/components/feature-split";
 import { useSequence } from "./use-sequence";
@@ -88,10 +88,6 @@ export function RagVisual() {
               </m.div>
             )}
           </AnimatePresence>
-        </div>
-
-        <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
-          <ShieldCheck className="size-3.5 text-success" /> Grounded in 3 sources · permission-filtered for “Enterprise customers”
         </div>
       </div>
     </VisualFrame>

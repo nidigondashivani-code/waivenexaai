@@ -23,6 +23,8 @@ type CmsResponse = {
 
 const asText = (value: unknown) => (typeof value === "string" ? value : "");
 
+import { SupportLauncher } from "@/features/support/SupportLauncher";
+
 export function WebsiteCmsPage() {
   const [data, setData] = React.useState<CmsResponse | null>(null);
   const [selectedId, setSelectedId] = React.useState<string>();
@@ -78,6 +80,7 @@ export function WebsiteCmsPage() {
       eyebrow="Super Admin"
       actions={<Button variant="outline" onClick={() => void load()}><Eye className="mr-2 size-4" />Refresh preview data</Button>}
     >
+      {location.pathname === "/platform/website" && <SupportLauncher scope="platform" />}
       {message && <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"><Check className="mr-2 inline size-4" />{message}</div>}
       <Tabs defaultValue="editor" variant="underline">
         <TabsList aria-label="Website management sections">

@@ -5,7 +5,10 @@ import { OllamaProvider } from './ollama.provider.js';
 
 /** Provider key → factory. Add a model backend here (and to LLM_PROVIDER in env.validation.ts). */
 const LLM_PROVIDER_FACTORIES: Record<string, (config: AppConfigService) => LlmProvider> = {
-  ollama: (c) => new OllamaProvider({ baseUrl: c.get('OLLAMA_BASE_URL'), model: c.get('OLLAMA_MODEL'), timeoutMs: c.get('LLM_TIMEOUT_MS'), keepAlive: c.get('OLLAMA_KEEP_ALIVE') }),
+  ollama: (c) => new OllamaProvider({ // Cloud credentials and customer support traffic are isolated from voice agents.
+    ...(new URL(c.get('OLLAMA_BASE_URL')).hostname === 'ollama.com'
+      ? { baseUrl: 'http://localhost:11434', model: 'qwen2.5:7b' }
+      : { baseUrl: c.get('OLLAMA_BASE_URL'), model: c.get('OLLAMA_MODEL') }), timeoutMs: c.get('LLM_TIMEOUT_MS'), keepAlive: c.get('OLLAMA_KEEP_ALIVE') }),
 };
 
 /**

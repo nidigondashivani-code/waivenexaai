@@ -102,6 +102,8 @@ export interface RequestOptions {
   auth?: boolean;
   headers?: Record<string, string>;
   signal?: AbortSignal;
+  /** Return an authenticated response stream after normal session refresh and error handling. */
+  stream?: boolean;
 }
 
 // A delayed 401 may belong to an older token that another request already refreshed.
@@ -111,7 +113,7 @@ async function retryWithCurrentSession(sentToken: string | null, version: number
   return !!(await refreshSession());
 }
 
-export async function request<T>(path: string, { method = "GET", body, auth = true, headers = {}, signal }: RequestOptions = {}): Promise<T> {
+export async function request<T>(path: string, { method = "GET", body, auth = true, headers = {}, signal, stream }: RequestOptions = {}): Promise<T> {
   // Mock data source: answered in the browser from seeded JSON (src/services/mock). Loaded on demand so the
   // mock never ships in builds that talk to a real API.
   if (isMockData) {
@@ -149,6 +151,7 @@ export async function request<T>(path: string, { method = "GET", body, auth = tr
     throw new ApiError(0, null);
   }
 
+  if (stream && res.ok) return res as T;
   if (res.status === 204) return undefined as T;
   const data = await res.json().catch(() => null);
   if (!res.ok) throw surface(new ApiError(res.status, data));

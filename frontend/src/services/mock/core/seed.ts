@@ -19,7 +19,6 @@ export const SEED_USERS = {
   employee: "usr_ananya",
 } as const;
 
-const DEMO_IDS = [SEED_USERS.superAdmin, SEED_USERS.admin, SEED_USERS.employee];
 
 const DEPARTMENTS: { id: string; name: string; description: string; head: string }[] = [
   { id: "dep_exec", name: "Executive", description: "Leadership, strategy and company operations.", head: SEED_USERS.superAdmin },
@@ -139,7 +138,7 @@ export function seedCore(): CoreTables {
   const memberships: MembershipRow[] = [];
 
   DEMO_ACCOUNTS.forEach((demo, i) => {
-    const id = DEMO_IDS[i]!;
+    const id = demo.id;
     const { first, last } = splitName(demo.name);
     const joined = daysAgo(400 - i * 30);
     accounts.push({
@@ -165,9 +164,9 @@ export function seedCore(): CoreTables {
       role: demo.role === "SUPER_ADMIN" ? "OWNER" : demo.role,
       status: "ACTIVE",
       jobTitle: demo.jobTitle,
-      departmentId: ["dep_exec", "dep_ops", "dep_sales", "dep_cs"][i]!,
+      departmentId: demo.departmentId,
       customRoleIds: CUSTOM_ROLE_ASSIGNMENTS[id] ?? [],
-      allow: [],
+      allow: id === "usr_rohan" ? ["team:create", "team:update", "webhook:read", "activity:read"] : [],
       deny: [],
       invitedById: i === 0 ? null : SEED_USERS.superAdmin,
       invitationExpiresAt: null,

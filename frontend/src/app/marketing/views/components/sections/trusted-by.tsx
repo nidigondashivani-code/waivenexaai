@@ -50,15 +50,10 @@ export function TrustedBy() {
         {count !== null && (
           <div className="flex flex-wrap items-center justify-center gap-4">
             <span className="rounded-2xl bg-primary-soft p-3 text-primary"><Building2 aria-hidden="true" /></span>
-            <div>
-              <h2 className="text-lg font-semibold tracking-tight text-foreground">
-                <span className="mr-2 text-3xl font-extrabold text-primary"><CountUp value={String(count)} /></span>
-                {count === 1 ? "organization" : "organizations"} on GAVOX AI
-              </h2>
-              <p className="flex items-center gap-2 text-xs text-muted-foreground">
-                <span className="size-2 rounded-full bg-emerald-500" /> Updated every 30 seconds
-              </p>
-            </div>
+            <h2 className="text-lg font-semibold tracking-tight text-foreground">
+              <span className="mr-2 text-3xl font-extrabold text-primary"><CountUp value={String(count)} /></span>
+              {count === 1 ? "organization" : "organizations"} on GAVOX AI
+            </h2>
           </div>
         )}
         {createdOrgs.length > 0 && (

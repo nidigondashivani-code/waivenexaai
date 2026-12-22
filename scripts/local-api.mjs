@@ -13,10 +13,10 @@ const check = process.argv.includes("--check");
 const temporary = check || process.argv.includes("--temporary");
 process.chdir(fileURLToPath(new URL("../backend/", import.meta.url)));
 const dir = ".local-data";
-// Sign-in and email settings only: a database URL or key in these files must never reach embedded mode.
+// Sign-in, email and support settings only: a database URL or key in these files must never reach embedded mode.
 if (!check) for (const file of [".env.local", ".env"]) {
   const values = parseEnv(await readFile(file, "utf8").catch(error => { if (error.code === "ENOENT") return ""; throw error; }));
-  for (const [name, value] of Object.entries(values)) if (/^(GOOGLE|MICROSOFT|GITHUB|SMTP)_/.test(name)) process.env[name] ??= value;
+  for (const [name, value] of Object.entries(values)) if (/^(GOOGLE|MICROSOFT|GITHUB|SMTP|OLLAMA|LLM)_/.test(name)) process.env[name] ??= value;
 }
 const secrets = () => Object.fromEntries(["JWT_ACCESS_SECRET", "TOKEN_HASH_SECRET", "DATA_ENCRYPTION_KEY"]
   .map(name => [name, randomBytes(32).toString("hex")]));
@@ -79,7 +79,7 @@ try {
   app.url = "http://localhost:" + server.address().port;
   console.log("Embedded development API ready on", app.url);
   if (check) {
-    const { checkLocal } = await import("./check-local.mjs");
+    const { checkLocal } = await import(process.argv.includes("--support") ? "./check-support.mjs" : "./check-local.mjs");
     await checkLocal(app);
     await close();
   } else {

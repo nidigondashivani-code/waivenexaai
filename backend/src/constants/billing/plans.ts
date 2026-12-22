@@ -109,10 +109,10 @@ export const DEFAULT_PLANS: readonly PlanRow[] = [
   row({
     key: 'free', name: 'Free Trial', description: 'Try GAVOX AI free for 2 days. No card needed.', sortOrder: 0,
     price: 0, yearlyPrice: 0, priceUsd: 0, yearlyPriceUsd: 0, customPricing: false, trialDays: 2,
-    monthlyCredits: 1_000, voiceMinutes: 50, teamLimit: 1, maxAgents: 1, maxDocuments: 10, storageGb: 1, whatsappMessages: 0, aiRequests: 10_000,
-    voiceCloningEnabled: false, whatsappEnabled: false, multipleAgentsEnabled: false, bulkCallingEnabled: false, automationEnabled: false, apiAccessEnabled: false,
-    features: ['Basic AI Chat', 'Basic AI Agent Testing', 'Basic Knowledge Base', 'Basic Analytics', '1 AI Agent', '1 User Account'],
-    limitations: ['Voice Cloning', 'WhatsApp Integration', 'Multiple AI Agents', 'Bulk Calling'],
+    monthlyCredits: 1_000, voiceMinutes: 50, teamLimit: 1, maxAgents: 5, maxDocuments: 10, storageGb: 1, whatsappMessages: 0, aiRequests: 10_000,
+    voiceCloningEnabled: false, whatsappEnabled: false, multipleAgentsEnabled: true, bulkCallingEnabled: false, automationEnabled: false, apiAccessEnabled: false,
+    features: ['Basic AI Chat', 'Basic AI Agent Testing', 'Basic Knowledge Base', 'Basic Analytics', '5 AI Agents', '1 User Account'],
+    limitations: ['Voice Cloning', 'WhatsApp Integration', 'Bulk Calling'],
     recommended: false,
   }),
   row({

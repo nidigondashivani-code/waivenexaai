@@ -5,6 +5,8 @@
 import type { SystemRole } from "@/shared/models/types";
 
 export interface DemoAccount {
+  id: string;
+  departmentId: string;
   email: string;
   role: SystemRole | "SUPER_ADMIN";
   name: string;
@@ -16,18 +18,33 @@ export const DEMO_PASSWORD: string | null = import.meta.env.VITE_MOCK_PASSWORD |
 
 export const DEMO_ACCOUNTS: DemoAccount[] = [
   {
+    id: "usr_aarav",
+    departmentId: "dep_exec",
     email: "superadmin@waivenexa.ai",
     role: "SUPER_ADMIN",
     name: "Aarav Mehta",
     jobTitle: "Founder & CEO",
   },
   {
+    id: "usr_priya",
+    departmentId: "dep_ops",
     email: "admin@waivenexa.ai",
     role: "ADMIN",
     name: "Priya Sharma",
     jobTitle: "Head of IT",
   },
   {
+    // Team responsibility is a job assignment, not a membership role.
+    id: "usr_rohan",
+    departmentId: "dep_sales",
+    email: "manager@waivenexa.ai",
+    role: "MEMBER",
+    name: "Rohan Shah",
+    jobTitle: "Sales Manager",
+  },
+  {
+    id: "usr_ananya",
+    departmentId: "dep_cs",
     email: "employee@waivenexa.ai",
     role: "MEMBER",
     name: "Ananya Iyer",

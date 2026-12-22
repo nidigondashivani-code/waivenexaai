@@ -1,3 +1,4 @@
+import { SupportLauncher } from "@/features/support/SupportLauncher";
 import { resolveAppRole } from "@/services/auth/roles";
 import { Logo } from "@/components/branding/Logo";
 import * as React from "react";
@@ -42,7 +43,7 @@ function Shell({ children }: { children: React.ReactNode }) {
   const [tabletCollapsed, setTabletCollapsed] = React.useState(true);
   const pathname = usePathname();
   const required = dashboardPermission(pathname);
-  const { permissions } = useOrg();
+  const { permissions, organizationId } = useOrg();
   const blocked = required && !permissions.has(required);
   // Subscription lock: a locked organization is sent to the upgrade page. While the first answer is on
   // its way a restricted page waits; a failed or forbidden request opens the page (the API enforces the lock).
@@ -64,6 +65,7 @@ function Shell({ children }: { children: React.ReactNode }) {
         <main id="main" className="min-w-0 flex-1 px-3 py-4 min-[375px]:px-4 sm:py-6 sm:px-6 lg:px-8 lg:py-8">
           <div className="@container/workspace mx-auto w-full min-w-0 max-w-7xl [overflow-wrap:anywhere]">{held ? <PageSkeleton /> : blocked ? <ErrorState error={{ status: 403 }} /> : children}</div>
         </main>
+        {!blocked && <SupportLauncher scope="member" organizationId={organizationId} />}
       </SidebarInset>
     </SidebarProvider>
   );

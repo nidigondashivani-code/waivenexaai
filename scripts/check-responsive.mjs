@@ -14,7 +14,8 @@ const knowledgeOnly = process.argv.includes("--knowledge");
 const focused = knowledgeOnly || process.argv.includes("--focused");
 const widths = quick ? [320,360,375,390,400,480,768,1024] : [320,360,375,390,430,480,640,768,1024,1280,1366,1440,1920,2560];
 const pages = [...new Set([...readFileSync("tests/dashboards.smoke.test.tsx","utf8").matchAll(/path: "(\/dashboard[^"\[]*)"/g)].map(m=>m[1]))];
-Object.assign(process.env,{VITE_AUTH_PROVIDER:"mock",VITE_DATA_SOURCE:"mock",VITE_MOCK_PASSWORD:"Vitest-only-1!"});
+if(process.argv.includes("--support")) Object.assign(process.env,{VITE_AUTH_PROVIDER:"api",VITE_DATA_SOURCE:"api",VITE_API_URL:"/api/v1"});
+else Object.assign(process.env,{VITE_AUTH_PROVIDER:"mock",VITE_DATA_SOURCE:"mock",VITE_MOCK_PASSWORD:"Vitest-only-1!"});
 // The mock router lacks /admin/dashboard. Supply read-only example metrics
 // in this Vite test server so the platform layout survives the loading state.
 const platformFixture = {
@@ -184,6 +185,9 @@ try {
   if(process.argv.includes("--pricing")){
     const {checkPricing}=await import("./check-pricing.mjs");
     await checkPricing({call,run,resize,base,wait});
+  } else if(process.argv.includes("--support")){
+    const {checkWidget}=await import("./check-support.mjs");
+    await checkWidget({call,run,resize,base,wait});
   } else await checkApp();
   ws.close();
 

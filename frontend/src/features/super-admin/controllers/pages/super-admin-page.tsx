@@ -1,3 +1,4 @@
+import { SupportLauncher } from "@/features/support/SupportLauncher";
 import { PricingAdmin } from "@/layouts/dashboard/pricing-admin";
 import { PlansAdmin } from "@/features/super-admin/views/components/plans-admin";
 import { PaymentsAdmin } from "@/features/super-admin/views/components/payments-admin";
@@ -38,7 +39,10 @@ import {
   useAdminUsers,
 } from "@/features/super-admin/services/api";
 
+const SupportInbox = React.lazy(() => import("@/features/support/SupportInbox"));
+
 type NavKey =
+  | "support"
   | "dashboard"
   | "organizations"
   | "users"
@@ -68,6 +72,7 @@ const MENU: { key: NavKey; label: string; icon: React.ComponentType<{ className?
   { key: "voice", label: "Voice AI Management", icon: Mic },
   { key: "integrations", label: "Integrations", icon: Plug },
   { key: "logs", label: "System Logs", icon: ScrollText },
+  { key: "support", label: "Support tickets", icon: ScrollText },
   { key: "settings", label: "Settings", icon: Settings },
 ];
 
@@ -667,6 +672,7 @@ export default function SuperAdminPage() {
             </Card>
           )}
 
+          {section === "support" && <React.Suspense fallback={<Skeleton className="h-40" />}><SupportInbox /></React.Suspense>}
           {section === "settings" && (
             <Card className="bg-white p-5">
               <h2 className="text-base font-bold">Platform Settings</h2>
@@ -676,6 +682,7 @@ export default function SuperAdminPage() {
             </Card>
           )}
         </main>
+        <SupportLauncher scope="platform" />
       </div>
     </div>
   );

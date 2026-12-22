@@ -1,3 +1,4 @@
+import { supportRoutes } from './support/support.routes.js';
 import { catalog, exchangeRates, pricingSchema } from '../services/billing/display-pricing.js';
 import { currentUser } from '#app/helpers/request.js';
 import { BadRequestException, ConflictException, ForbiddenException } from '#app/utils/http-exceptions.js';
@@ -125,6 +126,9 @@ export interface MountedRoutes {
 export function apiRoutes(container: Container, guards: RouteGuards): MountedRoutes[] {
   const { config, prisma, services: s } = container;
   return [
+    {
+      path: '/support', router: supportRoutes(container, guards),
+    },
     {
       path: '/admin/display-pricing',
       router: Router().post('/', guards.rateLimit('admin.displayPricing'), guards.authenticate, async (req,res) => {
