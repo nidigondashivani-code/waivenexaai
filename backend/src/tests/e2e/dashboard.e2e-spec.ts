@@ -64,12 +64,13 @@ describe('Dashboard overview (e2e, in-memory Prisma)', () => {
 
   it('returns every section to the owner, from real data', async () => {
     const { body } = await f.http.get(url).set(f.as(f.owner.token)).expect(200);
-    expect(body.organization).toMatchObject({ id: f.orgId, name: 'Acme Corp', logoUrl: 'https://cdn.example.com/logo.png', planKey: 'free', planName: 'Free' });
+    expect(body.organization).toMatchObject({ id: f.orgId, name: 'Acme Corp', logoUrl: 'https://cdn.example.com/logo.png', planKey: 'free', planName: 'Free Trial' });
     expect(body.workspaces).toMatchObject({ archived: 1 });
     expect(body.workspaces.total).toBe(body.workspaces.active + 1);
-    expect(body.subscription).toMatchObject({ planKey: 'free', status: 'ACTIVE', source: 'free', renewsAt: null });
+    expect(body.subscription).toMatchObject({ planKey: 'free', status: 'TRIALING', source: 'subscription', renewsAt: null });
+    expect(new Date(body.subscription.trialEndsAt).getTime()).toBeGreaterThan(Date.now());
     expect(body.storage).toEqual({ usedBytes: 1500, fileCount: 2, quotaBytes: 1024 ** 3 });
-    expect(body.people).toEqual({ active: 3, invited: 1, deactivated: 0, seatLimit: 3 });
+    expect(body.people).toEqual({ active: 3, invited: 1, deactivated: 0, seatLimit: 1 });
     expect(body.departments).toEqual({ total: 1 });
     expect(body.teams).toEqual({ total: 1 });
     expect(body.roles).toEqual({ custom: 1 });
@@ -89,7 +90,7 @@ describe('Dashboard overview (e2e, in-memory Prisma)', () => {
       voiceMinutes: 37,
       whatsappMessages: 0,
       apiCalls: 0,
-      limits: { aiCredits: 1000, voiceMinutes: 30, whatsappMessages: 100, apiCalls: 10000 },
+      limits: { aiCredits: 1000, voiceMinutes: 50, whatsappMessages: 0, apiCalls: 10000 },
     });
     expect(body.security.mfaAdoption).toEqual({ enabled: 1, total: 3 });
     expect(body.security.score).toBeGreaterThan(0);
@@ -104,21 +105,22 @@ describe('Dashboard overview (e2e, in-memory Prisma)', () => {
 
   it('reflects a subscription when one exists (after the cache is dropped)', async () => {
     const end = new Date(Date.now() + 20 * 86_400_000);
-    // Every organization starts with a Free subscription row; this one moved to a paid plan.
-    await f.db.subscription.update({ where: { organizationId: f.orgId }, data: { planKey: 'growth', status: 'TRIALING', currentPeriodStart: new Date(), currentPeriodEnd: end, seats: 10 } });
+    // Every organization starts on the free trial; this one moved to a paid plan.
+    await f.db.subscription.update({ where: { organizationId: f.orgId }, data: { planKey: 'professional', status: 'ACTIVE', currentPeriodStart: new Date(), currentPeriodEnd: end, seats: 10 } });
     const cached = await f.http.get(url).set(f.as(f.owner.token)).expect(200);
     expect(cached.body.subscription.planKey).toBe('free'); // 30 s cache
     await f.app.get(DashboardService).invalidate(f.orgId);
     const { body } = await f.http.get(url).set(f.as(f.owner.token)).expect(200);
-    expect(body.organization.planKey).toBe('growth');
+    expect(body.organization.planKey).toBe('professional');
     expect(body.storage.quotaBytes).toBe(100 * 1024 ** 3);
-    expect(body.subscription).toMatchObject({ planKey: 'growth', planName: 'Growth', status: 'TRIALING', source: 'subscription', seats: 10, renewsAt: end.toISOString() });
+    expect(body.subscription).toMatchObject({ planKey: 'professional', planName: 'Professional', status: 'ACTIVE', source: 'subscription', seats: 10, renewsAt: end.toISOString() });
   });
 
   it('hides the sections an employee cannot read', async () => {
     const { body } = await f.http.get(url).set(f.as(viewer.token)).expect(200);
     expect(Object.keys(body).sort()).toEqual(
-      ['departments', 'generatedAt', 'integrations', 'organization', 'people', 'roles', 'storage', 'system', 'teams', 'workspaces'].sort(),
+      // Employees have no directory, storage or integration permissions: only the organization shell.
+      ['generatedAt', 'organization'].sort(),
     );
   });
 

@@ -124,11 +124,12 @@ describe('Security (e2e, in-memory Prisma)', () => {
       await f.http.patch(`${f.base}/security/authentication`).set(f.as(admin.token)).send({ require2fa: true }).expect(409)
         .expect(({ body }) => expect(body.code).toBe('MFA_REQUIRED_FOR_REQUESTER'));
       await f.http.patch(`${f.base}/security/authentication`).set(f.as(f.owner.token)).send({ require2fa: true }).expect(200);
-      await f.http.get(`${f.base}/departments`).set(f.as(member.token)).expect(403)
+      // The organization profile is something every employee may read (org:read).
+      await f.http.get(f.base).set(f.as(member.token)).expect(403)
         .expect(({ body }) => expect(body.code).toBe('MFA_REQUIRED'));
       await f.http.get(`${f.base}/departments`).set(f.as(f.owner.token)).expect(200);
       await f.http.patch(`${f.base}/security/authentication`).set(f.as(f.owner.token)).send({ require2fa: false }).expect(200);
-      await f.http.get(`${f.base}/departments`).set(f.as(member.token)).expect(200);
+      await f.http.get(f.base).set(f.as(member.token)).expect(200);
     });
 
     it('validates and stores the password / session policy, and enforces it on password change', async () => {
@@ -185,7 +186,7 @@ describe('Security (e2e, in-memory Prisma)', () => {
         .expect(({ body }) => expect(body.code).toBe('IP_ALLOWLIST_WOULD_LOCK_OUT'));
       const ok = await f.http.put(`${f.base}/security/ip-allowlist`).set(f.as(admin.token)).send({ ipAllowlist: ['127.0.0.0/8', '::1'] }).expect(200);
       expect(ok.body.ipAllowlist).toEqual(['127.0.0.0/8', '::1']);
-      await f.http.get(`${f.base}/departments`).set(f.as(member.token)).expect(200);
+      await f.http.get(f.base).set(f.as(member.token)).expect(200);
       await f.http.put(`${f.base}/security/ip-allowlist`).set(f.as(admin.token)).send({ ipAllowlist: [] }).expect(200);
     });
 

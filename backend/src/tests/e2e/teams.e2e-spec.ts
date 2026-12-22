@@ -68,30 +68,30 @@ describe('Teams (e2e, in-memory Prisma)', () => {
     await f.http.post(`${f.base}/teams`).set(f.as(f.owner.token)).send({ name: 'Mobile', departmentId: deptId }).expect(201);
     await f.http.post(`${f.base}/teams`).set(f.as(f.owner.token)).send({ name: 'Billing squad' }).expect(201);
 
-    const page = await f.http.get(`${f.base}/teams?pageSize=2`).set(f.as(viewer.token)).expect(200);
+    const page = await f.http.get(`${f.base}/teams?pageSize=2`).set(f.as(manager.token)).expect(200);
     expect(page.body).toMatchObject({ total: 4, page: 1, pageSize: 2, pageCount: 2 });
     expect(page.body.items.map((t: { name: string }) => t.name)).toEqual(['Billing squad', 'Mobile']);
 
-    const byDept = await f.http.get(`${f.base}/teams?departmentId=${deptId}`).set(f.as(viewer.token)).expect(200);
+    const byDept = await f.http.get(`${f.base}/teams?departmentId=${deptId}`).set(f.as(manager.token)).expect(200);
     expect(byDept.body.items.map((t: { name: string }) => t.name).sort()).toEqual(['Mobile', 'Platform']);
 
-    const noDept = await f.http.get(`${f.base}/teams?departmentId=none`).set(f.as(viewer.token)).expect(200);
+    const noDept = await f.http.get(`${f.base}/teams?departmentId=none`).set(f.as(manager.token)).expect(200);
     expect(noDept.body.items.map((t: { name: string }) => t.name).sort()).toEqual(['Billing squad', 'platform']);
 
-    const search = await f.http.get(`${f.base}/teams?search=squad`).set(f.as(viewer.token)).expect(200);
+    const search = await f.http.get(`${f.base}/teams?search=squad`).set(f.as(manager.token)).expect(200);
     expect(search.body.items.map((t: { name: string }) => t.name)).toEqual(['Billing squad']);
 
-    const mine = await f.http.get(`${f.base}/teams?userId=${employee.userId}`).set(f.as(viewer.token)).expect(200);
+    const mine = await f.http.get(`${f.base}/teams?userId=${employee.userId}`).set(f.as(manager.token)).expect(200);
     expect(mine.body.items.map((t: { name: string }) => t.name)).toEqual(['Platform']);
 
-    const desc = await f.http.get(`${f.base}/teams?sort=name&order=desc&pageSize=1`).set(f.as(viewer.token)).expect(200);
+    const desc = await f.http.get(`${f.base}/teams?sort=name&order=desc&pageSize=1`).set(f.as(manager.token)).expect(200);
     expect(desc.body.items[0].name).toBe('platform');
 
-    await f.http.get(`${f.base}/teams?departmentId=nope`).set(f.as(viewer.token)).expect(400);
+    await f.http.get(`${f.base}/teams?departmentId=nope`).set(f.as(manager.token)).expect(400);
   });
 
   it('returns the team with its members', async () => {
-    const res = await f.http.get(`${f.base}/teams/${teamId}`).set(f.as(viewer.token)).expect(200);
+    const res = await f.http.get(`${f.base}/teams/${teamId}`).set(f.as(manager.token)).expect(200);
     expect(res.body.members).toHaveLength(2);
     expect(res.body.members.find((m: { id: string }) => m.id === manager.userId)).toMatchObject({ isManager: true, role: 'ADMIN', status: 'ACTIVE' });
   });
@@ -141,8 +141,11 @@ describe('Teams (e2e, in-memory Prisma)', () => {
     await f.http.delete(`${f.base}/teams/${team.body.id}`).set(f.as(f.owner.token)).expect(200);
   });
 
-  it('enforces permissions: employees read only, admins and owners create, update and delete', async () => {
-    await f.http.get(`${f.base}/teams`).set(f.as(employee.token)).expect(200);
+  it('enforces permissions: employees have no team access, admins and owners read, create, update and delete', async () => {
+    // Not even the team's own manager (an employee) reads it without team:read.
+    await f.http.get(`${f.base}/teams`).set(f.as(employee.token)).expect(403);
+    await f.http.get(`${f.base}/teams/${teamId}`).set(f.as(employee.token)).expect(403);
+    await f.http.get(`${f.base}/teams/${teamId}`).set(f.as(viewer.token)).expect(403);
     await f.http.post(`${f.base}/teams`).set(f.as(viewer.token)).send({ name: 'Nope' }).expect(403);
     await f.http.post(`${f.base}/teams`).set(f.as(employee.token)).send({ name: 'Nope' }).expect(403);
     await f.http.patch(`${f.base}/teams/${teamId}`).set(f.as(viewer.token)).send({ name: 'Nope' }).expect(403);

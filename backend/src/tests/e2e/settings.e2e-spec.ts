@@ -18,7 +18,7 @@ describe('Settings (e2e, in-memory Prisma)', () => {
   });
 
   it('returns the platform defaults before anything is saved', async () => {
-    const res = await f.http.get(`${f.base}/settings/ai`).set(f.as(member.token)).expect(200);
+    const res = await f.http.get(`${f.base}/settings/ai`).set(f.as(admin.token)).expect(200);
     expect(res.body).toMatchObject({
       aiDefaultModel: 'claude-sonnet-5-5',
       aiTemperature: 0.4,
@@ -34,7 +34,7 @@ describe('Settings (e2e, in-memory Prisma)', () => {
   });
 
   it('lists the model catalog and ranges', async () => {
-    const res = await f.http.get(`${f.base}/settings/ai/options`).set(f.as(member.token)).expect(200);
+    const res = await f.http.get(`${f.base}/settings/ai/options`).set(f.as(admin.token)).expect(200);
     expect(res.body.models.map((m: { id: string }) => m.id)).toEqual(['claude-sonnet-5-5', 'claude-opus-5-5', 'claude-haiku-5-5', 'claude-fable-5-2']);
     expect(res.body.tones).toEqual(['professional', 'friendly', 'concise', 'empathetic']);
     expect(res.body.limits.temperature).toEqual({ min: 0, max: 1, step: 0.05 });
@@ -61,7 +61,9 @@ describe('Settings (e2e, in-memory Prisma)', () => {
     }
   });
 
-  it('partially updates the defaults (admins), members cannot', async () => {
+  it('partially updates the defaults (admins), employees can neither read nor change them', async () => {
+    await f.http.get(`${f.base}/settings/ai`).set(f.as(member.token)).expect(403);
+    await f.http.get(`${f.base}/settings/ai/options`).set(f.as(member.token)).expect(403);
     await f.http.patch(`${f.base}/settings/ai`).set(f.as(member.token)).send({ aiTone: 'friendly' }).expect(403);
     const res = await f.http
       .patch(`${f.base}/settings/ai`)
@@ -86,7 +88,7 @@ describe('Settings (e2e, in-memory Prisma)', () => {
       handoffMessage: 'One moment, connecting you to a colleague.',
     });
     // The organization-management settings (date format …) are untouched and still served there.
-    const general = await f.http.get(`${f.base}/settings`).set(f.as(member.token)).expect(200);
+    const general = await f.http.get(`${f.base}/settings`).set(f.as(admin.token)).expect(200);
     expect(general.body.dateFormat).toBe('YYYY-MM-DD');
   });
 

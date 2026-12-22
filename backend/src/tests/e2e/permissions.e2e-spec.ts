@@ -17,6 +17,10 @@ describe('Permissions (e2e, in-memory Prisma)', () => {
     admin = await f.member('admin@example.com', 'ADMIN');
     employee = await f.member('employee@example.com', 'MEMBER');
     viewer = await f.member('viewer@example.com', 'MEMBER');
+    // Employees no longer read roles or the member directory by default: the read-only viewer is granted exactly that.
+    for (const permission of ['role:read', 'member:read']) {
+      await f.http.put(`${f.base}/permissions/users/${viewer.userId}/overrides`).set(f.as(f.owner.token)).send({ permission, effect: 'ALLOW' }).expect(200);
+    }
   });
 
   afterAll(async () => {
@@ -118,7 +122,8 @@ describe('Permissions (e2e, in-memory Prisma)', () => {
     const res = await f.http.get(`${f.base}/permissions/users/${employee.userId}`).set(f.as(viewer.token)).expect(200);
     expect(res.body).toMatchObject({ role: 'MEMBER', roleName: 'Employee', restrictable: true, customRoles: [{ id: roleId, name: 'Sales' }], overrides: [] });
     const by = (k: string) => res.body.permissions.find((p: Entry) => p.key === k) as Entry;
-    expect(by('team:read')).toMatchObject({ granted: true, sources: ['BASE_ROLE'] });
+    expect(by('org:read')).toMatchObject({ granted: true, sources: ['BASE_ROLE'] });
+    expect(by('team:read')).toMatchObject({ granted: false, sources: [] });
     expect(by('team:create')).toMatchObject({ granted: true, sources: ['CUSTOM_ROLE'], roles: ['Sales'] });
     expect(by('team:delete')).toMatchObject({ granted: false, sources: [] });
     expect(by('crm:read')).toMatchObject({ granted: false, system: false });
@@ -199,6 +204,12 @@ describe('Permissions (e2e, in-memory Prisma)', () => {
     await f.http.patch(`${f.base}/permissions/custom/${permId}`).set(f.as(viewer.token)).send({ name: 'Nope' }).expect(403);
     await f.http.delete(`${f.base}/permissions/custom/${permId}`).set(f.as(viewer.token)).expect(403);
     await f.http.get(`${f.base}/permissions/custom`).set(f.as(viewer.token)).expect(200);
+    // Reading needs role:read, which the Employee base role does not carry.
+    const plain = await f.member('plain@example.com', 'MEMBER');
+    await f.http.get(`${f.base}/permissions`).set(f.as(plain.token)).expect(403);
+    await f.http.get(`${f.base}/permissions/custom`).set(f.as(plain.token)).expect(403);
+    await f.http.get(`${f.base}/permissions/matrix`).set(f.as(plain.token)).expect(403);
+    await f.http.get(`${f.base}/permissions/users/${employee.userId}`).set(f.as(plain.token)).expect(403);
   });
 
   it('deletes a custom permission, removing it from roles and overrides', async () => {

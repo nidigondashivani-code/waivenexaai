@@ -38,7 +38,7 @@ describe('Workspaces (e2e, in-memory Prisma)', () => {
       icon: '🎧',
       createdById: admin.userId,
     });
-    const members = await f.http.get(`${f.base}/workspaces/${wsId}/members`).set(f.as(viewer.token)).expect(200);
+    const members = await f.http.get(`${f.base}/workspaces/${wsId}/members`).set(f.as(admin.token)).expect(200);
     expect(members.body.members.map((m: { user: { email: string }; role: string }) => [m.user.email, m.role]).sort()).toEqual([
       ['admin@example.com', 'ADMIN'],
       ['viewer@example.com', 'MEMBER'],
@@ -59,7 +59,7 @@ describe('Workspaces (e2e, in-memory Prisma)', () => {
   });
 
   it('lists workspaces in the shape the header switcher relies on, with filters', async () => {
-    const res = await f.http.get(`${f.base}/workspaces`).set(f.as(viewer.token)).expect(200);
+    const res = await f.http.get(`${f.base}/workspaces`).set(f.as(admin.token)).expect(200);
     expect(Object.keys(res.body)).toEqual(['workspaces']);
     expect(res.body.workspaces[0]).toEqual(
       expect.objectContaining({
@@ -73,9 +73,9 @@ describe('Workspaces (e2e, in-memory Prisma)', () => {
         createdAt: expect.any(String),
       }),
     );
-    const search = await f.http.get(`${f.base}/workspaces?search=tier`).set(f.as(viewer.token)).expect(200);
+    const search = await f.http.get(`${f.base}/workspaces?search=tier`).set(f.as(admin.token)).expect(200);
     expect(search.body.workspaces).toHaveLength(1);
-    const archived = await f.http.get(`${f.base}/workspaces?status=ARCHIVED`).set(f.as(viewer.token)).expect(200);
+    const archived = await f.http.get(`${f.base}/workspaces?status=ARCHIVED`).set(f.as(admin.token)).expect(200);
     expect(archived.body.workspaces).toHaveLength(0);
   });
 
@@ -85,7 +85,7 @@ describe('Workspaces (e2e, in-memory Prisma)', () => {
 
     const arch = await f.http.post(`${f.base}/workspaces/${wsId}/archive`).set(f.as(admin.token)).expect(200);
     expect(arch.body).toMatchObject({ status: 'ARCHIVED', archivedAt: expect.any(String) });
-    const listed = await f.http.get(`${f.base}/workspaces?status=ARCHIVED`).set(f.as(viewer.token)).expect(200);
+    const listed = await f.http.get(`${f.base}/workspaces?status=ARCHIVED`).set(f.as(admin.token)).expect(200);
     expect(listed.body.workspaces.map((w: { id: string }) => w.id)).toEqual([wsId]);
 
     const rest = await f.http.post(`${f.base}/workspaces/${wsId}/restore`).set(f.as(admin.token)).expect(200);
@@ -108,12 +108,12 @@ describe('Workspaces (e2e, in-memory Prisma)', () => {
     await f.http.delete(`${f.base}/workspaces/${wsId}/members/${viewer.userId}`).set(f.as(admin.token)).expect(200);
     await f.http.delete(`${f.base}/workspaces/${wsId}/members/${viewer.userId}`).set(f.as(admin.token)).expect(404)
       .expect(({ body }) => expect(body.code).toBe('WORKSPACE_MEMBER_NOT_FOUND'));
-    const detail = await f.http.get(`${f.base}/workspaces/${wsId}`).set(f.as(viewer.token)).expect(200);
+    const detail = await f.http.get(`${f.base}/workspaces/${wsId}`).set(f.as(admin.token)).expect(200);
     expect(detail.body.memberCount).toBe(2);
   });
 
   it('stores settings and merges preferences', async () => {
-    const defaults = await f.http.get(`${f.base}/workspaces/${wsId}/settings`).set(f.as(viewer.token)).expect(200);
+    const defaults = await f.http.get(`${f.base}/workspaces/${wsId}/settings`).set(f.as(admin.token)).expect(200);
     expect(defaults.body).toMatchObject({ timezone: null, defaultLanguage: null, color: '#16A34A', allowMemberInvites: true, preferences: {} });
 
     const res = await f.http
@@ -136,14 +136,18 @@ describe('Workspaces (e2e, in-memory Prisma)', () => {
     await f.http.patch(`${f.base}/workspaces/${wsId}/settings`).set(f.as(admin.token)).send({ color: 'blue' }).expect(400);
   });
 
-  it('enforces permissions', async () => {
+  it('enforces permissions: employees have no workspace access, not even to one they belonged to', async () => {
+    await f.http.get(`${f.base}/workspaces`).set(f.as(viewer.token)).expect(403);
+    await f.http.get(`${f.base}/workspaces/${wsId}`).set(f.as(viewer.token)).expect(403);
+    await f.http.get(`${f.base}/workspaces/${wsId}/members`).set(f.as(viewer.token)).expect(403);
+    await f.http.get(`${f.base}/workspaces/${wsId}/settings`).set(f.as(viewer.token)).expect(403);
     await f.http.post(`${f.base}/workspaces`).set(f.as(viewer.token)).send({ name: 'Nope' }).expect(403);
     await f.http.patch(`${f.base}/workspaces/${wsId}`).set(f.as(viewer.token)).send({ name: 'Nope' }).expect(403);
     await f.http.post(`${f.base}/workspaces/${wsId}/archive`).set(f.as(viewer.token)).expect(403);
     await f.http.post(`${f.base}/workspaces/${wsId}/members`).set(f.as(viewer.token)).send({ userIds: [viewer.userId] }).expect(403);
     await f.http.patch(`${f.base}/workspaces/${wsId}/settings`).set(f.as(viewer.token)).send({ color: '#000000' }).expect(403);
     await f.http.delete(`${f.base}/workspaces/${wsId}`).set(f.as(viewer.token)).expect(403);
-    await f.http.get(`${f.base}/workspaces/00000000-0000-4000-8000-000000000000`).set(f.as(viewer.token)).expect(404);
+    await f.http.get(`${f.base}/workspaces/00000000-0000-4000-8000-000000000000`).set(f.as(admin.token)).expect(404);
   });
 
   it('deletes a workspace with its members and settings', async () => {

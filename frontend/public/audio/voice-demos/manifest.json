@@ -1,0 +1,52 @@
+{
+  "provider": "elevenlabs",
+  "modelId": "eleven_multilingual_v2",
+  "outputFormat": "mp3_44100_128",
+  "generatedAt": "2026-12-22T06:32:58.904Z",
+  "voices": {
+    "olivia": {
+      "id": "olivia",
+      "displayName": "Olivia",
+      "elevenLabsVoiceId": "cgSgspJ2msm6clMCkdW9",
+      "elevenLabsVoiceName": "Jessica - Playful, Bright, Warm",
+      "category": "premade",
+      "accent": "american",
+      "useCase": "Customer Support",
+      "audioUrl": "/audio/voice-demos/olivia.mp3",
+      "sizeBytes": 111638
+    },
+    "sophia": {
+      "id": "sophia",
+      "displayName": "Sophia",
+      "elevenLabsVoiceId": "EXAVITQu4vr4xnSDxMaL",
+      "elevenLabsVoiceName": "Sarah - Mature, Reassuring, Confident",
+      "category": "premade",
+      "accent": "american",
+      "useCase": "Receptionist and Appointment Booking",
+      "audioUrl": "/audio/voice-demos/sophia.mp3",
+      "sizeBytes": 111220
+    },
+    "james": {
+      "id": "james",
+      "displayName": "James",
+      "elevenLabsVoiceId": "nPczCjzI2devNBz1zQrb",
+      "elevenLabsVoiceName": "Brian - Deep, Resonant and Comforting",
+      "category": "premade",
+      "accent": "american",
+      "useCase": "Sales and Lead Generation",
+      "audioUrl": "/audio/voice-demos/james.mp3",
+      "sizeBytes": 119161
+    },
+    "arjun": {
+      "id": "arjun",
+      "displayName": "Arjun",
+      "elevenLabsVoiceId": "cjVigY5qzO86Huf0OWal",
+      "elevenLabsVoiceName": "Eric - Smooth, Trustworthy",
+      "category": "premade",
+      "accent": "american",
+      "useCase": "Customer Service and Business Automation",
+      "audioUrl": "/audio/voice-demos/arjun.mp3",
+      "sizeBytes": 118325
+    }
+  }
+}

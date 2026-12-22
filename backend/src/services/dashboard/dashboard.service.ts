@@ -114,15 +114,15 @@ export class DashboardService {
       generatedAt: new Date().toISOString(),
       organization: { ...org, logoUrl: branding?.logoUrl ?? null, planKey, planName },
       workspaces,
-      // Every organization has a subscription row from the day it is created; on the Free plan there is
-      // nothing to renew, so it is reported as before: source "free".
-      subscription: subscription && subscription.planKey !== FREE_PLAN
+      // Every organization has a subscription row from the day it is created: the free trial at first,
+      // reported with its real status (TRIALING, then EXPIRED) and the date the trial ends.
+      subscription: subscription
         ? {
             planKey,
             planName,
             status: subscription.status,
             billingCycle: subscription.billingCycle,
-            renewsAt: subscription.cancelAtPeriodEnd || subscription.status === 'CANCELED' ? null : subscription.currentPeriodEnd,
+            renewsAt: subscription.cancelAtPeriodEnd || !['ACTIVE', 'PAST_DUE'].includes(subscription.status) || subscription.planKey === FREE_PLAN ? null : subscription.currentPeriodEnd,
             cancelAtPeriodEnd: subscription.cancelAtPeriodEnd,
             trialEndsAt: subscription.trialEndsAt ?? null,
             seats: subscription.seats,

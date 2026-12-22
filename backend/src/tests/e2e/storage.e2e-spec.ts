@@ -38,6 +38,12 @@ describe('Storage (e2e, in-memory Prisma, local driver)', () => {
     manager = await f.member('manager@example.com', 'ADMIN');
     member = await f.member('member@example.com', 'MEMBER');
     viewer = await f.member('viewer@example.com', 'MEMBER');
+    // Employees hold no storage permissions by default: these two are granted browsing and uploading.
+    for (const user of [member, viewer]) {
+      for (const permission of ['storage:read', 'storage:create']) {
+        await f.http.put(`${f.base}/permissions/users/${user.userId}/overrides`).set(f.as(f.owner.token)).send({ permission, effect: 'ALLOW' }).expect(200);
+      }
+    }
   });
 
   afterAll(async () => {
@@ -190,10 +196,15 @@ describe('Storage (e2e, in-memory Prisma, local driver)', () => {
     f.db.tables.storedFile = f.db.tables.storedFile.filter((r) => r.id !== filler.id);
   });
 
-  it('enforces permissions: employees read and upload, only admins and owners delete', async () => {
+  it('enforces permissions: employees read and upload only when granted, only admins and owners delete', async () => {
+    const plain = await f.member('plain@example.com', 'MEMBER');
+    await f.http.get(`${f.base}/storage/files`).set(f.as(plain.token)).expect(403);
+    await f.http.get(`${f.base}/storage/files/${pdfId}/download`).set(f.as(plain.token)).expect(403);
+    await f.http.get(`${f.base}/storage/usage`).set(f.as(plain.token)).expect(403);
+    await f.http.post(`${f.base}/storage/files`).set(f.as(plain.token)).attach('file', pdf, 'x.pdf').expect(403);
     await f.http.delete(`${f.base}/storage/files/${pdfId}`).set(f.as(member.token)).expect(403);
     await f.http.delete(`${f.base}/storage/files/${pdfId}`).set(f.as(viewer.token)).expect(403);
-    // Every base role may upload now; storage:create is still enforced for someone it was taken from.
+    // A DENY override takes the granted storage:create away again; storage:read is untouched.
     await f.http.put(`${f.base}/permissions/users/${viewer.userId}/overrides`).set(f.as(f.owner.token)).send({ permission: 'storage:create', effect: 'DENY' }).expect(200);
     await f.http.post(`${f.base}/storage/files`).set(f.as(viewer.token)).attach('file', pdf, 'x.pdf').expect(403);
     await f.http.get(`${f.base}/storage/files`).set(f.as(viewer.token)).expect(200);

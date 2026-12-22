@@ -60,13 +60,16 @@ describe('Voice Platform × ElevenLabs (e2e, in-memory Prisma, fake ElevenLabs)'
     process.env.VOICE_SYNTHESIS_RATE_LIMIT = '1000';
     process.env.VOICE_STREAM_IDLE_TIMEOUT_MS = '1000';
     f = await createFoundationApp();
+    await f.usePlan('business');
     admin = await f.member('voice-admin@example.com', 'ADMIN');
     member = await f.member('voice-member@example.com', 'MEMBER');
     viewer = await f.member('voice-viewer@example.com', 'MEMBER');
-    // Every employee builds with voice by default; this one is restricted to looking and listening.
-    for (const permission of ['voice:create', 'voice:delete', 'voice:publish', 'voice:clone', 'ai:access']) {
-      await f.http.put(`${f.base}/permissions/users/${viewer.userId}/overrides`).set(f.as(f.owner.token)).send({ permission, effect: 'DENY' }).expect(200);
+    // Employees only look and listen by default (voice:read). The member is a builder: the owner allows
+    // them to create, delete, publish and clone. The viewer keeps the base role, minus AI access.
+    for (const permission of ['voice:create', 'voice:delete', 'voice:publish', 'voice:clone']) {
+      await f.http.put(`${f.base}/permissions/users/${member.userId}/overrides`).set(f.as(f.owner.token)).send({ permission, effect: 'ALLOW' }).expect(200);
     }
+    await f.http.put(`${f.base}/permissions/users/${viewer.userId}/overrides`).set(f.as(f.owner.token)).send({ permission: 'ai:access', effect: 'DENY' }).expect(200);
     const sales = await f.db.department.create({ data: { organizationId: f.orgId, name: 'Sales' } });
     await f.db.membership.update({ where: { id: member.membershipId }, data: { departmentId: sales.id } });
     await f.db.membership.update({ where: { id: viewer.membershipId }, data: { departmentId: sales.id } });
@@ -813,6 +816,7 @@ describe('Voice Platform with the platform ELEVENLABS_API_KEY (e2e)', () => {
   beforeAll(async () => {
     process.env.ELEVENLABS_API_KEY = TEST_KEY;
     f = await createFoundationApp();
+    await f.usePlan('business');
     api = new FakeElevenLabs();
     jest.spyOn(globalThis, 'fetch').mockImplementation(api.fetch as typeof fetch);
   });

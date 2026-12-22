@@ -20,7 +20,7 @@ describe('Roles (e2e, in-memory Prisma)', () => {
   });
 
   it('lists the system roles with their permissions and member counts', async () => {
-    const res = await f.http.get(`${f.base}/roles`).set(f.as(viewer.token)).expect(200);
+    const res = await f.http.get(`${f.base}/roles`).set(f.as(admin.token)).expect(200);
     expect(res.body.system.map((r: { key: string; name: string }) => [r.key, r.name])).toEqual([
       ['OWNER', 'Organization Owner'],
       ['MEMBER', 'Employee'],
@@ -30,11 +30,11 @@ describe('Roles (e2e, in-memory Prisma)', () => {
     expect(owner.permissions).toContain('org:delete');
     expect(res.body.custom).toEqual([]);
 
-    const sys = await f.http.get(`${f.base}/roles/system/member`).set(f.as(viewer.token)).expect(200);
+    const sys = await f.http.get(`${f.base}/roles/system/member`).set(f.as(admin.token)).expect(200);
     expect(sys.body).toMatchObject({ key: 'MEMBER', memberCount: 2 });
-    await f.http.get(`${f.base}/roles/system/god`).set(f.as(viewer.token)).expect(404);
+    await f.http.get(`${f.base}/roles/system/god`).set(f.as(admin.token)).expect(404);
 
-    const members = await f.http.get(`${f.base}/roles/system/MEMBER/members`).set(f.as(viewer.token)).expect(200);
+    const members = await f.http.get(`${f.base}/roles/system/MEMBER/members`).set(f.as(admin.token)).expect(200);
     expect(members.body.items.map((m: { email: string }) => m.email).sort()).toEqual(['employee@example.com', 'viewer@example.com']);
   });
 
@@ -131,7 +131,7 @@ describe('Roles (e2e, in-memory Prisma)', () => {
 
     await f.http.post(`${f.base}/teams`).set(f.as(employee.token)).send({ name: 'After' }).expect(201);
 
-    const members = await f.http.get(`${f.base}/roles/${roleId}/members?search=employee`).set(f.as(viewer.token)).expect(200);
+    const members = await f.http.get(`${f.base}/roles/${roleId}/members?search=employee`).set(f.as(admin.token)).expect(200);
     expect(members.body).toMatchObject({ total: 1, items: [{ email: 'employee@example.com', role: 'MEMBER', status: 'ACTIVE' }] });
 
     await f.http.delete(`${f.base}/roles/${roleId}/members/${employee.userId}`).set(f.as(admin.token)).expect(200);
@@ -172,7 +172,10 @@ describe('Roles (e2e, in-memory Prisma)', () => {
     expect(second.body.name).toBe('Support Leads (copy 2)');
   });
 
-  it('enforces permissions: employees are read only', async () => {
+  it('enforces permissions: employees neither read nor change roles', async () => {
+    await f.http.get(`${f.base}/roles`).set(f.as(employee.token)).expect(403);
+    await f.http.get(`${f.base}/roles/${roleId}`).set(f.as(employee.token)).expect(403);
+    await f.http.get(`${f.base}/roles/system/member`).set(f.as(viewer.token)).expect(403);
     await f.http.post(`${f.base}/roles`).set(f.as(employee.token)).send({ name: 'Nope' }).expect(403);
     await f.http.patch(`${f.base}/roles/${roleId}`).set(f.as(viewer.token)).send({ name: 'Nope' }).expect(403);
     await f.http.delete(`${f.base}/roles/${roleId}`).set(f.as(employee.token)).expect(403);

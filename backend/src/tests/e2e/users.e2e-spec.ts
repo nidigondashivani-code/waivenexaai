@@ -19,13 +19,16 @@ describe('Users (e2e, in-memory Prisma)', () => {
 
   beforeAll(async () => {
     f = await createFoundationApp();
+    await f.usePlan('business');
     admin = await f.member('admin@example.com', 'ADMIN');
     // An employee who looks after people: edits and exports them, but ranks below admins and owners.
     manager = await f.member('manager@example.com', 'MEMBER');
     for (const permission of ['member:update', 'member:export']) {
       await f.http.put(`${f.base}/permissions/users/${manager.userId}/overrides`).set(f.as(f.owner.token)).send({ permission, effect: 'ALLOW' }).expect(200);
     }
+    // An employee who may look people up but change nothing. Employees do not see the directory by default.
     viewer = await f.member('viewer@example.com', 'MEMBER');
+    await f.http.put(`${f.base}/permissions/users/${viewer.userId}/overrides`).set(f.as(f.owner.token)).send({ permission: 'member:read', effect: 'ALLOW' }).expect(200);
     const dept = await f.http.post(`${f.base}/departments`).set(f.as(f.owner.token)).send({ name: 'Sales' }).expect(201);
     deptId = dept.body.id;
   });
@@ -122,9 +125,13 @@ describe('Users (e2e, in-memory Prisma)', () => {
     expect(accepted.body).toMatchObject({ accessToken: expect.any(String), user: { email: 'new.hire@example.com', emailVerified: true } });
     expect(accepted.headers['set-cookie']).toBeDefined();
 
-    const me = await f.http.get(`${f.base}/users/${userId}`).set(f.as(accepted.body.accessToken)).expect(200);
+    // The new employee is in: they reach the organization, but the member directory stays closed to employees.
+    await f.http.get(f.base).set(f.as(accepted.body.accessToken)).expect(200);
+    await f.http.get(`${f.base}/users/${userId}`).set(f.as(accepted.body.accessToken)).expect(403);
+    const me = await f.http.get(`${f.base}/users/${userId}`).set(f.as(f.owner.token)).expect(200);
     expect(me.body).toMatchObject({ status: 'ACTIVE', joinedAt: expect.any(String) });
-    expect(me.body.effectivePermissions).toContain('member:read');
+    expect(me.body.effectivePermissions).toContain('ai:access');
+    expect(me.body.effectivePermissions).not.toContain('member:read');
 
     // Single use.
     await f.http.get(`${API}/invitations/preview?token=${token}`).expect(410)
@@ -141,14 +148,14 @@ describe('Users (e2e, in-memory Prisma)', () => {
     expect(preview.body.accountExists).toBe(true);
     await f.http.post(`${API}/invitations/accept-new`).send({ token, name: 'X', password: STRONG_PASSWORD }).expect(409)
       .expect(({ body }) => expect(body.code).toBe('ACCOUNT_EXISTS'));
-    await f.http.get(`${f.base}/users`).set(f.as(other.token)).expect(403)
+    await f.http.get(f.base).set(f.as(other.token)).expect(403)
       .expect(({ body }) => expect(body.code).toBe('INVITATION_PENDING'));
 
     await f.http.post(`${API}/invitations/accept`).set(f.as(viewer.token)).send({ token }).expect(403)
       .expect(({ body }) => expect(body.code).toBe('INVITATION_EMAIL_MISMATCH'));
     const ok = await f.http.post(`${API}/invitations/accept`).set(f.as(other.token)).send({ token }).expect(200);
     expect(ok.body).toMatchObject({ success: true, organization: { id: f.orgId } });
-    await f.http.get(`${f.base}/users`).set(f.as(other.token)).expect(200);
+    await f.http.get(f.base).set(f.as(other.token)).expect(200);
   });
 
   it('rejects duplicate invitations, resends and revokes', async () => {
@@ -367,7 +374,11 @@ describe('Users (e2e, in-memory Prisma)', () => {
     expect(f.db.tables.user.some((u) => u.id === manager.userId)).toBe(true);
   });
 
-  it('forbids writes for employees', async () => {
+  it('forbids writes for employees, and reading the directory without member:read', async () => {
+    const plain = await f.member('plain@example.com', 'MEMBER');
+    await f.http.get(`${f.base}/users`).set(f.as(plain.token)).expect(403);
+    await f.http.get(`${f.base}/users/lookup?search=admin`).set(f.as(plain.token)).expect(403);
+    await f.http.get(`${f.base}/users/${plain.userId}`).set(f.as(plain.token)).expect(403);
     await f.http.post(`${f.base}/users/invite`).set(f.as(viewer.token)).send({ email: 'z@example.com' }).expect(403);
     await f.http.post(`${f.base}/users`).set(f.as(viewer.token)).send({ email: 'z@example.com', firstName: 'Z', lastName: 'Z' }).expect(403);
     await f.http.patch(`${f.base}/users/${admin.userId}`).set(f.as(viewer.token)).send({ jobTitle: 'x' }).expect(403);

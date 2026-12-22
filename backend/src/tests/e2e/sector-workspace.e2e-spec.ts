@@ -4,6 +4,7 @@ import { STRONG_PASSWORD } from '../support/auth-harness.js';
 
 type Person = { token: string; userId: string };
 const KNOWLEDGE = { faqs: true, documents: true, policies: false, websiteUrl: null };
+const BUILDER_PERMISSIONS = ['voice:create', 'voice:delete', 'voice:publish'];
 const SETTINGS = { pitch: 0, speed: 1, stability: 0.4, similarity: 0.8, style: 0.1, volume: 0.9, pauseMs: 0, emotion: 'neutral', speakerBoost: true };
 
 /**
@@ -34,6 +35,7 @@ describe('Sector workspace (e2e, in-memory Prisma)', () => {
     delete process.env.ELEVENLABS_API_KEY;
     jest.spyOn(globalThis, 'fetch').mockImplementation(async () => { throw new TypeError('offline'); });
     f = await createFoundationApp();
+    await f.usePlan('business');
     for (const name of ['Sales', 'Support']) {
       dept[name] = (await f.http.post(`${f.base}/departments`).set(f.as(f.owner.token)).send({ name }).expect(201)).body.id;
     }
@@ -43,6 +45,15 @@ describe('Sector workspace (e2e, in-memory Prisma)', () => {
     const provider = (await f.http.get(v('/providers')).set(f.as(f.owner.token)).expect(200)).body.items[0];
     await f.db.voice.create({ data: { organizationId: f.orgId, providerId: provider.id, providerVoiceId: 'el_rachel', name: 'Rachel', languages: ['en-US'] } });
     people.unassigned = await f.member('unassigned@example.com', 'MEMBER');
+    // The Employee base role only reads voice and knowledge. The owner lets these employees build,
+    // delete and publish voice resources (knowledge sources of the voice module ride on voice:create).
+    // Which agents, voices and knowledge they may then touch is still decided by their department,
+    // and that is what the tests below assert.
+    for (const person of Object.values(people)) {
+      for (const permission of BUILDER_PERMISSIONS) {
+        await f.http.put(`${f.base}/permissions/users/${person.userId}/overrides`).set(f.as(f.owner.token)).send({ permission, effect: 'ALLOW' }).expect(200);
+      }
+    }
   });
 
   afterAll(async () => {

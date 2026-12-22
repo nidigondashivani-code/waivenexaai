@@ -576,7 +576,7 @@ catalog in `src/common/services/events/event-catalog.ts`). Activity logs, webhoo
 | Integrations | `integrations` | 16-provider catalog, encrypted credentials, generic OAuth2 (PKCE), test/reconnect/disconnect |
 | Notifications | `notifications` | in-app center, per-category channel preferences, email/SMS/WhatsApp (Twilio), event rules |
 | Storage | `storage` | local driver (S3-ready interface), plan quota, categories, checksums |
-| Billing | `billing` | plans in code (`billing/plans.ts`), subscription, invoices, payments, payment methods, coupons, usage; manual / Stripe / Razorpay |
+| Billing | `billing` | plans in the `subscription_plans` table (defaults in `billing/plans.ts`), free trial, Razorpay subscriptions, subscription, invoices, payments, payment methods, coupons, usage; manual / Stripe / Razorpay |
 | Security | `security`, `/auth/mfa`, `/sso` | TOTP 2FA + recovery codes, password policy, sessions, login history, IP rules, domains, OIDC SSO, security score |
 | Settings | `settings/ai` | AI defaults stored for future modules (model, temperature, prompt, guardrails…) |
 | Activity / Audit | `activity`, `audit` | filters, detail, CSV export |
@@ -789,6 +789,109 @@ can change credits and limits). Plan keys are `free`, `starter`, `growth` and `e
 | GET, PATCH | `/platform/plans`, `/platform/plans/:planKey` | Credits, limits, features, `active` |
 | GET | `/platform/audit-logs` | Audit logs of every organization |
 | GET, PUT | `/platform/settings` | Free-form platform settings |
+
+
+## Subscriptions: free trial and Razorpay billing
+
+Every new organization starts on a **2-day free trial** (plan key `free`): 1,000 credits, 50 voice
+minutes, 1 voice agent, 1 user and 10 knowledge documents. Starting the trial never calls a payment
+gateway. When the trial ends the subscription becomes `EXPIRED` and premium features answer
+`402 TRIAL_EXPIRED` ("Your free trial has expired. Upgrade your plan.") until a plan is bought.
+
+**Plans** live in the `subscription_plans` table (price, currency, billing cycle, trial days, credits,
+voice minutes, user / agent / document limits, features, Razorpay plan id). `DEFAULT_PLANS` in
+`src/constants/billing/plans.ts` is only what an empty database is seeded with; platform
+administrators change plans with `PATCH /api/v1/platform/plans/:planKey`. Changing a price clears the
+stored Razorpay plan id, so the next checkout creates a new plan at Razorpay.
+
+**Statuses.** The database enum keeps its older names; the API also returns `state` in the customer
+wording: `TRIALING` → `TRIAL`, `ACTIVE`, `EXPIRED`, `CANCELED` → `CANCELLED`, `PAUSED`,
+`PAST_DUE` → `PAYMENT_FAILED`.
+
+### Setup
+
+```
+BILLING_PROVIDER=razorpay
+RAZORPAY_KEY_ID=rzp_test_...        # public: sent to the browser for Razorpay Checkout
+RAZORPAY_KEY_SECRET=...             # server only
+RAZORPAY_WEBHOOK_SECRET=...         # server only: the secret typed into the Razorpay webhook form
+```
+
+In the Razorpay dashboard add a webhook to `https://<api host>/api/webhooks/razorpay` with the same
+secret and these events: `subscription.authenticated`, `subscription.activated`,
+`subscription.charged`, `subscription.pending`, `subscription.halted`, `subscription.paused`,
+`subscription.resumed`, `subscription.cancelled`, `subscription.completed`, `payment.failed`.
+
+### Flow
+
+1. `POST /api/subscription/create` `{ planKey, billingCycle? }` (owner). The server finds or creates
+   the plan at Razorpay, creates a Razorpay subscription and returns
+   `{ status: "checkout_required", checkout: { keyId, subscriptionId, amount, currency, ... } }`.
+2. The browser opens Razorpay Checkout with `key: keyId` and `subscription_id: subscriptionId`.
+3. On success the browser posts `razorpay_payment_id`, `razorpay_subscription_id` and
+   `razorpay_signature` to `POST /api/subscription/verify`. The server checks the signature with the
+   key secret, reads the subscription from Razorpay and activates the plan.
+4. Razorpay also calls the webhook. `subscription.charged` activates or renews the plan for the period
+   Razorpay reports, records a paid invoice and a payment, and allocates the plan's credits. Either
+   step 3 or step 4 is enough, and applying both changes nothing twice.
+
+Cancelling (`POST /api/subscription/cancel`) stops renewal at Razorpay at the end of the paid period;
+the plan then expires. An upgrade is a new checkout: when its first payment is verified the previous
+Razorpay subscription is cancelled. There is no proration with Razorpay subscriptions.
+
+### Endpoints
+
+All paths exist under `/api` (answers wrapped in `{ success, message, data }`) and `/api/v1` (raw).
+The organization comes from the `x-organization-id` header, or use the
+`/organizations/:organizationId/billing/subscription/...` form.
+
+| Method and path | Who | What |
+|---|---|---|
+| `GET /plans` | anyone | Active plans from the database |
+| `GET /subscription/current` | `billing:read` | Plan, state, trial days left, next billing date, credits, gateway key id |
+| `POST /subscription/create` | `billing:manage` (owner) | Start a checkout for a paid plan |
+| `POST /subscription/verify` | `billing:manage` | Confirm a Razorpay Checkout payment |
+| `POST /subscription/upgrade` | `billing:manage` | Same as create, for an existing paid plan |
+| `POST /subscription/cancel` | `billing:manage` | Stop renewal |
+| `GET /subscription/payments` | `billing:read` | Payment transactions (gateway audit trail) |
+| `GET /credits/balance` | `org:read` (every member) | Credit wallet |
+| `GET /credits/history`, `/credits/usage?range=daily\|weekly\|monthly` | `credits:read` | Transactions, usage over time |
+| `POST /webhooks/razorpay` | Razorpay (signature) | Subscription and payment events |
+
+Employees have neither `billing:read` nor `credits:read`: they see the credit balance only.
+
+### Security
+
+- A plan is activated only from a verified source: a checkout signature (HMAC-SHA256 of
+  `payment_id|subscription_id` with the key secret) or a webhook whose body matches
+  `X-Razorpay-Signature` (HMAC-SHA256 of the raw body with the webhook secret).
+- A webhook is applied to the organization that opened that subscription on this server
+  (`payment_transactions` row `checkout.created`); nothing in the payload can redirect it. Events
+  for unknown subscriptions are acknowledged and ignored.
+- Each delivery is applied once (`payment_transactions.eventId` is unique).
+- Every checkout, charge, failure and state change is written to `payment_transactions` and to the
+  audit log.
+
+### Trial expiry
+
+`TrialExpiryWorker` runs hourly (and shortly after start-up) and marks finished trials and cancelled
+plans past their end `EXPIRED`. Access does not depend on it: every check compares the end date, so
+a trial stops at the exact time. It uses an interval timer like the other workers, not node-cron.
+
+### Limits and credits
+
+`PlanAccessService.assertCanAdd` refuses a new user, voice agent or knowledge document beyond the
+plan's maximum (`402 USER_LIMIT_REACHED`, `AGENT_LIMIT_REACHED`, `DOCUMENT_LIMIT_REACHED`).
+`CreditService.assertAvailable` runs before every AI action (`402 INSUFFICIENT_CREDITS`,
+"Insufficient credits. Please upgrade your plan.") and `charge` records the usage afterwards.
+
+### Tests
+
+```
+npm test -- src/tests/e2e/subscription-razorpay src/tests/e2e/subscription-lifecycle src/tests/e2e/billing
+```
+
+They run against the in-memory database with Razorpay's HTTP API mocked; no keys are needed.
 
 ## Project layout
 

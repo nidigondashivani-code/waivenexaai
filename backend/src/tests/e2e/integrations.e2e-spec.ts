@@ -39,7 +39,7 @@ describe('Integrations (e2e, in-memory Prisma)', () => {
   });
 
   it('lists the provider catalog with connection status, search and category filters', async () => {
-    const res = await f.http.get(`${f.base}/integrations`).set(f.as(member.token)).expect(200);
+    const res = await f.http.get(`${f.base}/integrations`).set(f.as(admin.token)).expect(200);
     const keys = res.body.map((p: { key: string }) => p.key);
     expect(keys).toEqual([
       'google', 'microsoft', 'slack', 'microsoft-teams', 'zoom', 'meta', 'whatsapp', 'twilio', 'stripe', 'razorpay',
@@ -51,11 +51,11 @@ describe('Integrations (e2e, in-memory Prisma)', () => {
     expect(stripe.fields[0].pattern).toBeUndefined();
     expect(res.body.find((p: { key: string }) => p.key === 'slack').oauthConfigured).toBe(false);
 
-    const payments = await f.http.get(`${f.base}/integrations?category=payments`).set(f.as(member.token)).expect(200);
+    const payments = await f.http.get(`${f.base}/integrations?category=payments`).set(f.as(admin.token)).expect(200);
     expect(payments.body.map((p: { key: string }) => p.key)).toEqual(['stripe', 'razorpay']);
-    const search = await f.http.get(`${f.base}/integrations?search=teams`).set(f.as(member.token)).expect(200);
+    const search = await f.http.get(`${f.base}/integrations?search=teams`).set(f.as(admin.token)).expect(200);
     expect(search.body.map((p: { key: string }) => p.key)).toEqual(['microsoft-teams']);
-    await f.http.get(`${f.base}/integrations/nope`).set(f.as(member.token)).expect(404)
+    await f.http.get(`${f.base}/integrations/nope`).set(f.as(admin.token)).expect(404)
       .expect(({ body }) => expect(body.code).toBe('INTEGRATION_NOT_FOUND'));
   });
 
@@ -106,7 +106,7 @@ describe('Integrations (e2e, in-memory Prisma)', () => {
     expect(row.credentialsEnc).toMatch(/^v1\./);
     expect(row.credentialsEnc).not.toContain(STRIPE_KEY);
 
-    const list = await f.http.get(`${f.base}/integrations`).set(f.as(member.token)).expect(200);
+    const list = await f.http.get(`${f.base}/integrations`).set(f.as(admin.token)).expect(200);
     expect(JSON.stringify(list.body)).not.toContain(STRIPE_KEY);
     expect(list.body.find((p: { key: string }) => p.key === 'stripe').connection.status).toBe('CONNECTED');
   });
@@ -211,13 +211,19 @@ describe('Integrations (e2e, in-memory Prisma)', () => {
     expect(new URL(denied.headers.location!).searchParams.get('result')).toBe('error');
   });
 
-  it('enforces permissions: members read, only integration managers change', async () => {
-    await f.http.get(`${f.base}/integrations`).set(f.as(member.token)).expect(200);
+  it('enforces permissions: employees read only when granted integration:read, only integration managers change', async () => {
+    await f.http.get(`${f.base}/integrations`).set(f.as(member.token)).expect(403);
+    await f.http.get(`${f.base}/integrations/stripe`).set(f.as(member.token)).expect(403);
     await f.http.post(`${f.base}/integrations/stripe/connect`).set(f.as(member.token)).send({ fields: { secretKey: STRIPE_KEY } }).expect(403);
     await f.http.post(`${f.base}/integrations/stripe/test`).set(f.as(member.token)).expect(403);
     await f.http.delete(`${f.base}/integrations/stripe`).set(f.as(member.token)).expect(403);
-    // Every base role may read integrations now; integration:read is still enforced for someone it was taken from.
+    // Employees do not read integrations by default. Granting integration:read lets one read (never change);
+    // taking it away again closes the catalog.
     const viewer = await f.member('viewer@example.com', 'MEMBER');
+    await f.http.put(`${f.base}/permissions/users/${viewer.userId}/overrides`).set(f.as(f.owner.token)).send({ permission: 'integration:read', effect: 'ALLOW' }).expect(200);
+    const list = await f.http.get(`${f.base}/integrations`).set(f.as(viewer.token)).expect(200);
+    expect(JSON.stringify(list.body)).not.toContain(STRIPE_KEY);
+    await f.http.post(`${f.base}/integrations/stripe/test`).set(f.as(viewer.token)).expect(403);
     await f.http.put(`${f.base}/permissions/users/${viewer.userId}/overrides`).set(f.as(f.owner.token)).send({ permission: 'integration:read', effect: 'DENY' }).expect(200);
     await f.http.get(`${f.base}/integrations`).set(f.as(viewer.token)).expect(403);
   });

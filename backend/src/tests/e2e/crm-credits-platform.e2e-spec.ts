@@ -114,7 +114,7 @@ describe('CRM, credits, analytics and platform (e2e, in-memory Prisma)', () => {
 
   // ── Leads ─────────────────────────────────────────────────────────────
 
-  it('creates leads: the owner assigns, employees keep the leads they bring in', async () => {
+  it('creates leads: the owner assigns, employees add leads only when allowed and keep the ones they bring in', async () => {
     const res = await f.http
       .post(`${f.base}/leads`)
       .set(f.as(f.owner.token))
@@ -123,6 +123,9 @@ describe('CRM, credits, analytics and platform (e2e, in-memory Prisma)', () => {
     leadId = res.body.id;
     expect(res.body).toMatchObject({ name: 'Jordan Buyer', email: 'jordan@globex.com', status: 'NEW', priority: 'HIGH', closed: false, assignedEmployee: { id: alice.userId } });
 
+    // Creating leads stays with the owner: an employee needs lead:create granted first.
+    await f.http.post(`${f.base}/leads`).set(f.as(bob.token)).send({ name: 'Walk-in customer' }).expect(403);
+    await f.http.put(`${f.base}/permissions/users/${bob.userId}/overrides`).set(f.as(f.owner.token)).send({ permission: 'lead:create', effect: 'ALLOW' }).expect(200);
     const own = await f.http.post(`${f.base}/leads`).set(f.as(bob.token)).send({ name: 'Walk-in customer' }).expect(201);
     expect(own.body.assignedEmployee).toMatchObject({ id: bob.userId });
     // An employee cannot hand a lead to someone else.

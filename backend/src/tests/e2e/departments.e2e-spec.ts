@@ -58,14 +58,14 @@ describe('Departments (e2e, in-memory Prisma)', () => {
     for (const name of ['Engineering', 'Finance', 'Marketing']) {
       await f.http.post(`${f.base}/departments`).set(f.as(f.owner.token)).send({ name }).expect(201);
     }
-    const page = await f.http.get(`${f.base}/departments?pageSize=2&page=1`).set(f.as(viewer.token)).expect(200);
+    const page = await f.http.get(`${f.base}/departments?pageSize=2&page=1`).set(f.as(manager.token)).expect(200);
     expect(page.body).toMatchObject({ total: 4, page: 1, pageSize: 2, pageCount: 2 });
     expect(page.body.items.map((d: { name: string }) => d.name)).toEqual(['Customer Success', 'Engineering']);
 
-    const search = await f.http.get(`${f.base}/departments?search=fin`).set(f.as(viewer.token)).expect(200);
+    const search = await f.http.get(`${f.base}/departments?search=fin`).set(f.as(manager.token)).expect(200);
     expect(search.body.items.map((d: { name: string }) => d.name)).toEqual(['Finance']);
 
-    const desc = await f.http.get(`${f.base}/departments?sort=name&order=desc&pageSize=1`).set(f.as(viewer.token)).expect(200);
+    const desc = await f.http.get(`${f.base}/departments?sort=name&order=desc&pageSize=1`).set(f.as(manager.token)).expect(200);
     expect(desc.body.items[0].name).toBe('Marketing');
   });
 
@@ -80,8 +80,10 @@ describe('Departments (e2e, in-memory Prisma)', () => {
     expect(res.body.memberCount).toBe(2);
   });
 
-  it('enforces permissions: employees read only, admins and owners create, update and delete', async () => {
-    await f.http.get(`${f.base}/departments/${deptId}`).set(f.as(viewer.token)).expect(200);
+  it('enforces permissions: employees have no department access, admins and owners read, create, update and delete', async () => {
+    await f.http.get(`${f.base}/departments/${deptId}`).set(f.as(viewer.token)).expect(403);
+    await f.http.get(`${f.base}/departments`).set(f.as(viewer.token)).expect(403);
+    await f.http.get(`${f.base}/departments/${deptId}`).set(f.as(manager.token)).expect(200);
     await f.http.post(`${f.base}/departments`).set(f.as(viewer.token)).send({ name: 'Nope' }).expect(403);
     await f.http.patch(`${f.base}/departments/${deptId}`).set(f.as(viewer.token)).send({ description: 'Nope' }).expect(403);
     await f.http.patch(`${f.base}/departments/${deptId}`).set(f.as(manager.token)).send({ description: 'Updated' }).expect(200);
@@ -90,12 +92,14 @@ describe('Departments (e2e, in-memory Prisma)', () => {
 
   it('honours custom roles and per-user overrides (cache invalidated on change)', async () => {
     const role = await f.db.role.create({
-      data: { organizationId: f.orgId, key: 'org-designer', name: 'Org designer', permissions: ['department:create'] },
+      data: { organizationId: f.orgId, key: 'org-designer', name: 'Org designer', permissions: ['department:read', 'department:create'] },
     });
     await f.db.userRole.create({ data: { organizationId: f.orgId, userId: viewer.userId, roleId: role.id } });
     const app = f.app.get((await import('#app/services/rbac/permission-resolver.service.js')).PermissionResolver);
     await app.invalidate(f.orgId);
     await f.http.post(`${f.base}/departments`).set(f.as(viewer.token)).send({ name: 'Design' }).expect(201);
+    // The custom role is the employee's only source of department:read; a DENY override beats it.
+    await f.http.get(`${f.base}/departments`).set(f.as(viewer.token)).expect(200);
 
     await f.db.userPermission.create({
       data: { organizationId: f.orgId, userId: viewer.userId, permission: 'department:read', effect: 'DENY' },

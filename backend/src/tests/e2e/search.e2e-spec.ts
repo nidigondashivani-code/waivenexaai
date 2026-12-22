@@ -76,6 +76,13 @@ describe('Global search (e2e, in-memory Prisma)', () => {
   });
 
   it('filters by the caller’s permissions', async () => {
+    // An employee holds none of the directory read permissions by default, so nothing is searchable.
+    const bare = await search(viewer.token, 'q=nova').expect(200);
+    expect(bare.body.results).toEqual([]);
+    // Each record type appears once its read permission is granted; API keys and webhooks stay hidden.
+    for (const permission of ['member:read', 'team:read', 'department:read', 'workspace:read', 'integration:read', 'storage:read', 'role:read']) {
+      await f.http.put(`${f.base}/permissions/users/${viewer.userId}/overrides`).set(f.as(f.owner.token)).send({ permission, effect: 'ALLOW' }).expect(200);
+    }
     const res = await search(viewer.token, 'q=nova').expect(200);
     const types = new Set((res.body.results as Result[]).map((r) => r.type));
     expect([...types].sort()).toEqual(['department', 'file', 'integration', 'role', 'team', 'user', 'workspace']);
