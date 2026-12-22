@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import { Badge, Button, Card, Input, Sheet, SheetContent, SheetDescription, SheetTitle, Skeleton, cn } from "@wavenexa/ui";
 import { useRouter } from "@/shared/controllers/router";
+import { Logo } from "@/components/branding/Logo";
 import { formatDate, formatNumber } from "@/shared";
 import {
   useAdminAuditLogs,
@@ -121,8 +122,8 @@ export default function SuperAdminPage() {
   const sidebarContent = (
     <>
       <div className="flex h-16 shrink-0 items-center gap-2.5 border-b border-slate-200 px-5 pr-12 lg:pr-5">
-        <div className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary text-white">
-          <Shield className="size-4" />
+        <div className="shrink-0">
+          <Logo size="sm" showWordmark={false} />
         </div>
         <div className="min-w-0 group-data-[collapsed=true]/platform:sr-only">
           <p className="truncate text-sm font-bold leading-none text-slate-900">GAVOX AI</p>

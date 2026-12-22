@@ -1,6 +1,7 @@
 import * as React from "react";
-import { Shield, Lock, Mail } from "lucide-react";
+import { Lock, Mail } from "lucide-react";
 import { Alert, Button, Card, FormField, Input } from "@wavenexa/ui";
+import { Logo } from "@/components/branding/Logo";
 import { request, tokenStore, ApiError } from "@/services/api/client";
 import { useRouter } from "@/shared/controllers/router";
 
@@ -39,9 +40,7 @@ export default function SuperAdminLoginPage() {
     <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
       <Card className="w-full max-w-md bg-white p-7 shadow-lg">
         <div className="flex items-center gap-3">
-          <div className="grid size-10 place-items-center rounded-xl bg-primary text-white">
-            <Shield className="size-5" aria-hidden />
-          </div>
+          <Logo size="md" showWordmark={false} />
           <div>
             <h1 className="text-xl font-bold text-slate-900">GAVOX AI Super Admin</h1>
             <p className="text-xs text-slate-500">Platform owner sign-in (separate from organization accounts)</p>
