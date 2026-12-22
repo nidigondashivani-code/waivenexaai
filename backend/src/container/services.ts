@@ -310,13 +310,13 @@ export function createServices({ config, prisma, mail, repositories: r }: Servic
   const agentDraftsService = new AgentDraftsService(unitOfWork, r.voiceAgentsRepository, voiceAgentVoiceService, auditService, planAccessService);
   const voiceAgentBrainService = new VoiceAgentBrainService(r.voiceAgentsRepository, llmService, settingsService, voiceSpeechService, knowledgeService, creditService);
   const voiceOptionsService = new VoiceOptionsService(r.voiceOptionsRepository, unitOfWork, voiceLibraryService, auditService);
-  const voiceCallsService = new VoiceCallsService(r.voiceCallsRepository, voiceOptionsService, auditService, creditService, prisma);
+  const voiceCallsService = new VoiceCallsService(r.voiceCallsRepository, voiceOptionsService, auditService, creditService, prisma, planAccessService);
   const voiceCatalogService = new VoiceCatalogService(r.voiceCatalogRepository, unitOfWork, auditService);
   const voiceClonesService = new VoiceClonesService(r.voiceClonesRepository, voiceProviderManager, voiceLibraryService, cacheService, auditService, planAccessService);
   const voiceDashboardService = new VoiceDashboardService(r.voiceReportsRepository, voiceCallsService, cacheService);
   const voiceSectorsService = new VoiceSectorsService(r.voiceSectorsRepository, auditService);
   const voiceGenerationsService = new VoiceGenerationsService(voiceUsageService, voiceAudioStorage);
-  const voiceHistoryService = new VoiceHistoryService(r.voiceHistoryRepository, voiceOptionsService, auditService);
+  const voiceHistoryService = new VoiceHistoryService(r.voiceHistoryRepository, voiceOptionsService, auditService, planAccessService);
   const voiceMetricsService = new VoiceMetricsService(r.voiceReportsRepository, cacheService);
   const voicePresetsService = new VoicePresetsService(r.voicePresetsRepository, unitOfWork, auditService);
   const voiceProvidersService = new VoiceProvidersService(r.voiceProvidersRepository, voiceProviderManager, voiceLibraryService, voiceUsageService, encryptionService, auditService);

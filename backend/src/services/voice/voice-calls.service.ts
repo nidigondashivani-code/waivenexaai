@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { VoiceOptionsService } from './voice-options.service.js';
 import { AuditService } from '#app/services/audit/audit.service.js';
 import type { CreditService } from '#app/services/billing/credit.service.js';
+import type { PlanAccessService } from '#app/services/billing/plan-access.service.js';
 import type { PrismaService } from '#app/prisma/prisma.service.js';
 import { paginated } from '#app/dto/common/pagination.js';
 import type { CallQueryDto } from '#app/dto/voice/call-query.dto.js';
@@ -28,6 +29,7 @@ export class VoiceCallsService {
     private readonly audit: AuditService,
     private readonly credits?: CreditService,
     private readonly prisma?: PrismaService,
+    private readonly planAccess?: PlanAccessService,
   ) {}
 
   private async provider(organizationId: string) {
@@ -80,6 +82,7 @@ export class VoiceCallsService {
 
   // The UI uses simulated telephony. No provider or carrier request is issued.
   async outbound(organizationId: string, raw: unknown, userId?: string | null) {
+    await this.planAccess?.assertCallAccess(organizationId);
     const parsed = z.strictObject({ agentId: z.uuid(), customerName: z.string().trim().min(2).max(80),
       to: z.string().trim().regex(/^[+][0-9][0-9 ().-]{6,18}[0-9]$/), scheduledAt: z.iso.datetime({ offset: true }).nullish() }).safeParse(raw);
     if (!parsed.success) throw voiceError(400, 'VALIDATION_FAILED', 'Check the number, name, agent and scheduled time.');
@@ -104,6 +107,7 @@ export class VoiceCallsService {
   }
 
   async inbound(organizationId: string, raw: unknown, userId?: string | null) {
+    await this.planAccess?.assertCallAccess(organizationId);
     const parsed = z.strictObject({ from: z.string().max(40).optional(), language: z.string().max(32).default('en-US'),
       intent: z.string().max(100).optional(), customerName: z.string().max(80).optional(), vip: z.boolean().optional() }).safeParse(raw);
     if (!parsed.success) throw voiceError(400, 'VALIDATION_FAILED', 'Invalid inbound simulation.');
@@ -169,12 +173,14 @@ export class VoiceCallsService {
   }
 
   async list(organizationId: string, q: CallQueryDto) {
+    await this.planAccess?.assertCallAccess(organizationId);
     if (q.from && q.to && q.from > q.to) throw voiceError(400, 'VALIDATION_FAILED', 'Invalid date range.');
     const [rows, total] = await this.repo.page(organizationId, q);
     return paginated(rows.map(view), total, q);
   }
 
   async live(organizationId: string) {
+    await this.planAccess?.assertCallAccess(organizationId);
     const load = async (status: CallStatus) => {
       const rows = await this.repo.byStatus(organizationId, status);
       for (const row of rows) await this.meterActiveCall(organizationId, row);
@@ -187,6 +193,7 @@ export class VoiceCallsService {
   }
 
   async recent(organizationId: string) {
+    await this.planAccess?.assertCallAccess(organizationId);
     const rows = await this.repo.recent(organizationId);
     return rows.map(view);
   }

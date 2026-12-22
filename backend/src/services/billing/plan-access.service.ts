@@ -75,6 +75,28 @@ export class PlanAccessService {
     }
   }
 
+  /** Call before starting a call or viewing call conversations/recordings: Free Trial stops after 5 calls. */
+  async assertCallAccess(organizationId: string, db?: DbClient): Promise<void> {
+    const limit = 5;
+    const sub = await this.repo.subscription(organizationId, db);
+    const access = subscriptionAccess(sub);
+    if (!access.usable) throw new HttpException({ message: access.message!, code: access.code! }, 402);
+    const planKey = sub?.planKey ?? 'free';
+    if (planKey === 'free') {
+      const used = await this.repo.countResource(organizationId, 'calls', db);
+      if (used >= limit) {
+        throw new HttpException(
+          {
+            message: `Free Trial is limited to ${limit} calls. Upgrade your plan to continue using Calling, Call Conversations, and Recordings.`,
+            code: 'CALL_LIMIT_REACHED',
+            details: { resource: 'calls', limit, used, planKey },
+          },
+          402,
+        );
+      }
+    }
+  }
+
   /** Call before adding one user, agent or document: 402 when the plan is expired or already at its maximum. */
   async assertCanAdd(organizationId: string, resource: PlanResource, db?: DbClient): Promise<void> {
     const sub = await this.repo.subscription(organizationId, db);

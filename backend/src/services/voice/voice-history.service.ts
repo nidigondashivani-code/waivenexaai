@@ -4,6 +4,7 @@ import type { ConversationQueryDto, HistoryQueryDto } from '#app/dto/voice/call-
 import { voiceError } from '#app/services/voice/exceptions/voice-http.exception.js';
 import { VoiceHistoryRepository, type DateBounds, type SessionHeaderRow } from '#app/repositories/voice/voice-history.repository.js';
 import { VoiceOptionsService } from './voice-options.service.js';
+import type { PlanAccessService } from '#app/services/billing/plan-access.service.js';
 
 function summary(row: SessionHeaderRow) {
   const { customerName, customerPhone, sentiment, sentimentScore, _count, ...fields } = row;
@@ -22,14 +23,21 @@ function range(q: HistoryQueryDto): DateBounds {
 const redact = (value: string) => value.replace(/[^\s@]+@[^\s@]+\.[a-z]{2,}/gi, '[email]').replace(/\+?\d[\d\s-]{6,}\d/g, '[number]');
 
 export class VoiceHistoryService {
-  constructor(private readonly repo: VoiceHistoryRepository, private readonly settings: VoiceOptionsService, private readonly audit: AuditService) {}
+  constructor(
+    private readonly repo: VoiceHistoryRepository,
+    private readonly settings: VoiceOptionsService,
+    private readonly audit: AuditService,
+    private readonly planAccess?: PlanAccessService,
+  ) {}
 
   async sessions(organizationId: string, q: ConversationQueryDto) {
+    await this.planAccess?.assertCallAccess(organizationId);
     const [rows, total] = await this.repo.sessionPage(organizationId, q, range(q));
     return paginated(rows.map(summary), total, q);
   }
 
   async session(organizationId: string, id: string) {
+    await this.planAccess?.assertCallAccess(organizationId);
     const result = await this.repo.findSession(organizationId, id);
     if (!result) throw voiceError(404, 'CONVERSATION_NOT_FOUND', 'Conversation not found.');
     const { recordings, transcripts, decisions, sentimentTimeline, ...row } = result;
@@ -49,6 +57,7 @@ export class VoiceHistoryService {
   }
 
   async recordings(organizationId: string, q: HistoryQueryDto) {
+    await this.planAccess?.assertCallAccess(organizationId);
     const [rows, total] = await this.repo.recordingPage(organizationId, q, range(q));
     return paginated(rows.map(r => {
       const person = r.session ?? r.call;
@@ -62,6 +71,7 @@ export class VoiceHistoryService {
   }
 
   async totals(organizationId: string) {
+    await this.planAccess?.assertCallAccess(organizationId);
     const [totals, options] = await Promise.all([
       this.repo.recordingTotals(organizationId),
       this.settings.get(organizationId),
