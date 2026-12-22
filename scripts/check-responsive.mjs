@@ -181,42 +181,49 @@ try {
       await measure(path,"landscape");
     }
   }
-  await visit("/");
-  await resize(1920, 900);
-  for (const id of ["platform", "products", "pricing", "faq", "pricing", "products", "platform"]) {
-    await run(`document.getElementById("${id}")?.scrollIntoView({behavior:"instant"})`);
-    await wait(300);
-    const active = await run(`document.querySelector('nav[aria-label="Main"] [aria-current="location"]')?.textContent.trim().toLowerCase()`);
-    console.log("SCROLL",id,active);
-    if (active !== id) failures++;
-  }
-  const products=await run('Array.from(document.querySelectorAll("ul[aria-label=Products] a"),a=>a.pathname)');
-  if(!focused) for(const p of [...new Set(products??[])].slice(0,quick?1:12))await visit(p);
-  if(!focused) for(const p of ["/login","/register","/forgot-password","/reset-password","/verify-email"])await visit(p);
-  // Match the owner fixture in dashboards.smoke.test.tsx. Only the temporary
-  // mock profile changes. The application has no separate manager account.
-  for(const role of knowledgeOnly ? ["owner"] : ["superadmin","owner","employee"]){
-    const ok=await run(`(async()=>{
-      localStorage.clear();
-      const {signIn}=await import("/src/services/mock/auth.ts");
-      const {getDb}=await import("/src/services/mock/db.ts");
-      const email="${role==="owner"?"superadmin":role}@waivenexa.ai";
-      if("${role}"==="owner") getDb().accounts.find(a=>a.email===email).appRole=null;
-      document.cookie="wn_authed=1; Path=/";
-      return signIn(email,"Vitest-only-1!",true).ok;
-    })()`);
-    if(!ok) throw Error("Mock sign-in failed: "+role);
-    console.log("ROLE",role);
-    const homes={superadmin:"/platform/dashboard",owner:"/dashboard/admin",employee:"/dashboard/employee"};
-    await visit(homes[role]);
-    if(role==="superadmin") continue;
-    const knowledge = await run(`import("/src/features/knowledge-platform/models/constants/navigation.ts").then(({knowledgePages,knowledgePath})=>Object.keys(knowledgePages).filter(section=>section!=="dashboard").map(section=>knowledgePath+"/"+section))`);
-    if(!knowledge?.length) throw Error("Missing knowledge navigation");
-    const routes=knowledgeOnly ? knowledge : focused ? ["/dashboard","/dashboard/developer","/dashboard/voice/analytics","/dashboard/voice/agents/new","/dashboard/voice/knowledge","/dashboard/voice/cloning"] :
-      [...pages,...knowledge,"/dashboard/billing?tab=plans","/dashboard/voice/calls?tab=history"];
-    for(const p of role==="owner" ? routes : ["/dashboard"])await visit(p);
-  }
-  console.log({checks,failures});
-  if(failures)process.exitCode=1;
+  if(process.argv.includes("--pricing")){
+    const {checkPricing}=await import("./check-pricing.mjs");
+    await checkPricing({call,run,resize,base,wait});
+  } else await checkApp();
   ws.close();
+
+  async function checkApp(){
+    await visit("/");
+    await resize(1920, 900);
+    for (const id of ["platform", "products", "pricing", "faq", "pricing", "products", "platform"]) {
+      await run(`document.getElementById("${id}")?.scrollIntoView({behavior:"instant"})`);
+      await wait(300);
+      const active = await run(`document.querySelector('nav[aria-label="Main"] [aria-current="location"]')?.textContent.trim().toLowerCase()`);
+      console.log("SCROLL",id,active);
+      if (active !== id) failures++;
+    }
+    const products=await run('Array.from(document.querySelectorAll("ul[aria-label=Products] a"),a=>a.pathname)');
+    if(!focused) for(const p of [...new Set(products??[])].slice(0,quick?1:12))await visit(p);
+    if(!focused) for(const p of ["/login","/register","/forgot-password","/reset-password","/verify-email"])await visit(p);
+    // Match the owner fixture in dashboards.smoke.test.tsx. Only the temporary
+    // mock profile changes. The application has no separate manager account.
+    for(const role of knowledgeOnly ? ["owner"] : ["superadmin","owner","employee"]){
+      const ok=await run(`(async()=>{
+        localStorage.clear();
+        const {signIn}=await import("/src/services/mock/auth.ts");
+        const {getDb}=await import("/src/services/mock/db.ts");
+        const email="${role==="owner"?"superadmin":role}@waivenexa.ai";
+        if("${role}"==="owner") getDb().accounts.find(a=>a.email===email).appRole=null;
+        document.cookie="wn_authed=1; Path=/";
+        return signIn(email,"Vitest-only-1!",true).ok;
+      })()`);
+      if(!ok) throw Error("Mock sign-in failed: "+role);
+      console.log("ROLE",role);
+      const homes={superadmin:"/platform/dashboard",owner:"/dashboard/admin",employee:"/dashboard/employee"};
+      await visit(homes[role]);
+      if(role==="superadmin") continue;
+      const knowledge = await run(`import("/src/features/knowledge-platform/models/constants/navigation.ts").then(({knowledgePages,knowledgePath})=>Object.keys(knowledgePages).filter(section=>section!=="dashboard").map(section=>knowledgePath+"/"+section))`);
+      if(!knowledge?.length) throw Error("Missing knowledge navigation");
+      const routes=knowledgeOnly ? knowledge : focused ? ["/dashboard","/dashboard/developer","/dashboard/voice/analytics","/dashboard/voice/agents/new","/dashboard/voice/knowledge","/dashboard/voice/cloning"] :
+        [...pages,...knowledge,"/dashboard/billing?tab=plans","/dashboard/voice/calls?tab=history"];
+      for(const p of role==="owner" ? routes : ["/dashboard"])await visit(p);
+    }
+    console.log({checks,failures});
+    if(failures)process.exitCode=1;
+  }
 }finally{browser.kill();await server.close()}

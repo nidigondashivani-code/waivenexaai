@@ -1,0 +1,39 @@
+/* Two tracks per plan allow the last row to center without stretching cards.
+   The six shared rows align title, copy, amount, credits, action and features. */
+.pricing-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2rem 1.25rem;
+  max-width: 28rem;
+  margin: 2.75rem auto 0;
+}
+
+.pricing-grid > * {
+  grid-column: span 2;
+  grid-row: span 6;
+  min-width: 0;
+}
+
+@media (48rem <= width < 64rem) {
+  .pricing-grid {
+    max-width: 54rem;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .pricing-grid > :last-child:nth-child(odd) { grid-column: 2 / span 2; }
+}
+
+@media (64rem <= width < 90rem) {
+  .pricing-grid {
+    max-width: 73rem;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .pricing-grid > :nth-last-child(2):nth-child(3n + 1) { grid-column: 2 / span 2; }
+  .pricing-grid > :last-child:nth-child(3n + 1) { grid-column: 3 / span 2; }
+}
+
+@media (width >= 90rem) {
+  .pricing-grid {
+    max-width: none;
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+  }
+}

@@ -32,7 +32,7 @@ export function FeatureSplit({
 }) {
   return (
     <Section id={id} className={cn(tinted && "bg-gradient-to-b from-white via-primary-soft/25 to-white")}>
-      <div className="grid items-center gap-12 lg:grid-cols-2 lg:gap-16">
+      <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-2 lg:gap-16">
         <div className={cn("flex flex-col", reverse && "lg:order-2")}>
           <Reveal inView>
             <Kicker>{content.eyebrow}</Kicker>

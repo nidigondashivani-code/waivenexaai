@@ -2,7 +2,7 @@ import { CountUp } from "../count-up";
 import { branding } from "@/config/branding";
 import { routes } from "@/config/routes";
 import { Link } from "@/shared/controllers/router";
-import { ArrowRight, PlayCircle, ShieldCheck } from "lucide-react";
+import { ArrowRight, PlayCircle } from "lucide-react";
 import { Button, Reveal } from "@wavenexa/ui";
 import { AiEcosystem } from "@/app/marketing/views/components/visuals/ai-ecosystem";
 import { Kicker } from "@/app/marketing/views/components/section";
@@ -61,13 +61,6 @@ export function Hero() {
             <Button asChild size="lg" variant="outline" leftIcon={<PlayCircle className="text-primary" />}>
               <Link href={routes.voice.library}>{branding.explore}</Link>
             </Button>
-          </Reveal>
-
-          <Reveal delay={0.24}>
-            <p className="mt-5 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-sm text-muted-foreground lg:justify-start">
-              <ShieldCheck aria-hidden className="size-4 shrink-0 text-success" />
-              <span>2-day free trial · No credit card · SOC 2 Type II</span>
-            </p>
           </Reveal>
 
           <Reveal delay={0.3} className="mt-12 w-full">

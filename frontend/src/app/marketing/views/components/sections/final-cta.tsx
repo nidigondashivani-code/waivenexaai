@@ -1,5 +1,5 @@
 import { Link } from "@/shared/controllers/router";
-import { ArrowRight, CalendarDays, Check } from "lucide-react";
+import { ArrowRight, Check } from "lucide-react";
 import { Button, Reveal } from "@wavenexa/ui";
 import { appLinks } from "@/config/site";
 
@@ -25,9 +25,6 @@ export function FinalCta() {
               <div className="mt-9 flex w-full flex-col justify-center gap-3 sm:w-auto sm:flex-row">
                 <Button asChild size="xl" rightIcon={<ArrowRight />}>
                   <Link href={appLinks.signUp}>Start Your 2-Day Free Trial</Link>
-                </Button>
-                <Button asChild size="xl" variant="outline" leftIcon={<CalendarDays className="text-primary" />}>
-                  <a href={appLinks.sales}>Book a demo</a>
                 </Button>
               </div>
               <ul className="mt-8 flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm text-muted-foreground">
