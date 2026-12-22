@@ -15,22 +15,14 @@ import { PresetsPanel } from "@/features/voice-platform/voice-changer/views/comp
 // The canvas visualizer is client-only; the placeholder has the canvas's size and shape.
 const AudioVisualizer = dynamic(() => import("@/features/voice-platform/voice-changer/views/components/visualizer").then((m) => m.AudioVisualizer), { ssr: false, loading: () => <BlockSkeleton className="h-40 w-full rounded-xl" /> });
 
-type Engine = import("@/features/voice-platform/voice-changer/services/audio-engine").VoiceChangerEngine;
+import { VoiceChangerEngine } from "@/features/voice-platform/voice-changer/services/audio-engine";
 
-/**
- * The Web Audio engine is code-split: it is downloaded when the user starts the microphone or loads
- * a file (and prefetched when they point at or focus those buttons). One shared request; retried
- * after a failure.
- */
-let engineModule: Promise<typeof import("@/features/voice-platform/voice-changer/services/audio-engine")> | null = null;
-function loadEngineModule() {
-  engineModule ??= import("@/features/voice-platform/voice-changer/services/audio-engine").catch((e: unknown) => {
-    engineModule = null;
-    throw e;
-  });
-  return engineModule;
+type Engine = VoiceChangerEngine;
+
+async function loadEngineModule() {
+  return { VoiceChangerEngine };
 }
-const preloadEngine = () => void loadEngineModule().catch(() => undefined);
+const preloadEngine = () => undefined;
 
 const IDLE: EngineState = { source: "none", running: false, bypass: false, monitor: true, fileName: null, position: 0, duration: 0, error: null };
 const AUDIO_ACCEPT = "audio/*,.mp3,.wav,.m4a,.webm,.ogg";
