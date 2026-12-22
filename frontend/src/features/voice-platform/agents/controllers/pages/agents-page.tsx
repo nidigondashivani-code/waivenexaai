@@ -181,7 +181,7 @@ export function VoiceAgentsPage() {
 function Summary({ agents, loading }: { agents: VoiceAgent[] | undefined; loading: boolean }) {
   if (loading || !agents) {
     return (
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-busy="true">
+      <div className="grid grid-cols-1 gap-3 @xl/workspace:grid-cols-2 @5xl/workspace:grid-cols-4" aria-busy="true">
         {Array.from({ length: 4 }, (_, i) => (
           <Skeleton key={i} className="h-[104px] rounded-2xl" />
         ))}
@@ -201,7 +201,7 @@ function Summary({ agents, loading }: { agents: VoiceAgent[] | undefined; loadin
     { label: "Avg CSAT", value: csat ? csat.toFixed(1) : "—", hint: "out of 5", icon: <Smile /> },
   ];
   return (
-    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+    <div className="grid grid-cols-1 gap-3 @xl/workspace:grid-cols-2 @5xl/workspace:grid-cols-4">
       {items.map((s) => (
         <StatWidget key={s.label} label={s.label} value={s.value} icon={s.icon} hint={s.hint} />
       ))}

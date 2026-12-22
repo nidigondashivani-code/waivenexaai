@@ -146,7 +146,7 @@ export function UploadKnowledgeDialog({
             )}
           </div>
 
-          <ChoiceGroup label="How do you want to add it?" options={MODES} value={mode} onChange={(m) => { setMode(m); setErrors({}); }} className="sm:grid-cols-3 lg:grid-cols-3" />
+          <ChoiceGroup label="How do you want to add it?" options={MODES} value={mode} onChange={(m) => { setMode(m); setErrors({}); }} />
 
           {mode !== "faq" && (
             <FormField label="What is it?" htmlFor="knowledge-kind">

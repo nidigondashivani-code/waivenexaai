@@ -29,18 +29,18 @@ export function CreditUsageCard({
         </h3>
         <span className="text-xs font-semibold text-muted-foreground tabular-nums">{pct}% used</span>
       </div>
-      <div className="mt-4 grid grid-cols-3 gap-3 text-sm">
-        <div>
+      <div className="mt-4 grid grid-cols-1 gap-3 text-sm min-[360px]:grid-cols-3">
+        <div className="min-w-0">
           <p className="text-xs text-muted-foreground">Total</p>
-          <p className="font-bold tabular-nums">{totalCredits.toLocaleString("en-IN")}</p>
+          <p className="font-bold tabular-nums [overflow-wrap:anywhere]">{totalCredits.toLocaleString("en-IN")}</p>
         </div>
-        <div>
+        <div className="min-w-0">
           <p className="text-xs text-muted-foreground">Used</p>
-          <p className="font-bold tabular-nums">{usedCredits.toLocaleString("en-IN")}</p>
+          <p className="font-bold tabular-nums [overflow-wrap:anywhere]">{usedCredits.toLocaleString("en-IN")}</p>
         </div>
-        <div>
+        <div className="min-w-0">
           <p className="text-xs text-muted-foreground">Remaining</p>
-          <p className="font-bold text-primary tabular-nums">{remainingCredits.toLocaleString("en-IN")}</p>
+          <p className="font-bold text-primary tabular-nums [overflow-wrap:anywhere]">{remainingCredits.toLocaleString("en-IN")}</p>
         </div>
       </div>
       <Progress value={pct} indicatorClassName={tone} className="mt-4" aria-label="AI Credits used" />

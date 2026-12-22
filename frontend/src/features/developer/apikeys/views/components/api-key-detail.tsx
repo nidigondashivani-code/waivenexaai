@@ -22,18 +22,18 @@ export function RequestList({ rows, empty = "No requests yet." }: { rows: ApiReq
   return (
     <ul className="divide-y divide-border rounded-xl border border-border text-sm">
       {rows.map((r) => (
-        <li key={r.id} className="flex items-center gap-3 px-3 py-2">
-          <Badge variant="outline" size="sm" className="w-14 justify-center font-mono">
+        <li key={r.id} className="flex flex-wrap items-center gap-x-2.5 gap-y-1 px-3 py-2 sm:flex-nowrap sm:gap-3">
+          <Badge variant="outline" size="sm" className="w-14 shrink-0 justify-center font-mono">
             {r.method}
           </Badge>
           <span className="min-w-0 flex-1 truncate font-mono text-xs" title={r.path}>
             {r.path}
           </span>
-          <Badge variant={statusTone(r.statusCode)} size="sm" className="tabular-nums">
+          <Badge variant={statusTone(r.statusCode)} size="sm" className="shrink-0 tabular-nums">
             {r.statusCode}
           </Badge>
-          <span className="hidden w-14 text-right text-xs tabular-nums text-muted-foreground sm:inline">{r.durationMs} ms</span>
-          <TimeAgo value={r.createdAt} className="w-24 text-right text-xs text-muted-foreground" />
+          <span className="hidden w-14 shrink-0 text-right text-xs tabular-nums text-muted-foreground sm:inline">{r.durationMs} ms</span>
+          <TimeAgo value={r.createdAt} className="shrink-0 text-right text-xs text-muted-foreground sm:w-24" />
         </li>
       ))}
     </ul>
@@ -61,7 +61,7 @@ export function ApiKeyDetailSheet({ id, onClose, onEdit, onRegenerate, onRevoke 
     <Sheet open={!!id} onOpenChange={(o) => !o && onClose()}>
       <SheetContent side="right" className="w-full gap-0 sm:max-w-2xl">
         <SheetHeader className="border-b border-border">
-          <SheetTitle className="flex items-center gap-2">
+          <SheetTitle className="flex flex-wrap items-center gap-2">
             {data?.name ?? "API key"}
             {data && <StatusBadge status={data.status} />}
           </SheetTitle>
@@ -123,7 +123,7 @@ export function ApiKeyDetailSheet({ id, onClose, onEdit, onRegenerate, onRevoke 
                   <ErrorState error={usage.error} onRetry={() => usage.refetch()} />
                 ) : usage.data ? (
                   <>
-                    <div className="grid grid-cols-3 gap-3">
+                    <div className="grid grid-cols-1 gap-3 min-[380px]:grid-cols-3">
                       <StatWidget label="Requests" value={formatNumber(usage.data.totals.requests)} />
                       <StatWidget label="Errors" value={formatNumber(usage.data.totals.errors)} tone={usage.data.totals.errors ? "danger" : "neutral"} />
                       <StatWidget label="Error rate" value={`${(usage.data.totals.errorRate * 100).toFixed(1)}%`} hint={`${formatNumber(usage.data.totals.allTime)} all time`} />

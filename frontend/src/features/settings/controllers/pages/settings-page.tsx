@@ -49,9 +49,9 @@ function SecuritySummary() {
   if (!data) return null;
   const open = data.factors.filter((f) => !f.passed);
   return (
-    <div className="flex flex-wrap items-center gap-6">
+    <div className="flex flex-wrap items-center gap-4 sm:gap-6">
       <SecurityScoreRing score={data.score} size={112} />
-      <div className="grid gap-1 text-sm">
+      <div className="grid min-w-0 flex-1 gap-1 text-sm">
         <p className="font-semibold">{open.length === 0 ? "Every security check passes." : `${open.length} check${open.length === 1 ? "" : "s"} to improve:`}</p>
         <ul className="list-disc pl-5 text-muted-foreground">
           {open.slice(0, 4).map((f) => (

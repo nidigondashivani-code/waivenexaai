@@ -83,11 +83,11 @@ export function CreditDashboard() {
               <span className="text-xl font-bold tabular-nums">{formatNumber(usage.data.totalCredits)}</span>
             </div>
             {usage.data.byFeature.length > 0 ? (
-              <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="grid gap-2 @xl/workspace:grid-cols-2 @4xl/workspace:grid-cols-3">
                 {usage.data.byFeature.map((f) => (
-                  <div key={f.feature} className="flex items-center justify-between rounded-xl border border-border px-3.5 py-2.5 text-sm">
-                    <span className="text-muted-foreground">{f.label}</span>
-                    <span className="font-semibold tabular-nums">{formatNumber(f.credits)}</span>
+                  <div key={f.feature} className="flex min-w-0 items-center justify-between gap-2 rounded-xl border border-border px-3.5 py-2.5 text-sm">
+                    <span className="min-w-0 truncate text-muted-foreground">{f.label}</span>
+                    <span className="shrink-0 font-semibold tabular-nums">{formatNumber(f.credits)}</span>
                   </div>
                 ))}
               </div>
@@ -102,14 +102,14 @@ export function CreditDashboard() {
         <SectionCard title="Recent Credit Activity" description="Latest AI credit allocations and usage.">
           <div className="divide-y divide-border text-sm">
             {history.data.items.map((item) => (
-              <div key={item.id} className="flex items-center justify-between gap-4 py-2.5">
-                <div className="flex items-center gap-2">
-                  <Badge variant={item.kind === "USAGE" ? "secondary" : "soft"} size="sm">
+              <div key={item.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 py-2.5">
+                <div className="flex min-w-0 items-center gap-2">
+                  <Badge variant={item.kind === "USAGE" ? "secondary" : "soft"} size="sm" className="shrink-0">
                     {item.kind}
                   </Badge>
-                  <span>{item.feature}</span>
+                  <span className="min-w-0 truncate">{item.feature}</span>
                 </div>
-                <div className="flex items-center gap-4 tabular-nums">
+                <div className="flex shrink-0 items-center gap-3 tabular-nums sm:gap-4">
                   <span className={item.kind === "USAGE" ? "text-foreground" : "text-success font-medium"}>
                     {item.kind === "USAGE" ? `-${formatNumber(item.credits)}` : `+${formatNumber(item.credits)}`}
                   </span>

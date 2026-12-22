@@ -28,7 +28,7 @@ export function OrganizationSwitcher() {
           <ChevronsUpDown className="size-3.5 text-muted-foreground" />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="w-72">
+      <DropdownMenuContent align="start" className="w-[min(18rem,calc(100vw-1.5rem))]">
         <DropdownMenuLabel>Organizations</DropdownMenuLabel>
         {memberships.map((m) => (
           <DropdownMenuItem
@@ -74,7 +74,7 @@ export function WorkspaceSwitcher() {
           <ChevronsUpDown className="size-3.5 text-muted-foreground" />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="w-64">
+      <DropdownMenuContent align="start" className="w-[min(16rem,calc(100vw-1.5rem))]">
         <DropdownMenuLabel>Workspaces</DropdownMenuLabel>
         {workspaces.length === 0 && <p className="px-2 py-1.5 text-sm text-muted-foreground">No workspaces yet</p>}
         {workspaces.map((w) => (

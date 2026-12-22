@@ -1,6 +1,21 @@
 ﻿# Responsive layout changes and verification
 
-## Changes
+## December 2026 update
+
+The current application has three roles. The four-role results below describe an earlier version. The browser suite uses the existing Owner test fixture and sample Super Admin metrics in the temporary Vite server. No manager sign-in is available.
+
+- Shared buttons, cards, dialogs, dropdowns, form fields, popovers, sidebar and toast changes live in `frontend/ui/src/components/`. The sidebar uses width tokens from `styles/globals.css` and `tokens/spacing.ts`.
+- The Super Admin page uses a 256px sidebar with a 72px collapsed state and keeps search below the 64px header. Billing, developer reference, knowledge search, voice agent, cloning, knowledge, provider and recording grids respond to available space. Voice options adapt to their containing panel.
+- The marketing navbar bounds the Products dropdown. The OTP verification card reserves error space and wraps the countdown.
+- `scripts/check-responsive.mjs` checks the document, main area and open dialogs at all ten requested viewport pairs from 320×568 through 2560×1440. It emulates zoom using viewport size and pixel density.
+
+Edge passed 203 measurements with `--focused`, covering Super Admin, Owner, Employee, navigation, voice cloning and the Add Source sheet. Chrome passed 203 measurements with `--knowledge`, including all 12 Knowledge Intelligence subsections. Coverage overlaps. An earlier wider Chrome run recorded no horizontal overflow before stopping at the missing manager login. Live pricing and rates were unavailable.
+
+Frontend tests passed 264 of 297 cases. Failures included mock credentials, permissions and routing expectations. All 337 dashboard smoke cases failed. Errors included missing mock handlers for credit balances and employee analytics. These results leave production readiness unverified.
+
+Workspace lint (TypeScript checks) and the production build passed. Vite warned about two bundles over 500 kB. Backend tests with local server access had 474 passes, 86 failures and one skip. Failures included authorization, billing, OpenAPI and voice tests.
+
+## Earlier implementation record
 
 - **Landing and product pages**. The mobile Products menu expands in the drawer. Headings, pricing, footer columns and the currency menu fit narrow screens. The landing page now goes from Analytics to Pricing. Integrations and Security remain available in the dashboard.
 - **Authentication**. Stacked branding and form cards use a single flexible column. The desktop flip layout keeps both faces in the same grid cell. Validation messages wrap, password controls have larger touch targets and OTP fields use less space on small phones.

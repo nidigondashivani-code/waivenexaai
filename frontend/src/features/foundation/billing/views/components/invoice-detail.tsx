@@ -29,6 +29,7 @@ export function InvoiceSheet({ id, onClose, onPay }: { id: string | null; onClos
                   { label: data.paidAt ? "Paid" : "Due", value: data.paidAt ? formatDateTime(data.paidAt) : data.dueAt ? formatDate(data.dueAt) : "—" },
                 ]}
               />
+              <div className="overflow-x-auto overscroll-x-contain">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-border text-left text-xs text-muted-foreground">
@@ -64,19 +65,20 @@ export function InvoiceSheet({ id, onClose, onPay }: { id: string | null; onClos
                   </tr>
                 </tfoot>
               </table>
+              </div>
               {data.payments.length > 0 && (
                 <div className="grid gap-2">
                   <h3 className="text-sm font-bold">Payments</h3>
                   {data.payments.map((p) => (
-                    <div key={p.id} className="flex items-center justify-between gap-2 rounded-xl border border-border p-3 text-sm">
-                      <div>
+                    <div key={p.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border p-3 text-sm">
+                      <div className="min-w-0">
                         <p className="font-semibold">{p.methodLabel ?? p.provider}</p>
-                        <p className="text-xs text-muted-foreground">
+                        <p className="text-xs text-muted-foreground [overflow-wrap:anywhere]">
                           {formatDateTime(p.createdAt)}
                           {p.providerRef ? ` · Ref ${p.providerRef}` : ""}
                         </p>
                       </div>
-                      <span className="tabular-nums">{formatMoney(p.amount, p.currency)}</span>
+                      <span className="shrink-0 tabular-nums">{formatMoney(p.amount, p.currency)}</span>
                     </div>
                   ))}
                 </div>

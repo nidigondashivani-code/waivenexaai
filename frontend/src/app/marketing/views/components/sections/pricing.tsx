@@ -59,7 +59,7 @@ export function Pricing() {
       <BillingToggle value={billing} onChange={setBilling} />
 
       {isLoading ? (
-        <div className="mt-12 grid gap-5 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+        <div className="mt-12 grid gap-5 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 xl:gap-3.5">
           {Array.from({ length: 5 }, (_, i) => (
             <Skeleton key={i} className="h-[28rem] rounded-3xl" />
           ))}
@@ -72,7 +72,7 @@ export function Pricing() {
           </Button>
         </div>
       ) : (
-        <Stagger inView className="mt-12 grid items-stretch gap-5 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+        <Stagger inView className="mt-12 grid items-stretch gap-5 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 xl:gap-3.5">
           {plans.map((plan) => (
             <StaggerItem key={plan.key} className="h-full">
               <PlanCard plan={plan} billing={billing} />
@@ -91,7 +91,7 @@ function BillingToggle({ value, onChange }: { value: Billing; onChange: (b: Bill
   ];
   return (
     <div className="mt-10 flex justify-center">
-      <div role="radiogroup" aria-label="Billing period" className="relative inline-flex rounded-full border border-primary/12 bg-white p-1 shadow-xs">
+      <div role="radiogroup" aria-label="Billing period" className="relative inline-flex max-w-full flex-wrap items-center justify-center rounded-full border border-primary/12 bg-white p-1 shadow-xs">
         {options.map((o) => {
           const selected = value === o.id;
           return (
@@ -109,7 +109,7 @@ function BillingToggle({ value, onChange }: { value: Billing; onChange: (b: Bill
               }}
               tabIndex={selected ? 0 : -1}
               className={cn(
-                "relative z-10 flex items-center gap-2 rounded-full px-5 py-2 text-sm font-semibold transition-colors",
+                "relative z-10 flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-2 text-sm font-semibold transition-colors sm:gap-2 sm:px-5",
                 "focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40",
                 selected ? "text-white" : "text-muted-foreground hover:text-foreground",
               )}
@@ -124,8 +124,8 @@ function BillingToggle({ value, onChange }: { value: Billing; onChange: (b: Bill
               )}
               {o.label}
               {o.id === "annual" && (
-                <span className={cn("rounded-full px-1.5 py-px text-[10px] font-bold", selected ? "bg-white/20 text-white" : "bg-success/12 text-success-700")}>
-                  2 months free
+                <span className={cn("whitespace-nowrap rounded-full px-1.5 py-px text-[10px] font-bold", selected ? "bg-white/20 text-white" : "bg-success/12 text-success-700")}>
+                  <span className="max-[374px]:hidden">2 months free</span><span className="min-[375px]:hidden">-2 mo</span>
                 </span>
               )}
             </button>
@@ -171,14 +171,14 @@ function PlanCard({ plan, billing }: { plan: PublicPlan; billing: Billing }) {
   return (
     <div
       className={cn(
-        "relative flex h-full flex-col rounded-3xl p-6 transition-[transform,box-shadow] duration-300 hover:-translate-y-1 motion-reduce:hover:translate-y-0",
+        "relative flex h-full min-w-0 flex-col rounded-3xl p-6 transition-[transform,box-shadow] duration-300 hover:-translate-y-1 motion-reduce:hover:translate-y-0 xl:p-4",
         featured
           ? "bg-gradient-to-b from-[#10275c] to-[#1d4596] text-white shadow-2xl ring-1 ring-primary/40"
           : "glass-card hover:shadow-xl",
       )}
     >
       {featured && (
-        <span className="absolute -top-3 left-1/2 inline-flex -translate-x-1/2 items-center gap-1 rounded-full bg-brand-gradient px-3 py-1 text-xs font-bold text-white shadow-glow">
+        <span className="absolute -top-3 left-1/2 inline-flex -translate-x-1/2 items-center gap-1 whitespace-nowrap rounded-full bg-brand-gradient px-3 py-1 text-xs font-bold text-white shadow-glow">
           <Sparkles aria-hidden className="size-3" /> Most Popular
         </span>
       )}

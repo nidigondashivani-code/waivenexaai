@@ -150,7 +150,7 @@ function ProductsMenu({ mobile = false, active = false, open, onOpen, onSelect }
         transition={{ duration: reduce ? 0 : open ? 0.21 : 0.15, ease: "easeOut" }}
         className={cn(
           "z-30 overflow-y-auto overscroll-contain rounded-2xl border border-primary/10 bg-white p-2 shadow-[0_16px_48px_-12px_rgb(11_42_111/0.26)]",
-          mobile ? open ? "relative mt-1 shadow-none" : "hidden" : "absolute top-full left-1/2 mt-3 w-80 -translate-x-1/2 max-h-[calc(100dvh-6rem)]",
+          mobile ? open ? "relative mt-1 shadow-none" : "hidden" : "absolute top-full left-1/2 mt-3 w-80 max-w-[calc(100vw-2rem)] -translate-x-1/2 max-h-[calc(100dvh-6rem)]",
           !open && "pointer-events-none",
         )}
       >
@@ -255,7 +255,7 @@ export function Navbar() {
               <Menu />
             </Button>
           </SheetTrigger>
-          <SheetContent side="right" className="w-[min(88vw,22rem)] overflow-y-auto bg-white">
+          <SheetContent side="right" className="w-[min(88vw,22rem)] overflow-y-auto overscroll-contain [overflow-wrap:anywhere] bg-white">
             <SheetHeader>
               <SheetTitle>
                 <Logo />

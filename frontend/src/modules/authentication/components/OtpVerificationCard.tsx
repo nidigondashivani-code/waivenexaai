@@ -51,7 +51,7 @@ export function OtpVerificationCard({
         <p id={descriptionId} className="mt-1.5 text-sm text-ink-600">
           Enter the {OTP_LENGTH}-digit verification code from your email.
         </p>
-        <p className="mt-2 rounded-full bg-primary-soft px-3 py-1 text-sm font-semibold text-primary" aria-label={`Verification email for ${maskEmail(otp.email)}`}>
+        <p className="mt-2 max-w-full rounded-full bg-primary-soft px-3 py-1 text-center text-sm font-semibold text-primary [overflow-wrap:anywhere]" aria-label={`Verification email for ${maskEmail(otp.email)}`}>
           {maskEmail(otp.email)}
         </p>
       </div>
@@ -64,7 +64,7 @@ export function OtpVerificationCard({
         }}
         className="grid gap-4"
       >
-        <div ref={groupRef} className="grid justify-items-center gap-2" aria-describedby={`${descriptionId}${otp.error ? ` ${errorId}` : ""}`}>
+        <div ref={groupRef} className="grid min-w-0 grid-cols-1 justify-items-center gap-2" aria-describedby={`${descriptionId}${otp.error ? ` ${errorId}` : ""}`}>
           <OtpInput
             length={OTP_LENGTH}
             value={otp.code}
@@ -74,16 +74,18 @@ export function OtpVerificationCard({
             disabled={otp.locked || otp.verifying}
             autoFocus={autoFocus}
             aria-label={`${OTP_LENGTH}-digit verification code`}
-            className="justify-center gap-3 [&_input]:size-14 [&_input]:text-2xl [&_input]:font-bold"
+            className="w-full max-w-full justify-center gap-2 min-[375px]:gap-3 [&_input]:size-12 min-[375px]:[&_input]:size-14 [&_input]:text-xl min-[375px]:[&_input]:text-2xl [&_input]:font-bold"
           />
-          {otp.error && (
-            <p id={errorId} role="alert" className="text-center text-sm font-medium text-destructive">
-              {otp.error}
-            </p>
-          )}
+          <div className="min-h-5">
+            {otp.error && (
+              <p id={errorId} role="alert" className="text-center text-sm font-medium text-destructive">
+                {otp.error}
+              </p>
+            )}
+          </div>
         </div>
 
-        <p className={cn("flex items-center justify-center gap-1.5 text-sm", otp.expired ? "font-medium text-destructive" : "text-ink-600")} aria-live="off">
+        <p className={cn("flex flex-wrap items-center justify-center gap-1.5 text-center text-sm", otp.expired ? "font-medium text-destructive" : "text-ink-600")} aria-live="off">
           <Timer className="size-4" aria-hidden />
           {otp.expired ? "Code expired. Request a new code." : <>Code expires in <span className="font-mono font-semibold tabular-nums">{clock(otp.expiresIn)}</span></>}
         </p>

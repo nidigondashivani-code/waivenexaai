@@ -31,15 +31,15 @@ export function CrmVisual() {
     <VisualFrame title="crm.gavox.ai / contacts / arjun-mehta">
       <div ref={ref} className="flex flex-col gap-5 p-5 sm:p-6">
         {/* contact */}
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <span className="grid size-11 place-items-center rounded-full bg-gradient-to-br from-sky-brand-300 to-primary text-sm font-bold text-white">AM</span>
-            <div className="leading-tight">
-              <div className="text-sm font-bold text-foreground">Arjun Mehta</div>
-              <div className="text-xs text-muted-foreground">Head of Operations · Atlas Logistics</div>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="grid size-11 shrink-0 place-items-center rounded-full bg-gradient-to-br from-sky-brand-300 to-primary text-sm font-bold text-white">AM</span>
+            <div className="min-w-0 leading-tight">
+              <div className="truncate text-sm font-bold text-foreground">Arjun Mehta</div>
+              <div className="truncate text-xs text-muted-foreground">Head of Operations · Atlas Logistics</div>
             </div>
           </div>
-          <div className="text-right leading-tight">
+          <div className="shrink-0 text-left leading-tight min-[375px]:text-right">
             <div className="text-[11px] text-muted-foreground">Deal value</div>
             <div className="text-sm font-extrabold tracking-tight text-foreground">$48,000</div>
           </div>
@@ -65,7 +65,7 @@ export function CrmVisual() {
             {stages.map((s, i) => {
               const done = i <= stage;
               return (
-                <li key={s} className="flex flex-col gap-1.5">
+                <li key={s} className="flex min-w-0 flex-col gap-1.5">
                   <span className="relative h-1.5 overflow-hidden rounded-full bg-primary/10">
                     <m.span
                       className={cn("absolute inset-y-0 left-0 rounded-full", won ? "bg-success" : "bg-primary")}
@@ -74,7 +74,7 @@ export function CrmVisual() {
                       transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
                     />
                   </span>
-                  <span className={cn("text-[10px] font-medium", done ? "text-foreground" : "text-muted-foreground")}>{s}</span>
+                  <span className={cn("truncate text-[9px] font-medium min-[375px]:text-[10px]", done ? "text-foreground" : "text-muted-foreground")} title={s}>{s}</span>
                 </li>
               );
             })}

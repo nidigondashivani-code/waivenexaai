@@ -31,7 +31,7 @@ export function DropdownMenuContent({ className, sideOffset = 6, ...props }: Rea
     <DropdownMenuPrimitive.Portal>
       <DropdownMenuPrimitive.Content
         sideOffset={sideOffset}
-        className={cn(floatingSurface, "min-w-48 max-w-[calc(100vw-1.5rem)] overscroll-contain max-h-(--radix-dropdown-menu-content-available-height) origin-(--radix-dropdown-menu-content-transform-origin) overflow-y-auto", className)}
+        className={cn(floatingSurface, "min-w-48 [overflow-wrap:anywhere] max-w-[min(calc(100vw-1.5rem),var(--radix-dropdown-menu-content-available-width))] overscroll-contain max-h-(--radix-dropdown-menu-content-available-height) origin-(--radix-dropdown-menu-content-transform-origin) overflow-y-auto", className)}
         {...props}
       />
     </DropdownMenuPrimitive.Portal>

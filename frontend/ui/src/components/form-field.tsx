@@ -32,9 +32,9 @@ export function FormField({ label, description, error, renderError, required, ht
   const describedBy = [description && descriptionId, error && errorId].filter(Boolean).join(" ") || undefined;
 
   return (
-    <div className={cn("group grid gap-2", className)} data-invalid={!!error || undefined} {...props}>
+    <div className={cn("group grid min-w-0 grid-cols-1 gap-2 [overflow-wrap:anywhere]", className)} data-invalid={!!error || undefined} {...props}>
       {(label || labelAction) && (
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
           {label && (
             <Label htmlFor={id} required={required}>
               {label}

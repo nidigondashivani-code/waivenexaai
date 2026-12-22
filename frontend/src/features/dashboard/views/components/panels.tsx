@@ -81,9 +81,9 @@ export function UsageMeters({ data }: { data: NonNullable<DashboardOverview["usa
         const pct = percentOf(r.used, r.limit);
         return (
           <div key={r.label} className="grid gap-1.5">
-            <div className="flex items-baseline justify-between gap-2 text-sm">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 text-sm">
               <span className="font-medium">{r.label}</span>
-              <span className="tabular-nums text-muted-foreground">
+              <span className="tabular-nums text-muted-foreground [overflow-wrap:anywhere]">
                 <span className="font-semibold text-foreground">{formatNumber(r.used)}</span>
                 {r.limit === null ? " · Unlimited" : ` / ${formatNumber(r.limit)} ${r.unit}`}
               </span>
@@ -136,8 +136,8 @@ export function SystemHealth({ data }: { data: NonNullable<DashboardOverview["sy
       </p>
       <dl className="grid gap-2.5">
         {rows.map((r) => (
-          <div key={r.label} className="flex items-center justify-between gap-3 text-sm">
-            <dt className="flex items-center gap-2 text-muted-foreground [&_svg]:size-4">
+          <div key={r.label} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm">
+            <dt className="flex shrink-0 items-center gap-2 text-muted-foreground [&_svg]:size-4">
               {r.icon}
               {r.label}
             </dt>

@@ -244,7 +244,7 @@
   /* Layout tokens */
   --header-height: 4rem;
   --sidebar-width: 16rem;
-  --sidebar-width-collapsed: 4.25rem;
+  --sidebar-width-collapsed: 4.5rem;
   --content-max-width: 90rem;
 
   --background: var(--color-ink-50);

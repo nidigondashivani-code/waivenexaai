@@ -48,9 +48,9 @@ export function AppsLauncher() {
           </Button>
         </PopoverTrigger>
       </SimpleTooltip>
-      <PopoverContent align="end" className="w-80 p-3">
+      <PopoverContent align="end" className="w-[min(20rem,calc(100vw-1rem))] p-3">
         <p className="mb-2 px-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{branding.name} apps</p>
-        <div className="grid grid-cols-3 gap-1">
+        <div className="grid grid-cols-2 gap-1 min-[360px]:grid-cols-3">
           {liveModules().map((m) => (
             <Link
               key={m.id}
@@ -124,7 +124,7 @@ export function HelpMenu() {
           </DialogHeader>
           <ul className="grid gap-2">
             {SHORTCUTS.map(([label, keys]) => (
-              <li key={label} className="flex items-center justify-between gap-4 text-sm">
+              <li key={label} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 text-sm">
                 <span>{label}</span>
                 <span className="flex gap-1">
                   {keys.map((k) => (
@@ -154,7 +154,7 @@ export function UserMenu() {
           <Avatar name={user.name} src={user.avatarUrl ?? undefined} size="sm" />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-64">
+      <DropdownMenuContent align="end" className="w-[min(16rem,calc(100vw-1rem))]">
         <DropdownMenuLabel className="font-normal">
           <span className="block truncate text-sm font-semibold text-foreground">{user.name}</span>
           <span className="block truncate text-xs text-muted-foreground">{user.email}</span>

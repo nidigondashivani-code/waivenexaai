@@ -29,7 +29,7 @@ const dialogContentVariants = cva(
     "fixed left-1/2 top-1/2 z-50 grid grid-cols-1 [overflow-wrap:anywhere] w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-5 rounded-2xl border border-border bg-card p-6 max-sm:p-4 text-card-foreground shadow-xl outline-none",
     "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
     "data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[state=open]:slide-in-from-bottom-2 duration-200",
-    "max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain scrollbar-thin",
+    "max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain [scrollbar-gutter:stable] [&>*]:min-w-0 scrollbar-thin",
   ],
   {
     variants: {
@@ -65,7 +65,7 @@ export function DialogHeader({ className, ...props }: React.HTMLAttributes<HTMLD
 }
 
 export function DialogFooter({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("flex flex-col-reverse gap-2 sm:flex-row sm:flex-wrap sm:justify-end", className)} {...props} />;
+  return <div className={cn("flex min-w-0 flex-col-reverse gap-2 sm:flex-row sm:flex-wrap sm:justify-end", className)} {...props} />;
 }
 
 export function DialogTitle({ className, ...props }: React.ComponentProps<typeof DialogPrimitive.Title>) {

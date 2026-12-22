@@ -152,7 +152,6 @@ export function TestingStep({ agent, canEdit }: { agent: VoiceAgent; canEdit: bo
             options={STRESS_LEVELS.map((n) => ({ value: String(n) as "10" | "50" | "100", label: `${n} calls` }))}
             value={concurrency}
             onChange={setConcurrency}
-            className="grid-cols-3 sm:grid-cols-3 lg:grid-cols-3"
           />
           <Button type="button" size="sm" className="w-fit" onClick={() => run("stress")} loading={running === "stress"} disabled={!canTest || !!running}>
             <Activity /> Run stress test

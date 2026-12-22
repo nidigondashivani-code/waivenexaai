@@ -64,16 +64,16 @@ export function Hero() {
           </Reveal>
 
           <Reveal delay={0.24}>
-            <p className="mt-5 flex items-center gap-2 text-sm text-muted-foreground">
-              <ShieldCheck aria-hidden className="size-4 text-success" />
-              2-day free trial · No credit card · SOC 2 Type II
+            <p className="mt-5 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-sm text-muted-foreground lg:justify-start">
+              <ShieldCheck aria-hidden className="size-4 shrink-0 text-success" />
+              <span>2-day free trial · No credit card · SOC 2 Type II</span>
             </p>
           </Reveal>
 
           <Reveal delay={0.3} className="mt-12 w-full">
-            <dl className="grid grid-cols-3 divide-x divide-primary/10 rounded-2xl border border-primary/10 bg-white/60 py-4 backdrop-blur">
+            <dl className="grid grid-cols-1 divide-y divide-primary/10 rounded-2xl border border-primary/10 bg-white/60 py-2 backdrop-blur min-[360px]:grid-cols-3 min-[360px]:divide-x min-[360px]:divide-y-0 min-[360px]:py-4">
               {heroStats.map((s) => (
-                <div key={s.label} className="flex flex-col-reverse items-center gap-1 px-2 text-center">
+                <div key={s.label} className="flex min-w-0 flex-col-reverse items-center gap-1 px-2 py-2.5 text-center min-[360px]:py-0">
                   <dt className="text-[11px] leading-tight text-muted-foreground sm:text-xs">{s.label}</dt>
                   <dd className="text-lg font-extrabold tracking-tight text-foreground sm:text-2xl"><CountUp value={s.value} /></dd>
                 </div>

@@ -100,14 +100,14 @@ export function SidebarProvider({
 export interface SidebarProps extends React.HTMLAttributes<HTMLElement> {
   /** Expanded width in px. Default 256. */
   width?: number;
-  /** Collapsed (icon rail) width in px. Default 68. */
+  /** Collapsed (icon rail) width in px. Default 72. */
   collapsedWidth?: number;
   /** Accessible name for the navigation landmark. */
   label?: string;
 }
 
 /** Desktop: sticky rail that animates between expanded and collapsed. Mobile: slide-in sheet. */
-export function Sidebar({ width = 256, collapsedWidth = 68, label = "Main navigation", className, style, children, ...props }: SidebarProps) {
+export function Sidebar({ width, collapsedWidth, label = "Main navigation", className, style, children, ...props }: SidebarProps) {
   const { triggerRef, collapsed, isMobile, openMobile, setOpenMobile } = useSidebar();
 
   if (isMobile) {
@@ -134,11 +134,11 @@ export function Sidebar({ width = 256, collapsedWidth = 68, label = "Main naviga
       data-collapsed={collapsed}
       aria-label={label}
       className={cn(
-        "group/sidebar sticky top-0 z-30 flex h-svh shrink-0 flex-col overflow-hidden border-r border-sidebar-border bg-sidebar text-sidebar-foreground",
+        "group/sidebar sticky top-0 z-30 flex h-dvh shrink-0 flex-col overflow-hidden border-r border-sidebar-border bg-sidebar text-sidebar-foreground",
         "transition-[width] duration-300 ease-(--ease-standard) motion-reduce:transition-none",
         className,
       )}
-      style={{ width: collapsed ? collapsedWidth : width, ...style }}
+      style={{ width: collapsed ? (collapsedWidth ?? "var(--sidebar-width-collapsed, 72px)") : (width ?? "var(--sidebar-width, 256px)"), ...style }}
       {...props}
     >
       {children}

@@ -1,4 +1,4 @@
-﻿import { useState } from "react";
+import { useState } from "react";
 import { useMutation,useQueryClient } from "@tanstack/react-query";
 import { Button, toast } from "@wavenexa/ui";
 import { codes, useCurrency, type Settings } from "@/currency";
@@ -29,7 +29,7 @@ export function PricingAdmin() {
     <form onSubmit={e=>{e.preventDefault();if(draft) save.mutate(draft)}}>
       <fieldset disabled={save.isPending} className="mt-4 min-w-0 space-y-4">
         <legend>Enabled display currencies</legend>
-        <div className="flex flex-wrap gap-4 py-2">{codes.map(c=><label key={c}>
+        <div className="flex flex-wrap gap-3 py-2">{codes.map(c=><label key={c} className="inline-flex min-h-9 items-center gap-1.5 pr-1">
           <input type="checkbox" checked={settings.enabled.includes(c)} disabled={settings.base===c}
             onChange={e=>change({enabled:e.target.checked?[...settings.enabled,c]:settings.enabled.filter(x=>x!==c)})}/> {c}
         </label>)}</div>

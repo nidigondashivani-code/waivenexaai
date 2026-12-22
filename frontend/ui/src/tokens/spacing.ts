@@ -10,7 +10,7 @@ export const spacing = {
 export const layout = {
   headerHeight: "var(--header-height)",          // 4rem
   sidebarWidth: "var(--sidebar-width)",          // 16rem
-  sidebarWidthCollapsed: "var(--sidebar-width-collapsed)", // 4.25rem
+  sidebarWidthCollapsed: "var(--sidebar-width-collapsed)", // 4.5rem
   contentMaxWidth: "var(--content-max-width)",   // 90rem
 } as const;
 

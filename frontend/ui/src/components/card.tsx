@@ -2,7 +2,7 @@ import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "../lib/utils";
 
-export const cardVariants = cva("flex min-w-0 flex-col rounded-2xl text-card-foreground", {
+export const cardVariants = cva("flex min-w-0 flex-col [overflow-wrap:anywhere] rounded-2xl text-card-foreground", {
   variants: {
     variant: {
       default: "border border-border bg-card shadow-sm",
@@ -47,5 +47,5 @@ export function CardContent({ className, ...props }: React.HTMLAttributes<HTMLDi
   return <div className={cn(className)} {...props} />;
 }
 export function CardFooter({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("flex items-center gap-2", className)} {...props} />;
+  return <div className={cn("flex min-w-0 flex-wrap items-center gap-2", className)} {...props} />;
 }

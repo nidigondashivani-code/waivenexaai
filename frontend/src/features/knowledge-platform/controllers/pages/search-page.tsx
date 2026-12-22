@@ -20,7 +20,7 @@ export function SearchPage({ retrieval = false }: { retrieval?: boolean }) {
   const run = useMutation({ mutationFn: (input: KnowledgeQuery) => retrieval
     ? retrieveKnowledgeContext(organizationId, input) : searchKnowledge(organizationId, input) });
   return <div className="space-y-4">
-    <form className={`${panel} grid gap-4 sm:grid-cols-2 lg:grid-cols-3`} onSubmit={(event) => {
+    <form className={`${panel} grid gap-4 @xl/workspace:grid-cols-2 @4xl/workspace:grid-cols-3`} onSubmit={(event) => {
       event.preventDefault();
       const form = new FormData(event.currentTarget);
       run.mutate({
@@ -29,7 +29,7 @@ export function SearchPage({ retrieval = false }: { retrieval?: boolean }) {
         baseId: textValue(form, "baseId"), collectionId: textValue(form, "collectionId"), language: textValue(form, "language"), tag: textValue(form, "tag"),
       });
     }}>
-      <div className="sm:col-span-2"><TextField label={retrieval ? "Context query" : "Search knowledge"} name="query" required /></div>
+      <div className="@xl/workspace:col-span-2"><TextField label={retrieval ? "Context query" : "Search knowledge"} name="query" required /></div>
       <SelectField label="Ranking" name="mode" required value="hybrid" options={[
         { id: "keyword", name: "Keyword" }, { id: "semantic", name: "Semantic" }, { id: "hybrid", name: "Hybrid" },
       ]} />
@@ -39,7 +39,7 @@ export function SearchPage({ retrieval = false }: { retrieval?: boolean }) {
       <TextField label="Tag" name="tag" />
       <TextField label="Top K" name="topK" value={8} type="number" required />
       {retrieval && <TextField label="Consumer" name="consumer" value="dashboard" />}
-      <div className="sm:col-span-2"><Button type="submit" disabled={run.isPending}>{retrieval ? "Retrieve context" : "Search"}</Button></div>
+      <div className="@xl/workspace:col-span-2"><Button type="submit" disabled={run.isPending}>{retrieval ? "Retrieve context" : "Search"}</Button></div>
     </form>
     <QueryState pending={run.isPending} error={run.error} />
     {run.data && <>

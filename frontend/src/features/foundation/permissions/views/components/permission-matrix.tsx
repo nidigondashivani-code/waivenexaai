@@ -82,7 +82,7 @@ export function PermissionMatrix() {
         <table className="w-max min-w-full border-separate border-spacing-0 text-sm" aria-label="Role permission matrix">
           <thead>
             <tr>
-              <th scope="col" className="sticky left-0 top-0 z-30 min-w-64 border-b border-r border-border bg-surface px-4 py-3 text-left text-xs font-bold uppercase tracking-wide text-muted-foreground">
+              <th scope="col" className="sticky left-0 top-0 z-30 min-w-40 border-b border-r border-border bg-surface px-3 py-3 text-left text-xs font-bold uppercase tracking-wide text-muted-foreground sm:min-w-64 sm:px-4">
                 Permission
               </th>
               {data.roles.map((r) => (

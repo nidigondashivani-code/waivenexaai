@@ -17,7 +17,7 @@ export function PopoverContent({ className, align = "center", sideOffset = 6, ..
       <PopoverPrimitive.Content
         align={align}
         sideOffset={sideOffset}
-        className={cn(floatingSurface, "w-72 max-w-[min(calc(100vw-1.5rem),var(--radix-popover-content-available-width))] max-h-(--radix-popover-content-available-height) overflow-y-auto overscroll-contain origin-(--radix-popover-content-transform-origin) p-4 outline-none", className)}
+        className={cn(floatingSurface, "w-72 [overflow-wrap:anywhere] max-w-[min(calc(100vw-1.5rem),var(--radix-popover-content-available-width))] max-h-(--radix-popover-content-available-height) overflow-y-auto overscroll-contain origin-(--radix-popover-content-transform-origin) p-4 outline-none", className)}
         {...props}
       />
     </PopoverPrimitive.Portal>
@@ -35,9 +35,10 @@ export function TooltipContent({ className, sideOffset = 6, children, ...props }
   return (
     <TooltipPrimitive.Portal>
       <TooltipPrimitive.Content
+        collisionPadding={12}
         sideOffset={sideOffset}
         className={cn(
-          "z-50 max-w-xs origin-(--radix-tooltip-content-transform-origin) rounded-md bg-ink-900 px-2.5 py-1.5 text-xs font-medium text-ink-50 shadow-md dark:bg-ink-100 dark:text-ink-900",
+          "z-50 max-w-[min(20rem,var(--radix-tooltip-content-available-width))] [overflow-wrap:anywhere] origin-(--radix-tooltip-content-transform-origin) rounded-md bg-ink-900 px-2.5 py-1.5 text-xs font-medium text-ink-50 shadow-md dark:bg-ink-100 dark:text-ink-900",
           "animate-in fade-in-0 zoom-in-95 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95",
           className,
         )}

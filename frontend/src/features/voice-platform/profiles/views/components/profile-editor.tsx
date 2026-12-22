@@ -276,7 +276,7 @@ export function ProfileEditor({
                   ) : (
                     <p className="text-sm text-muted-foreground">Choose a voice to preview it.</p>
                   )}
-                  <dl className="grid grid-cols-3 gap-2 text-center">
+                  <dl className="grid grid-cols-3 gap-2 text-center [&>div]:min-w-0">
                     {[
                       ["Pitch", `${draft.settings.pitch > 0 ? "+" : ""}${draft.settings.pitch} st`],
                       ["Speed", `${fmt(draft.settings.speed)}×`],
@@ -300,7 +300,7 @@ export function ProfileEditor({
               </div>
             </aside>
           </div>
-          <SheetFooter className="flex-row justify-end gap-2 border-t border-border">
+          <SheetFooter className="flex-row flex-wrap justify-end gap-2 border-t border-border">
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>

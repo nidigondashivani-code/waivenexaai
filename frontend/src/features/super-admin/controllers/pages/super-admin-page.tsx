@@ -9,6 +9,8 @@ import {
   DollarSign,
   LayoutDashboard,
   LogOut,
+  Menu,
+  PanelLeft,
   Mic,
   Plug,
   ScrollText,
@@ -17,7 +19,7 @@ import {
   Sliders,
   Users,
 } from "lucide-react";
-import { Badge, Button, Card, Input, Skeleton, cn } from "@wavenexa/ui";
+import { Badge, Button, Card, Input, Sheet, SheetContent, SheetDescription, SheetTitle, Skeleton, cn } from "@wavenexa/ui";
 import { useRouter } from "@/shared/controllers/router";
 import { formatDate, formatNumber } from "@/shared";
 import {
@@ -72,6 +74,14 @@ export default function SuperAdminPage() {
   const [search, setSearch] = React.useState("");
   const [selectedOrgId, setSelectedOrgId] = React.useState<string | null>(null);
   const [creditInput, setCreditInput] = React.useState("1000");
+  const [collapsed, setCollapsed] = React.useState(false);
+  const [navOpen, setNavOpen] = React.useState(false);
+  const triggerRef = React.useRef<HTMLButtonElement>(null);
+  const selectSection = (next: NavKey) => {
+    setSection(next);
+    if (next !== "organizations") setSelectedOrgId(null);
+    setNavOpen(false);
+  };
   const router = useRouter();
   const dash = useAdminDashboard();
   const orgs = useAdminOrganizations(search);
@@ -100,75 +110,122 @@ export default function SuperAdminPage() {
     );
   }
 
+  const sidebarContent = (
+    <>
+      <div className="flex h-16 shrink-0 items-center gap-2.5 border-b border-slate-200 px-5 pr-12 lg:pr-5">
+        <div className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary text-white">
+          <Shield className="size-4" />
+        </div>
+        <div className="min-w-0 group-data-[collapsed=true]/platform:sr-only">
+          <p className="truncate text-sm font-bold leading-none text-slate-900">GAVOX AI</p>
+          <p className="mt-0.5 truncate text-[11px] font-medium text-primary">Super Admin Panel</p>
+        </div>
+      </div>
+      <nav aria-label="Super Admin navigation" className="flex-1 space-y-1 overflow-y-auto p-3">
+        {MENU.map((item) => {
+          const Icon = item.icon;
+          const active = section === item.key;
+          return (
+            <button
+              key={item.key}
+              title={item.label}
+              type="button"
+              aria-current={active ? "page" : undefined}
+              onClick={() => selectSection(item.key)}
+              className={cn(
+                "flex min-h-10 w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40",
+                active ? "bg-primary text-white shadow-xs" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
+              )}
+            >
+              <Icon className="size-4 shrink-0" />
+              <span className="truncate group-data-[collapsed=true]/platform:sr-only">{item.label}</span>
+            </button>
+          );
+        })}
+      </nav>
+      <div className="shrink-0 border-t border-slate-200 p-3">
+        <button
+          type="button"
+          onClick={() => {
+            setNavOpen(false);
+            router.push("/admin/login");
+          }}
+          className="flex min-h-10 w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm font-medium text-slate-600 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40"
+        >
+          <LogOut className="size-4 shrink-0" />
+          <span className="group-data-[collapsed=true]/platform:sr-only">Logout</span>
+        </button>
+      </div>
+    </>
+  );
+
   return (
     <div className="flex min-h-screen bg-slate-50 text-slate-900">
-      <aside className="hidden w-64 shrink-0 flex-col border-r border-slate-200 bg-white lg:flex">
-        <div className="flex h-16 items-center gap-2.5 border-b border-slate-200 px-5">
-          <div className="grid size-8 place-items-center rounded-lg bg-primary text-white">
-            <Shield className="size-4" />
-          </div>
-          <div>
-            <p className="text-sm font-bold leading-none text-slate-900">GAVOX AI</p>
-            <p className="mt-0.5 text-[11px] font-medium text-primary">Super Admin Panel</p>
-          </div>
-        </div>
-        <nav className="flex-1 space-y-1 overflow-y-auto p-3">
-          {MENU.map((item) => {
-            const Icon = item.icon;
-            const active = section === item.key;
-            return (
-              <button
-                key={item.key}
-                type="button"
-                onClick={() => setSection(item.key)}
-                className={cn(
-                  "flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm font-medium transition-colors",
-                  active ? "bg-primary text-white shadow-xs" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
-                )}
-              >
-                <Icon className="size-4 shrink-0" />
-                {item.label}
-              </button>
-            );
-          })}
-        </nav>
-        <div className="border-t border-slate-200 p-3">
-          <button
-            type="button"
-            onClick={() => router.push("/admin/login")}
-            className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm font-medium text-slate-600 hover:bg-slate-100"
-          >
-            <LogOut className="size-4" />
-            Logout
-          </button>
-        </div>
+      <aside data-collapsed={collapsed} className="group/platform sticky top-0 hidden h-dvh w-(--sidebar-width) shrink-0 flex-col overflow-hidden border-r border-slate-200 bg-white data-[collapsed=true]:w-(--sidebar-width-collapsed) motion-safe:transition-[width] lg:flex">
+        {sidebarContent}
       </aside>
 
+      <Sheet open={navOpen} onOpenChange={setNavOpen}>
+        <SheetContent
+          side="left"
+          onCloseAutoFocus={(event) => {
+            if (triggerRef.current) {
+              event.preventDefault();
+              triggerRef.current.focus({ preventScroll: true });
+            }
+          }}
+          className="w-[min(88vw,18rem)] gap-0 border-slate-200 bg-white p-0 text-slate-900"
+        >
+          <SheetTitle className="sr-only">Super Admin navigation</SheetTitle>
+          <SheetDescription className="sr-only">Navigate between Super Admin sections</SheetDescription>
+          <div className="flex h-full min-h-0 flex-col">{sidebarContent}</div>
+        </SheetContent>
+      </Sheet>
+
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-16 items-center justify-between border-b border-slate-200 bg-white px-6">
-          <div className="flex items-center gap-3">
-            <h1 className="text-lg font-bold text-slate-900">{MENU.find((x) => x.key === section)?.label}</h1>
-            <Badge variant="soft">Platform Owner</Badge>
+        <header className="sticky top-0 z-20 flex h-(--header-height) items-center justify-between gap-x-4 gap-y-2 border-b border-slate-200 bg-white/95 px-4 py-2.5 backdrop-blur sm:px-6">
+          <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+            <button
+              ref={triggerRef}
+              type="button"
+              aria-label="Open Super Admin navigation"
+              aria-expanded={navOpen}
+              onClick={() => setNavOpen(true)}
+              className="grid size-9 shrink-0 place-items-center rounded-lg border border-slate-200 text-slate-700 transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40 lg:hidden"
+            >
+              <Menu className="size-5" aria-hidden />
+            </button>
+            <button
+              type="button"
+              aria-label={collapsed ? "Expand navigation" : "Collapse navigation"}
+              aria-expanded={!collapsed}
+              onClick={() => setCollapsed(value => !value)}
+              className="hidden size-9 shrink-0 place-items-center rounded-lg hover:bg-slate-100 lg:grid"
+            >
+              <PanelLeft className="size-5" aria-hidden />
+            </button>
+            <h1 className="truncate text-base font-bold text-slate-900 sm:text-lg">{MENU.find((x) => x.key === section)?.label}</h1>
+            <Badge variant="soft" className="hidden shrink-0 min-[420px]:inline-flex">Platform Owner</Badge>
           </div>
-          {(section === "organizations" || section === "users") && (
-            <div className="w-64">
-              <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search…" />
-            </div>
-          )}
         </header>
 
-        <main className="flex-1 space-y-6 p-6">
+        <main id="main" className="@container/workspace mx-auto w-full min-w-0 max-w-7xl flex-1 space-y-6 px-3 py-4 [overflow-wrap:anywhere] min-[375px]:px-4 sm:p-6 lg:p-8">
+          {(section === "organizations" || section === "users") && (
+            <div className="w-full sm:ml-auto sm:w-64">
+              <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search…" aria-label={`Search ${section}`} />
+            </div>
+          )}
           {section === "dashboard" && (
             <>
               {dash.isLoading || !dash.data ? (
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="grid gap-4 @xl/workspace:grid-cols-2 @5xl/workspace:grid-cols-4">
                   {Array.from({ length: 8 }, (_, i) => (
                     <Skeleton key={i} className="h-28 rounded-2xl" />
                   ))}
                 </div>
               ) : (
                 <>
-                  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                  <div className="grid gap-4 @xl/workspace:grid-cols-2 @5xl/workspace:grid-cols-4">
                     <StatCard label="Total Organizations" value={formatNumber(dash.data.stats.totalOrganizations)} />
                     <StatCard label="Active Organizations" value={formatNumber(dash.data.stats.activeOrganizations)} />
                     <StatCard label="Total Users" value={formatNumber(dash.data.stats.totalUsers)} />
@@ -178,7 +235,7 @@ export default function SuperAdminPage() {
                     <StatCard label="AI Credits Consumed" value={formatNumber(dash.data.stats.aiCreditsConsumed)} />
                     <StatCard label="AI Calls Processed" value={formatNumber(dash.data.stats.aiCallsProcessed)} />
                   </div>
-                  <div className="grid gap-4 lg:grid-cols-3">
+                  <div className="grid gap-4 @4xl/workspace:grid-cols-3">
                     <Card className="bg-white p-5">
                       <h2 className="flex items-center gap-2 text-sm font-bold"><BarChart3 className="size-4 text-primary" /> Revenue Overview</h2>
                       <dl className="mt-4 space-y-2 text-sm">
@@ -210,8 +267,43 @@ export default function SuperAdminPage() {
           )}
 
           {section === "organizations" && !selectedOrgId && (
-            <Card className="overflow-x-auto bg-white p-4">
-              <table className="w-full text-left text-sm">
+            <div className="space-y-3">
+              <div className="grid gap-3 md:hidden">
+                {(orgs.data?.items ?? []).map((o) => (
+                  <Card key={o.id} className="min-w-0 gap-3 bg-white p-4">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <button type="button" className="text-left text-sm font-bold text-primary hover:underline [overflow-wrap:anywhere]" onClick={() => setSelectedOrgId(o.id)}>
+                          {o.name}
+                        </button>
+                        <p className="mt-0.5 text-xs text-slate-600">{o.ownerName}</p>
+                        <p className="text-xs text-slate-500 [overflow-wrap:anywhere]">{o.ownerEmail}</p>
+                      </div>
+                      <Badge variant={o.status === "ACTIVE" ? "success" : "destructive"} className="shrink-0">{o.status}</Badge>
+                    </div>
+                    <dl className="grid grid-cols-2 gap-2 text-xs">
+                      <div><dt className="text-slate-500">Plan</dt><dd className="font-semibold">{o.plan}</dd></div>
+                      <div><dt className="text-slate-500">Subscription</dt><dd><Badge variant="soft" size="sm">{o.subscriptionStatus}</Badge></dd></div>
+                      <div><dt className="text-slate-500">Credits (Rem / Used)</dt><dd className="font-semibold tabular-nums">{formatNumber(o.remainingCredits)} / {formatNumber(o.usedCredits)}</dd></div>
+                      <div><dt className="text-slate-500">Users / Agents</dt><dd className="font-semibold tabular-nums">{o.totalUsers} / {o.aiAgents}</dd></div>
+                    </dl>
+                    <div className="flex flex-wrap gap-2 border-t border-slate-100 pt-3">
+                      <Button size="sm" variant="outline" onClick={() => setSelectedOrgId(o.id)}>
+                        View
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => m.setOrgStatus.mutate({ id: o.id, status: o.status === "ACTIVE" ? "SUSPENDED" : "ACTIVE" })}
+                      >
+                        {o.status === "ACTIVE" ? "Suspend" : "Activate"}
+                      </Button>
+                    </div>
+                  </Card>
+                ))}
+              </div>
+              <Card className="hidden overflow-x-auto overscroll-x-contain bg-white p-4 md:block">
+                <table className="w-full min-w-[56rem] text-left text-sm">
                 <thead className="border-b border-slate-200 text-xs uppercase text-slate-500">
                   <tr>
                     <th className="py-2 pr-4">Organization</th>
@@ -261,6 +353,7 @@ export default function SuperAdminPage() {
                 </tbody>
               </table>
             </Card>
+            </div>
           )}
 
           {section === "organizations" && selectedOrgId && (
@@ -278,21 +371,21 @@ export default function SuperAdminPage() {
                     <Card className="bg-white p-5">
                       <h2 className="text-base font-bold">Organization Information</h2>
                       <dl className="mt-3 space-y-2 text-sm">
-                        <div className="flex justify-between"><dt className="text-slate-500">Name</dt><dd className="font-semibold">{orgDetail.data.organization.name}</dd></div>
-                        <div className="flex justify-between"><dt className="text-slate-500">ID</dt><dd className="font-mono text-xs">{orgDetail.data.organization.id}</dd></div>
-                        <div className="flex justify-between"><dt className="text-slate-500">Status</dt><dd><Badge>{orgDetail.data.organization.status}</Badge></dd></div>
-                        <div className="flex justify-between"><dt className="text-slate-500">Created</dt><dd>{formatDate(orgDetail.data.organization.createdAt)}</dd></div>
-                        <div className="flex justify-between"><dt className="text-slate-500">AI Agents / Leads</dt><dd>{orgDetail.data.agentsCreated} agents · {orgDetail.data.leadsGenerated} leads</dd></div>
+                        <div className="flex justify-between gap-3"><dt className="shrink-0 text-slate-500">Name</dt><dd className="min-w-0 text-right font-semibold [overflow-wrap:anywhere]">{orgDetail.data.organization.name}</dd></div>
+                        <div className="flex justify-between gap-3"><dt className="shrink-0 text-slate-500">ID</dt><dd className="min-w-0 break-all text-right font-mono text-xs">{orgDetail.data.organization.id}</dd></div>
+                        <div className="flex justify-between gap-3"><dt className="shrink-0 text-slate-500">Status</dt><dd><Badge>{orgDetail.data.organization.status}</Badge></dd></div>
+                        <div className="flex justify-between gap-3"><dt className="shrink-0 text-slate-500">Created</dt><dd className="text-right">{formatDate(orgDetail.data.organization.createdAt)}</dd></div>
+                        <div className="flex justify-between gap-3"><dt className="shrink-0 text-slate-500">AI Agents / Leads</dt><dd className="text-right">{orgDetail.data.agentsCreated} agents · {orgDetail.data.leadsGenerated} leads</dd></div>
                       </dl>
                     </Card>
                     <Card className="bg-white p-5">
                       <h2 className="text-base font-bold">Owner Details</h2>
                       <dl className="mt-3 space-y-2 text-sm">
-                        <div className="flex justify-between"><dt className="text-slate-500">Name</dt><dd className="font-semibold">{orgDetail.data.owner?.name ?? "—"}</dd></div>
-                        <div className="flex justify-between"><dt className="text-slate-500">Email</dt><dd>{orgDetail.data.owner?.email ?? "—"}</dd></div>
-                        <div className="flex justify-between"><dt className="text-slate-500">Phone</dt><dd>{orgDetail.data.owner?.phone ?? "—"}</dd></div>
-                        <div className="flex justify-between"><dt className="text-slate-500">Registered</dt><dd>{orgDetail.data.owner?.createdAt ? formatDate(orgDetail.data.owner.createdAt) : "—"}</dd></div>
-                        <div className="flex justify-between"><dt className="text-slate-500">Last Login</dt><dd>{orgDetail.data.owner?.lastLoginAt ? formatDate(orgDetail.data.owner.lastLoginAt) : "—"}</dd></div>
+                        <div className="flex justify-between gap-3"><dt className="shrink-0 text-slate-500">Name</dt><dd className="min-w-0 text-right font-semibold [overflow-wrap:anywhere]">{orgDetail.data.owner?.name ?? "—"}</dd></div>
+                        <div className="flex justify-between gap-3"><dt className="shrink-0 text-slate-500">Email</dt><dd className="min-w-0 break-all text-right">{orgDetail.data.owner?.email ?? "—"}</dd></div>
+                        <div className="flex justify-between gap-3"><dt className="shrink-0 text-slate-500">Phone</dt><dd className="text-right">{orgDetail.data.owner?.phone ?? "—"}</dd></div>
+                        <div className="flex justify-between gap-3"><dt className="shrink-0 text-slate-500">Registered</dt><dd className="text-right">{orgDetail.data.owner?.createdAt ? formatDate(orgDetail.data.owner.createdAt) : "—"}</dd></div>
+                        <div className="flex justify-between gap-3"><dt className="shrink-0 text-slate-500">Last Login</dt><dd className="text-right">{orgDetail.data.owner?.lastLoginAt ? formatDate(orgDetail.data.owner.lastLoginAt) : "—"}</dd></div>
                       </dl>
                     </Card>
                   </div>
@@ -301,11 +394,11 @@ export default function SuperAdminPage() {
                     <Card className="bg-white p-5">
                       <h2 className="text-base font-bold">Subscription Details</h2>
                       <dl className="mt-3 space-y-2 text-sm">
-                        <div className="flex justify-between"><dt className="text-slate-500">Current Plan</dt><dd className="font-semibold">{orgDetail.data.subscription?.planName ?? "Free Trial"}</dd></div>
-                        <div className="flex justify-between"><dt className="text-slate-500">Status</dt><dd><Badge>{orgDetail.data.subscription?.status ?? "TRIALING"}</Badge></dd></div>
-                        <div className="flex justify-between"><dt className="text-slate-500">Next Billing / Expiry</dt><dd>{orgDetail.data.subscription?.nextBillingDate ? formatDate(orgDetail.data.subscription.nextBillingDate) : "—"}</dd></div>
-                        <div className="flex justify-between"><dt className="text-slate-500">Stripe Customer ID</dt><dd className="font-mono text-xs">{orgDetail.data.subscription?.stripeCustomerId ?? "—"}</dd></div>
-                        <div className="flex justify-between"><dt className="text-slate-500">Stripe Subscription ID</dt><dd className="font-mono text-xs">{orgDetail.data.subscription?.stripeSubscriptionId ?? "—"}</dd></div>
+                        <div className="flex justify-between gap-3"><dt className="shrink-0 text-slate-500">Current Plan</dt><dd className="text-right font-semibold">{orgDetail.data.subscription?.planName ?? "Free Trial"}</dd></div>
+                        <div className="flex justify-between gap-3"><dt className="shrink-0 text-slate-500">Status</dt><dd><Badge>{orgDetail.data.subscription?.status ?? "TRIALING"}</Badge></dd></div>
+                        <div className="flex justify-between gap-3"><dt className="shrink-0 text-slate-500">Next Billing / Expiry</dt><dd className="text-right">{orgDetail.data.subscription?.nextBillingDate ? formatDate(orgDetail.data.subscription.nextBillingDate) : "—"}</dd></div>
+                        <div className="flex justify-between gap-3"><dt className="shrink-0 text-slate-500">Stripe Customer ID</dt><dd className="min-w-0 break-all text-right font-mono text-xs">{orgDetail.data.subscription?.stripeCustomerId ?? "—"}</dd></div>
+                        <div className="flex justify-between gap-3"><dt className="shrink-0 text-slate-500">Stripe Subscription ID</dt><dd className="min-w-0 break-all text-right font-mono text-xs">{orgDetail.data.subscription?.stripeSubscriptionId ?? "—"}</dd></div>
                       </dl>
                       <div className="mt-4 flex flex-wrap gap-2">
                         {["free", "starter", "professional", "business", "enterprise"].map((pk) => (
@@ -330,8 +423,8 @@ export default function SuperAdminPage() {
                         <div className="flex justify-between"><dt className="text-slate-500">AI Calls / Voice Minutes</dt><dd>{orgDetail.data.aiUsage.calls} calls · {orgDetail.data.aiUsage.voiceMinutes} min</dd></div>
                         <div className="flex justify-between"><dt className="text-slate-500">Daily / Weekly / Monthly</dt><dd>{orgDetail.data.aiUsage.daily} / {orgDetail.data.aiUsage.weekly} / {orgDetail.data.aiUsage.monthly}</dd></div>
                       </dl>
-                      <div className="mt-4 flex gap-2">
-                        <Input value={creditInput} onChange={(e) => setCreditInput(e.target.value)} className="w-28" />
+                      <div className="mt-4 flex flex-wrap gap-2">
+                        <Input value={creditInput} onChange={(e) => setCreditInput(e.target.value)} className="min-w-0 flex-1 sm:w-28 sm:flex-none" aria-label="Credits to add" />
                         <Button size="sm" onClick={() => m.addCredits.mutate({ organizationId: selectedOrgId, amount: Number(creditInput) || 1000, reason: "Super Admin adjustment" })}>
                           Add Credits
                         </Button>
@@ -339,9 +432,9 @@ export default function SuperAdminPage() {
                     </Card>
                   </div>
 
-                  <Card className="overflow-x-auto bg-white p-4">
+                  <Card className="overflow-x-auto overscroll-x-contain bg-white p-4">
                     <h2 className="mb-3 text-base font-bold">Employees / Users</h2>
-                    <table className="w-full text-left text-sm">
+                    <table className="w-full min-w-[34rem] text-left text-sm">
                       <thead className="border-b border-slate-200 text-xs uppercase text-slate-500">
                         <tr><th className="py-2 pr-4">Name</th><th className="py-2 pr-4">Email</th><th className="py-2 pr-4">Role</th><th className="py-2 pr-4">Status</th><th className="py-2">Actions</th></tr>
                       </thead>
@@ -368,8 +461,35 @@ export default function SuperAdminPage() {
           )}
 
           {section === "users" && (
-            <Card className="overflow-x-auto bg-white p-4">
-              <table className="w-full text-left text-sm">
+            <div className="space-y-3">
+              <div className="grid gap-3 md:hidden">
+                {(users.data?.items ?? []).map((u) => (
+                  <Card key={u.id} className="min-w-0 gap-2.5 bg-white p-4">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="font-semibold [overflow-wrap:anywhere]">{u.name ?? "—"}</p>
+                        <p className="text-xs text-slate-500 [overflow-wrap:anywhere]">{u.email}</p>
+                      </div>
+                      <Badge variant={u.status === "ACTIVE" ? "success" : "destructive"} className="shrink-0">{u.status}</Badge>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
+                      <Badge variant="soft" size="sm">{u.role}</Badge>
+                      <span className="[overflow-wrap:anywhere]">{u.organization}</span>
+                    </div>
+                    <div className="pt-1">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => m.setUserStatus.mutate({ id: u.id, status: u.status === "ACTIVE" ? "SUSPENDED" : "ACTIVE" })}
+                      >
+                        {u.status === "ACTIVE" ? "Block" : "Activate"}
+                      </Button>
+                    </div>
+                  </Card>
+                ))}
+              </div>
+              <Card className="hidden overflow-x-auto overscroll-x-contain bg-white p-4 md:block">
+                <table className="w-full min-w-[40rem] text-left text-sm">
                 <thead className="border-b border-slate-200 text-xs uppercase text-slate-500">
                   <tr>
                     <th className="py-2 pr-4">Name</th>
@@ -402,11 +522,12 @@ export default function SuperAdminPage() {
                 </tbody>
               </table>
             </Card>
+            </div>
           )}
 
           {section === "subscriptions" && (
-            <Card className="overflow-x-auto bg-white p-4">
-              <table className="w-full text-left text-sm">
+            <Card className="overflow-x-auto overscroll-x-contain bg-white p-4">
+              <table className="w-full min-w-[48rem] text-left text-sm">
                 <thead className="border-b border-slate-200 text-xs uppercase text-slate-500">
                   <tr>
                     <th className="py-2 pr-4">Organization</th>
@@ -460,8 +581,8 @@ export default function SuperAdminPage() {
                   <StatCard label="Credits Remaining" value={formatNumber(credits.data.summary.totalRemaining)} />
                 </div>
               )}
-              <Card className="overflow-x-auto bg-white p-4">
-                <table className="w-full text-left text-sm">
+              <Card className="overflow-x-auto overscroll-x-contain bg-white p-4">
+                <table className="w-full min-w-[36rem] text-left text-sm">
                   <thead className="border-b border-slate-200 text-xs uppercase text-slate-500">
                     <tr>
                       <th className="py-2 pr-4">Organization</th>
@@ -513,7 +634,7 @@ export default function SuperAdminPage() {
           )}
 
           {(section === "ai-usage" || section === "voice" || section === "revenue" || section === "integrations") && dash.data && (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-4 @xl/workspace:grid-cols-2 @4xl/workspace:grid-cols-3">
               <StatCard label="Total Voice Agents" value={formatNumber(dash.data.analytics.voice.totalAgents)} />
               <StatCard label="Active Voice Agents" value={formatNumber(dash.data.analytics.voice.activeAgents)} />
               <StatCard label="Voice Minutes" value={formatNumber(dash.data.analytics.voice.totalMinutes)} />
@@ -524,8 +645,8 @@ export default function SuperAdminPage() {
           )}
 
           {section === "logs" && (
-            <Card className="overflow-x-auto bg-white p-4">
-              <table className="w-full text-left text-sm">
+            <Card className="overflow-x-auto overscroll-x-contain bg-white p-4">
+              <table className="w-full min-w-[36rem] text-left text-sm">
                 <thead className="border-b border-slate-200 text-xs uppercase text-slate-500">
                   <tr>
                     <th className="py-2 pr-4">Action</th>
@@ -566,9 +687,9 @@ export default function SuperAdminPage() {
 
 function StatCard({ label, value }: { label: string; value: string }) {
   return (
-    <Card className="bg-white p-5">
+    <Card className="min-w-0 bg-white p-4 sm:p-5">
       <p className="text-xs font-medium text-slate-500">{label}</p>
-      <p className="mt-1.5 text-2xl font-extrabold tracking-tight text-slate-900 tabular-nums">{value}</p>
+      <p className="mt-1.5 text-xl font-extrabold tracking-tight text-slate-900 tabular-nums [overflow-wrap:anywhere] sm:text-2xl">{value}</p>
     </Card>
   );
 }

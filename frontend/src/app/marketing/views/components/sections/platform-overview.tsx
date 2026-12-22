@@ -32,9 +32,9 @@ export function PlatformOverview() {
 
       <dl className="mt-10 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-primary/10 bg-primary/10 lg:grid-cols-4">
         {platformMetrics.map((m) => (
-          <div key={m.label} className="flex flex-col-reverse gap-1 bg-white px-6 py-6 text-center">
-            <dt className="text-sm text-muted-foreground">{m.label}</dt>
-            <dd className="text-gradient text-3xl font-extrabold tracking-tight sm:text-4xl"><CountUp value={m.value} /></dd>
+          <div key={m.label} className="flex min-w-0 flex-col-reverse gap-1 bg-white px-3 py-5 text-center sm:px-6 sm:py-6">
+            <dt className="text-xs leading-snug text-muted-foreground sm:text-sm">{m.label}</dt>
+            <dd className="text-gradient text-2xl font-extrabold tracking-tight sm:text-3xl lg:text-4xl"><CountUp value={m.value} /></dd>
           </div>
         ))}
       </dl>

@@ -76,9 +76,9 @@ export function FeatureHero({ mod, content }: { mod: PlatformModule; content: Fe
                   {mod.dashboardPath ? `Log in to open ${mod.name}` : "Log in"}
                 </Link>
               </p>
-              <p className="flex items-center gap-2">
-                <ShieldCheck aria-hidden className="size-4 text-success" />
-                2-day free trial · No credit card · SOC 2 Type II
+              <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <ShieldCheck aria-hidden className="size-4 shrink-0 text-success" />
+                <span>2-day free trial · No credit card · SOC 2 Type II</span>
               </p>
             </Reveal>
           </div>

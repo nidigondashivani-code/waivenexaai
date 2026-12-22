@@ -47,7 +47,7 @@ function ForgotPassword() {
             </IconTile>
             <h2 className="text-3xl font-extrabold tracking-tight">Reset request received</h2>
             <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-              Reset links are only sent to registered addresses. Check the inbox and spam folder for <strong className="text-foreground">{email.trim()}</strong>. If no link arrives, check the spelling or try a different address.
+              Reset links are only sent to registered addresses. Check the inbox and spam folder for <strong className="text-foreground [overflow-wrap:anywhere]">{email.trim()}</strong>. If no link arrives, check the spelling or try a different address.
             </p>
             <Link href="/register" className="mt-4 inline-block font-semibold text-primary hover:underline">Create an account</Link>
             {isMockAuth && (

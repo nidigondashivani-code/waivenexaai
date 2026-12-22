@@ -57,7 +57,7 @@ export function ReferenceTab() {
           </div>
         }
       >
-        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="grid gap-3 @xl/workspace:grid-cols-2 @4xl/workspace:grid-cols-3">
           {CONVENTIONS.map((c) => (
             <li key={c.title} className="grid content-start gap-1 rounded-xl border border-border p-4">
               <span className="text-sm font-semibold">{c.title}</span>

@@ -46,7 +46,7 @@ export function UsageMeters() {
       description={data ? `${data.planName} plan limits · ${formatDate(data.periodStart)} – ${formatDate(new Date(new Date(data.periodEnd).getTime() - 1))}` : "Usage this month against your plan's limits"}
     >
       {isLoading ? (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-3 @xl/workspace:grid-cols-2 @4xl/workspace:grid-cols-3">
           {Array.from({ length: 6 }, (_, i) => (
             <Skeleton key={i} className="h-28 rounded-xl" />
           ))}
@@ -54,7 +54,7 @@ export function UsageMeters() {
       ) : error || !data ? (
         <ErrorState error={error} onRetry={() => refetch()} />
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-3 @xl/workspace:grid-cols-2 @4xl/workspace:grid-cols-3">
           {data.metrics.map((m) => (
             <Meter key={m.key} metric={m} />
           ))}

@@ -96,7 +96,7 @@ export function VoiceCloningPage() {
         </Alert>
       )}
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 @xl/workspace:grid-cols-2 @5xl/workspace:grid-cols-4">
         <StatWidget label="Clones" value={all.isLoading ? "—" : items.length} icon={<Mic />} hint="Visible to you" />
         <StatWidget label="Ready" value={all.isLoading ? "—" : ready.length} icon={<CheckCircle2 />} tone="success" hint="In the voice library" />
         <StatWidget label="Processing" value={all.isLoading ? "—" : processing} icon={<Loader2 className={processing ? "animate-spin motion-reduce:animate-none" : undefined} />} tone="info" hint={processing ? "Updating live" : "Nothing in progress"} />

@@ -160,7 +160,7 @@ export function VoiceProvidersPage() {
             }
             description="Every vendor sits behind one VoiceProvider adapter, so agents, profiles and the library never depend on a specific vendor. Adding a provider means one adapter and a catalog entry."
           >
-            <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            <ul className="grid gap-2 @xl/workspace:grid-cols-2 @4xl/workspace:grid-cols-3">
               {PROVIDER_INTERFACE_METHODS.map((m) => (
                 <li key={m.name} className="min-w-0 rounded-xl border border-border bg-muted/30 px-3 py-2">
                   <code className="block truncate font-mono text-xs font-semibold text-primary">{m.name}</code>

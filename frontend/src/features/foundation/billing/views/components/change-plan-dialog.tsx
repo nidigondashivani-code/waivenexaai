@@ -66,9 +66,10 @@ export function ChangePlanDialog({ plan, cycle, onClose }: { plan: Plan; cycle: 
         </DialogHeader>
 
         <FormField label="Coupon code" error={couponError ?? undefined} htmlFor="change-plan-coupon">
-          <div className="flex gap-2">
+          <div className="flex flex-col gap-2 sm:flex-row">
             <Input
               id="change-plan-coupon"
+              className="min-w-0 flex-1"
               value={couponDraft}
               onChange={(e) => setCouponDraft(e.target.value.toUpperCase())}
               placeholder="Optional"
@@ -99,6 +100,7 @@ export function ChangePlanDialog({ plan, cycle, onClose }: { plan: Plan; cycle: 
           <ErrorState error={preview.error} onRetry={() => preview.refetch()} />
         ) : q ? (
           <div className="grid gap-3">
+            <div className="overflow-x-auto overscroll-x-contain">
             <table className="w-full text-sm">
               <caption className="mb-2 text-left font-medium">Actual billing amounts in {q.currency}</caption>
               <tbody className="divide-y divide-border">
@@ -120,6 +122,7 @@ export function ChangePlanDialog({ plan, cycle, onClose }: { plan: Plan; cycle: 
                 </tr>
               </tbody>
             </table>
+            </div>
             <p className="text-sm text-muted-foreground">{q.note}</p>
             <p className="text-xs text-muted-foreground">
               New billing period: {formatDate(q.periodStart)} – {formatDate(q.periodEnd)}

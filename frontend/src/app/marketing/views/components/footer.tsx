@@ -22,6 +22,16 @@ const social = [
     href: "#",
     path: "M23 7.2a3 3 0 0 0-2.1-2.1C19 4.6 12 4.6 12 4.6s-7 0-8.9.5A3 3 0 0 0 1 7.2 31 31 0 0 0 .5 12a31 31 0 0 0 .5 4.8 3 3 0 0 0 2.1 2.1c1.9.5 8.9.5 8.9.5s7 0 8.9-.5a3 3 0 0 0 2.1-2.1 31 31 0 0 0 .5-4.8 31 31 0 0 0-.5-4.8zM9.75 15.02V8.98L15.5 12z",
   },
+  {
+    label: `${branding.name} on Instagram`,
+    href: "https://www.instagram.com/godavariwave_hyd/",
+    path: "M7.8 2h8.4C19.4 2 22 4.6 22 7.8v8.4a5.8 5.8 0 0 1-5.8 5.8H7.8C4.6 22 2 19.4 2 16.2V7.8A5.8 5.8 0 0 1 7.8 2zm-.2 2A3.6 3.6 0 0 0 4 7.6v8.8C4 18.39 5.61 20 7.6 20h8.8a3.6 3.6 0 0 0 3.6-3.6V7.6C20 5.61 18.39 4 16.4 4H7.6zm9.65 1.5a1.25 1.25 0 1 1 0 2.5 1.25 1.25 0 0 1 0-2.5zM12 7a5 5 0 1 1 0 10 5 5 0 0 1 0-10zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6z",
+  },
+  {
+    label: `${branding.name} on Facebook`,
+    href: "https://www.facebook.com/profile.php?id=61595608555722",
+    path: "M22 12c0-5.52-4.48-10-10-10S2 6.48 2 12c0 4.99 3.66 9.12 8.44 9.88v-6.99H7.9V12h2.54V9.8c0-2.5 1.49-3.89 3.78-3.89 1.09 0 2.24.2 2.24.2v2.46h-1.26c-1.24 0-1.63.77-1.63 1.56V12h2.77l-.44 2.89h-2.33v6.99C18.34 21.12 22 16.99 22 12z",
+  },
 ];
 
 export function Footer() {
@@ -37,20 +47,25 @@ export function Footer() {
             <p className="text-sm leading-relaxed text-muted-foreground">
               {branding.product}
             </p>
-            <ul className="flex gap-2">
-              {social.map((s) => (
-                <li key={s.label}>
-                  <a
-                    href={s.href}
-                    aria-label={s.label}
-                    className="grid size-9 place-items-center rounded-lg border border-primary/12 bg-white text-muted-foreground transition-colors hover:border-primary/30 hover:text-primary"
-                  >
-                    <svg aria-hidden viewBox="0 0 24 24" className="size-4 fill-current">
-                      <path d={s.path} />
-                    </svg>
-                  </a>
-                </li>
-              ))}
+            <ul className="flex flex-wrap gap-2">
+              {social.map((s) => {
+                const external = s.href.startsWith("http");
+                return (
+                  <li key={s.label}>
+                    <a
+                      href={s.href}
+                      aria-label={s.label}
+                      target={external ? "_blank" : undefined}
+                      rel={external ? "noopener noreferrer" : undefined}
+                      className="grid size-9 place-items-center rounded-lg border border-primary/12 bg-white text-muted-foreground transition-colors hover:border-primary/30 hover:text-primary"
+                    >
+                      <svg aria-hidden viewBox="0 0 24 24" className="size-4 fill-current">
+                        <path d={s.path} />
+                      </svg>
+                    </a>
+                  </li>
+                );
+              })}
             </ul>
             <CurrencySelector />
           </div>

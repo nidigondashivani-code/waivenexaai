@@ -60,7 +60,7 @@ export function SectorWorkspacePage() {
       actions={
         items.length > 1 && sector ? (
           <Select value={sector.id} onValueChange={(id) => router.replace(`${pathname}?department=${encodeURIComponent(id)}`, { scroll: false })}>
-            <SelectTrigger className="w-56" aria-label="Department">
+            <SelectTrigger className="w-full sm:w-56" aria-label="Department">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -116,8 +116,8 @@ function Sector({ sector }: { sector: VoiceSector }) {
   const newAgent = (template: string) => `${routes.voice.newAgent}?template=${template}&department=${encodeURIComponent(sector.id)}`;
 
   return (
-    <div className="grid gap-8">
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+    <div className="grid min-w-0 grid-cols-1 gap-8">
+      <div className="grid min-w-0 grid-cols-1 gap-3 min-[480px]:grid-cols-2 @4xl/workspace:grid-cols-4">
         <StatWidget label="Agents" value={sector.agents} icon={<Bot />} hint={`${sector.publishedAgents} live`} />
         <StatWidget label="Voices" value={sector.voiceProfiles} icon={<Mic />} tone="info" hint="Voice profiles" />
         <StatWidget label="Knowledge" value={sector.knowledgeSources} icon={<BookOpen />} tone="success" hint="Connected sources" />
@@ -125,9 +125,9 @@ function Sector({ sector }: { sector: VoiceSector }) {
       </div>
 
       {canCreate && (
-        <section aria-labelledby="sector-templates" className="grid gap-3">
+        <section aria-labelledby="sector-templates" className="grid min-w-0 grid-cols-1 gap-3">
           <div className="flex flex-wrap items-end justify-between gap-2">
-            <div>
+            <div className="min-w-0">
               <h2 id="sector-templates" className="text-lg font-bold tracking-tight">
                 Create an agent for {sector.name}
               </h2>
@@ -137,21 +137,21 @@ function Sector({ sector }: { sector: VoiceSector }) {
               <Link href={newAgent("custom")}>New agent</Link>
             </Button>
           </div>
-          <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
+          <ul className="grid min-w-0 grid-cols-1 gap-2.5 min-[420px]:grid-cols-2 @2xl/workspace:grid-cols-3 @5xl/workspace:grid-cols-5">
             {[...featured, ...rest].slice(0, 5).map((value) => {
               const t = AGENT_TEMPLATES.find((x) => x.value === value)!;
               return (
-                <li key={value}>
+                <li key={value} className="min-w-0">
                   <Link
                     href={newAgent(value)}
-                    className="flex h-full flex-col gap-2 rounded-2xl border border-border bg-card p-3.5 shadow-xs transition-colors hover:border-primary/40 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/30"
+                    className="flex h-full min-w-0 flex-col gap-2 rounded-2xl border border-border bg-card p-3.5 shadow-xs transition-colors hover:border-primary/40 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/30"
                   >
-                    <span className="flex items-center justify-between gap-2">
-                      <span className="grid size-9 place-items-center rounded-xl bg-primary-soft text-primary-soft-foreground">
+                    <span className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-primary-soft text-primary-soft-foreground">
                         <TemplateIcon template={value} className="size-4" />
                       </span>
                       {featured.includes(value) && (
-                        <Badge variant="soft" size="sm">
+                        <Badge variant="soft" size="sm" className="shrink-0">
                           Suggested
                         </Badge>
                       )}
@@ -168,11 +168,11 @@ function Sector({ sector }: { sector: VoiceSector }) {
 
       <Block title="Agents" query={agents} more={{ href: routes.voice.agents, label: "All agents" }} empty={{ icon: <Bot />, title: `No ${sector.name} agents yet`, description: "Pick a template above to create the first one." }}>
         {(rows) => (
-          <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+          <ul className="grid min-w-0 grid-cols-1 gap-3 @xl/workspace:grid-cols-2 @4xl/workspace:grid-cols-3">
             {rows.map((a) => (
-              <li key={a.id}>
-                <Card padding="sm" className="h-full gap-3">
-                  <div className="flex items-start gap-3">
+              <li key={a.id} className="min-w-0">
+                <Card padding="sm" className="h-full min-w-0 gap-3">
+                  <div className="flex flex-wrap items-start gap-3">
                     <AgentAvatarTile avatar={a.avatar} name={a.name} />
                     <div className="min-w-0 flex-1">
                       <Link href={routes.voice.agent(a.id)} className="block truncate font-semibold hover:underline">
@@ -201,7 +201,7 @@ function Sector({ sector }: { sector: VoiceSector }) {
         )}
       </Block>
 
-      <div className="grid gap-8 lg:grid-cols-2">
+      <div className="grid min-w-0 grid-cols-1 gap-8 @3xl/workspace:grid-cols-2">
         <Block
           title="Voices"
           query={voices}
@@ -291,7 +291,7 @@ function Block<T>({
 }) {
   const id = React.useId();
   return (
-    <section aria-labelledby={id} className="grid content-start gap-3">
+    <section aria-labelledby={id} className="grid min-w-0 grid-cols-1 content-start gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id={id} className="text-lg font-bold tracking-tight">
           {title} {query.data && <span className="text-sm font-medium tabular-nums text-muted-foreground">({query.data.total})</span>}

@@ -25,7 +25,7 @@ export function Toaster(props: ToasterProps) {
       }}
       toastOptions={{
         classNames: {
-          toast: "group [overflow-wrap:anywhere] !rounded-xl !border !border-border !bg-popover !text-popover-foreground !shadow-lg !font-sans !gap-3 !p-4",
+          toast: "group flex-wrap [&_[data-content]]:min-w-0 [&_[data-content]]:flex-1 [overflow-wrap:anywhere] !rounded-xl !border !border-border !bg-popover !text-popover-foreground !shadow-lg !font-sans !gap-3 !p-4",
           title: "!text-sm !font-semibold",
           description: "!text-xs !text-muted-foreground",
           actionButton: "!rounded-md !bg-primary !text-primary-foreground !font-semibold",

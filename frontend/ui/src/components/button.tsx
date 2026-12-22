@@ -6,7 +6,7 @@ import { Spinner } from "./spinner";
 
 export const buttonVariants = cva(
   [
-    "relative inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap font-semibold select-none",
+    "relative inline-flex max-w-full shrink-0 items-center justify-center gap-2 whitespace-normal [overflow-wrap:anywhere] font-semibold select-none",
     "transition-[color,background-color,border-color,box-shadow,transform] duration-150 ease-(--ease-standard)",
     "focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40",
     "disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50",
@@ -26,18 +26,18 @@ export const buttonVariants = cva(
         link: "text-primary underline-offset-4 hover:underline active:scale-100",
       },
       size: {
-        xs: "h-7 rounded-sm px-2.5 text-xs [&_svg:not([class*='size-'])]:size-3.5",
-        sm: "h-8 rounded-md px-3 text-xs",
-        md: "h-10 rounded-lg px-4 text-sm",
-        lg: "h-12 rounded-lg px-5 text-sm",
-        xl: "h-14 rounded-xl px-7 text-base",
+        xs: "min-h-7 rounded-sm px-2.5 text-xs [&_svg:not([class*='size-'])]:size-3.5",
+        sm: "min-h-8 rounded-md px-3 text-xs",
+        md: "min-h-10 rounded-lg px-4 text-sm",
+        lg: "min-h-12 rounded-lg px-5 text-sm",
+        xl: "min-h-14 rounded-xl px-7 text-base",
         icon: "size-10 rounded-lg",
         "icon-sm": "size-8 rounded-md",
         "icon-lg": "size-12 rounded-lg",
       },
       fullWidth: { true: "w-full" },
     },
-    compoundVariants: [{ variant: "link", className: "h-auto px-0" }],
+    compoundVariants: [{ variant: "link", className: "h-auto min-h-0 px-0" }],
     defaultVariants: { variant: "primary", size: "md" },
   },
 );
