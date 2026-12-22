@@ -151,8 +151,17 @@ export function apiRoutes(container: Container, guards: RouteGuards): MountedRou
       }).get('/rates', guards.rateLimit('public.rates'), async (_req,res) => {
         res.json({fx:await exchangeRates()});
       }).get('/platform', guards.rateLimit('public.platform'), async (_req, res) => {
-        const organizations = await prisma.organization.count();
-        res.set('Cache-Control', 'public, max-age=10').json({ organizations });
+        const [organizations, recent] = await Promise.all([
+          prisma.organization.count(),
+          prisma.organization.findMany({
+            where: { status: 'ACTIVE' },
+            orderBy: { createdAt: 'desc' },
+            take: 24,
+            select: { name: true },
+          }),
+        ]);
+        const organizationNames = recent.map((o) => o.name).filter(Boolean);
+        res.set('Cache-Control', 'public, max-age=10').json({ organizations, organizationNames });
       }),
     },
     { path: '/health', router: healthRoutes(new HealthController(s.healthService)) },
