@@ -33,7 +33,7 @@ type AppRouter = ReturnType<typeof useRouter>;
 function lockedBadge(href: string, caps: PlanCapabilities | null | undefined): string | null {
   if (!caps) return null;
   if (href === routes.voice.cloning && !caps.voiceCloningEnabled) return "Pro";
-  if (href === routes.voice.workflow && !caps.automationEnabled) return "Pro";
+  if ((href === routes.voice.workflow || href === routes.voice.calls || href === routes.voice.recordings) && !caps.automationEnabled) return "Pro";
   if ((href === routes.apiKeys || href === routes.developer) && !caps.apiAccessEnabled) return "Pro";
   return null;
 }
