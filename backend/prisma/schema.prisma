@@ -656,7 +656,7 @@ model VoiceCallUsage {
   organizationId  String    @db.Uuid
   userId          String?   @db.Uuid
   agentId         String?   @db.Uuid
-  callId          String?   @db.Uuid
+  callId          String?   @unique @db.Uuid
   durationMinutes Int       @default(0)
   creditsUsed     Int       @default(0)
   startTime       DateTime  @default(now())

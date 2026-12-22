@@ -490,6 +490,8 @@ export class CreditService {
         feature: t.feature,
         featureLabel: (CREDIT_FEATURES as Record<string, { label: string }>)[t.feature]?.label ?? t.feature,
         credits: t.amount,
+        referenceId: (t.metadata as { referenceId?: string | null } | null)?.referenceId ?? null,
+        description: (t.metadata as { description?: string | null } | null)?.description ?? null,
         user: t.user ? { id: t.user.id, name: t.user.name, email: t.user.email } : null,
         metadata: t.metadata ?? null,
         createdAt: t.createdAt,

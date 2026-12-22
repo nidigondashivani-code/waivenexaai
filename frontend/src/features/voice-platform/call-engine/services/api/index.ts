@@ -50,8 +50,8 @@ export function useCallEngineConfig() {
 }
 
 export function useCallMutations() {
-  const { api, key } = useVoiceApi();
-  const invalidate = [key("calls"), key("dashboard"), key("conversations"), key("recordings"), key("analytics")];
+  const { api, key, organizationId } = useVoiceApi();
+  const invalidate = [key("calls"), key("dashboard"), key("conversations"), key("recordings"), key("analytics"), [organizationId, "credits"]];
   return {
     outbound: useApiMutation<OutboundCallInput, VoiceCall>({
       mutationFn: (body) => api.post<VoiceCall>("/calls/outbound", body),

@@ -27,32 +27,32 @@ export class VoiceReportsController {
   outbound = async (req: Request, res: Response): Promise<void> => {
     const org = pathParam(req, 'organizationId');
     const data: unknown = req.body;
-    return reply(res, 201, await this.calls.outbound(org, data));
+    return reply(res, 201, await this.calls.outbound(org, data, req.membership?.userId));
   };
 
   inbound = async (req: Request, res: Response): Promise<void> => {
     const org = pathParam(req, 'organizationId');
     const data: unknown = req.body;
-    return reply(res, 201, await this.calls.inbound(org, data));
+    return reply(res, 201, await this.calls.inbound(org, data, req.membership?.userId));
   };
 
   transfer = async (req: Request, res: Response): Promise<void> => {
     const org = pathParam(req, 'organizationId');
     const id = pathParam(req, 'id');
     const data: unknown = req.body;
-    return reply(res, 201, await this.calls.transition(org, id, 'transfer', data));
+    return reply(res, 201, await this.calls.transition(org, id, 'transfer', data, req.membership?.userId));
   };
 
   end = async (req: Request, res: Response): Promise<void> => {
     const org = pathParam(req, 'organizationId');
     const id = pathParam(req, 'id');
-    return reply(res, 201, await this.calls.transition(org, id, 'end'));
+    return reply(res, 201, await this.calls.transition(org, id, 'end', undefined, req.membership?.userId));
   };
 
   retry = async (req: Request, res: Response): Promise<void> => {
     const org = pathParam(req, 'organizationId');
     const id = pathParam(req, 'id');
-    return reply(res, 201, await this.calls.transition(org, id, 'retry'));
+    return reply(res, 201, await this.calls.transition(org, id, 'retry', undefined, req.membership?.userId));
   };
 
   detail = async (req: Request, res: Response): Promise<void> => {

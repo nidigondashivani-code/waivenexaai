@@ -89,4 +89,31 @@ export class VoiceCallsRepository {
     return this.prisma.voiceCall.findMany({ where: { organizationId, status: { notIn: ['SCHEDULED','RINGING','QUEUED'] }, ...ofManagedAgent() },
       include: CALL_RELATIONS, orderBy: { createdAt: 'desc' }, take: 8 });
   }
+
+  /** Credit metering state for an active call. Kept separate from the call row so each completed
+   * minute can be charged idempotently as the live board is polled. */
+  usage(callId: string) {
+    return this.prisma.voiceCallUsage.findFirst({ where: { callId }, orderBy: { createdAt: 'desc' } });
+  }
+
+  createUsage(data: {
+    organizationId: string;
+    userId?: string | null;
+    agentId?: string | null;
+    callId: string;
+    startTime: Date;
+  }) {
+    return this.prisma.voiceCallUsage.create({ data });
+  }
+
+  advanceUsage(callId: string, minutes: number, credits: number, endedAt?: Date) {
+    return this.prisma.voiceCallUsage.updateMany({
+      where: { callId, durationMinutes: { lt: minutes } },
+      data: { durationMinutes: minutes, creditsUsed: { increment: credits }, ...(endedAt ? { endTime: endedAt } : {}) },
+    });
+  }
+
+  finishUsage(callId: string, endedAt: Date) {
+    return this.prisma.voiceCallUsage.updateMany({ where: { callId, endTime: null }, data: { endTime: endedAt } });
+  }
 }

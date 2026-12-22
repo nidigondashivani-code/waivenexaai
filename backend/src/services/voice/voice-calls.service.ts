@@ -39,8 +39,47 @@ export class VoiceCallsService {
     return this.audit.record(action, { module: 'voice', organizationId, entityType: 'VoiceCall', entityId, after: { status, simulated: true } });
   }
 
+  /** Charge only whole minutes that have completed. The optimistic usage update prevents the
+   * normal polling requests from charging the same minute twice in one process. */
+  private async meterActiveCall(
+    organizationId: string,
+    row: Pick<Call, 'id' | 'status' | 'startedAt' | 'agentId' | 'updatedAt'>,
+    userId?: string | null,
+    now = new Date(),
+  ) {
+    if (!this.credits || !this.prisma || !row.startedAt || !['IN_PROGRESS', 'RINGING', 'QUEUED'].includes(row.status)) return true;
+    let usage = await this.repo.usage(row.id);
+    if (!usage) usage = await this.repo.createUsage({ organizationId, userId, agentId: row.agentId, callId: row.id, startTime: row.startedAt });
+    const completedMinutes = Math.floor(Math.max(0, now.getTime() - usage.startTime.getTime()) / 60_000);
+    for (let minute = usage.durationMinutes + 1; minute <= completedMinutes; minute++) {
+      try {
+        await this.credits.deduct({
+          organizationId,
+          userId: usage.userId ?? userId ?? null,
+          credits: 15,
+          feature: 'voice_call',
+          referenceId: `${row.id}:minute:${minute}`,
+          description: `Voice agent call - ${minute} completed minute`,
+        });
+      } catch (error) {
+        if ((error as { code?: string }).code === 'INSUFFICIENT_CREDITS') {
+          await this.repo.finishUsage(row.id, now);
+          await this.repo.updateIfUnchanged(organizationId, row.id, row, {
+            status: 'COMPLETED', endedAt: now, durationSec: Math.max(0, Math.round((now.getTime() - (row.startedAt?.getTime() ?? now.getTime())) / 1000)),
+            outcome: 'Credit exhausted - call ended safely',
+          });
+          return false;
+        }
+        throw error;
+      }
+      await this.repo.advanceUsage(row.id, minute, minute * 15);
+      usage = { ...usage, durationMinutes: minute, creditsUsed: minute * 15 };
+    }
+    return true;
+  }
+
   // The UI uses simulated telephony. No provider or carrier request is issued.
-  async outbound(organizationId: string, raw: unknown) {
+  async outbound(organizationId: string, raw: unknown, userId?: string | null) {
     const parsed = z.strictObject({ agentId: z.uuid(), customerName: z.string().trim().min(2).max(80),
       to: z.string().trim().regex(/^[+][0-9][0-9 ().-]{6,18}[0-9]$/), scheduledAt: z.iso.datetime({ offset: true }).nullish() }).safeParse(raw);
     if (!parsed.success) throw voiceError(400, 'VALIDATION_FAILED', 'Check the number, name, agent and scheduled time.');
@@ -60,10 +99,11 @@ export class VoiceCallsService {
       language: (a.languages as { primary?: string } | null)?.primary ?? 'en-US',
     });
     await this.record(organizationId, row.id, 'CREATE', row.status);
+    if (row.startedAt && this.prisma) await this.repo.createUsage({ organizationId, userId, agentId: row.agentId, callId: row.id, startTime: row.startedAt });
     return view(row);
   }
 
-  async inbound(organizationId: string, raw: unknown) {
+  async inbound(organizationId: string, raw: unknown, userId?: string | null) {
     const parsed = z.strictObject({ from: z.string().max(40).optional(), language: z.string().max(32).default('en-US'),
       intent: z.string().max(100).optional(), customerName: z.string().max(80).optional(), vip: z.boolean().optional() }).safeParse(raw);
     if (!parsed.success) throw voiceError(400, 'VALIDATION_FAILED', 'Invalid inbound simulation.');
@@ -98,10 +138,11 @@ export class VoiceCallsService {
       status: agent ? 'IN_PROGRESS' : forward ? 'TRANSFERRED' : cfg.voicemail.enabled ? 'VOICEMAIL' : 'MISSED',
     });
     await this.record(organizationId, row.id, 'CREATE', row.status);
+    if (row.startedAt && this.prisma && agent) await this.repo.createUsage({ organizationId, userId, agentId: row.agentId, callId: row.id, startTime: row.startedAt });
     return { call: view(row), decision, routedTo: { kind, agentId: agent?.id ?? null, label } };
   }
 
-  async transition(organizationId: string, id: string, action: 'end' | 'transfer' | 'retry', raw?: unknown) {
+  async transition(organizationId: string, id: string, action: 'end' | 'transfer' | 'retry', raw?: unknown, userId?: string | null) {
     const row = await this.repo.findRaw(organizationId, id);
     if (!row) throw voiceError(404, 'VOICE_CALL_NOT_FOUND', 'Call not found.');
     if (row.carrierCallId || !(row.metadata as { simulated?: boolean } | null)?.simulated)
@@ -110,6 +151,7 @@ export class VoiceCallsService {
     const retry = action === 'retry';
     const canChange = retry ? ['MISSED','FAILED'].includes(row.status) : active || (action === 'end' && row.status === 'SCHEDULED');
     if (!canChange) throw voiceError(409, 'INVALID_CALL_STATE', 'Call status has changed.');
+    if (active && action === 'end') await this.meterActiveCall(organizationId, row, userId, new Date());
     const target = z.strictObject({ target: z.string().trim().min(2).max(120) }).safeParse(raw);
     if (action === 'transfer' && !target.success) throw voiceError(400, 'VALIDATION_FAILED', 'Choose a transfer target.');
     const now = new Date();
@@ -121,35 +163,7 @@ export class VoiceCallsService {
     );
     if (!result.count) throw voiceError(409, 'INVALID_CALL_STATE', 'Call status has changed.');
     const detail = await this.detail(organizationId, id);
-    if (action === 'end' && active) {
-      const durationMinutes = Math.max(1, Math.ceil((detail.durationSec ?? 0) / 60));
-      const creditsToDeduct = durationMinutes * 15;
-      try {
-        await this.credits?.deduct({
-          organizationId,
-          userId: null,
-          credits: creditsToDeduct,
-          feature: 'voice_call',
-          referenceId: id,
-          description: `Voice agent call - ${durationMinutes} minute${durationMinutes === 1 ? '' : 's'}`,
-        });
-      } catch {
-        // Call already ended; save call history even if credits hit zero during the call.
-      }
-      await this.prisma?.voiceCallUsage
-        .create({
-          data: {
-            organizationId,
-            agentId: row.agentId ?? null,
-            callId: id,
-            durationMinutes,
-            creditsUsed: creditsToDeduct,
-            startTime: row.startedAt ?? now,
-            endTime: now,
-          },
-        })
-        .catch(() => undefined);
-    }
+    if (action === 'end' && active) await this.repo.finishUsage(id, now);
     await this.record(organizationId, id, 'UPDATE', detail.status);
     return detail;
   }
@@ -161,7 +175,11 @@ export class VoiceCallsService {
   }
 
   async live(organizationId: string) {
-    const load = async (status: CallStatus) => (await this.repo.byStatus(organizationId, status)).map(view);
+    const load = async (status: CallStatus) => {
+      const rows = await this.repo.byStatus(organizationId, status);
+      for (const row of rows) await this.meterActiveCall(organizationId, row);
+      return (await this.repo.byStatus(organizationId, status)).map(view);
+    };
     const [ringing, inProgress, queued, scheduled] = await Promise.all([
       load('RINGING'), load('IN_PROGRESS'), load('QUEUED'), load('SCHEDULED'),
     ]);
