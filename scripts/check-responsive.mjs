@@ -12,7 +12,7 @@ const port = edge ? 9367 : 9366;
 const quick = process.argv.includes("--quick");
 const knowledgeOnly = process.argv.includes("--knowledge");
 const focused = knowledgeOnly || process.argv.includes("--focused");
-const widths = quick ? [320,768,1024] : [320,360,375,390,430,480,640,768,1024,1280,1366,1440,1920,2560];
+const widths = quick ? [320,360,375,390,400,480,768,1024] : [320,360,375,390,430,480,640,768,1024,1280,1366,1440,1920,2560];
 const pages = [...new Set([...readFileSync("tests/dashboards.smoke.test.tsx","utf8").matchAll(/path: "(\/dashboard[^"\[]*)"/g)].map(m=>m[1]))];
 Object.assign(process.env,{VITE_AUTH_PROVIDER:"mock",VITE_DATA_SOURCE:"mock",VITE_MOCK_PASSWORD:"Vitest-only-1!"});
 // The mock router lacks /admin/dashboard. Supply read-only example metrics
@@ -21,6 +21,11 @@ const platformFixture = {
   name: "responsive-platform-fixture",
   enforce: "pre",
   transform(code,id) {
+    // Exercise the populated header. The mock API has no credit balance handler.
+    if(id.endsWith("/components/credits/CreditBalanceWidget.tsx")){
+      return code.replace(/request<WalletSummary>\([^\n]+\)/,
+        "Promise.resolve({allocatedCredits:12500000,purchasedCredits:0,usedCredits:5,remainingCredits:12499995})");
+    }
     if(!id.endsWith("/features/super-admin/services/api/index.ts")) return;
     const dashboard = {
       stats: {totalOrganizations:42,activeOrganizations:36,totalUsers:1200,activeSubscriptions:30,
@@ -67,7 +72,14 @@ try {
         for(let p=el.parentElement;p&&p!==document.body;p=p.parentElement)if(getComputedStyle(p).overflowX!=="visible")return false;
         return true;
       }).slice(0,3).map(el=>el.tagName+"."+String(el.className).slice(0,68));
-      return {excess,offenders};
+      const controls = [...document.querySelectorAll("header button, header a[href]")]
+        .map(el => ({name:el.getAttribute("aria-label")||el.textContent.trim(),r:el.getBoundingClientRect()}))
+        .filter(({r})=>r.width && r.height);
+      const collisions = controls.flatMap(({name,r},i)=>controls.slice(i+1)
+        .filter(({r:b})=>Math.min(r.right,b.right)-Math.max(r.left,b.left)>1 &&
+          Math.min(r.bottom,b.bottom)-Math.max(r.top,b.top)>1)
+        .map(b=>[name,b.name,Math.round(Math.min(r.right,b.r.right)-Math.max(r.left,b.r.left))]));
+      return {excess,offenders,collisions};
     })()`);
     if (report?.excess > 1) {
       // Recharts and the sidebar use ResizeObserver and may still be settling.
@@ -76,7 +88,7 @@ try {
       if (report.excess<=1) report.offenders=[];
     }
     checks++;
-    if(!report||report.excess>1||report.offenders.length){failures++;console.log("CHECK",path,width,JSON.stringify(report))}
+    if(!report||report.excess>1||report.offenders.length||report.collisions.length){failures++;console.log("CHECK",path,width,JSON.stringify(report))}
   }
   async function visit(path){
     await call("Page.navigate",{url:base+path});
@@ -108,6 +120,10 @@ try {
       const dialog=await run(`document.querySelector('[role="dialog"]')?.getBoundingClientRect().width`);
       console.log("DRAWER",button,dialog);
       if(!dialog||dialog>360) failures++;
+      if(path==="/dashboard" && !await run(`["Open apps","Help center"].every(label=>document.querySelector('[role="dialog"] button[aria-label="'+label+'"]')?.offsetWidth)`)){
+        console.log("Drawer utilities missing");
+        failures++;
+      }
       if(path==="/" && !await run(`document.querySelector('[role="dialog"] ul[aria-label="Products"]')?.clientHeight>0`)) {
         console.log("Products accordion did not open");
         failures++;
@@ -121,6 +137,23 @@ try {
         console.log("Drawer did not restore focus");
         failures++;
       }
+    }
+    if(path==="/dashboard"){
+      await resize(320);
+      const credit = await run(`document.querySelector('header button[aria-label="AI Credits balance"]')?.offsetWidth`);
+      if(!credit) throw Error("Missing populated credit balance");
+      await run(`document.querySelector('header button[aria-label="AI Credits balance"]').click()`);
+      await wait(300);
+      await measure("credit popover",320);
+      if(!await run(`document.querySelector('[role="dialog"]')?.innerText.includes("Remaining")`)) failures++;
+      await call("Input.dispatchKeyEvent",{type:"keyDown",key:"Escape",code:"Escape",windowsVirtualKeyCode:27});
+      await resize(768);
+      await run(`document.querySelector('[aria-label="Expand sidebar"]')?.click()`);
+      for(const width of [768,820,912,960]){
+        await resize(width);
+        await measure("expanded tablet sidebar",width);
+      }
+      await run(`document.querySelector('[aria-label="Collapse sidebar"]')?.click()`);
     }
     for(const width of widths){await resize(width);await measure(path,width)}
     const action = path === "/dashboard/voice/cloning" ? "Create clone" :

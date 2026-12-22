@@ -17,7 +17,7 @@ export function AppHeader({ start, center, end, sticky = true, className, childr
   return (
     <header
       className={cn(
-        "z-20 flex h-(--header-height) shrink-0 items-center gap-1 border-b border-border px-2 min-[375px]:gap-2 sm:px-5",
+        "@container/bar z-20 flex h-(--header-height) shrink-0 items-center gap-1 border-b border-border px-2 min-[375px]:gap-2 lg:px-5",
         sticky ? "glass sticky top-0" : "bg-surface",
         className,
       )}
@@ -27,7 +27,7 @@ export function AppHeader({ start, center, end, sticky = true, className, childr
         <>
           <div className="flex min-w-0 flex-1 items-center gap-2">{start}</div>
           {center && <div className="hidden w-full max-w-md md:block">{center}</div>}
-          <div className="flex shrink-0 items-center justify-end gap-0 min-[375px]:gap-1 sm:gap-1.5">{end}</div>
+          <div className="flex shrink-0 items-center justify-end gap-1 @2xl/bar:gap-1.5">{end}</div>
         </>
       )}
     </header>

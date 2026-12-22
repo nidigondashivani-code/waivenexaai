@@ -7,6 +7,7 @@ import { Hero } from "@/app/marketing/views/components/sections/hero";
 import { PlatformOverview } from "@/app/marketing/views/components/sections/platform-overview";
 import { ProductEcosystem } from "@/app/marketing/views/components/sections/product-ecosystem";
 import { TrustedBy } from "@/app/marketing/views/components/sections/trusted-by";
+import { VoiceExperience } from "@/app/marketing/views/components/sections/voice-experience";
 import {
   AgentBuilderVisualLazy as AgentBuilderVisual,
   RagVisualLazy as RagVisual,
@@ -35,6 +36,7 @@ export default function HomePage() {
     <>
       <JsonLd />
       <Hero />
+      <VoiceExperience />
       <TrustedBy />
       <PlatformOverview />
       <ProductEcosystem />

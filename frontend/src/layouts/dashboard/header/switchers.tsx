@@ -22,10 +22,10 @@ export function OrganizationSwitcher() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="sm" className="h-9 max-w-56 gap-2 px-2" aria-label={`Organization: ${active.organization.name}. Switch organization`}>
+        <Button variant="ghost" size="sm" className="h-9 @max-2xl/bar:w-10 max-w-56 gap-2 px-2" aria-label={`Organization: ${active.organization.name}. Switch organization`}>
           <Avatar name={active.organization.name} shape="square" size="xs" />
-          <span className="truncate text-sm font-semibold">{active.organization.name}</span>
-          <ChevronsUpDown className="size-3.5 text-muted-foreground" />
+          <span className="truncate @max-2xl/bar:hidden text-sm font-semibold">{active.organization.name}</span>
+          <ChevronsUpDown className="@max-2xl/bar:hidden size-3.5 text-muted-foreground" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-[min(18rem,calc(100vw-1.5rem))]">
@@ -68,10 +68,10 @@ export function WorkspaceSwitcher() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="sm" className="h-9 max-w-48 gap-2 px-2" aria-label={`Workspace: ${active?.name ?? "none"}. Switch workspace`}>
+        <Button variant="ghost" size="sm" className="h-9 @max-2xl/bar:w-9 max-w-48 gap-2 px-2" aria-label={`Workspace: ${active?.name ?? "none"}. Switch workspace`}>
           <Layers className="size-4 text-muted-foreground" />
-          <span className="truncate text-sm">{active?.name ?? "No workspace"}</span>
-          <ChevronsUpDown className="size-3.5 text-muted-foreground" />
+          <span className="truncate @max-2xl/bar:hidden text-sm">{active?.name ?? "No workspace"}</span>
+          <ChevronsUpDown className="@max-2xl/bar:hidden size-3.5 text-muted-foreground" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-[min(16rem,calc(100vw-1.5rem))]">

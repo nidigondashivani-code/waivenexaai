@@ -13,6 +13,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   useSidebar,
+  useBreakpoint,
 } from "@wavenexa/ui";
 import { dashboardNav, isNavItemActive, isVoicePath, secondaryNav, visibleNav, voiceNav, type NavItem } from "@/config/navigation";
 import { routes } from "@/config/routes";
@@ -22,6 +23,7 @@ import { useAuth } from "@/controllers/providers/auth-provider";
 import { useConfirm } from "@/shared/views/components/confirm-dialog";
 import { useAppRole } from "@/shared/services/hooks/use-app-role";
 import { useOrg } from "@/shared/services/hooks/use-organization";
+import { AppsLauncher, HelpMenu } from "./header/menus";
 import { OrganizationSwitcher, WorkspaceSwitcher } from "./header/switchers";
 
 type AppRouter = ReturnType<typeof useRouter>;
@@ -100,6 +102,7 @@ const homeSections = [
 export function AppSidebar() {
   const pathname = usePathname();
   const router = useRouter();
+  const compact = !useBreakpoint("xs");
   const { collapsed, isMobile, setOpenMobile } = useSidebar();
   React.useEffect(() => setOpenMobile(false), [pathname, isMobile, setOpenMobile]);
   const { permissions } = useOrg();
@@ -122,13 +125,19 @@ export function AppSidebar() {
           {(!collapsed || isMobile) && <span className="mt-1 block text-xs text-muted-foreground">{branding.platform}</span>}
         </Link>
       </SidebarHeader>
-      {isMobile && (
-        <div className="flex flex-col items-start px-3 pb-2">
-          <OrganizationSwitcher />
-          <WorkspaceSwitcher />
-        </div>
-      )}
       <SidebarContent>
+        {isMobile && (
+          <div className="flex shrink-0 flex-col items-start pb-2">
+            <OrganizationSwitcher />
+            <WorkspaceSwitcher />
+            {compact && (
+              <div className="flex items-center gap-2">
+                <AppsLauncher />
+                <HelpMenu />
+              </div>
+            )}
+          </div>
+        )}
         {inPlatform && (
           <SidebarGroup>
             <SidebarMenu>

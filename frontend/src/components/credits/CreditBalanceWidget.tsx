@@ -45,7 +45,7 @@ export function CreditBalanceWidget() {
         <button
           type="button"
           className={cn(
-            "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border px-2 text-xs font-semibold transition-colors sm:px-2.5",
+            "inline-flex size-9 shrink-0 items-center justify-center gap-1.5 rounded-lg border text-xs font-semibold transition-colors max-md:@sm/bar:w-auto max-md:@sm/bar:px-2 @2xl/bar:w-auto @2xl/bar:px-2 @3xl/bar:px-2.5",
             low
               ? "border-destructive/40 bg-destructive/10 text-destructive hover:bg-destructive/15"
               : "border-primary/20 bg-primary-soft/60 text-primary hover:bg-primary-soft",
@@ -53,8 +53,8 @@ export function CreditBalanceWidget() {
           aria-label="AI Credits balance"
         >
           <Coins className="size-3.5 shrink-0" aria-hidden />
-          <span className="hidden sm:inline">Credits:</span>
-          <span className="tabular-nums">{remaining.toLocaleString("en-IN")}</span>
+          <span className="hidden @3xl/bar:inline">Credits:</span>
+          <span className="hidden max-w-24 truncate tabular-nums max-md:@sm/bar:inline @2xl/bar:inline">{remaining.toLocaleString("en-IN")}</span>
         </button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-[min(15rem,calc(100vw-1rem))] p-3.5 text-sm">
