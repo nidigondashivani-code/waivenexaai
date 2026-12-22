@@ -12,6 +12,7 @@ import { DELIVERY_HEADER, EVENT_HEADER, SIGNATURE_HEADER, generateWebhookSecret 
 import { WebhookUrlError } from '#app/services/webhooks/exceptions/webhook-url.error.js';
 import { assertSafeWebhookUrl } from '#app/utils/webhooks/webhook-url.js';
 import { WebhooksRepository } from '#app/repositories/webhooks/webhooks.repository.js';
+import type { PlanAccessService } from '#app/services/billing/plan-access.service.js';
 
 const MODULE = 'webhooks';
 const DAY = 86_400_000;
@@ -88,6 +89,7 @@ export class WebhooksService {
     private readonly delivery: WebhookDeliveryService,
     private readonly audit: AuditService,
     private readonly events: DomainEventsService,
+    private readonly planAccess?: PlanAccessService,
   ) {}
 
   /** Event types endpoints can subscribe to, grouped for the picker. */
@@ -125,6 +127,7 @@ export class WebhooksService {
   }
 
   async create(organizationId: string, createdById: string | null, dto: CreateWebhookDto): Promise<{ webhook: WebhookView; secret: string }> {
+    await this.planAccess?.assertFeature(organizationId, 'automation');
     const url = await this.checkUrl(dto.url);
     const { secret, prefix } = generateWebhookSecret();
     const row = await this.repo.create({

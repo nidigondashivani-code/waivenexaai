@@ -1,5 +1,6 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useApiMutation, useOrg, qk, type ListQuery, type Paginated } from "@/shared";
+import { request } from "@/services/api/client";
 import type {
   BillingAccount,
   BillingCycle,
@@ -87,6 +88,26 @@ export function usePayments(query: ListQuery) {
 export function usePaymentMethods() {
   const { organizationId, api } = useOrg();
   return useQuery({ queryKey: qk(organizationId, MODULE, "payment-methods"), queryFn: () => api.get<{ items: PaymentMethod[] }>("/billing/payment-methods") });
+}
+
+export interface PlanCapabilities {
+  voiceCloningEnabled: boolean;
+  whatsappEnabled: boolean;
+  multipleAgentsEnabled: boolean;
+  bulkCallingEnabled: boolean;
+  automationEnabled: boolean;
+  apiAccessEnabled: boolean;
+}
+
+export function usePlanCapabilities() {
+  const { organizationId } = useOrg();
+  return useQuery({
+    queryKey: qk(organizationId, "credits", "balance"),
+    queryFn: () => request<{ capabilities?: PlanCapabilities }>("/credits/balance", { headers: { "x-organization-id": organizationId } }),
+    enabled: !!organizationId,
+    select: (d) => d.capabilities ?? null,
+    staleTime: 15_000,
+  });
 }
 
 export function useCreditBalance() {

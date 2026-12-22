@@ -1,7 +1,7 @@
 import { Logger } from '#app/logs/logger.js';
 import { HttpException, NotFoundException } from '#app/utils/http-exceptions.js';
 import { paginated } from '#app/dto/common/pagination.js';
-import { DEFAULT_PLANS, getPlan, planLimits, setPlanCatalog, trialPlan } from '#app/constants/billing/plans.js';
+import { DEFAULT_PLANS, getPlan, planCapabilities, planLimits, setPlanCatalog, trialPlan } from '#app/constants/billing/plans.js';
 import { INSUFFICIENT_CREDITS_MESSAGE, subscriptionAccess, trialDaysLeft } from './subscription-state.js';
 import { CREDIT_FEATURES, CREDIT_FEATURE_KEYS, creditCost, type CreditFeature, type CreditKind } from '#app/constants/billing/credits.js';
 import type { DbClient } from '#app/prisma/unit-of-work.js';
@@ -340,6 +340,7 @@ export class CreditService {
       organizationId,
       planKey,
       planName: getPlan(planKey)?.name ?? planKey,
+      capabilities: planCapabilities(planKey),
       subscriptionStatus: access.state,
       /** False when the trial or subscription has expired or is paused: the credits cannot be spent */
       usable: access.usable,

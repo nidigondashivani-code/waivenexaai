@@ -11,6 +11,7 @@ import { ApiKeysRepository, type ApiKeyKindName } from '#app/repositories/api-ke
 import type { CreateApiKeyDto, ListApiKeysQueryDto, UpdateApiKeyDto } from '#app/dto/api-keys/api-key.dto.js';
 import { ApiKeyScopesService } from './api-key-scopes.service.js';
 import { parseExpiry } from '#app/utils/api-keys/scopes.js';
+import type { PlanAccessService } from '#app/services/billing/plan-access.service.js';
 
 const MODULE = 'apikeys';
 const DAY = 86_400_000;
@@ -83,6 +84,7 @@ export class ApiKeysService {
     private readonly audit: AuditService,
     private readonly events: DomainEventsService,
     private readonly auth: ApiKeyAuthService,
+    private readonly planAccess?: PlanAccessService,
   ) {}
 
   scopes(membership: ResolvedMembership) {
@@ -100,6 +102,7 @@ export class ApiKeysService {
   }
 
   async create(scope: KeyScope, membership: ResolvedMembership, dto: CreateApiKeyDto): Promise<ApiKeyWithSecret> {
+    await this.planAccess?.assertFeature(scope.organizationId, 'apiAccess');
     await this.scopeRules.assertGrantable(membership, dto.scopes);
     const expiresAt = parseExpiry(dto.expiresAt) ?? null;
     const { key, prefix, hash } = generateApiKey();

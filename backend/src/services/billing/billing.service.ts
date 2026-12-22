@@ -678,6 +678,7 @@ export class BillingService {
       couponCode: sub.couponCode ?? null,
       provider: sub.provider,
       limits: plan.limits,
+      capabilities: plan.capabilities,
     };
   }
 

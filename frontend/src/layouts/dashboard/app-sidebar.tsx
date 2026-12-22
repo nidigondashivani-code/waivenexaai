@@ -23,15 +23,26 @@ import { useAuth } from "@/controllers/providers/auth-provider";
 import { useConfirm } from "@/shared/views/components/confirm-dialog";
 import { useAppRole } from "@/shared/services/hooks/use-app-role";
 import { useOrg } from "@/shared/services/hooks/use-organization";
+import { usePlanCapabilities, type PlanCapabilities } from "@/features/foundation/billing/services/api";
 import { AppsLauncher, HelpMenu } from "./header/menus";
 import { OrganizationSwitcher, WorkspaceSwitcher } from "./header/switchers";
 
 type AppRouter = ReturnType<typeof useRouter>;
 
+function lockedBadge(href: string, caps: PlanCapabilities | null | undefined): string | null {
+  if (!caps) return null;
+  if (href === routes.voice.cloning && !caps.voiceCloningEnabled) return "Pro";
+  if (href === routes.voice.workflow && !caps.automationEnabled) return "Pro";
+  if ((href === routes.apiKeys || href === routes.developer) && !caps.apiAccessEnabled) return "Pro";
+  return null;
+}
+
 function NavLink({ item, pathname, router }: { item: NavItem; pathname: string; router: AppRouter }) {
+  const { data: caps } = usePlanCapabilities();
+  const badge = lockedBadge(item.href, caps);
   return (
     <SidebarMenuItem>
-      <SidebarMenuButton asChild active={isNavItemActive(item, pathname)} tooltip={item.label}>
+      <SidebarMenuButton asChild active={isNavItemActive(item, pathname)} tooltip={badge ? `${item.label} (${badge} plan)` : item.label}>
         <Link
           href={item.href}
           prefetch={false}
@@ -39,7 +50,12 @@ function NavLink({ item, pathname, router }: { item: NavItem; pathname: string; 
           onFocus={() => router.prefetch(item.href)}
         >
           <SiteIcon name={item.icon} />
-          <span>{item.label}</span>
+          <span className="flex-1 truncate">{item.label}</span>
+          {badge && (
+            <span className="rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold text-primary">
+              {badge}
+            </span>
+          )}
         </Link>
       </SidebarMenuButton>
     </SidebarMenuItem>

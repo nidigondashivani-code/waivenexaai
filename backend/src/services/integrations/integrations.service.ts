@@ -14,6 +14,7 @@ import { IntegrationHttpError } from '#app/services/integrations/exceptions/inte
 import { postForm, runCheck } from '#app/utils/integrations/integration-http.js';
 import { pick, pickText } from '#app/utils/json-path.js';
 import { IntegrationsRepository, type IntegrationRow } from '#app/repositories/integrations/integrations.repository.js';
+import type { PlanAccessService } from '#app/services/billing/plan-access.service.js';
 
 const MODULE = 'integrations';
 const STATE_TTL_SECONDS = 600;
@@ -74,6 +75,7 @@ export class IntegrationsService {
     private readonly config: AppConfigService,
     private readonly audit: AuditService,
     private readonly events: DomainEventsService,
+    private readonly planAccess?: PlanAccessService,
   ) {}
 
   // ── Catalog ────────────────────────────────────────────────────────────────
@@ -98,6 +100,9 @@ export class IntegrationsService {
   // ── Credential connections ─────────────────────────────────────────────────
 
   async connect(organizationId: string, actor: Actor, key: string, dto: ConnectIntegrationDto) {
+    if (key.toLowerCase().includes('whatsapp')) {
+      await this.planAccess?.assertFeature(organizationId, 'whatsapp');
+    }
     const def = this.provider(key);
     if (def.authType === 'oauth2') {
       throw new BadRequestException({ message: `${def.name} connects with OAuth. Use the OAuth flow instead.`, code: 'INTEGRATION_OAUTH_REQUIRED' });

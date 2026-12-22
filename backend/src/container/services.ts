@@ -157,6 +157,7 @@ export function createServices({ config, prisma, mail, repositories: r }: Servic
 
   // services/billing
   const usageService = new UsageService(r.usageRepository);
+  const planAccessService = new PlanAccessService(r.creditsRepository);
 
   // services/api-keys
   const apiKeyAuthService = new ApiKeyAuthService(r.apiKeyAuthRepository, cacheService, usageService);
@@ -166,7 +167,7 @@ export function createServices({ config, prisma, mail, repositories: r }: Servic
   const auditService = new AuditService(r.auditRepository);
 
   // services/api-keys
-  const apiKeysService = new ApiKeysService(r.apiKeysRepository, apiKeyScopesService, auditService, domainEventsService, apiKeyAuthService);
+  const apiKeysService = new ApiKeysService(r.apiKeysRepository, apiKeyScopesService, auditService, domainEventsService, apiKeyAuthService, planAccessService);
 
   // services/audit
   const auditQueryService = new AuditQueryService(r.auditRepository, memberDirectoryService);
@@ -198,7 +199,6 @@ export function createServices({ config, prisma, mail, repositories: r }: Servic
   // services/billing
   const billingProviderFactory = new BillingProviderFactory(config);
   const creditService = new CreditService(r.creditsRepository, usageService, domainEventsService);
-  const planAccessService = new PlanAccessService(r.creditsRepository);
   const invoicesService = new InvoicesService(r.invoicesRepository, r.paymentMethodsRepository, auditService, domainEventsService);
   const couponsService = new CouponsService(r.couponsRepository);
   const billingService = new BillingService(r.billingRepository, r.invoicesRepository, r.couponsRepository, usageService, billingProviderFactory, invoicesService, couponsService, auditService, domainEventsService, config);
@@ -229,7 +229,7 @@ export function createServices({ config, prisma, mail, repositories: r }: Servic
   const healthService = new HealthService(r.healthRepository);
 
   // services/integrations
-  const integrationsService = new IntegrationsService(r.integrationsRepository, encryptionService, cacheService, config, auditService, domainEventsService);
+  const integrationsService = new IntegrationsService(r.integrationsRepository, encryptionService, cacheService, config, auditService, domainEventsService, planAccessService);
 
   // services/knowledge
   const knowledgeConfig = new KnowledgeConfig();
@@ -324,7 +324,7 @@ export function createServices({ config, prisma, mail, repositories: r }: Servic
   const webhookDeliveryService = new WebhookDeliveryService(r.webhookDeliveriesRepository, encryptionService, config, domainEventsService, auditService);
   const webhookDispatcher = new WebhookDispatcher(r.webhookDeliveriesRepository, domainEventsService, webhookDeliveryService);
   const webhookWorker = new WebhookWorker(r.webhookDeliveriesRepository, config, webhookDeliveryService);
-  const webhooksService = new WebhooksService(r.webhooksRepository, encryptionService, webhookDeliveryService, auditService, domainEventsService);
+  const webhooksService = new WebhooksService(r.webhooksRepository, encryptionService, webhookDeliveryService, auditService, domainEventsService, planAccessService);
 
   // services/workspaces
   const workspacesService = new WorkspacesService(r.workspacesRepository, memberDirectoryService, auditService, domainEventsService);
