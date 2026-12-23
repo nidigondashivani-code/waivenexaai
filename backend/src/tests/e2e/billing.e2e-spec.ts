@@ -31,7 +31,7 @@ describe('Billing (e2e, in-memory Prisma, manual provider)', () => {
   it('exports the plan catalog and limits helper for other modules', () => {
     expect(allPlans().map((p) => p.id)).toEqual(['free', 'starter', 'professional', 'business', 'enterprise']);
     expect(planLimits('professional')).toMatchObject({ seats: 25, agents: 10, storageGb: 100 });
-    expect(planLimits('free')).toMatchObject({ seats: 1, agents: 1, documents: 10, aiCredits: 1000, voiceMinutes: 50 });
+    expect(planLimits('free')).toMatchObject({ seats: 1, agents: 5, documents: 10, aiCredits: 1000, voiceMinutes: 50 });
     expect(planLimits('unknown')).toEqual(planLimits('free'));
     for (const p of allPlans()) expect(p.prices.INR.yearly).toBeGreaterThanOrEqual(0);
   });
