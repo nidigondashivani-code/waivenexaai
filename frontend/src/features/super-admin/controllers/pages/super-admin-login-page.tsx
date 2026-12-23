@@ -38,12 +38,12 @@ export default function SuperAdminLoginPage() {
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-8">
-      <Card className="w-full max-w-xl bg-white p-8 shadow-lg sm:p-10">
-        <div className="flex items-center gap-4">
-          <Logo size="lg" showWordmark={false} />
+      <Card className="flex min-h-[540px] w-full max-w-md flex-col justify-center bg-white px-8 py-12 shadow-lg">
+        <div className="flex items-center gap-3.5">
+          <Logo size="md" showWordmark={false} />
           <div>
-            <h1 className="text-2xl font-bold text-slate-900">GAVOX AI Super Admin</h1>
-            <p className="text-sm text-slate-500">Platform owner sign-in (separate from organization accounts)</p>
+            <h1 className="text-xl font-bold text-slate-900">GAVOX AI Super Admin</h1>
+            <p className="text-xs text-slate-500">Platform owner sign-in (separate from organization accounts)</p>
           </div>
         </div>
 
@@ -53,7 +53,7 @@ export default function SuperAdminLoginPage() {
           </Alert>
         )}
 
-        <form onSubmit={handleSubmit} className="mt-7 space-y-5">
+        <form onSubmit={handleSubmit} className="mt-8 space-y-6">
           <FormField label="Super Admin Email" htmlFor="sa-email" required>
             <div className="relative">
               <Mail className="pointer-events-none absolute top-3 left-3.5 size-4 text-slate-400" aria-hidden />
@@ -86,9 +86,11 @@ export default function SuperAdminLoginPage() {
             </div>
           </FormField>
 
-          <Button type="submit" size="lg" fullWidth loading={loading}>
-            Sign in to Super Admin Panel
-          </Button>
+          <div className="pt-2">
+            <Button type="submit" size="lg" fullWidth loading={loading}>
+              Sign in to Super Admin Panel
+            </Button>
+          </div>
         </form>
       </Card>
     </div>
