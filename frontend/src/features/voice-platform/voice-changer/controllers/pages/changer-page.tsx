@@ -289,7 +289,7 @@ export function VoiceChangerPage() {
                       {recordingClip ? "Stop & preview clip" : "Record clip & preview"}
                     </Button>
                     <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                      <Headphones className="size-3.5" aria-hidden /> Use headphones for live mic, or record a clip to hear it back.
+                      <Headphones className="size-3.5" aria-hidden /> Listen is muted on mic to prevent echo (enable with headphones, or use Record clip &amp; preview).
                     </span>
                   </div>
                   {supported && !micSupported() && <p className="text-sm text-warning-700 dark:text-warning">This browser can&apos;t access a microphone. Use an audio file instead.</p>}

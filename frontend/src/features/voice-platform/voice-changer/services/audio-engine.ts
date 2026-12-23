@@ -324,6 +324,8 @@ export class VoiceChangerEngine {
     if (!VoiceChangerEngine.micSupported()) throw new Error("This browser can't access a microphone.");
     const ctx = this.ensureGraph();
     this.stopSource();
+    this.set({ monitor: true });
+    this.applyMonitor();
     let stream: MediaStream;
     try {
       stream = await navigator.mediaDevices.getUserMedia({
@@ -339,7 +341,9 @@ export class VoiceChangerEngine {
     this.stream = stream;
     this.micSource = ctx.createMediaStreamSource(stream);
     this.micSource.connect(this.nodes!.input);
-    this.set({ source: "microphone", running: true, fileName: null, position: 0, duration: 0, error: null });
+    // Mute live speaker monitoring by default for mic input to prevent acoustic feedback/echo.
+    this.set({ source: "microphone", running: true, monitor: false, fileName: null, position: 0, duration: 0, error: null });
+    this.applyMonitor();
     this.startGate();
   }
 
@@ -347,6 +351,8 @@ export class VoiceChangerEngine {
   async loadFile(file: File): Promise<void> {
     const ctx = this.ensureGraph();
     this.stopSource();
+    this.set({ monitor: true });
+    this.applyMonitor();
     const url = URL.createObjectURL(file);
     const media = new Audio();
     media.preload = "auto";
