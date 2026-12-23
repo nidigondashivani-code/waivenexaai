@@ -44,7 +44,7 @@ export default function SuperAdminLoginPage() {
           <Logo size="md" showWordmark={false} />
           <div>
             <h1 className="text-xl font-bold text-slate-900">GAVOX AI Super Admin</h1>
-            <p className="text-xs text-slate-500">Platform owner sign-in (separate from organization accounts)</p>
+            <p className="text-xs text-slate-500">Platform owner sign-in </p>
           </div>
         </div>
 

@@ -147,6 +147,8 @@ describe('Subscription lock, plan management and billing notifications (e2e, in-
       expect(ai.byFeature).toEqual([expect.objectContaining({ feature: 'ai_chat', credits: 2 })]);
       expect(ai.topOrganizations).toEqual([expect.objectContaining({ organizationId: f.orgId, credits: 2 })]);
       expect(ai.creditsRemaining).toBeLessThanOrEqual(ai.creditsAllocated);
+      expect(res.body.analytics.voice).toMatchObject({ totalVoices: await f.db.voice.count(), voiceClones: 0 });
+      expect(res.body.analytics.revenue.total).toBeGreaterThanOrEqual(0);
     });
 
     it('refuses to delete a plan with active subscribers, or the trial plan', async () => {

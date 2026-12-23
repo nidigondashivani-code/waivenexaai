@@ -686,7 +686,39 @@ export default function SuperAdminPage() {
 
           {section === "ai-usage" && dash.data && <AiUsageAdmin stats={dash.data.stats} analytics={dash.data.analytics} />}
 
-          {(section === "voice" || section === "revenue" || section === "integrations") && dash.data && (
+          {section === "revenue" && dash.data && (
+            <div className="grid gap-5">
+              <div className="grid gap-4 @xl/workspace:grid-cols-2 @4xl/workspace:grid-cols-4">
+                <StatCard label="Revenue Today" value={formatInr(dash.data.analytics.revenue.daily)} />
+                <StatCard label="Revenue (last 30 days)" value={formatInr(dash.data.analytics.revenue.monthly)} />
+                <StatCard label="Revenue (last 12 months)" value={formatInr(dash.data.analytics.revenue.yearly)} />
+                <StatCard label="Total Revenue" value={dash.data.analytics.revenue.total === undefined ? "—" : formatInr(dash.data.analytics.revenue.total)} />
+                <StatCard label="Active Subscriptions" value={formatNumber(dash.data.stats.activeSubscriptions)} onClick={() => setSection("subscriptions")} />
+                <StatCard label="Trial Organizations" value={formatNumber(dash.data.stats.trialUsers)} onClick={() => setSection("subscriptions")} />
+                <StatCard label="Failed Payments" value={formatNumber(dash.data.analytics.failedPayments)} onClick={() => setSection("payments")} />
+                <StatCard label="Total Organizations" value={formatNumber(dash.data.stats.totalOrganizations)} onClick={() => setSection("organizations")} />
+              </div>
+              <div className="grid gap-4 @xl/workspace:grid-cols-2 @4xl/workspace:grid-cols-4">
+                <StatCard label="Total Voices" value={dash.data.analytics.voice.totalVoices === undefined ? "—" : formatNumber(dash.data.analytics.voice.totalVoices)} onClick={() => setSection("voice")} />
+                <StatCard label="Total Voice Agents" value={formatNumber(dash.data.analytics.voice.totalAgents)} onClick={() => setSection("voice")} />
+                <StatCard label="AI Calls" value={formatNumber(dash.data.analytics.voice.totalCalls)} onClick={() => setSection("ai-usage")} />
+                <StatCard label="Voice Minutes" value={formatNumber(dash.data.analytics.voice.totalMinutes)} onClick={() => setSection("ai-usage")} />
+              </div>
+            </div>
+          )}
+
+          {section === "voice" && dash.data && (
+            <div className="grid gap-4 @xl/workspace:grid-cols-2 @4xl/workspace:grid-cols-3">
+              <StatCard label="Total Voices" value={dash.data.analytics.voice.totalVoices === undefined ? "—" : formatNumber(dash.data.analytics.voice.totalVoices)} />
+              <StatCard label="Cloned Voices" value={dash.data.analytics.voice.voiceClones === undefined ? "—" : formatNumber(dash.data.analytics.voice.voiceClones)} />
+              <StatCard label="Total Voice Agents" value={formatNumber(dash.data.analytics.voice.totalAgents)} />
+              <StatCard label="Active Voice Agents" value={formatNumber(dash.data.analytics.voice.activeAgents)} />
+              <StatCard label="AI Calls" value={formatNumber(dash.data.analytics.voice.totalCalls)} />
+              <StatCard label="Voice Minutes" value={formatNumber(dash.data.analytics.voice.totalMinutes)} />
+            </div>
+          )}
+
+          {section === "integrations" && dash.data && (
             <div className="grid gap-4 @xl/workspace:grid-cols-2 @4xl/workspace:grid-cols-3">
               <StatCard label="Total Voice Agents" value={formatNumber(dash.data.analytics.voice.totalAgents)} />
               <StatCard label="Active Voice Agents" value={formatNumber(dash.data.analytics.voice.activeAgents)} />

@@ -1,6 +1,131 @@
 {
  "openapi": "3.0.0",
  "paths": {
+  "/api/v1/support/public/feedback": {
+   "post": {
+    "operationId": "SupportController_publicFeedback",
+    "summary": "Rate a support reply",
+    "parameters": [],
+    "security": [],
+    "responses": {
+     "200": {
+      "description": "Rate a support reply"
+     }
+    },
+    "tags": [
+     "support"
+    ]
+   }
+  },
+  "/api/v1/support/member/feedback": {
+   "post": {
+    "operationId": "SupportController_memberFeedback",
+    "summary": "Rate a support reply",
+    "parameters": [],
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Rate a support reply"
+     }
+    },
+    "tags": [
+     "support"
+    ]
+   }
+  },
+  "/api/v1/support/platform/feedback": {
+   "post": {
+    "operationId": "SupportController_platformFeedback",
+    "summary": "Rate a support reply",
+    "parameters": [],
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Rate a support reply"
+     }
+    },
+    "tags": [
+     "support"
+    ]
+   }
+  },
+  "/api/v1/support/insights": {
+   "get": {
+    "operationId": "SupportController_insights",
+    "summary": "Support assistant insights for platform administrators",
+    "parameters": [],
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Support assistant insights for platform administrators"
+     }
+    },
+    "tags": [
+     "support"
+    ]
+   }
+  },
+  "/api/v1/support/articles": {
+   "post": {
+    "operationId": "SupportController_propose",
+    "summary": "Propose a support knowledge article",
+    "parameters": [],
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Propose a support knowledge article"
+     }
+    },
+    "tags": [
+     "support"
+    ]
+   }
+  },
+  "/api/v1/support/articles/{id}": {
+   "patch": {
+    "operationId": "SupportController_review",
+    "summary": "Review a proposed support knowledge article",
+    "parameters": [
+     {
+      "name": "id",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Review a proposed support knowledge article"
+     }
+    },
+    "tags": [
+     "support"
+    ]
+   }
+  },
   "/api/v1/support/status": {
    "get": {
     "operationId": "SupportController_status",

@@ -276,7 +276,7 @@ export class SuperAdminRepository {
     const dayAgo = new Date(now - 86_400_000);
     const monthAgo = new Date(now - 30 * 86_400_000);
     const yearAgo = new Date(now - 365 * 86_400_000);
-    const [dailyRev, monthlyRev, yearlyRev, subsByStatus, recentPayments, failedPayments, voiceAgents, publishedAgents, voiceCalls, voiceCallsCount] = await Promise.all([
+    const [dailyRev, monthlyRev, yearlyRev, subsByStatus, recentPayments, failedPayments, voiceAgents, publishedAgents, voiceCalls, voiceCallsCount, totalRev, voices, voiceClones] = await Promise.all([
       this.prisma.paymentTransaction.aggregate({ where: { status: 'CAPTURED', createdAt: { gte: dayAgo } }, _sum: { amount: true } }),
       this.prisma.paymentTransaction.aggregate({ where: { status: 'CAPTURED', createdAt: { gte: monthAgo } }, _sum: { amount: true } }),
       this.prisma.paymentTransaction.aggregate({ where: { status: 'CAPTURED', createdAt: { gte: yearAgo } }, _sum: { amount: true } }),
@@ -287,9 +287,13 @@ export class SuperAdminRepository {
       this.prisma.voiceAgent.count({ where: { status: 'PUBLISHED' } }),
       this.prisma.voiceCall.aggregate({ _sum: { durationSec: true } }),
       this.prisma.voiceCall.count(),
+      this.prisma.paymentTransaction.aggregate({ where: { status: 'CAPTURED' }, _sum: { amount: true } }),
+      this.prisma.voice.count(),
+      this.prisma.voiceClone.count(),
     ]);
     return {
       revenue: {
+        total: totalRev._sum.amount ?? 0,
         daily: dailyRev._sum.amount ?? 0,
         monthly: monthlyRev._sum.amount ?? 0,
         yearly: yearlyRev._sum.amount ?? 0,
@@ -298,6 +302,8 @@ export class SuperAdminRepository {
       failedPayments,
       recentPayments,
       voice: {
+        totalVoices: voices,
+        voiceClones,
         totalAgents: voiceAgents,
         activeAgents: publishedAgents,
         totalCalls: voiceCallsCount,

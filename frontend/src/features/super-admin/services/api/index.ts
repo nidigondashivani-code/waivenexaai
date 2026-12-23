@@ -16,7 +16,7 @@ export interface AdminDashboardResponse {
     activeAgents: number;
   };
   analytics: {
-    revenue: { daily: number; monthly: number; yearly: number };
+    revenue: { daily: number; monthly: number; yearly: number; total?: number };
     subscriptionsByStatus: Record<string, number>;
     failedPayments: number;
     recentPayments: {
@@ -29,7 +29,7 @@ export interface AdminDashboardResponse {
       status: string;
       createdAt: string;
     }[];
-    voice: { totalAgents: number; activeAgents: number; totalCalls: number; totalMinutes: number };
+    voice: { totalVoices?: number; voiceClones?: number; totalAgents: number; activeAgents: number; totalCalls: number; totalMinutes: number };
     /** Platform-wide AI usage. Absent on a backend older than this field. */
     ai?: {
       periodStart: string;
