@@ -39,10 +39,10 @@ export default function SuperAdminLoginPage() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-8">
       <Card className="flex min-h-[540px] w-full max-w-md flex-col justify-center bg-white px-8 py-12 shadow-lg">
+        <p className="mb-5 text-center text-2xl font-bold tracking-tight text-slate-900">Login</p>
         <div className="flex items-center gap-3.5">
           <Logo size="md" showWordmark={false} />
           <div>
-            <p className="text-xs font-semibold tracking-wider text-primary uppercase">Login</p>
             <h1 className="text-xl font-bold text-slate-900">GAVOX AI Super Admin</h1>
             <p className="text-xs text-slate-500">Platform owner sign-in (separate from organization accounts)</p>
           </div>
