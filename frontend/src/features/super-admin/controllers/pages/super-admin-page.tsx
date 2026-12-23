@@ -5,6 +5,7 @@ import type { TicketListResponse } from "@/features/support/api";
 import { PricingAdmin } from "@/layouts/dashboard/pricing-admin";
 import { PlansAdmin } from "@/features/super-admin/views/components/plans-admin";
 import { PaymentsAdmin } from "@/features/super-admin/views/components/payments-admin";
+import { SettingsAdmin } from "@/features/super-admin/views/components/settings-admin";
 import * as React from "react";
 import {
   Activity,
@@ -39,7 +40,6 @@ import {
   useAdminMutations,
   useAdminOrganizationDetail,
   useAdminOrganizations,
-  useAdminSettings,
   useAdminSubscriptions,
   useAdminUsers,
 } from "@/features/super-admin/services/api";
@@ -112,7 +112,6 @@ export default function SuperAdminPage() {
   const openTickets = supportSummary.data?.counts?.open ?? 0;
   const features = useAdminFeatures();
   const logs = useAdminAuditLogs();
-  const settings = useAdminSettings();
   const m = useAdminMutations();
 
   if (dash.error) {
@@ -723,14 +722,7 @@ export default function SuperAdminPage() {
           )}
 
           {section === "support" && <React.Suspense fallback={<Skeleton className="h-40" />}><SupportInbox /></React.Suspense>}
-          {section === "settings" && (
-            <Card className="bg-white p-5">
-              <h2 className="text-base font-bold">Platform Settings</h2>
-              <pre className="mt-3 overflow-x-auto rounded-xl bg-slate-100 p-4 text-xs">
-                {JSON.stringify(settings.data?.settings ?? {}, null, 2)}
-              </pre>
-            </Card>
-          )}
+          {section === "settings" && <SettingsAdmin />}
         </main>
         <SupportLauncher scope="platform" />
       </div>
