@@ -42,6 +42,7 @@ export default function SuperAdminLoginPage() {
         <div className="flex items-center gap-3.5">
           <Logo size="md" showWordmark={false} />
           <div>
+            <p className="text-xs font-semibold tracking-wider text-primary uppercase">Login</p>
             <h1 className="text-xl font-bold text-slate-900">GAVOX AI Super Admin</h1>
             <p className="text-xs text-slate-500">Platform owner sign-in (separate from organization accounts)</p>
           </div>
