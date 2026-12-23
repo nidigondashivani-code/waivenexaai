@@ -6,6 +6,7 @@ import { FileAudio, Headphones, Info, Mic, MicOff, Pause, Play, RotateCcw, Squar
 import { BlockSkeleton } from "@/shared/views/components/lazy";
 import type { VoiceChangerPreset, VoiceChangerSettings } from "@/features/voice-platform/shared/models/types";
 import { VoicePage } from "@/features/voice-platform/shared/views/components/voice-page";
+import { VoiceReadingScript } from "@/features/voice-platform/shared/views/components/reading-script";
 import { formatDuration } from "@/features/voice-platform/shared/services/utils/format";
 import { DEFAULT_CHANGER_SETTINGS } from "@/features/voice-platform/voice-changer/models/constants";
 import { audioSupported, effectivePitch, micSupported, previewNotes, type EngineState } from "@/features/voice-platform/voice-changer/services/preview";
@@ -131,9 +132,67 @@ export function VoiceChangerPage() {
   };
 
   const switchMode = (m: string) => {
+    stopClipRecording();
     engine.current?.stop();
     setError(null);
     setMode(m as "microphone" | "file");
+  };
+
+  const clipRecRef = React.useRef<{ recorder: MediaRecorder | null; stream: MediaStream | null; chunks: Blob[] }>({
+    recorder: null,
+    stream: null,
+    chunks: [],
+  });
+  const [recordingClip, setRecordingClip] = React.useState(false);
+
+  const stopClipRecording = React.useCallback(() => {
+    const rec = clipRecRef.current.recorder;
+    if (rec && rec.state !== "inactive") rec.stop();
+    clipRecRef.current.stream?.getTracks().forEach((t) => t.stop());
+    clipRecRef.current.stream = null;
+    clipRecRef.current.recorder = null;
+    setRecordingClip(false);
+  }, []);
+
+  React.useEffect(() => () => stopClipRecording(), [stopClipRecording]);
+
+  const toggleClipRecording = async () => {
+    if (recordingClip) {
+      const rec = clipRecRef.current.recorder;
+      if (rec && rec.state !== "inactive") rec.stop();
+      return;
+    }
+    if (!micSupported() || typeof MediaRecorder === "undefined") {
+      setError("Microphone recording isn't available in this browser.");
+      return;
+    }
+    engine.current?.stop();
+    setError(null);
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+      const chunks: Blob[] = [];
+      const recorder = new MediaRecorder(stream);
+      clipRecRef.current = { recorder, stream, chunks };
+      recorder.ondataavailable = (ev) => {
+        if (ev.data.size > 0) chunks.push(ev.data);
+      };
+      recorder.onstop = async () => {
+        stream.getTracks().forEach((t) => t.stop());
+        clipRecRef.current.stream = null;
+        clipRecRef.current.recorder = null;
+        setRecordingClip(false);
+        const blob = new Blob(chunks, { type: recorder.mimeType || "audio/webm" });
+        if (blob.size > 0) {
+          const file = new File([blob], "voice-customization-sample.webm", { type: blob.type });
+          setMode("file");
+          await loadFile(file);
+        }
+      };
+      recorder.start();
+      setRecordingClip(true);
+    } catch (e) {
+      setError((e as Error).message || "Could not access microphone.");
+    }
   };
 
   const notes = previewNotes(settings, state.source === "none" ? mode : state.source);
@@ -210,18 +269,27 @@ export function VoiceChangerPage() {
 
               {mode === "microphone" ? (
                 <div className="grid gap-3">
+                  <VoiceReadingScript compact />
                   <div className="flex flex-wrap items-center gap-2">
                     {state.source === "microphone" ? (
                       <Button variant="destructive" leftIcon={<MicOff />} onClick={() => engine.current?.stop()}>
                         Stop microphone
                       </Button>
                     ) : (
-                      <Button leftIcon={<Mic />} onClick={startMic} onPointerEnter={preloadEngine} onFocus={preloadEngine} loading={busy} disabled={!supported || !micSupported()}>
+                      <Button leftIcon={<Mic />} onClick={startMic} onPointerEnter={preloadEngine} onFocus={preloadEngine} loading={busy} disabled={!supported || !micSupported() || recordingClip}>
                         Start microphone
                       </Button>
                     )}
+                    <Button
+                      variant={recordingClip ? "destructive" : "outline"}
+                      leftIcon={recordingClip ? <Square className="fill-current" /> : <Mic />}
+                      onClick={toggleClipRecording}
+                      disabled={!supported || !micSupported() || state.source === "microphone"}
+                    >
+                      {recordingClip ? "Stop & preview clip" : "Record clip & preview"}
+                    </Button>
                     <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                      <Headphones className="size-3.5" aria-hidden /> Use headphones to avoid feedback.
+                      <Headphones className="size-3.5" aria-hidden /> Use headphones for live mic, or record a clip to hear it back.
                     </span>
                   </div>
                   {supported && !micSupported() && <p className="text-sm text-warning-700 dark:text-warning">This browser can&apos;t access a microphone. Use an audio file instead.</p>}

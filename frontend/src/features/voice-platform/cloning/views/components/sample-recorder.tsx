@@ -2,6 +2,7 @@ import * as React from "react";
 import { Alert, Button, cn } from "@wavenexa/ui";
 import { Mic, Square } from "lucide-react";
 import { formatDuration } from "@/features/voice-platform/shared/services/utils/format";
+import { VoiceReadingScript } from "@/features/voice-platform/shared/views/components/reading-script";
 import { CLONE_LIMITS } from "@/features/voice-platform/cloning/models/constants";
 
 type RecorderState = "idle" | "requesting" | "recording" | "unsupported" | "denied" | "error";
@@ -147,6 +148,7 @@ export function SampleRecorder({ onRecorded, index }: { onRecorded: (file: File,
           We couldn&apos;t start a microphone. Check that one is connected and not in use by another app.
         </Alert>
       )}
+      <VoiceReadingScript />
       <div className={cn("flex flex-col items-center gap-4 rounded-2xl border px-4 py-6 text-center transition-colors", recording ? "border-destructive/40 bg-destructive/5" : "border-border bg-muted/30")}>
         <div className="flex h-12 w-full max-w-xs items-center justify-center gap-[3px]" aria-hidden>
           {Array.from({ length: bars }, (_, i) => {
