@@ -107,13 +107,14 @@
 }
 
 /* Mobile keyboard open or short landscape viewport: tuck tight above keyboard and keep input visible */
+.support-position[data-compact] {
+  padding-bottom: max(env(safe-area-inset-bottom), 12px);
+  z-index: 51;
+}
 @container support-viewport (max-height: 500px) {
-  .support-position {
-    padding-bottom: max(env(safe-area-inset-bottom), 12px);
-  }
   .gavox-support {
-    height: calc(100cqh - 24px);
-    max-height: calc(100cqh - 24px);
+    height: 100%;
+    max-height: 100%;
   }
   .gavox-support > header {
     padding-block: 6px;
@@ -131,6 +132,19 @@
   }
   .support-composer textarea {
     max-height: clamp(44px, 16cqh, 72px);
+  }
+}
+
+@container support-viewport (max-height: 230px) {
+  .gavox-support > header {
+    padding-block: 2px;
+  }
+  .support-composer {
+    padding-bottom: 2px;
+  }
+  .support-composer > div:first-child > :is(button, select) {
+    height: 32px;
+    min-height: 32px;
   }
 }
 

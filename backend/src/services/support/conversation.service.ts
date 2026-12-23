@@ -9,7 +9,7 @@ export interface Scope {
   organizationId?:string;
   sessionId?:string;
 }
-interface State { topic?:string; language?:import("./dialogue.js").Language; pending?: "missing"|"resolved"|"login" }
+interface State { plan?:string; topic?:string; language?:import("./dialogue.js").Language; pending?: "missing"|"resolved"|"login" }
 interface History extends State { owner:string; expires:number; turns:ChatMessage[] }
 
 // Only the current tab holds the encrypted continuation. No transcript database or shared cache.

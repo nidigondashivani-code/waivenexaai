@@ -6,6 +6,7 @@ const text = (max:number) => z.string().trim().min(1).max(max)
   .refine(s => !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(s) && !sensitive.test(s));
 export const chatDto = z.strictObject({
   message: text(1200),
+  currency:z.string().regex(/^[A-Z]{3}$/).optional(),
   language: z.enum(['auto','en','hi','mr','te','hinglish']).default('auto'),
   context: z.string().max(48000).optional(),
 });

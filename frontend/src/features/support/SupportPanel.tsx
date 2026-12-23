@@ -1,3 +1,6 @@
+import {useCurrency} from "@/currency";
+import {options} from "./api";
+import {ThumbsUp,ThumbsDown} from "lucide-react";
 import * as React from "react";
 import * as Dialog from "radix-ui/dialog";
 import { ArrowUp, Check, CheckCircle2, Copy, Headphones, MailCheck, Maximize2, Minimize2, Minus, Square, Trash2, X } from "lucide-react";
@@ -99,16 +102,49 @@ const TicketConfirmationCard = React.memo(function TicketConfirmationCard({ info
   );
 });
 
-const Bubble=React.memo(function Bubble({message:m,hide}:{message:Message;hide:()=>void}){
+// Render a restricted Markdown subset as React text nodes. Links come only from the server route map.
+function Answer({text}:{text:string}){
+  return <>{text.replace(/^[-*] /gm,"• ").split(/(\*\*[^*\n]+\*\*|`[^`\n]+`)/g).map((part,i)=>
+    i%2===0?part:part.startsWith("**")?<strong key={i}>{part.slice(2,-2)}</strong>:<code key={i}>{part.slice(1,-1)}</code>)}</>;
+}
+
+function Rating({token,scope}:{token:string;scope:Scope}){
+  const [choice,setChoice]=React.useState<boolean>();
+  const [status,setStatus]=React.useState("");
+  if(status==="Sent")return <span role="status"> · Thanks!</span>;
+  if(choice===undefined)return <span className="ml-2 inline-flex gap-2 align-middle">
+    <button type="button" aria-label="Helpful" onClick={()=>setChoice(true)}><ThumbsUp size={14}/></button>
+    <button type="button" aria-label="Not helpful" onClick={()=>setChoice(false)}><ThumbsDown size={14}/></button>
+  </span>;
+  return <form className="mt-1 text-xs" onSubmit={async e=>{
+    e.preventDefault();
+    const note=String(new FormData(e.currentTarget).get("note")??"");
+    setStatus("Sending");
+    try{
+      await request("/support/"+scope.scope+"/feedback",{...options(scope),method:"POST",body:{token,helpful:choice,note}});
+      setStatus("Sent");
+    }catch{setStatus("Could not send. Remove private details or try again.");}
+  }}>
+    <label>Optional feedback for support. Omit personal details.
+      <textarea name="note" maxLength={500} rows={2} className="block w-full rounded border p-1"/>
+    </label>
+    <button disabled={status==="Sending"} className="mr-3 font-semibold text-primary">Send feedback</button>
+    <button type="button" onClick={()=>{setChoice(undefined);setStatus("");}}>Cancel</button>
+    <span role="status">{status}</span>
+  </form>;
+}
+
+const Bubble=React.memo(function Bubble({message:m,hide,scope}:{scope:Scope;message:Message;hide:()=>void}){
   if (m.ticket) return <TicketConfirmationCard info={m.ticket} time={m.time} />;
   return <div className={cn("flex items-start gap-2 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1 motion-safe:duration-200",m.user && "justify-end")}>
     {!m.user && <img className="size-7 shrink-0 rounded-full border bg-white p-1" src={brandAssets.icon} alt="GAVOX AI"/>}
     <div className={cn("max-w-[86%] min-w-0 rounded-2xl px-3.5 py-2.5 text-sm leading-5",m.user?"rounded-tr-sm bg-primary text-white":"rounded-tl-sm border border-blue-100 bg-white text-slate-800 shadow-xs")}>
-      <p className="whitespace-pre-wrap">{m.text}</p>
+      <p className="whitespace-pre-wrap">{m.user?m.text:<Answer text={m.text}/>}</p>
       {m.link && /^(\/(?!\/)|mailto:)/.test(m.link) && <a href={m.link} className="mt-2 block font-semibold text-primary underline underline-offset-2" onClick={hide}>{m.title} →</a>}
       <div className={cn("mt-1 text-[10px]",m.user?"text-blue-100":"text-slate-500")}>
         {m.source==="guide"?"Support guide · ":m.source==="catalog"?"Plan catalog · ":m.source==="ai"?"AI · ":""}
         <time dateTime={new Date(m.time).toISOString()}>{new Date(m.time).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}</time>
+        {m.feedback&&<Rating token={m.feedback} scope={scope}/>}
       </div>
     </div>
   </div>;
@@ -116,6 +152,7 @@ const Bubble=React.memo(function Bubble({message:m,hide}:{message:Message;hide:(
 
 type Props=Scope & {open:boolean;onHide:()=>void;restoreFocus:()=>void};
 export default function SupportPanel(props:Props){
+  const {code}=useCurrency();
   const {open,onHide,restoreFocus}=props;
   const [messages,setMessages]=React.useState(initial);
   const [draft,setDraft]=React.useState("");
@@ -191,7 +228,7 @@ export default function SupportPanel(props:Props){
     let text="";
     const timeout=setTimeout(()=>controller.abort(),45000);
     try{
-      await chat(props,{message,language,context:context.current},controller.signal,event=>{
+      await chat(props,{message,currency:code,language,context:context.current},controller.signal,event=>{
         if(event.reset){text="";setPartial("");}
         if(event.delta){text+=event.delta;setPartial(text);}
         if(event.done){
@@ -199,8 +236,8 @@ export default function SupportPanel(props:Props){
           if(event.retryable)setRetry(attempt);
           if(event.source==="ai") setStatus("AI available");
           if(event.retryable) setStatus("Gavox Online");
-          setFollowUps(Array.isArray(event.suggestions)?event.suggestions:[]);
-          setMessages(old=>[...old,{text,time:Date.now(),link:event.link,title:event.title,source:event.source,escalation:event.escalation}]);
+          setFollowUps(Array.isArray(event.suggestions)?event.suggestions.filter(q=>q.toLowerCase()!==message.toLowerCase()):[]);
+          setMessages(old=>[...old,{text,time:Date.now(),feedback:event.feedback,link:event.link,title:event.title,source:event.source,escalation:event.escalation}]);
         }
       });
     }catch(e){
@@ -220,7 +257,7 @@ export default function SupportPanel(props:Props){
   const control="grid size-10 shrink-0 place-items-center rounded-xl hover:bg-white/15 focus-visible:outline-2";
   return <Dialog.Root open={open} modal={false} onOpenChange={value=>{if(!value)onHide();}}>
     <Dialog.Portal>
-      <div style={bounds} data-state={open?"open":"closed"} className="support-position pointer-events-none fixed inset-0 z-40 flex h-dvh items-end justify-end">
+      <div style={bounds} data-compact={Number(bounds.height)<=500||undefined} data-state={open?"open":"closed"} className="support-position pointer-events-none fixed inset-0 z-40 flex h-dvh items-end justify-end">
         <Dialog.Content data-expanded={expanded || undefined} className={cn("gavox-support pointer-events-auto flex min-h-0 flex-col overflow-hidden rounded-[16px] border border-primary/12 bg-white text-primary shadow-[0_18px_48px_-12px_rgb(11_42_111/0.28)] outline-none [overflow-wrap:anywhere] lg:rounded-3xl")}
           onInteractOutside={e=>{if((e.target as HTMLElement)?.closest?.('[aria-haspopup="dialog"]')) e.preventDefault();}}
           onCloseAutoFocus={e=>{e.preventDefault();restoreFocus();}}
@@ -242,7 +279,7 @@ export default function SupportPanel(props:Props){
             setMessages(old=>[...old,{time:Date.now(),text:"Ticket created successfully!",ticket:{id:result.id,status:result.status,emailed:result.emailed}}]);
           }}/>:<>
             <div ref={log} role="log" aria-label="Conversation" className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain bg-[#f5f8ff] p-3 sm:p-4">
-              {messages.map((m,i)=><Bubble key={m.time+"-"+i} message={m} hide={onHide}/>)}
+              {messages.map((m,i)=><Bubble key={m.time+"-"+i} message={m} scope={props} hide={onHide}/>)}
               {messages.length===1 && <div className="flex flex-wrap gap-1.5">
                 {suggestions.map(q=><button key={q} onClick={()=>void submit(q)} className="min-h-9 rounded-2xl border border-blue-200 bg-white px-3 py-1.5 text-left text-xs font-semibold transition-colors hover:border-blue-400 hover:bg-blue-50">{q}</button>)}
               </div>}

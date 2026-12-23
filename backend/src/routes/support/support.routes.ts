@@ -12,12 +12,16 @@ export function supportRoutes(app:Container,g:RouteGuards){
   router.use((_req,res,next)=>{res.set('Cache-Control','private, no-store');next();});
   router.get('/status',g.rateLimit('support.status'),c.status);
   function mount(prefix:string,...guards:RequestHandler[]){
+    router.post(prefix+'/feedback',g.rateLimit('support.feedback'),...guards,c.feedback);
     router.post(prefix+'/chat',g.llmRateLimit('support.chat'),...guards,c.message);
     router.post(prefix+'/tickets',g.authRateLimit('support.create'),...guards,upload,c.create);
   }
   mount('/public');
   mount('/member',g.authenticate,g.requireRoles('MEMBER'));
   mount('/platform',...admin);
+  router.get('/insights',g.rateLimit('support.insights'),...admin,c.insights);
+  router.post('/articles',g.rateLimit('support.propose'),...admin,c.propose);
+  router.patch('/articles/:id',g.rateLimit('support.review'),...admin,c.review);
   router.get('/tickets',g.rateLimit('support.list'),...admin,c.list);
   router.get('/tickets/:id',g.rateLimit('support.details'),...admin,c.get);
   router.patch('/tickets/:id',g.rateLimit('support.update'),...admin,c.update);

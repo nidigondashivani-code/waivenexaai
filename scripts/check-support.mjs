@@ -71,8 +71,8 @@ export async function checkLocal(app) {
     const user=await prisma.user.create({data:{email:platformRole.toLowerCase()+"@example.org",name:"Tester",platformRole,emailVerifiedAt:new Date()}});
     const sid=await prisma.session.create({data:{userId:user.id,expiresAt:new Date(Date.now()+600000)}});
     const {accessToken}=services.tokenService.signAccessToken({sid:sid.id,sub:user.id,email:user.email});
-    return (path,body)=>fetch(app.url+"/api/v1/support/"+path,{headers:{authorization:"Bearer "+accessToken,"content-type":"application/json"},
-      ...(body?{method:"PATCH",body:JSON.stringify(body)}:{})});
+    return (path,body,method="PATCH")=>fetch(app.url+"/api/v1/support/"+path,{headers:{authorization:"Bearer "+accessToken,"content-type":"application/json"},
+      ...(body?{method,body:JSON.stringify(body)}:{})});
   }
   const ordinary=await session("USER"), admin=await session("SUPER_ADMIN");
   assert.equal((await ordinary("tickets")).status,403);
@@ -92,6 +92,27 @@ export async function checkLocal(app) {
   assert.equal((await (await admin("tickets/"+requestId)).json()).screenshot,image);
   assert.equal((await upload()).ok,false);
   assert.equal(await prisma.supportTicket.count(),2);
+  assert.equal((await ordinary("insights")).status,403);
+  const feedback={token:answer.feedback,helpful:false,note:"Need clearer instructions"};
+  assert.equal((await api("public/feedback",feedback)).status,204);
+  assert.equal((await api("public/feedback",feedback)).status,403);
+  const article={question:"How do I organize onboarding workshops?",answer:"Start with a small practice group."};
+  assert.equal((await ordinary("articles",article,"POST")).status,403);
+  assert.equal((await admin("articles",article,"POST")).status,201);
+  const report=await (await admin("insights")).json();
+  assert.ok(report.reviews.some(r=>r.comment===feedback.note));
+  assert.equal(report.articles[0].approved,false);
+  const {approved,embed}=await import("../backend/dist/services/support/retrieval.js");
+  const lookup=()=>approved(app.container,embed(article.question));
+  assert.equal(await lookup(),undefined);
+  const review="articles/"+report.articles[0].id;
+  assert.equal((await admin(review,{approved:true})).status,204);
+  assert.equal((await lookup()).answer,article.answer);
+  assert.equal((await chat(article.question)).text,article.answer);
+  assert.equal((await admin(review,{approved:false})).status,204);
+  assert.equal(await lookup(),undefined);
+  const {evaluate}=await import("./evaluate-support.mjs");
+  await evaluate(app.container);
   console.log("Support API checks passed");
   if(process.argv.includes("--browser")){
     process.env.API_PROXY_TARGET=app.url;
@@ -116,6 +137,11 @@ export async function checkWidget({call,run,resize,base,wait}){
     if(width===320)assert.equal(await run('document.querySelector("[role=log] p").textContent'),"Hello! 👋 I'm GAVOX AI Assistant. How can I help you today?");
     if(width===320)await run('[...document.querySelectorAll("button")].find(b=>b.innerText==="View Pricing Plans").click()');
     await until('document.querySelector("[role=log]")?.innerText.includes("AI credits")');
+    if(width===390){
+      await click("Helpful");
+      await run('[...document.querySelectorAll("button")].find(b=>b.innerText==="Send feedback").click()');
+      await until('document.querySelector("[role=log]").innerText.includes("Thanks!")');
+    }
     if(width===1440){
       await run('document.querySelector("[aria-label=Message]").focus()');
       await call("Input.insertText",{text:"OTP not received"});
@@ -134,7 +160,7 @@ export async function checkWidget({call,run,resize,base,wait}){
         await until('!!document.querySelector("[role=log]")');
       }else{
         await run('(()=>{const f=document.querySelector("[name=confirmed]").form;Object.assign(f.elements.name,{value:"Test"});f.elements.email.value="test@example.org";f.elements.subject.value="Audio";f.elements.description.value="Test ticket";f.elements.confirmed.click();f.requestSubmit()})()');
-        await until('document.querySelector("[role=log]")?.innerText.includes("OPEN")');
+        await until('[...document.querySelectorAll("[role=log] dd")].some(dd=>dd.innerText.trim().toUpperCase()==="OPEN")');
       }
     }
     await click("Minimize");

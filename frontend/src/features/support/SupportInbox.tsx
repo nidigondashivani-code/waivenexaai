@@ -1,3 +1,4 @@
+import SupportInsights from "./SupportInsights";
 import * as React from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Copy, Image as ImageIcon, Mail, RefreshCw, Search, Building2, Globe } from "lucide-react";
@@ -142,7 +143,7 @@ export default function SupportInbox() {
         ))}
       </div>
 
-      {/* Main tickets container */}
+      <SupportInsights/>
       <Card className="space-y-4 bg-white p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>

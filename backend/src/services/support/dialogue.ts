@@ -8,6 +8,7 @@ export const languages = {
 export type Language = keyof typeof languages;
 
 export function detect(message: string): Language {
+  if (/\b(mala|sang|hot nahi|karaycha|ahe)\b/i.test(message)) return 'mr';
   if (/\p{Script=Telugu}/u.test(message)) return 'te';
   if (/आहे|नाही|मला|माझ|कसे|कशी|काय|किंमत|करा|मराठी|मदत|मिळ|हवे|झाले|सांगा/.test(message)) return 'mr';
   if (/\p{Script=Devanagari}/u.test(message)) return 'hi';
@@ -93,15 +94,15 @@ export function followUp(text: string) {
 
 const local = {
   en: {
-    hello: 'Hello! How can I help you today?',
-    hi: 'Hi there! How may I assist you?',
+    hello: 'Hi there! How can I assist you?',
+    hi: 'Hello! Welcome to GAVOX AI. How can I help you today?',
     morning: 'Good morning! How can I help you today?',
     afternoon: 'Good afternoon! How can I help you today?',
     evening: 'Good evening! How can I help you today?',
-    howAreYou: "I'm doing great! How can I assist you?",
-    whoAreYou: "I'm the GAVOX AI Assistant. I can help you explore AI Voice Agents, Voice Studio, pricing plans, free trial, integrations, account help, and support tickets.",
-    thanks: "You're welcome! Let me know if you need anything else.",
-    bye: 'Goodbye! Have a great day.',
+    howAreYou: "I'm doing well, thank you! How can I assist you?",
+    whoAreYou: "I'm the GAVOX AI Assistant, here to help you explore and use our platform.",
+    thanks: "You're welcome! Let me know if you need any further assistance.",
+    bye: 'Thank you for visiting GAVOX AI. Have a great day!',
     login: 'Are you seeing an incorrect password error, a missing OTP, or a problem signing in with Google or Microsoft?',
     otp: '1. Check your registered email address.\n2. Look in spam or junk.\n3. Wait for the resend timer.\n4. Request a new OTP and use only the latest one.\nAre you still unable to receive the OTP?',
     missing: 'If the OTP still hasn’t arrived, check whether your mailbox is full or filters are blocking verification emails. Use Create ticket if it persists. Never share the code.',
@@ -186,7 +187,7 @@ export function responses(lang: Language, text: string) {
     social = t.hi; socialKind = 'greeting';
   } else if (/^(how are you( doing)?|how is it going|how do you do|whats up|kaise ho|kya haal hai)$/i.test(text)) {
     social = t.howAreYou; socialKind = 'greeting';
-  } else if (/^(who are you|what are you|what can you do|about you)$/i.test(text)) {
+  } else if (/^(what is your name|who are you|what are you|what can you do|about you)$/i.test(text)) {
     social = t.whoAreYou; socialKind = 'identity';
   } else if (/^(thanks|thank you|thank you so much|thanks a lot|thankyou|dhanyavaad|shukriya|धन्यवाद|ధన్యవాదాలు)( gavox| assistant| team)?$/i.test(text)) {
     social = t.thanks; socialKind = 'thanks';

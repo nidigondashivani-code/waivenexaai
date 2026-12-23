@@ -1,3 +1,7 @@
+import {Insights} from '#app/services/support/insights.js';
+import {embed} from '#app/services/support/retrieval.js';
+import {injection} from '#app/services/support/chatbot.service.js';
+import {sensitive} from '#app/dto/support/support.dto.js';
 import type { Request, RequestHandler } from 'express';
 import { z } from 'zod';
 import { chatDto, parse, ticketDto, updateDto } from '#app/dto/support/support.dto.js';
@@ -31,9 +35,34 @@ export class SupportController {
     return {userId:id,sessionId,role:member?.role??'SUPER_ADMIN',organizationId:member?.organizationId,
       permissions:member?.permissions??new Set()};
   }
+  feedback:RequestHandler=async(req,res)=>{
+    const data=parse(z.strictObject({token:z.string().max(3000),helpful:z.boolean(),
+      note:z.string().trim().max(500).refine(v=>!sensitive.test(v)&&!/@|https?:/i.test(v)).optional()}),req.body);
+    await new Insights(this.app).rate(this.scope(req),data.token,data.helpful,data.note);
+    res.sendStatus(204);
+  };
+  insights:RequestHandler=async(_req,res)=>{res.json(await new Insights(this.app).report());};
+  propose:RequestHandler=async(req,res)=>{
+    const publicText=z.string().trim().min(5).refine(v=>!sensitive.test(v)&&!injection.test(v)&&
+      !/https?:|@|[<>$₹]|\b(?:pricing|price|discount|credits|INR|USD|subscription)\b/i.test(v));
+    const {question,answer}=parse(z.strictObject({question:z.string().max(200).pipe(publicText),
+      answer:z.string().max(800).pipe(publicText)}),req.body);
+    const vector=JSON.stringify(embed(question));
+    await this.app.prisma.$executeRaw`INSERT INTO support_articles(question,answer,embedding,author)
+      VALUES (${question},${answer},${vector}::vector,${currentUser(req).id})`;
+    res.sendStatus(201);
+  };
+  review:RequestHandler=async(req,res)=>{
+    const id=parse(z.uuid(),req.params.id);
+    const {approved}=parse(z.strictObject({approved:z.boolean()}),req.body);
+    await this.app.prisma.$executeRaw`UPDATE support_articles SET reviewer=${approved?currentUser(req).id:null}
+      WHERE id=${id}::uuid`;
+    res.sendStatus(204);
+  };
   status:RequestHandler=async(_req,res)=>{res.json({ready:await this.chat.provider.ready()});};
   message:RequestHandler=async(req,res)=>{
     const input=parse(chatDto,req.body);
+    if(req.query.currency!==undefined) input.currency=parse(chatDto.shape.currency,req.query.currency);
     const scope=this.scope(req);
     const cancel=new AbortController();
     res.on('close',()=>cancel.abort());

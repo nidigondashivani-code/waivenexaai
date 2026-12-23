@@ -195,16 +195,19 @@ const PricingCard = React.memo(function PricingCard({ plan, billing, index }: Pr
           initial={reduced ? false : { opacity: 0.4 }}
           animate={{ opacity: 1 }}
           transition={{ duration: reduced ? 0 : 0.3 }}
-          className="block min-h-11 text-[2.25rem] leading-[2.75rem] font-extrabold tracking-tight tabular-nums"
+          className="block min-h-11 whitespace-nowrap text-[2.25rem] leading-[2.75rem] font-extrabold tracking-tight tabular-nums"
           style={plan.customPricing ? undefined : {
-            fontSize: `clamp(1.125rem, ${150 / Math.max(1, formatted.length)}cqi, 2.25rem)`,
+            fontSize: `clamp(1rem, calc((100cqi - ${plan.isTrial ? "0rem" : "3.5rem"}) * ${1.5 / Math.max(1, formatted.length)}), 2.25rem)`,
           }}
         >
           {plan.customPricing ? "Custom" : formatted}
+          {!plan.customPricing && !plan.isTrial && (
+            <span className={cn("ml-1 text-xs font-medium tracking-normal", featured ? "text-white/85" : "text-slate-600")}>/month</span>
+          )}
         </m.span>
-        <span className={cn("block min-h-5 text-xs leading-5 font-medium", featured ? "text-white/85" : "text-slate-600")}>
+        <span className={cn("block text-xs leading-5 font-medium empty:hidden", featured ? "text-white/85" : "text-slate-600")}>
           {plan.customPricing ? "Contact sales for pricing" : plan.isTrial ? plan.duration : (
-            <>/ month{annual ? ` · ${charge} billed annually` : code !== plan.currency || formatted !== charge ? ` · ${charge} at checkout` : ""}</>
+            annual ? `${charge} billed annually` : code !== plan.currency || formatted !== charge ? `${charge} at checkout` : ""
           )}
         </span>
       </div>

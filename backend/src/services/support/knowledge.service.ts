@@ -10,33 +10,33 @@ const articles: readonly Article[] = [
   ['overview', 'gavox platform products what is gavox about company परिचय क्या आहे काय ఏమిటి', 'GAVOX AI',
     'GAVOX AI helps businesses build AI voice employees that handle customer conversations, connect approved knowledge, automate repeatable workflows, and track analytics across channels.', '/#products'],
   ['features_page', 'features all products modules overview catalog', 'Explore all products',
-    'GAVOX AI includes seven connected modules: Voice Agents, Voice Studio, WhatsApp AI, Knowledge Intelligence (RAG), AI Workflow Automation, Analytics, and AI CRM. Every module shares the same customer context and guardrails.', '/features'],
+    'GAVOX AI includes seven connected modules: Voice Agents, Voice Studio, WhatsApp AI, Knowledge Intelligence (RAG), AI Workflow Automation, Analytics, and AI CRM. Access varies by plan and provider.', '/features'],
   ['agents', 'voice agents ai agent create build explore agent builder व्हॉइस एजंट एजेंट ఏజెంట్', 'AI Voice Agents',
     'Use the no-code agent builder to define goals, select a voice, write prompts, connect knowledge bases, and test conversations with simulations before publishing. You can build receptionists, sales, customer support, appointment, HR interview, and training agents.', '/features/ai-agents'],
   ['calls', 'calls calling telephone inbound outbound sip twilio फोन कॉल కాల్స్', 'How AI calls work',
-    'A voice agent uses speech recognition to understand the caller, generates grounded replies from your instructions and knowledge, and speaks back with low-latency synthesis. Test voice and responses in Voice Studio first. Live telephony (Twilio, Genesys, Amazon Connect, SIP) requires separate configuration.', '/features/voice-ai'],
+    'A voice agent recognizes speech, generates a reply and synthesizes speech. Live calling requires a configured telephony provider, routing and destination support. This assistant cannot place calls.', '/features/voice-ai'],
   ['studio', 'voice studio library cloning speech preview customization olivia sophia james arjun स्टूडियो स्टुडिओ స్టూడియో', 'Voice Studio',
     'Voice Studio lets you browse voices, preview demo samples (such as Olivia, Sophia, James, and Arjun on the landing page), customize pitch/speed/stability profiles, and manage cloning where permitted and configured.', '/features/voice-ai'],
   ['languages', 'languages dialects multilingual accent hindi telugu marathi spanish arabic portuguese bahasa translation भाषा', 'Supported languages',
-    'GAVOX AI voice and chat agents support more than 70 languages and regional dialects, including English, Hindi, Arabic, Spanish, Portuguese, and Bahasa.', '/#faq'],
+    'Support chat understands English, Hindi, Marathi and Telugu. For speech, verify language availability on the selected voice and provider.', '/#faq'],
   ['roles', 'receptionist sales appointment interview hr training customer support agent scheduling lead generation भर्ती बिक्री प्रशिक्षण విక్రయాలు', 'Agent use cases',
     'You can configure agents for Reception, Sales & Lead Generation, Customer Support, Appointment Scheduling, HR Screening Interviews, and Team Training. Live bookings and external system updates require connected integrations.', '/features/ai-agents'],
   ['whatsapp', 'whatsapp messaging broadcast catalogue template व्हाट्सएप व्हॉट्सअॅप వాట్సాప్', 'WhatsApp AI',
-    'WhatsApp AI supports conversational sales, FAQ automation, approved template campaigns, rich catalogues, and shared team inbox workflows via the official WhatsApp Business API. Contact sales for rollout availability.', '/features/whatsapp-ai'],
+    'WhatsApp AI is a business messaging offering. Check plan entitlement and confirm channel availability with sales before planning a live deployment.', '/features/whatsapp-ai'],
   ['knowledge', 'knowledge rag retrieval search documents sources pdf faq notion confluence ज्ञान खोज शोध శోధన', 'Knowledge Intelligence',
-    'Connect help centres, PDFs, FAQs, Notion, Confluence, and policies into a knowledge base. Hybrid RAG search retrieves relevant passages with source citations so every answer stays grounded and verifiable.', '/features/knowledge-ai'],
+    'Organize approved business documents in Knowledge Intelligence. RAG retrieves matching passages to ground answers. This support chat cannot access private files.', '/features/knowledge-ai'],
   ['workflow', 'workflows workflow automation automate triggers webhooks approvals campaigns ऑटोमेशन कार्यप्रवाह ఆటోమేషన్', 'AI Workflow Automation',
-    'Trigger multi-step workflows from conversations, schedules, or webhooks — update CRMs, call REST/GraphQL APIs, send confirmations, and pause for human approval on sensitive actions. Always test your workflow before activating.', '/features/workflow-automation'],
+    'Workflows organize automation steps. Verify available triggers, actions and connections in your workspace. Test before activation.', '/features/workflow-automation'],
   ['crm', 'crm tasks leads customers contacts pipeline timeline ग्राहकों ग्राहक పనులు', 'AI CRM and tasks',
     'Track leads, assigned tasks, customer timelines, and interactions directly in the dashboard within your role permissions. Agents can auto-log call outcomes and update records when connected.', '/features/crm'],
   ['analytics', 'analytics reports reporting conversations transcripts sentiment csat scorecards रिपोर्ट अहवाल నివేదికలు', 'Analytics',
-    'Monitor call volume, resolution rates, handle time, CSAT, transcripts, sentiment, intent detection, and provider usage in Analytics. Export summaries to your BI tools where configured.', '/features/analytics'],
+    'Review available activity and performance metrics in voice analytics. Check whether transcripts are enabled. Detailed records depend on permissions and configuration.', '/features/analytics'],
   ['integrations_overview', 'integrations salesforce hubspot zoho zendesk freshdesk intercom slack teams shopify stripe razorpay google calendar notion confluence एकीकरण', 'Integrations',
-    'GAVOX AI supports CRM (Salesforce, HubSpot, Zoho, Dynamics 365, Pipedrive), Support (Zendesk, Freshdesk, Intercom, ServiceNow, Jira), Telephony (Twilio, Genesys, Amazon Connect, Vonage, SIP), Knowledge (Notion, Confluence, Google Drive, SharePoint, Dropbox), Commerce (Shopify, Stripe, Razorpay), and Productivity (Slack, Microsoft Teams, Google Calendar, Outlook, Zapier).', '/dashboard/integrations'],
+    'Check Integrations for available connectors. Providers marked Coming soon are planned and cannot be used yet. Confirm availability before committing to a rollout.'],
   ['security', 'security encryption sso scim rbac audit pii gdpr hipaa soc2 iso pci dpdp residency privacy data train सुरक्षितता सुरक्षा', 'Security & privacy',
-    'GAVOX AI uses AES-256 encryption at rest, TLS 1.3 in transit, SSO & SCIM, granular RBAC, immutable audit logs, PII redaction, and regional data residency (US, EU, India). Your conversations and documents are never used to train shared models.', '/#faq'],
+    'Organization membership and role permissions control access. Never share secrets here. Request current security documentation for compliance or residency requirements.', '/#faq'],
   ['onboarding', 'launch deploy rollout how long setup wizard get started start building सुरुवात', 'Getting started',
-    'Most teams launch their first production agent in 1 to 2 weeks: register an account, verify your email, complete the setup wizard, add approved knowledge, test in the simulator, and publish. Custom enterprise rollouts typically take 4 to 6 weeks.', '/register'],
+    'Register, verify your email, set up a workspace and test an agent with approved knowledge before deployment.', '/register'],
   ['team', 'members invite teams roles permissions owner employee manager कर्मचारी सदस्य బృందం', 'Team access & roles',
     'Organization owners can invite members, create departments and teams, and manage permissions under Users, Teams, and Roles. Ask your organization owner if you need additional access.', '/dashboard/users'],
   ['platform', 'super admin platform management system configuration organizations revenue', 'Platform management',
@@ -50,9 +50,10 @@ const articles: readonly Article[] = [
   ['support', 'contact support human ticket escalate representative team customer care service assistance सहायता संपर्क सहाय्य సహాయం', 'Contact support',
     'Our support team is here to help! Click Create ticket below to reach us directly — review your details and submit, and we will follow up using your email. Never paste passwords, verification codes, or payment details in chat.'],
   ['trial', 'trial free signup 2-day 2 day no card मुफ्त मोफत ఉచిత', 'Start free trial',
-    'Eligible new organizations get a 2-day free trial with no credit card required. Click Start Free Trial, register your email, verify the code, and follow the setup wizard to launch your workspace.', '/register?plan=free'],
+    'Register and verify your email to start an eligible trial. Review the current trial terms before signing up.', '/register?plan=free'],
   ['pricing', 'pricing plans cost price fees credits discount billing subscriptions yearly monthly currency दर कीमत प्राइसिंग किंमत योजना क्रेडिट ధర ప్లాన్ క్రెడిట్', 'Plans and credits',
     'Compare our live plan prices, included AI credits, and limits below. Annual prices show the yearly total.', '/#pricing'],
+  ['industry','hospital clinic healthcare real estate property school education admissions industry','Industry examples','Pilot routine questions using public information and route sensitive cases to staff.'],
   ...troubleshooting,
 ];
 
@@ -96,7 +97,7 @@ function fuzzyTokenMatch(queryWords: string[], keyword: string): boolean {
 const OFF_TOPIC = /\b(weather|forecast|temperature|recipe|cook|cricket|football|soccer|ipl|movie|film|netflix|song|lyrics|poem|joke|riddle|homework|essay|capital of|president of|prime minister of|bitcoin price|stock price|horoscope|translate this story)\b/i;
 
 export function isOffTopic(text: string): boolean {
-  return OFF_TOPIC.test(text) && !/\b(gavox|voice|agent|pricing|plan|trial|ticket|support|billing|login|otp|whatsapp|crm|rag|knowledge|workflow|analytics)\b/i.test(text);
+  return OFF_TOPIC.test(text) && !/\b(voice|agent|pricing|plan|trial|ticket|support|billing|login|otp|whatsapp|crm|rag|knowledge|workflow|analytics)\b/i.test(text);
 }
 
 // Keep sentence structure, negation and language. Strip pasted identifiers and
@@ -126,7 +127,7 @@ export class KnowledgeService {
       .filter(([id]) => id !== 'platform' || scope.role === 'SUPER_ADMIN')
       .map(([id, keywords, title, body, href]) => {
         const [permission, path] = destinations[id] ?? [];
-        const link = path && scope.organizationId && (!permission || scope.permissions.has(permission)) ? path : href;
+        const link = path && scope.organizationId && (!permission || scope.permissions.has(permission)) ? path : href?.startsWith('/dashboard') ? undefined : href;
         const kwTokens = terms(keywords);
 
         let score = 0;
@@ -135,6 +136,8 @@ export class KnowledgeService {
           if (words.has(k)) score += 2;
           else if (fuzzyTokenMatch(queryWords, k)) score += 1.2;
         }
+        if (id==='pricing' && /\b(starter|professional|enterprise|upgrade|downgrade|subscribe|annual|yearly)\b|business plan/i.test(query)) score+=10;
+        if (id==='configuration' && /agent.*(not responding|stopped answering)/.test(query)) score+=12;
         if (topic === id) score += 100;
         if (query.includes(title.toLowerCase())) score += 4;
 
@@ -155,14 +158,14 @@ export class KnowledgeService {
         if (id === 'security' && /soc ?2|iso ?27001|gdpr|hipaa|pci|dpdp|train (on )?(our |my )?data|data residency|encrypt|privacy|pii/i.test(query)) score += 9;
         if (id === 'onboarding' && /how long.*(launch|setup|start)|get started|onboarding|setup wizard|time to launch/i.test(query)) score += 8;
         if (id === 'integrations_overview' && /salesforce|hubspot|zoho|zendesk|freshdesk|twilio|genesys|amazon connect|shopify|stripe|razorpay|slack|notion|confluence|zapier|(what|which|supported|available|list of) integrations?\b|integrations? (do you|available|supported)/i.test(query)) score += 8;
-        if (id === 'integrations' && /(fail|broken|error|not working|reconnect|disconnect|permission|authoriz|webhook delivery)/i.test(query)) score += 8;
+        if (id === 'integrations' && /integration|connector|webhook|slack/.test(query) && /(fail|broken|error|not working|reconnect|disconnect|permission|authoriz|webhook delivery)/i.test(query)) score += 8;
         if (id === 'pricing' && /subscription|\bplans?\b|कीमत|किंमत|ధర|kitna|kitne|monthly|annual|yearly|tariff|currency/i.test(message)) score += 5;
         if (id === 'pricing' && /\b(prices?|pricing|credits?|costs?|subscription plans|how much|discounts?)\b/i.test(message)) score += 7;
         if (id === 'activation' && /payment|charged|activat/i.test(message)) score += 8;
         if (id === 'configuration' && /agent.*(error|fail|config|broken)/i.test(message)) score += 5;
         if (id === 'login' && /invalid (email|password)|incorrect password|wrong password/.test(query)) score += 8;
         if (id === 'login' && /\b(login|sign in)\b/i.test(message)) score += 3;
-        if (id === 'oauth' && /google|microsoft|sso/i.test(message)) score += 5;
+        if (id === 'oauth' && /google|microsoft|sso/i.test(message)) score += /sign in|login|popup|redirect/.test(query)?14:5;
         if (id === 'reset' && /forgot|reset password/i.test(query)) score += 6;
         if (id === 'roles' && /customer support agent|sales agent|hr interview|appointment agent|training agent|receptionist/i.test(message)) score += 6;
         if (id === 'demo' && /demo|enterprise/i.test(message)) score += 4;

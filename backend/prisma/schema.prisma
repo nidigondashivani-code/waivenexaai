@@ -2642,3 +2642,30 @@ model SupportTicket {
 
   @@index([createdAt, id])
 }
+
+model SupportArticle {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  question String
+  answer String
+  embedding Unsupported("vector(384)")
+  author String
+  reviewer String?
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@map("support_articles")
+}
+
+model SupportEvent {
+  id String @id @db.Uuid
+  topic String
+  question String
+  source String
+  unresolved Boolean
+  elapsedMs Int @map("elapsed_ms")
+  helpful Boolean?
+  comment String?
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([createdAt], map: "support_events_created_idx")
+  @@map("support_events")
+}

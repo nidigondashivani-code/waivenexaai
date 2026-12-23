@@ -30,8 +30,24 @@ export const troubleshooting = [
 ] as const;
 
 export class TroubleshootingService {
+  next(id:string){
+    const prompts:Record<string,string>={
+      preview:'Does a different sample play through headphones? If so, check the original voice and speaker selection.',
+      microphone:'Does the input meter move in device settings? If it does, close other recording tabs and retry.',
+      upload:'Does a small plain-text file work in the same collection? This helps separate file issues from access problems.',
+      login:'Does the original sign-in method work in a private window? Check whether you used a social provider.',
+      oauth:'Does the popup open and then close, or never appear? Check site permissions before trying again.',
+      activation:'Is the payment pending or completed? Avoid another payment until billing confirms the status.',
+      configuration:'Does the agent respond to a simple greeting in the test panel? Compare that with a knowledge question.',
+      api:'Which HTTP status came back? Please omit headers and credentials.',
+      integrations:'Can you reconnect the same account? Check whether the provider revoked access.',
+      slow:'Is only one page affected? Compare another device on the same network.',
+    };
+    return (prompts[id]??'Which step failed, and what non-sensitive error did you see?')+
+      ' If this persists, use Create ticket for human help.';
+  }
   steps(text:string) {
     return text.split(/(?<=\.) /).map((s,i)=>`${i+1}. ${s}`).join('\n')+
-      '\nDid that resolve the issue? If not, tell me the step that failed or open a support ticket.';
+      '\nDid that resolve the issue? If not, tell me the step that failed.';
   }
 }

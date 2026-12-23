@@ -2,7 +2,7 @@ import { request } from "@/services/api/client";
 
 export interface Scope { scope: "public" | "member" | "platform"; organizationId?: string }
 export interface Event {
-  retryable?: boolean; delta?: string; reset?: boolean; done?: boolean; context?: string;
+  feedback?: string; retryable?: boolean; delta?: string; reset?: boolean; done?: boolean; context?: string;
   link?: string; title?: string; escalation?: boolean; source?: "ai" | "guide" | "catalog";
   suggestions?: string[];
 }
@@ -22,8 +22,10 @@ export function options({scope, organizationId}: Scope) {
 }
 
 export async function chat(scope: Scope, body: Record<string, unknown>, signal: AbortSignal, receive: (event:Event)=>void) {
-  const response = await request<Response>("/support/"+scope.scope+"/chat", {
-    ...options(scope), signal, method:"POST", body, stream:true,
+  const {currency,...payload}=body;
+  const query=typeof currency==="string"?"?currency="+encodeURIComponent(currency):"";
+  const response = await request<Response>("/support/"+scope.scope+"/chat"+query, {
+    ...options(scope), signal, method:"POST", body:payload, stream:true,
   });
   if (!response.body || !response.headers.get("content-type")?.includes("application/x-ndjson")) throw Error("Unavailable");
   const reader = response.body.getReader();
