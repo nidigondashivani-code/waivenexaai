@@ -38,7 +38,7 @@ export default function SuperAdminLoginPage() {
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-8">
-      <Card className="flex min-h-[540px] w-full max-w-md flex-col justify-center bg-white px-8 py-12 shadow-lg">
+      <Card className="w-full max-w-md bg-white px-7 py-7 shadow-lg">
         <p className="mb-2 text-center text-2xl font-bold tracking-wide text-slate-900 uppercase">LOGIN</p>
         <div className="flex items-center gap-3.5">
           <Logo size="md" showWordmark={false} />
@@ -54,7 +54,7 @@ export default function SuperAdminLoginPage() {
           </Alert>
         )}
 
-        <form onSubmit={handleSubmit} className="mt-8 space-y-6">
+        <form onSubmit={handleSubmit} className="mt-5 space-y-4">
           <FormField label="Super Admin Email" htmlFor="sa-email" required>
             <div className="relative">
               <Mail className="pointer-events-none absolute top-3 left-3.5 size-4 text-slate-400" aria-hidden />
@@ -87,7 +87,7 @@ export default function SuperAdminLoginPage() {
             </div>
           </FormField>
 
-          <div className="pt-2">
+          <div className="pt-1">
             <Button type="submit" size="lg" fullWidth loading={loading}>
               Sign in to Super Admin Panel
             </Button>
