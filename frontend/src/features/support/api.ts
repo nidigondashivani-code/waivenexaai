@@ -7,9 +7,12 @@ export interface Event {
   suggestions?: string[];
 }
 export interface Ticket {
-  id: string; status: "OPEN" | "IN_PROGRESS" | "RESOLVED"; createdAt: string;
+  id: string; status: "OPEN" | "IN_PROGRESS" | "RESOLVED"; createdAt: string; updatedAt?: string;
   category: string; priority: string; subject: string;
+  name?: string; email?: string; organizationId?: string | null; userId?: string | null; hasScreenshot?: boolean;
 }
+export interface TicketCounts { total: number; open: number; inProgress: number; resolved: number }
+export interface TicketListResponse { tickets: Ticket[]; counts?: TicketCounts; next: string | null }
 export interface Details extends Ticket {
   email: string; name: string; description: string; screenshot: string | null; organizationId: string | null;
 }

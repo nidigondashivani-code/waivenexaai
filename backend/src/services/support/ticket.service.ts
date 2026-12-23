@@ -32,15 +32,44 @@ export class TicketService {
     }catch{ /* A failed receipt must not roll back or duplicate a saved ticket. */ }
     return {...ticket,emailed};
   }
-  async list(cursor?:string){
-    const rows=await this.app.prisma.supportTicket.findMany({
-      select:{...fields,details:true},orderBy:[{createdAt:'desc'},{id:'desc'}],take:21,
-      ...(cursor?{cursor:{id:cursor},skip:1}:{}),
+  async list(cursor?:string, status?:string){
+    const where=status?{status}:undefined;
+    const [rows, grouped]=await Promise.all([
+      this.app.prisma.supportTicket.findMany({
+        where,
+        select:{...fields,organizationId:true,userId:true,details:true,screenshot:true},
+        orderBy:[{createdAt:'desc'},{id:'desc'}],take:21,
+        ...(cursor?{cursor:{id:cursor},skip:1}:{}),
+      }),
+      this.app.prisma.supportTicket.groupBy({
+        by:['status'],
+        _count:{_all:true},
+      }),
+    ]);
+    const counts={total:0,open:0,inProgress:0,resolved:0};
+    for(const row of grouped){
+      const n=row._count._all;
+      counts.total+=n;
+      if(row.status==='OPEN') counts.open+=n;
+      else if(row.status==='IN_PROGRESS') counts.inProgress+=n;
+      else if(row.status==='RESOLVED') counts.resolved+=n;
+    }
+    const tickets=rows.slice(0,20).map(({details,screenshot,...ticket})=>{
+      let parsed:Partial<Details>={};
+      try{
+        parsed=this.app.services.encryptionService.decryptJson<Details>(details);
+      }catch{
+        parsed={subject:'Encrypted ticket (unable to decrypt)',name:'—',email:''};
+      }
+      return {
+        ...ticket,
+        subject:parsed.subject??'Support request',
+        name:parsed.name??'',
+        email:parsed.email??'',
+        hasScreenshot:Boolean(screenshot),
+      };
     });
-    const tickets=rows.slice(0,20).map(({details,...ticket})=>({
-      ...ticket,subject:this.app.services.encryptionService.decryptJson<Details>(details).subject,
-    }));
-    return {tickets,next:rows.length>20?tickets.at(-1)?.id:null};
+    return {tickets,counts,next:rows.length>20?tickets.at(-1)?.id:null};
   }
   async get(id:string){
     const {details,screenshot,...ticket}=await this.app.prisma.supportTicket.findUniqueOrThrow({where:{id}});

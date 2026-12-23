@@ -1,4 +1,5 @@
 import * as React from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { Button, Input } from "@wavenexa/ui";
 import { ApiError, request } from "@/services/api/client";
 import { options, type Scope, type Ticket } from "./api";
@@ -6,6 +7,7 @@ import { options, type Scope, type Ticket } from "./api";
 export default function TicketForm({access,back,created}:{
   access:Scope; back:()=>void; created:(ticket:Ticket & {emailed:boolean})=>void;
 }) {
+  const queryClient=useQueryClient();
   const [busy,setBusy]=React.useState(false);
   const [error,setError]=React.useState("");
   const [id]=React.useState(()=>crypto.randomUUID());
@@ -24,6 +26,7 @@ export default function TicketForm({access,back,created}:{
       const result=await request<Ticket & {emailed:boolean}>("/support/"+access.scope+"/tickets",{
         ...options(access),method:"POST",body:data,
       });
+      void queryClient.invalidateQueries({queryKey:["platform","support-tickets"]});
       created(result);
     }catch(e){
       setError(e instanceof ApiError && e.status===400 ? e.message : "Unable to confirm submission. Check your email before retrying. Request ID "+id);

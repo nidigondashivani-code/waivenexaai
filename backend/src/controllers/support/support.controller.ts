@@ -47,7 +47,11 @@ export class SupportController {
     const ticket=await this.tickets.create(parse(ticketDto,req.body),this.scope(req),req.file);
     res.status(201).json(ticket);
   };
-  list:RequestHandler=async(req,res)=>{res.json(await this.tickets.list(parse(z.uuid().optional(),req.query.cursor)));};
+  list:RequestHandler=async(req,res)=>{
+    const cursor=parse(z.uuid().optional(),req.query.cursor);
+    const status=parse(z.enum(['OPEN','IN_PROGRESS','RESOLVED']).optional(),req.query.status);
+    res.json(await this.tickets.list(cursor,status));
+  };
   get:RequestHandler=async(req,res)=>{res.json(await this.tickets.get(parse(z.uuid(),req.params.id)));};
   update:RequestHandler=async(req,res)=>{
     const {status}=parse(updateDto,req.body);

@@ -1,4 +1,7 @@
 import { SupportLauncher } from "@/features/support/SupportLauncher";
+import { useQuery } from "@tanstack/react-query";
+import { request } from "@/services/api/client";
+import type { TicketListResponse } from "@/features/support/api";
 import { PricingAdmin } from "@/layouts/dashboard/pricing-admin";
 import { PlansAdmin } from "@/features/super-admin/views/components/plans-admin";
 import { PaymentsAdmin } from "@/features/super-admin/views/components/payments-admin";
@@ -10,6 +13,7 @@ import {
   Coins,
   CreditCard,
   DollarSign,
+  Headphones,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -73,7 +77,7 @@ const MENU: { key: NavKey; label: string; icon: React.ComponentType<{ className?
   { key: "voice", label: "Voice AI Management", icon: Mic },
   { key: "integrations", label: "Integrations", icon: Plug },
   { key: "logs", label: "System Logs", icon: ScrollText },
-  { key: "support", label: "Support tickets", icon: ScrollText },
+  { key: "support", label: "Support tickets", icon: Headphones },
   { key: "settings", label: "Settings", icon: Settings },
 ];
 
@@ -99,6 +103,13 @@ export default function SuperAdminPage() {
   const users = useAdminUsers(search);
   const subs = useAdminSubscriptions();
   const credits = useAdminCredits();
+  const supportSummary = useQuery({
+    queryKey: ["platform", "support-tickets", "ALL", null],
+    retry: false,
+    refetchInterval: 30000,
+    queryFn: ({ signal }) => request<TicketListResponse>("/support/tickets", { signal }),
+  });
+  const openTickets = supportSummary.data?.counts?.open ?? 0;
   const features = useAdminFeatures();
   const logs = useAdminAuditLogs();
   const settings = useAdminSettings();
@@ -147,7 +158,18 @@ export default function SuperAdminPage() {
               )}
             >
               <Icon className="size-4 shrink-0" />
-              <span className="truncate group-data-[collapsed=true]/platform:sr-only">{item.label}</span>
+              <span className="flex-1 truncate group-data-[collapsed=true]/platform:sr-only">{item.label}</span>
+              {item.key === "support" && openTickets > 0 && (
+                <span
+                  aria-label={`${openTickets} open support tickets`}
+                  className={cn(
+                    "inline-flex min-w-5 items-center justify-center rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none tabular-nums group-data-[collapsed=true]/platform:hidden",
+                    active ? "bg-white/25 text-white" : "bg-emerald-100 text-emerald-700",
+                  )}
+                >
+                  {openTickets > 99 ? "99+" : openTickets}
+                </span>
+              )}
             </button>
           );
         })}
