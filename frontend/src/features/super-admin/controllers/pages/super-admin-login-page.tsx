@@ -37,33 +37,33 @@ export default function SuperAdminLoginPage() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
-      <Card className="w-full max-w-md bg-white p-7 shadow-lg">
-        <div className="flex items-center gap-3">
-          <Logo size="md" showWordmark={false} />
+    <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-8">
+      <Card className="w-full max-w-xl bg-white p-8 shadow-lg sm:p-10">
+        <div className="flex items-center gap-4">
+          <Logo size="lg" showWordmark={false} />
           <div>
-            <h1 className="text-xl font-bold text-slate-900">GAVOX AI Super Admin</h1>
-            <p className="text-xs text-slate-500">Platform owner sign-in (separate from organization accounts)</p>
+            <h1 className="text-2xl font-bold text-slate-900">GAVOX AI Super Admin</h1>
+            <p className="text-sm text-slate-500">Platform owner sign-in (separate from organization accounts)</p>
           </div>
         </div>
 
         {error && (
-          <Alert variant="destructive" className="mt-5" title="Sign-in failed">
+          <Alert variant="destructive" className="mt-6" title="Sign-in failed">
             {error}
           </Alert>
         )}
 
-        <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+        <form onSubmit={handleSubmit} className="mt-7 space-y-5">
           <FormField label="Super Admin Email" htmlFor="sa-email" required>
             <div className="relative">
-              <Mail className="pointer-events-none absolute top-2.5 left-3 size-4 text-slate-400" aria-hidden />
+              <Mail className="pointer-events-none absolute top-3 left-3.5 size-4 text-slate-400" aria-hidden />
               <Input
                 id="sa-email"
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="superadmin@gavox.ai"
-                className="pl-9"
+                className="h-11 pl-10"
                 autoComplete="username"
                 required
               />
@@ -72,14 +72,14 @@ export default function SuperAdminLoginPage() {
 
           <FormField label="Password" htmlFor="sa-password" required>
             <div className="relative">
-              <Lock className="pointer-events-none absolute top-2.5 left-3 size-4 text-slate-400" aria-hidden />
+              <Lock className="pointer-events-none absolute top-3 left-3.5 size-4 text-slate-400" aria-hidden />
               <Input
                 id="sa-password"
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••••••"
-                className="pl-9"
+                className="h-11 pl-10"
                 autoComplete="current-password"
                 required
               />
