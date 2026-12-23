@@ -42,20 +42,20 @@
 
 .gavox-support {
   min-width: 0;
-  /* Standard mobile (375px–639px): up to 340px × 480px floating card */
+  /* Standard mobile (375px–639px): up to 340px × 520px floating card */
   width: min(340px, calc(100vw - 24px));
-  height: min(480px, calc(100cqh - 82px));
+  height: 520px;
   max-width: calc(100vw - 24px);
-  max-height: calc(100cqh - 82px);
+  max-height: 100%;
   transform-origin: bottom right;
 }
 
-/* Small mobile (< 375px, e.g. 320px): up to 300px × 420px */
+/* Small mobile (< 375px, e.g. 320px): up to 300px × 460px */
 @media (max-width: 374px) {
   .gavox-support {
     width: min(300px, calc(100vw - 24px));
-    height: min(420px, calc(100cqh - 82px));
-    max-height: calc(100cqh - 82px);
+    height: 460px;
+    max-height: 100%;
   }
 }
 
