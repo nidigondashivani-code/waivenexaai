@@ -231,6 +231,46 @@ export class SuperAdminRepository {
     };
   }
 
+  /** AI usage across every organization: credits and requests this month, by feature and by organization. */
+  async aiUsage() {
+    const now = new Date();
+    const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+    const usage = { kind: 'USAGE', createdAt: { gte: monthStart } };
+    const [month, allTime, byFeature, byOrganization, wallets, callUsage] = await Promise.all([
+      this.prisma.creditTransaction.aggregate({ where: usage, _sum: { amount: true }, _count: { _all: true } }),
+      this.prisma.creditTransaction.aggregate({ where: { kind: 'USAGE' }, _sum: { amount: true }, _count: { _all: true } }),
+      this.prisma.creditTransaction.groupBy({ by: ['feature'], where: usage, _sum: { amount: true }, _count: { _all: true } }),
+      this.prisma.creditTransaction.groupBy({ by: ['organizationId'], where: usage, _sum: { amount: true }, _count: { _all: true } }),
+      this.prisma.creditWallet.aggregate({ _sum: { allocatedCredits: true, purchasedCredits: true, usedCredits: true } }),
+      this.prisma.voiceCallUsage.aggregate({ where: { createdAt: { gte: monthStart } }, _sum: { durationMinutes: true }, _count: { _all: true } }),
+    ]);
+    const top = [...byOrganization].sort((a, b) => (b._sum.amount ?? 0) - (a._sum.amount ?? 0)).slice(0, 10);
+    const names = top.length
+      ? await this.prisma.organization.findMany({ where: { id: { in: top.map((t) => t.organizationId) } }, select: { id: true, name: true } })
+      : [];
+    const available = (wallets._sum.allocatedCredits ?? 0) + (wallets._sum.purchasedCredits ?? 0);
+    return {
+      periodStart: monthStart,
+      creditsConsumed: month._sum.amount ?? 0,
+      requests: month._count._all ?? 0,
+      creditsConsumedAllTime: allTime._sum.amount ?? 0,
+      requestsAllTime: allTime._count._all ?? 0,
+      creditsAllocated: available,
+      creditsRemaining: Math.max(0, available - (wallets._sum.usedCredits ?? 0)),
+      callsThisMonth: callUsage._count._all ?? 0,
+      callMinutesThisMonth: callUsage._sum.durationMinutes ?? 0,
+      byFeature: byFeature
+        .map((f) => ({ feature: f.feature, credits: f._sum.amount ?? 0, requests: f._count._all ?? 0 }))
+        .sort((a, b) => b.credits - a.credits),
+      topOrganizations: top.map((t) => ({
+        organizationId: t.organizationId,
+        name: names.find((n) => n.id === t.organizationId)?.name ?? 'Unknown organization',
+        credits: t._sum.amount ?? 0,
+        requests: t._count._all ?? 0,
+      })),
+    };
+  }
+
   async analyticsData() {
     const now = Date.now();
     const dayAgo = new Date(now - 86_400_000);

@@ -31,8 +31,8 @@ export class SuperAdminService {
   ) {}
 
   async dashboard() {
-    const [metrics, analytics] = await Promise.all([this.repo.dashboardMetrics(), this.repo.analyticsData()]);
-    return { stats: metrics, analytics };
+    const [metrics, analytics, ai] = await Promise.all([this.repo.dashboardMetrics(), this.repo.analyticsData(), this.repo.aiUsage()]);
+    return { stats: metrics, analytics: { ...analytics, ai } };
   }
 
   async organizations(q: PaginationQueryDto & { search?: string; status?: string }) {
@@ -267,7 +267,8 @@ export class SuperAdminService {
   }
 
   async analytics() {
-    return this.repo.analyticsData();
+    const [analytics, ai] = await Promise.all([this.repo.analyticsData(), this.repo.aiUsage()]);
+    return { ...analytics, ai };
   }
 
   async features() {

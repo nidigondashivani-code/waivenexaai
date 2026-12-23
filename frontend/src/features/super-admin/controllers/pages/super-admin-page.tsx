@@ -6,6 +6,7 @@ import { PricingAdmin } from "@/layouts/dashboard/pricing-admin";
 import { PlansAdmin } from "@/features/super-admin/views/components/plans-admin";
 import { PaymentsAdmin } from "@/features/super-admin/views/components/payments-admin";
 import { SettingsAdmin } from "@/features/super-admin/views/components/settings-admin";
+import { AiUsageAdmin } from "@/features/super-admin/views/components/ai-usage-admin";
 import * as React from "react";
 import {
   Activity,
@@ -683,7 +684,9 @@ export default function SuperAdminPage() {
             </Card>
           )}
 
-          {(section === "ai-usage" || section === "voice" || section === "revenue" || section === "integrations") && dash.data && (
+          {section === "ai-usage" && dash.data && <AiUsageAdmin stats={dash.data.stats} analytics={dash.data.analytics} />}
+
+          {(section === "voice" || section === "revenue" || section === "integrations") && dash.data && (
             <div className="grid gap-4 @xl/workspace:grid-cols-2 @4xl/workspace:grid-cols-3">
               <StatCard label="Total Voice Agents" value={formatNumber(dash.data.analytics.voice.totalAgents)} />
               <StatCard label="Active Voice Agents" value={formatNumber(dash.data.analytics.voice.activeAgents)} />

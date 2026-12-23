@@ -30,6 +30,20 @@ export interface AdminDashboardResponse {
       createdAt: string;
     }[];
     voice: { totalAgents: number; activeAgents: number; totalCalls: number; totalMinutes: number };
+    /** Platform-wide AI usage. Absent on a backend older than this field. */
+    ai?: {
+      periodStart: string;
+      creditsConsumed: number;
+      requests: number;
+      creditsConsumedAllTime: number;
+      requestsAllTime: number;
+      creditsAllocated: number;
+      creditsRemaining: number;
+      callsThisMonth: number;
+      callMinutesThisMonth: number;
+      byFeature: { feature: string; credits: number; requests: number }[];
+      topOrganizations: { organizationId: string; name: string; credits: number; requests: number }[];
+    };
   };
 }
 

@@ -140,6 +140,15 @@ describe('Subscription lock, plan management and billing notifications (e2e, in-
       expect(res.body.plans.find((p: { key: string }) => p.key === 'business').activeSubscribers).toBe(0);
     });
 
+    it('reports platform-wide AI usage on the dashboard', async () => {
+      const res = await f.http.get(`${API}/admin/dashboard`).set(root()).expect(200);
+      const ai = res.body.analytics.ai;
+      expect(ai.creditsConsumed).toBe(2);
+      expect(ai.byFeature).toEqual([expect.objectContaining({ feature: 'ai_chat', credits: 2 })]);
+      expect(ai.topOrganizations).toEqual([expect.objectContaining({ organizationId: f.orgId, credits: 2 })]);
+      expect(ai.creditsRemaining).toBeLessThanOrEqual(ai.creditsAllocated);
+    });
+
     it('refuses to delete a plan with active subscribers, or the trial plan', async () => {
       const inUse = await f.http.delete(`${API}/admin/plans/starter`).set(root()).expect(409);
       expect(inUse.body).toMatchObject({ code: 'PLAN_IN_USE', message: 'This plan has active subscribers and cannot be deleted.' });
