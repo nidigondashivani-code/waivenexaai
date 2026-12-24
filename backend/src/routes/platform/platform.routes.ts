@@ -27,8 +27,8 @@ export function platformRoutes(c: PlatformController, auth: AuthController, plat
   };
   const org = uuidParams('organizationId');
 
-  // Same sign-in as everyone (password, lockout, 2FA through /auth/login/mfa), for administrators only.
-  router.post('/auth/login', authRateLimit('platform.login'), validateFields(loginRules), adminsOnly, auth.login);
+  // Same sign-in as everyone (password, lockout, 2FA through /auth/login/mfa), for administrators only, without a persistent refresh cookie.
+  router.post('/auth/login', authRateLimit('platform.login'), validateFields(loginRules), adminsOnly, auth.platformLogin);
 
   router.get('/overview', rateLimit('platform.overview'), authenticate, admin, c.overview);
   router.get('/organizations', rateLimit('platform.organizations'), authenticate, admin, validateQuery(ListPlatformOrganizationsQueryDto), c.organizations);

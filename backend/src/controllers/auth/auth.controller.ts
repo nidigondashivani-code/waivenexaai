@@ -54,6 +54,14 @@ export class AuthController {
     return reply(res, 200, 'mfaRequired' in result ? result : this.send(res, result));
   };
 
+  /** Super Admin login: never sets a persistent refresh cookie so closing the tab or switching devices requires signing in again. */
+  platformLogin = async (req: Request, res: Response): Promise<void> => {
+    const dto = validatedBody<LoginDto>(req);
+    const result = await this.auth.authenticate(dto, getRequestMeta(req));
+    this.cookie.clear(res);
+    return reply(res, 200, 'mfaRequired' in result ? result : result.body);
+  };
+
   /** Second sign-in step: a TOTP code or a recovery code for the mfaToken. Sets the refresh cookie. */
   loginMfa = async (req: Request, res: Response): Promise<void> => {
     const dto = validatedBody<MfaLoginDto>(req);

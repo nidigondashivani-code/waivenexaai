@@ -18,6 +18,9 @@ export default function SuperAdminLoginPage() {
   const [loading, setLoading] = React.useState(false);
 
   React.useEffect(() => {
+    sessionStorage.removeItem("gavox_sa_tab");
+    sessionStorage.removeItem("gavox_sa_token");
+    tokenStore.set(null);
     const onPageShow = (event: PageTransitionEvent) => {
       if (event.persisted) {
         setEmail("");
@@ -38,6 +41,8 @@ export default function SuperAdminLoginPage() {
         auth: false,
         body: { email: email.trim(), password },
       });
+      sessionStorage.setItem("gavox_sa_tab", "1");
+      sessionStorage.setItem("gavox_sa_token", res.accessToken);
       tokenStore.set(res.accessToken);
       router.replace("/admin");
     } catch (err) {

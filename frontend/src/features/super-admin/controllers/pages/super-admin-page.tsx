@@ -1,6 +1,6 @@
 import { SupportLauncher } from "@/features/support/SupportLauncher";
 import { useQuery } from "@tanstack/react-query";
-import { request } from "@/services/api/client";
+import { request, tokenStore } from "@/services/api/client";
 import type { TicketListResponse } from "@/features/support/api";
 import { PricingAdmin } from "@/layouts/dashboard/pricing-admin";
 import { PlansAdmin } from "@/features/super-admin/views/components/plans-admin";
@@ -98,6 +98,26 @@ export default function SuperAdminPage() {
     setNavOpen(false);
   };
   const router = useRouter();
+  const [tabAuthorized] = React.useState<boolean>(() => {
+    if (typeof window === "undefined") return false;
+    const ok = sessionStorage.getItem("gavox_sa_tab") === "1";
+    const saToken = sessionStorage.getItem("gavox_sa_token");
+    if (ok && saToken) {
+      if (!tokenStore.get()) tokenStore.set(saToken);
+      return true;
+    }
+    return false;
+  });
+
+  React.useEffect(() => {
+    if (!tabAuthorized) {
+      sessionStorage.removeItem("gavox_sa_tab");
+      sessionStorage.removeItem("gavox_sa_token");
+      tokenStore.set(null);
+      router.replace("/admin/login");
+    }
+  }, [tabAuthorized, router]);
+
   const dash = useAdminDashboard();
   const orgs = useAdminOrganizations(search);
   const orgDetail = useAdminOrganizationDetail(selectedOrgId);
@@ -114,6 +134,10 @@ export default function SuperAdminPage() {
   const features = useAdminFeatures();
   const logs = useAdminAuditLogs();
   const m = useAdminMutations();
+
+  if (!tabAuthorized) {
+    return null;
+  }
 
   if (dash.error) {
     return (
@@ -179,7 +203,11 @@ export default function SuperAdminPage() {
           type="button"
           onClick={() => {
             setNavOpen(false);
-            router.push("/admin/login");
+            sessionStorage.removeItem("gavox_sa_tab");
+            sessionStorage.removeItem("gavox_sa_token");
+            void request("/auth/logout", { method: "POST" }).catch(() => undefined);
+            tokenStore.set(null);
+            router.replace("/admin/login");
           }}
           className="flex min-h-10 w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm font-medium text-slate-600 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40"
         >
