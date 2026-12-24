@@ -47,6 +47,7 @@ export async function openRazorpaySubscriptionCheckout(
   checkout: RazorpayCheckoutPayload,
   onSuccess: (response: RazorpaySuccessResponse) => Promise<void> | void,
   onDismiss?: () => void,
+  preferredMethod?: "upi" | "card",
 ): Promise<void> {
   await loadRazorpayCheckout();
   if (!window.Razorpay) throw new Error("Razorpay Checkout failed to initialize.");
@@ -59,6 +60,25 @@ export async function openRazorpaySubscriptionCheckout(
       email: checkout.prefill?.email ?? undefined,
       name: checkout.prefill?.name ?? undefined,
     },
+    method: {
+      upi: true,
+      card: true,
+      netbanking: true,
+      wallet: true,
+    },
+    ...(preferredMethod === "upi"
+      ? {
+          config: {
+            display: {
+              blocks: {
+                upi: { name: "Pay with PhonePe, GPay, Paytm & UPI", instruments: [{ method: "upi" }] },
+              },
+              sequence: ["block.upi"],
+              preferences: { show_default_blocks: true },
+            },
+          },
+        }
+      : {}),
     theme: { color: "#1d4596" },
     handler: (response: RazorpaySuccessResponse) => {
       void onSuccess(response);

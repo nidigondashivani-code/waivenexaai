@@ -6,10 +6,19 @@ import { useBillingMutations, useBillingOverview, usePlanPreview } from "@/featu
 import { openRazorpaySubscriptionCheckout } from "@/features/foundation/billing/services/utils/razorpay-checkout";
 import { formatMoney, type BillingCycle, type Plan } from "@/features/foundation/billing/models/types";
 
+const PAYMENT_METHODS = [
+  { id: "phonepe", label: "PhonePe", kind: "upi" as const },
+  { id: "gpay", label: "Google Pay", kind: "upi" as const },
+  { id: "paytm", label: "Paytm", kind: "upi" as const },
+  { id: "upi", label: "UPI", kind: "upi" as const },
+  { id: "card", label: "Cards", kind: "card" as const },
+];
+
 /** Preview (proration, credit, coupon, blockers) and confirm a plan change. */
 export function ChangePlanDialog({ plan, cycle, onClose }: { plan: Pick<Plan, "id" | "name">; cycle: BillingCycle; onClose: () => void }) {
   const [couponDraft, setCouponDraft] = React.useState("");
   const [coupon, setCoupon] = React.useState<string | undefined>(undefined);
+  const [selectedMethod, setSelectedMethod] = React.useState<string>("phonepe");
   const [submitError, setSubmitError] = React.useState<string | null>(null);
   const preview = usePlanPreview({ planId: plan.id, billingCycle: cycle, couponCode: coupon });
   const { changePlan, createSubscription, createStripeCheckout, verifySubscription } = useBillingMutations();
@@ -31,10 +40,16 @@ export function ChangePlanDialog({ plan, cycle, onClose }: { plan: Pick<Plan, "i
       if (providerName === "razorpay") {
         const res = await createSubscription.mutateAsync({ planKey: plan.id, billingCycle: cycle });
         if (res.status === "checkout_required" && res.checkout) {
-          await openRazorpaySubscriptionCheckout(res.checkout, async (payment) => {
-            await verifySubscription.mutateAsync(payment);
-            onClose();
-          });
+          const methodKind = PAYMENT_METHODS.find((m) => m.id === selectedMethod)?.kind;
+          await openRazorpaySubscriptionCheckout(
+            res.checkout,
+            async (payment) => {
+              await verifySubscription.mutateAsync(payment);
+              onClose();
+            },
+            undefined,
+            methodKind,
+          );
           return;
         }
         onClose();
@@ -140,6 +155,33 @@ export function ChangePlanDialog({ plan, cycle, onClose }: { plan: Pick<Plan, "i
         ) : null}
 
         {submitError && <Alert variant="destructive" title={submitError} />}
+
+        <div className="grid gap-2">
+          <p className="text-xs font-medium text-muted-foreground">Payment methods (PhonePe, GPay, Paytm, UPI &amp; Cards)</p>
+          <div className="flex flex-wrap gap-1.5">
+            {PAYMENT_METHODS.map((pm) => {
+              const active = selectedMethod === pm.id;
+              return (
+                <button
+                  key={pm.id}
+                  type="button"
+                  onClick={() => setSelectedMethod(pm.id)}
+                  className={cn(
+                    "rounded-md border px-2.5 py-1 text-xs font-medium transition-colors",
+                    active ? "border-primary bg-primary/10 text-primary" : "border-border bg-background text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  {pm.label}
+                </button>
+              );
+            })}
+          </div>
+          {providerName === "stripe" && selectedMethod !== "card" && (
+            <p className="text-[11px] text-muted-foreground">
+              Note: PhonePe, Google Pay, and Paytm (UPI) work through Razorpay (`BILLING_PROVIDER=razorpay`). Stripe Checkout currently processes card payments.
+            </p>
+          )}
+        </div>
 
         <DialogFooter>
           <Button variant="outline" onClick={onClose} disabled={changePlan.isPending}>
