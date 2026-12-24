@@ -29,6 +29,7 @@ function RegisterFields({ form, autoFocus }: { form: RegisterFormState; autoFocu
       <AuthCardHeader title="Create your account" description={`Get started with ${BRAND_NAME} in a few steps.`} />
       <form
         noValidate
+        autoComplete="off"
         onSubmit={(e) => {
           e.preventDefault();
           void submit();
@@ -36,16 +37,51 @@ function RegisterFields({ form, autoFocus }: { form: RegisterFormState; autoFocu
         className="grid gap-1"
       >
         <AuthField label="Full Name" error={errors.name} required>
-          <Input autoComplete="name" placeholder="Alex Morgan" maxLength={100} startAdornment={<User />} autoFocus={autoFocus} {...bind("name")} />
+          <Input
+            autoComplete="off"
+            readOnly
+            onFocus={(e) => { e.currentTarget.readOnly = false; }}
+            placeholder="Alex Morgan"
+            maxLength={100}
+            startAdornment={<User />}
+            autoFocus={autoFocus}
+            {...bind("name")}
+          />
         </AuthField>
         <AuthField label="Email Address" error={errors.email} required>
-          <Input type="email" autoComplete="email" inputMode="email" placeholder="alex@company.com" maxLength={254} startAdornment={<Mail />} {...bind("email")} />
+          <Input
+            type="email"
+            autoComplete="off"
+            readOnly
+            onFocus={(e) => { e.currentTarget.readOnly = false; }}
+            inputMode="email"
+            placeholder="alex@company.com"
+            maxLength={254}
+            startAdornment={<Mail />}
+            {...bind("email")}
+          />
         </AuthField>
         <AuthField label="Password" error={errors.password} required>
-          <PasswordInput autoComplete="new-password" placeholder="Create a password" maxLength={128} startAdornment={<Lock />} {...bind("password")} />
+          <PasswordInput
+            autoComplete="new-password"
+            readOnly
+            onFocus={(e) => { e.currentTarget.readOnly = false; }}
+            placeholder="Create a password"
+            maxLength={128}
+            startAdornment={<Lock />}
+            {...bind("password")}
+          />
         </AuthField>
         <AuthField label="Confirm Password" error={errors.confirmPassword} required>
-          <PasswordInput autoComplete="new-password" placeholder="Re-enter your password" maxLength={128} startAdornment={<Lock />} {...bind("confirmPassword")} />
+          <PasswordInput
+            autoComplete="new-password"
+            readOnly
+            onFocus={(e) => { e.currentTarget.readOnly = false; }}
+            placeholder="Re-enter your password"
+            maxLength={128}
+            startAdornment={<Lock />}
+            {...bind("confirmPassword")}
+          />
         </AuthField>
         <p className="mb-2 text-xs leading-5 text-ink-600">
           By selecting Create Account, you agree to the Terms and Conditions and Privacy Policy.

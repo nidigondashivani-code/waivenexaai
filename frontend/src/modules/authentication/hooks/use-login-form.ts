@@ -61,6 +61,8 @@ export function useLoginForm() {
   }, []);
   React.useEffect(() => {
     setReady(true);
+    if (emailRef.current) emailRef.current.value = "";
+    if (passwordRef.current) passwordRef.current.value = "";
     function onPageShow(event: PageTransitionEvent) {
       if (event.persisted) clearCredentials();
     }

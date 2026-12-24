@@ -17,6 +17,17 @@ export default function SuperAdminLoginPage() {
   const [error, setError] = React.useState<string | null>(null);
   const [loading, setLoading] = React.useState(false);
 
+  React.useEffect(() => {
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) {
+        setEmail("");
+        setPassword("");
+      }
+    };
+    window.addEventListener("pageshow", onPageShow);
+    return () => window.removeEventListener("pageshow", onPageShow);
+  }, []);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -54,7 +65,7 @@ export default function SuperAdminLoginPage() {
           </Alert>
         )}
 
-        <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+        <form onSubmit={handleSubmit} autoComplete="off" className="mt-5 space-y-4">
           <FormField label="Super Admin Email" htmlFor="sa-email" required>
             <div className="relative">
               <Mail className="pointer-events-none absolute top-3 left-3.5 size-4 text-slate-400" aria-hidden />
@@ -65,7 +76,9 @@ export default function SuperAdminLoginPage() {
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="superadmin@gavox.ai"
                 className="h-11 pl-10"
-                autoComplete="username"
+                autoComplete="off"
+                readOnly
+                onFocus={(e) => { e.currentTarget.readOnly = false; }}
                 required
               />
             </div>
@@ -81,7 +94,9 @@ export default function SuperAdminLoginPage() {
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••••••"
                 className="h-11 pl-10"
-                autoComplete="current-password"
+                autoComplete="new-password"
+                readOnly
+                onFocus={(e) => { e.currentTarget.readOnly = false; }}
                 required
               />
             </div>
