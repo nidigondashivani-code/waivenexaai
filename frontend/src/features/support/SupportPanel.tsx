@@ -257,7 +257,7 @@ export default function SupportPanel(props:Props){
   const control="grid size-10 shrink-0 place-items-center rounded-xl hover:bg-white/15 focus-visible:outline-2";
   return <Dialog.Root open={open} modal={false} onOpenChange={value=>{if(!value)onHide();}}>
     <Dialog.Portal>
-      <div style={bounds} data-compact={Number(bounds.height)<=500||undefined} data-state={open?"open":"closed"} className="support-position pointer-events-none fixed inset-0 z-40 flex h-dvh items-end justify-end">
+      <div style={bounds} data-compact={Number(bounds.height)<=500||undefined} data-state={open?"open":"closed"} className="support-position pointer-events-none fixed inset-0 z-50 flex h-dvh items-end justify-end">
         <Dialog.Content data-expanded={expanded || undefined} className={cn("gavox-support pointer-events-auto flex min-h-0 flex-col overflow-hidden rounded-[16px] border border-primary/12 bg-white text-primary shadow-[0_18px_48px_-12px_rgb(11_42_111/0.28)] outline-none [overflow-wrap:anywhere] lg:rounded-3xl")}
           onInteractOutside={e=>{if((e.target as HTMLElement)?.closest?.('[aria-haspopup="dialog"]')) e.preventDefault();}}
           onCloseAutoFocus={e=>{e.preventDefault();restoreFocus();}}
