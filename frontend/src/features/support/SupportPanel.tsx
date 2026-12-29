@@ -296,7 +296,6 @@ export default function SupportPanel(props:Props){
                 <select aria-label="Response language" title="Choose a response language" className="min-h-10 max-w-full rounded-lg bg-white px-1" value={language} onChange={e=>setLanguage(e.target.value)}>
                   <option value="auto">Auto-detect language</option>
                   <option value="en">English</option>
-                  <option value="hinglish">Hinglish (Hindi + English)</option>
                   <option value="hi">Hindi (हिन्दी)</option>
                   <option value="mr">Marathi (मराठी)</option>
                   <option value="te">Telugu (తెలుగు)</option>
