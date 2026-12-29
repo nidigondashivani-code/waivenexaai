@@ -158,7 +158,7 @@ export function CreateUserDrawer({ open, onOpenChange }: { open: boolean; onOpen
       schema={createUserSchema}
       columns={2}
       resetKey={open}
-      defaultValues={{ email: "", firstName: "", lastName: "", phone: "", role: "MEMBER", jobTitle: "", departmentId: null, teamIds: [], customRoleIds: [], setPassword: false, password: "" }}
+      defaultValues={{ email: "", firstName: "", lastName: "", phone: "", role: "MEMBER", jobTitle: "", departmentId: null, teamIds: [], customRoleIds: [], setPassword: true, password: "" }}
       fields={fields}
       submitLabel="Create user"
       onSubmit={async ({ setPassword, password, ...values }) => {
