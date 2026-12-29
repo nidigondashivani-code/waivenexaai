@@ -7,19 +7,51 @@ import { INVITE_ROLES, STARTER_DEPARTMENTS, grantableRoles, roleOptions } from "
 import { createUserSchema, editUserSchema, inviteSchema, type CreateUserInput, type EditUserInput, type InviteInput } from "@/features/organization/users/models/schemas";
 import type { Member } from "@/features/organization/users/models/types";
 
-/** A new organization has no departments, and nobody can be invited without one: offer the usual set. */
-function NoDepartments() {
-  const { noDepartments } = useUserFilterOptions();
+// Keep the menu inside the browser's native select when the drawer traps focus.
+function DepartmentSelect({
+  value, onChange, placeholder, ...attributes
+}: Pick<React.ComponentProps<"select">, "id" | "aria-invalid" | "aria-describedby"> & {
+  value: unknown;
+  onChange: (value: string | null) => void;
+  placeholder: string;
+}) {
+  const { departments, departmentQuery, canReadDepartments, noDepartments } = useUserFilterOptions();
   const canCreate = useCan("department:create");
   const starter = useStarterDepartments();
-  if (!noDepartments || !canCreate) return null;
+  const selected = typeof value === "string" ? value : "";
+  const status = !canReadDepartments ? "No department access"
+    : departmentQuery.isLoading ? "Loading departments?"
+    : departmentQuery.isError ? "Could not load departments"
+    : noDepartments ? "No departments yet" : placeholder;
   return (
-    <Alert variant="info" title="Add your departments first">
-      <p>People work in a department, and see only its agents, voices and knowledge.</p>
-      <Button type="button" size="sm" variant="outline" className="mt-2" loading={starter.isPending} onClick={() => starter.mutate(STARTER_DEPARTMENTS)}>
-        Add {STARTER_DEPARTMENTS.slice(0, -1).join(", ")} and {STARTER_DEPARTMENTS.at(-1)}
-      </Button>
-    </Alert>
+    <div className="grid min-w-0 gap-2">
+      <select
+        {...attributes}
+        className="h-10 w-full min-w-0 rounded-xl border border-input bg-background px-3 text-sm focus:ring-2 focus:ring-ring"
+        value={selected}
+        onChange={(event) => onChange(event.target.value || null)}
+        disabled={!departments.length || starter.isPending}
+      >
+        <option value="">{status}</option>
+        {selected && !departments.some((d) => d.value === selected) && (
+          <option value={selected}>Current department</option>
+        )}
+        {departments.map((d) => <option key={d.value} value={d.value}>{d.label}</option>)}
+      </select>
+      {departmentQuery.isError && (
+        <Button type="button" size="sm" variant="outline" loading={departmentQuery.isFetching} onClick={() => void departmentQuery.refetch()}>
+          Retry loading departments
+        </Button>
+      )}
+      {noDepartments && (canCreate ? (
+        <Button type="button" size="sm" variant="outline" className="h-auto whitespace-normal py-2"
+          loading={starter.isPending} onClick={() => starter.mutate(STARTER_DEPARTMENTS, {
+            onError: () => void departmentQuery.refetch(),
+          })}>
+          Add {STARTER_DEPARTMENTS.slice(0, -1).join(", ")} and {STARTER_DEPARTMENTS.at(-1)}
+        </Button>
+      ) : <p className="text-xs">Ask an organization owner to add a department.</p>)}
+    </div>
   );
 }
 
@@ -29,12 +61,18 @@ const rolesFor = (myRole: string) => {
 };
 
 /** Department / team / custom-role fields shared by the invite and create forms. */
-function usePlacementFields<V extends InviteInput | CreateUserInput>(): FieldConfig<V>[] {
-  const { departments, teams, customRoles } = useUserFilterOptions();
+function usePlacementFields<V extends InviteInput | CreateUserInput>(mode: "create" | "invite"): FieldConfig<V>[] {
+  const { teams, customRoles } = useUserFilterOptions();
   const canAssignRoles = useCan("member:update-role");
   return [
     { name: "jobTitle" as FieldConfig<V>["name"], label: "Job title", type: "text", placeholder: "Sales Executive" },
-    { name: "departmentId" as FieldConfig<V>["name"], label: "Department", type: "combobox", options: departments, placeholder: "Choose a department", description: "The sector they work in. Optional for owners." },
+    {
+      name: "departmentId" as FieldConfig<V>["name"],
+      label: "Department",
+      type: "custom",
+      render: ({ value, onChange }) => <DepartmentSelect value={value} onChange={onChange} placeholder={mode === "create" ? "Assign later (optional)" : "Choose a department"} />,
+      description: mode === "create" ? "An owner can assign a department later by editing the user." : "Required for employees.",
+    },
     { name: "teamIds" as FieldConfig<V>["name"], label: "Teams", type: "multiselect", options: teams, placeholder: "Add to teams (optional)", wide: true, description: "A team from another department also gives access to that department's agents and knowledge." },
     ...(canAssignRoles && customRoles.length
       ? [{ name: "customRoleIds" as FieldConfig<V>["name"], label: "Custom roles", type: "multiselect" as const, options: customRoles, placeholder: "Assign custom roles", wide: true, description: "Granted on top of the base role." }]
@@ -46,7 +84,7 @@ function usePlacementFields<V extends InviteInput | CreateUserInput>(): FieldCon
 export function InviteUserDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
   const { role } = useOrg();
   const { invite } = useUserMutations();
-  const placement = usePlacementFields<InviteInput>();
+  const placement = usePlacementFields<InviteInput>("invite");
   const fields: FieldConfig<InviteInput>[] = [
     { name: "email", label: "Email", type: "email", required: true, placeholder: "colleague@company.com", wide: true, autoComplete: "off" },
     { name: "firstName", label: "First name", type: "text", placeholder: "Optional" },
@@ -62,7 +100,6 @@ export function InviteUserDialog({ open, onOpenChange }: { open: boolean; onOpen
       size="lg"
       title="Invite people"
       description="They get an email with a link that is valid for 7 days. Once they accept, they can start working in their department right away."
-      intro={<NoDepartments />}
       schema={inviteSchema}
       columns={2}
       resetKey={open}
@@ -81,7 +118,7 @@ export function InviteUserDialog({ open, onOpenChange }: { open: boolean; onOpen
 export function CreateUserDrawer({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
   const { role } = useOrg();
   const { create } = useUserMutations();
-  const placement = usePlacementFields<CreateUserInput>();
+  const placement = usePlacementFields<CreateUserInput>("create");
   const fields: FieldConfig<CreateUserInput>[] = [
     { name: "email", label: "Email", type: "email", required: true, placeholder: "colleague@company.com", wide: true, autoComplete: "off" },
     { name: "firstName", label: "First name", type: "text", required: true },
@@ -113,7 +150,6 @@ export function CreateUserDrawer({ open, onOpenChange }: { open: boolean; onOpen
       description="Adds the person as an active member right away."
       intro={
         <div className="grid gap-3">
-          <NoDepartments />
           <Alert variant="info" title="Existing accounts">
             If the email already has a {branding.name} account, the person is simply added to this organization and keeps their own profile and password.
           </Alert>
@@ -139,13 +175,16 @@ export function EditUserDrawer({ member, onOpenChange }: { member: Member | null
   // A department decides what someone can access, so only the owner moves people between departments.
   const isOwner = role === "OWNER";
   const { update } = useUserMutations();
-  const { departments } = useUserFilterOptions();
+  const department: FieldConfig<EditUserInput> = {
+    name: "departmentId", label: "Department", type: "custom", wide: true,
+    render: ({ value, onChange }) => <DepartmentSelect value={value} onChange={onChange} placeholder="No department" />,
+  };
   const fields: FieldConfig<EditUserInput>[] = [
     { name: "firstName", label: "First name", type: "text", required: true },
     { name: "lastName", label: "Last name", type: "text" },
     { name: "phone", label: "Phone", type: "tel", placeholder: "+919876543210", wide: true },
     { name: "jobTitle", label: "Job title", type: "text", wide: true },
-    ...(isOwner ? [{ name: "departmentId" as const, label: "Department", type: "combobox" as const, options: departments, placeholder: "No department", wide: true }] : []),
+    ...(isOwner ? [department] : []),
   ];
   const fallback = React.useMemo(() => splitDisplayName(member?.name ?? ""), [member?.name]);
   return (

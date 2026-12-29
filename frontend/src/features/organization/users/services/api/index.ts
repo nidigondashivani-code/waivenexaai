@@ -59,7 +59,8 @@ export function useUserFilterOptions() {
   const toOptions = (rows?: { id: string; name: string }[]): Option[] => (rows ?? []).map((r) => ({ value: r.id, label: r.name }));
   return {
     departments: toOptions(departments.data?.items),
-    /** The list loaded and is empty: a new organization. */
+    canReadDepartments: canDepts,
+    departmentQuery: departments,
     noDepartments: departments.isSuccess && departments.data.total === 0,
     teams: toOptions(teams.data?.items),
     customRoles: toOptions(roles.data?.custom),

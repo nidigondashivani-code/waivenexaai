@@ -19,7 +19,7 @@ const placement = {
   customRoleIds: z.array(z.string().min(1)).max(50).optional(),
 };
 
-/** Everyone except an owner works in a department: it decides which agents, voices and knowledge they can use. */
+/** Employee invitations require a department. Direct creation allows assignment later. */
 const needsDepartment = (v: { role: string; departmentId?: string | null }, ctx: z.RefinementCtx) => {
   if (v.role !== "OWNER" && !v.departmentId) ctx.addIssue({ code: "custom", path: ["departmentId"], message: "Choose the department they will work in" });
 };
@@ -60,7 +60,6 @@ export const createUserSchema = z.object({
   password: z.string().optional(),
   ...placement,
 }).superRefine((v, ctx) => {
-  needsDepartment(v, ctx);
   if (!v.setPassword) return;
   const res = strongPassword.safeParse(v.password ?? "");
   if (!res.success) ctx.addIssue({ code: "custom", path: ["password"], message: res.error.issues[0]?.message ?? "Choose a stronger password" });
