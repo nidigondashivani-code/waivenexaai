@@ -292,9 +292,14 @@ export default function SupportPanel(props:Props){
               {retry&&!busy&&<button type="button" className="min-h-10 rounded-xl border border-blue-200 bg-white px-4 text-sm font-semibold" onClick={()=>void submit(retry.message,true)}>Retry AI response</button>}
             </div>
             <div className="support-composer shrink-0 border-t px-3 pb-3">
-              <div className="flex items-center justify-between gap-1 text-xs font-semibold">
-                <select aria-label="Response language" className="min-h-10 min-w-0 max-w-24 bg-white" value={language} onChange={e=>setLanguage(e.target.value)}>
-                  <option value="auto">Auto</option><option value="en">English</option><option value="hinglish">Hinglish</option><option value="hi">हिन्दी</option><option value="mr">मराठी</option><option value="te">తెలుగు</option>
+              <div className="flex flex-wrap items-center justify-between gap-x-1 text-xs font-semibold">
+                <select aria-label="Response language" title="Choose a response language" className="min-h-10 max-w-full rounded-lg bg-white px-1" value={language} onChange={e=>setLanguage(e.target.value)}>
+                  <option value="auto">Auto-detect language</option>
+                  <option value="en">English</option>
+                  <option value="hinglish">Hinglish (Hindi + English)</option>
+                  <option value="hi">Hindi (हिन्दी)</option>
+                  <option value="mr">Marathi (मराठी)</option>
+                  <option value="te">Telugu (తెలుగు)</option>
                 </select>
                 <button disabled={busy} className="flex min-h-10 items-center gap-1 hover:underline disabled:opacity-50" onClick={()=>setTicket(true)}><Headphones size={15}/>Create ticket</button>
                 <button aria-label="Clear conversation" className="grid size-10 place-items-center rounded-lg hover:bg-slate-100" onClick={clear}><Trash2 size={16}/></button>
