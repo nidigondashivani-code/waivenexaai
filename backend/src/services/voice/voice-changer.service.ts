@@ -348,8 +348,8 @@ export class VoiceChangerService {
       where: { organizationId, module: { in: ['voice', 'voice_customization'] } },
       orderBy: { createdAt: 'desc' },
       take: 50,
-      select: { id: true, action: true, entityType: true, entityId: true, actorId: true, after: true, createdAt: true },
+      select: { id: true, action: true, entityType: true, entityId: true, actorUserId: true, newValue: true, createdAt: true },
     });
-    return { items: rows };
+    return { items: rows.map(({ actorUserId, newValue, ...row }) => ({ ...row, actorId: actorUserId, after: newValue })) };
   }
 }
