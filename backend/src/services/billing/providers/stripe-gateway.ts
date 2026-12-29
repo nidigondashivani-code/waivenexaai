@@ -13,6 +13,7 @@ export interface StripeCheckoutSessionResult {
   status: string;
   customerId: string | null;
   subscriptionId: string | null;
+  paymentIntentId: string | null;
   amountTotal: number;
   currency: string;
   metadata: Record<string, string>;
@@ -128,12 +129,14 @@ export class StripeGateway {
   async retrieveSubscription(subscriptionId: string): Promise<StripeSubscriptionInfo> {
     const res = await this.call('GET', `/subscriptions/${encodeURIComponent(subscriptionId)}`);
     const now = new Date();
+    // Newer API versions moved the billing period from the subscription onto its items.
+    const item = ((res.items as { data?: Record<string, unknown>[] } | undefined)?.data ?? [])[0] ?? {};
     return {
       id: String(res.id ?? ''),
       status: String(res.status ?? ''),
       customerId: typeof res.customer === 'string' ? res.customer : null,
-      currentPeriodStart: unix(res.current_period_start, now),
-      currentPeriodEnd: unix(res.current_period_end, new Date(now.getTime() + 30 * 86_400_000)),
+      currentPeriodStart: unix(res.current_period_start ?? item.current_period_start, now),
+      currentPeriodEnd: unix(res.current_period_end ?? item.current_period_end, new Date(now.getTime() + 30 * 86_400_000)),
       metadata: toStringRecord(res.metadata),
     };
   }
@@ -159,6 +162,7 @@ export class StripeGateway {
       status: String(res.status ?? ''),
       customerId: typeof res.customer === 'string' ? res.customer : null,
       subscriptionId: typeof res.subscription === 'string' ? res.subscription : null,
+      paymentIntentId: typeof res.payment_intent === 'string' ? res.payment_intent : null,
       amountTotal: typeof res.amount_total === 'number' ? res.amount_total : 0,
       currency: typeof res.currency === 'string' ? res.currency.toUpperCase() : 'INR',
       metadata: toStringRecord(res.metadata),

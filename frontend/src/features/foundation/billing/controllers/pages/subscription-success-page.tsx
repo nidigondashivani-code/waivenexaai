@@ -1,5 +1,6 @@
 import * as React from "react";
 import { CheckCircle2, Loader2, AlertTriangle } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@wavenexa/ui";
 import { useRouter, useSearchParams } from "@/shared/controllers/router";
 import { request } from "@/services/api/client";
@@ -13,6 +14,7 @@ interface ConfirmResponse {
 export default function SubscriptionSuccessPage() {
   const params = useSearchParams();
   const router = useRouter();
+  const queryClient = useQueryClient();
   const sessionId = params.get("session_id");
   const [state, setState] = React.useState<{ loading: boolean; error: string | null; data: ConfirmResponse | null }>({
     loading: !!sessionId,
@@ -23,20 +25,29 @@ export default function SubscriptionSuccessPage() {
   React.useEffect(() => {
     if (!sessionId) return;
     let active = true;
-    request<ConfirmResponse>("/subscription/confirm-checkout", {
-      method: "POST",
-      body: { sessionId },
-    })
-      .then((data) => {
-        if (active) setState({ loading: false, error: null, data });
-      })
-      .catch((err: Error) => {
-        if (active) setState({ loading: false, error: err.message, data: null });
-      });
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    // The API re-reads the session from Stripe; if the payment is still settling, ask again for a few seconds.
+    const confirm = (attempt: number) => {
+      request<ConfirmResponse>("/subscription/confirm-checkout", { method: "POST", body: { sessionId } })
+        .then((data) => {
+          if (!active) return;
+          if (data.status === "pending" && attempt < 6) {
+            timer = setTimeout(() => confirm(attempt + 1), 2000);
+            return;
+          }
+          if (data.status === "active") void queryClient.invalidateQueries(); // plan, credits, features and billing refresh now, no re-login
+          setState({ loading: false, error: null, data });
+        })
+        .catch((err: Error) => {
+          if (active) setState({ loading: false, error: err.message, data: null });
+        });
+    };
+    confirm(0);
     return () => {
       active = false;
+      if (timer) clearTimeout(timer);
     };
-  }, [sessionId]);
+  }, [sessionId, queryClient]);
 
   React.useEffect(() => {
     if (!state.loading && state.data?.status === "active") {
@@ -53,11 +64,11 @@ export default function SubscriptionSuccessPage() {
           <h1 className="mt-6 text-2xl font-bold">Confirming your subscription…</h1>
           <p className="mt-2 text-sm text-muted-foreground">Please wait while we activate your plan and allocate your AI credits.</p>
         </>
-      ) : state.error ? (
+      ) : state.error || state.data?.status === "pending" ? (
         <>
           <AlertTriangle className="size-12 text-warning" aria-hidden />
           <h1 className="mt-6 text-2xl font-bold">Payment confirmation pending</h1>
-          <p className="mt-2 text-sm text-muted-foreground">{state.error}</p>
+          <p className="mt-2 text-sm text-muted-foreground">{state.error ?? "Stripe is still confirming your payment. Your plan will activate automatically as soon as it is confirmed."}</p>
           <Button className="mt-6" onClick={() => router.push("/dashboard/billing")}>
             Go to Billing
           </Button>

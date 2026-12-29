@@ -21,6 +21,17 @@ export class PaymentTransactionsRepository {
     return this.prisma.paymentTransaction.findFirst({ where: { razorpaySubscriptionId, eventType: 'checkout.created' } });
   }
 
+  /** The Stripe Checkout row this server opened (keyed by the Checkout Session id). */
+  findStripeCheckout(organizationId: string, sessionId: string): Promise<PaymentTransaction | null> {
+    return this.prisma.paymentTransaction.findFirst({
+      where: { organizationId, provider: 'stripe', razorpaySubscriptionId: sessionId, eventType: 'stripe.checkout.created' },
+    });
+  }
+
+  update(id: string, data: Prisma.PaymentTransactionUncheckedUpdateInput): Promise<PaymentTransaction> {
+    return this.prisma.paymentTransaction.update({ where: { id }, data });
+  }
+
   findPayment(organizationId: string, razorpayPaymentId: string): Promise<PaymentTransaction | null> {
     return this.prisma.paymentTransaction.findFirst({ where: { organizationId, razorpayPaymentId } });
   }

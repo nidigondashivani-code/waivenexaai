@@ -119,7 +119,8 @@ export class StripeSubscriptionService {
     const periodStart = remoteSub?.currentPeriodStart ?? new Date();
     const periodEnd = remoteSub?.currentPeriodEnd ?? addMonths(periodStart, cycle === 'YEARLY' ? 12 : 1);
 
-    const existing = await this.transactions.findPayment(organizationId, session.id);
+    const existing = await this.transactions.findStripeCheckout(organizationId, session.id);
+    const alreadyPaid = existing?.status === 'CAPTURED';
     const after = await this.billing.activateFromGateway(organizationId, {
       planKey,
       billingCycle: cycle,
@@ -128,7 +129,7 @@ export class StripeSubscriptionService {
       providerCustomerId: session.customerId,
       periodStart,
       periodEnd,
-      payment: existing
+      payment: alreadyPaid
         ? null
         : {
             amount: session.amountTotal,
@@ -137,22 +138,17 @@ export class StripeSubscriptionService {
             methodLabel: 'Stripe',
           },
     });
-    if (!existing) {
-      await this.transactions.create({
-        organizationId,
-        subscriptionId: after.id,
-        provider: 'stripe',
-        razorpayPaymentId: session.id,
-        razorpaySubscriptionId: session.subscriptionId ?? session.id,
-        eventType: 'stripe.checkout.confirmed',
-        planKey,
-        billingCycle: cycle,
-        amount: session.amountTotal,
-        currency: session.currency,
-        status: 'CAPTURED',
-        paymentMethod: 'stripe',
-      });
-    }
+    await this.settleCheckout(organizationId, session.id, {
+      subscriptionId: after.id,
+      planKey,
+      cycle,
+      amount: session.amountTotal,
+      currency: session.currency,
+      paymentIntentId: session.paymentIntentId,
+      customerId: session.customerId,
+      stripeSubscriptionId: session.subscriptionId,
+      eventType: 'stripe.checkout.confirmed',
+    });
     await this.credits.startPeriod(organizationId, planKey, after.currentPeriodStart, after.currentPeriodEnd);
     const wallet = await this.credits.wallet(organizationId);
     const currency = await this.billing.currency(organizationId);
@@ -164,6 +160,66 @@ export class StripeSubscriptionService {
         remainingCredits: wallet.remainingCredits,
       },
     };
+  }
+
+  /**
+   * Marks the Checkout row this server opened as paid (PENDING → SUCCESS in the admin views) and stores
+   * the Stripe ids. Creates the row if it is missing. Safe to repeat: a settled row is only completed.
+   */
+  private async settleCheckout(
+    organizationId: string,
+    sessionId: string,
+    d: {
+      subscriptionId: string;
+      planKey: string;
+      cycle: BillingCycleName;
+      amount: number;
+      currency: string;
+      paymentIntentId: string | null;
+      customerId: string | null;
+      stripeSubscriptionId: string | null;
+      eventType: string;
+      eventId?: string | null;
+    },
+  ) {
+    const ids = { stripePaymentIntentId: d.paymentIntentId, stripeCustomerId: d.customerId, stripeSubscriptionId: d.stripeSubscriptionId, stripeSessionId: sessionId };
+    const row = await this.transactions.findStripeCheckout(organizationId, sessionId);
+    try {
+      if (row) {
+        await this.transactions.update(row.id, {
+          status: 'CAPTURED',
+          razorpayPaymentId: d.paymentIntentId ?? row.razorpayPaymentId ?? sessionId,
+          amount: d.amount || row.amount,
+          currency: d.currency || row.currency,
+          failureReason: null,
+          metadata: { ...record(row.metadata), ...ids, settledBy: d.eventType },
+          ...(d.eventId && !row.eventId ? { eventId: d.eventId } : {}),
+        });
+        if (row.status !== 'CAPTURED') {
+          await this.audit.updated(MODULE, 'PaymentTransaction', { id: row.id, status: row.status }, { id: row.id, status: 'CAPTURED', event: d.eventType }, organizationId);
+        }
+        return;
+      }
+      const tx = await this.transactions.create({
+        organizationId,
+        subscriptionId: d.subscriptionId,
+        provider: 'stripe',
+        razorpayPaymentId: d.paymentIntentId ?? sessionId,
+        razorpaySubscriptionId: sessionId,
+        eventId: d.eventId ?? null,
+        eventType: d.eventType,
+        planKey: d.planKey,
+        billingCycle: d.cycle,
+        amount: d.amount,
+        currency: d.currency,
+        status: 'CAPTURED',
+        paymentMethod: 'stripe',
+        metadata: ids,
+      });
+      await this.audit.created(MODULE, 'PaymentTransaction', { id: tx.id, event: tx.eventType, status: tx.status, amount: tx.amount }, organizationId);
+    } catch (err) {
+      if (!isUniqueViolation(err)) throw err; // the same event was recorded concurrently
+    }
   }
 
   /** Handles Stripe webhook events with signature verification and idempotency. */
@@ -190,55 +246,94 @@ export class StripeSubscriptionService {
     }
 
     const obj = record(record(body.data).object);
-    const subDetails = record(obj.subscription_details);
+    const parentSub = record(record(obj.parent).subscription_details);
+    const firstLine = record(((obj.lines as { data?: unknown[] } | undefined)?.data ?? [])[0]);
+    const str = (v: unknown) => (typeof v === 'string' && v ? v : null);
+    const isSubscriptionEvent = eventType.startsWith('customer.subscription.');
+    // Invoices name their subscription at `subscription` (older API) or `parent.subscription_details` (newer).
+    const stripeSubIdFromEvent = isSubscriptionEvent
+      ? str(obj.id)
+      : str(obj.subscription) ?? str(parentSub.subscription) ?? str(record(record(firstLine.parent).subscription_item_details).subscription);
     const meta = {
-      ...record(subDetails.metadata),
+      ...record(record(obj.subscription_details).metadata),
+      ...record(parentSub.metadata),
       ...record(obj.metadata),
     };
-    const organizationId = typeof meta.organizationId === 'string' ? meta.organizationId : null;
+    let organizationId = typeof meta.organizationId === 'string' ? meta.organizationId : null;
+    if (!organizationId && stripeSubIdFromEvent) {
+      organizationId = (await this.billing.findByGatewaySubscription('stripe', stripeSubIdFromEvent))?.organizationId ?? null;
+    }
     if (!organizationId) {
-      this.logger.warn(`Ignored Stripe event ${eventType}: missing organizationId metadata`);
+      this.logger.warn(`Ignored Stripe event ${eventType}: cannot tell which organization it belongs to`);
       return { received: true, ignored: true };
     }
 
     const sub = await this.billing.ensureSubscription(organizationId);
     const planKey = typeof meta.planKey === 'string' ? meta.planKey : sub.planKey;
-    const cycle: BillingCycleName = meta.billingCycle === 'YEARLY' ? 'YEARLY' : 'MONTHLY';
-    const customerId = typeof obj.customer === 'string' ? obj.customer : null;
-    const stripeSubId =
-      eventType.startsWith('customer.subscription.') && typeof obj.id === 'string'
-        ? obj.id
-        : typeof obj.subscription === 'string'
-          ? obj.subscription
-          : sub.providerSubscriptionId;
+    const cycle: BillingCycleName = meta.billingCycle === 'YEARLY' ? 'YEARLY' : meta.billingCycle === 'MONTHLY' ? 'MONTHLY' : sub.billingCycle === 'YEARLY' ? 'YEARLY' : 'MONTHLY';
+    const customerId = str(obj.customer);
+    const stripeSubId = stripeSubIdFromEvent ?? sub.providerSubscriptionId;
+
+    /** The billing period: the event's own when it carries one, otherwise what Stripe says now. */
+    const periodOf = async (start: unknown, end: unknown) => {
+      if (typeof start === 'number' && typeof end === 'number' && end > start) return { periodStart: new Date(start * 1000), periodEnd: new Date(end * 1000) };
+      const remote = stripeSubId ? await this.stripe.retrieveSubscription(stripeSubId).catch(() => null) : null;
+      const periodStart = remote?.currentPeriodStart ?? new Date();
+      return { periodStart, periodEnd: remote?.currentPeriodEnd ?? addMonths(periodStart, cycle === 'YEARLY' ? 12 : 1) };
+    };
+    const activate = async (period: { periodStart: Date; periodEnd: Date }, payment: { amount: number; currency: string; reference: string } | null) => {
+      const after = await this.billing.activateFromGateway(organizationId!, {
+        planKey,
+        billingCycle: cycle,
+        provider: 'stripe',
+        providerSubscriptionId: stripeSubId ?? '',
+        providerCustomerId: customerId,
+        ...period,
+        payment: payment ? { ...payment, methodLabel: 'Stripe' } : null,
+      });
+      await this.credits.startPeriod(organizationId!, planKey, after.currentPeriodStart, after.currentPeriodEnd);
+      return after;
+    };
 
     let txStatus = 'RECEIVED';
     let amount = 0;
     let currency = 'INR';
     let failureReason: string | null = null;
+    let settled = false;
 
     switch (eventType) {
       case 'checkout.session.completed': {
-        const paid = obj.payment_status === 'paid';
+        const paid = obj.payment_status === 'paid' || obj.payment_status === 'no_payment_required';
         txStatus = paid ? 'CAPTURED' : 'COMPLETED';
         amount = typeof obj.amount_total === 'number' ? obj.amount_total : 0;
         currency = typeof obj.currency === 'string' ? obj.currency.toUpperCase() : 'INR';
         if (paid) {
-          const remote = stripeSubId ? await this.stripe.retrieveSubscription(stripeSubId).catch(() => null) : null;
-          const periodStart = remote?.currentPeriodStart ?? new Date();
-          const periodEnd = remote?.currentPeriodEnd ?? addMonths(periodStart, cycle === 'YEARLY' ? 12 : 1);
-          const after = await this.billing.activateFromGateway(organizationId, {
-            planKey,
-            billingCycle: cycle,
-            provider: 'stripe',
-            providerSubscriptionId: stripeSubId ?? String(obj.id ?? ''),
-            providerCustomerId: customerId,
-            periodStart,
-            periodEnd,
-            payment: { amount, currency, reference: String(obj.id ?? eventId), methodLabel: 'Stripe' },
+          const sessionId = String(obj.id ?? '');
+          const after = await activate(await periodOf(undefined, undefined), {
+            amount,
+            currency,
+            reference: sessionId || eventId,
           });
-          await this.credits.startPeriod(organizationId, planKey, after.currentPeriodStart, after.currentPeriodEnd);
+          await this.settleCheckout(organizationId, sessionId, {
+            subscriptionId: after.id,
+            planKey,
+            cycle,
+            amount,
+            currency,
+            paymentIntentId: str(obj.payment_intent),
+            customerId,
+            stripeSubscriptionId: stripeSubId,
+            eventType,
+            eventId: eventId || null,
+          });
+          settled = true;
         }
+        break;
+      }
+      case 'checkout.session.expired': {
+        txStatus = 'CANCELLED';
+        const row = await this.transactions.findStripeCheckout(organizationId, String(obj.id ?? ''));
+        if (row && row.status === 'CREATED') await this.transactions.update(row.id, { status: 'CANCELLED', failureReason: 'Checkout expired' });
         break;
       }
       case 'customer.subscription.created':
@@ -246,22 +341,8 @@ export class StripeSubscriptionService {
         const status = String(obj.status ?? '');
         txStatus = status.toUpperCase() || 'UPDATED';
         if (status === 'active') {
-          const periodStart = typeof obj.current_period_start === 'number' ? new Date(obj.current_period_start * 1000) : new Date();
-          const periodEnd =
-            typeof obj.current_period_end === 'number'
-              ? new Date(obj.current_period_end * 1000)
-              : addMonths(periodStart, cycle === 'YEARLY' ? 12 : 1);
-          const after = await this.billing.activateFromGateway(organizationId, {
-            planKey,
-            billingCycle: cycle,
-            provider: 'stripe',
-            providerSubscriptionId: stripeSubId ?? sub.providerSubscriptionId ?? '',
-            providerCustomerId: customerId,
-            periodStart,
-            periodEnd,
-            payment: null,
-          });
-          await this.credits.startPeriod(organizationId, planKey, after.currentPeriodStart, after.currentPeriodEnd);
+          const item = record(((obj.items as { data?: unknown[] } | undefined)?.data ?? [])[0]);
+          await activate(await periodOf(obj.current_period_start ?? item.current_period_start, obj.current_period_end ?? item.current_period_end), null);
         } else if (status === 'past_due' || status === 'unpaid') {
           await this.billing.setGatewayStatus(organizationId, 'PAST_DUE', 'billing.payment_failed');
         } else if (status === 'paused') {
@@ -275,24 +356,15 @@ export class StripeSubscriptionService {
         txStatus = 'CANCELLED';
         await this.billing.setGatewayStatus(organizationId, 'CANCELED', 'billing.subscription_canceled');
         break;
+      case 'invoice.paid':
       case 'invoice.payment_succeeded': {
         txStatus = 'CAPTURED';
         amount = typeof obj.amount_paid === 'number' ? obj.amount_paid : 0;
         currency = typeof obj.currency === 'string' ? obj.currency.toUpperCase() : 'INR';
-        const periodStart = typeof obj.period_start === 'number' ? new Date(obj.period_start * 1000) : new Date();
-        const periodEnd =
-          typeof obj.period_end === 'number' ? new Date(obj.period_end * 1000) : addMonths(periodStart, cycle === 'YEARLY' ? 12 : 1);
-        const after = await this.billing.activateFromGateway(organizationId, {
-          planKey,
-          billingCycle: cycle,
-          provider: 'stripe',
-          providerSubscriptionId: stripeSubId ?? sub.providerSubscriptionId ?? '',
-          providerCustomerId: customerId,
-          periodStart,
-          periodEnd,
-          payment: { amount, currency, reference: String(obj.id ?? eventId), methodLabel: 'Stripe' },
-        });
-        await this.credits.startPeriod(organizationId, planKey, after.currentPeriodStart, after.currentPeriodEnd);
+        const linePeriod = record(firstLine.period);
+        // The first invoice of a subscription is recorded by checkout.session.completed; renewals are recorded here.
+        const firstInvoice = obj.billing_reason === 'subscription_create';
+        await activate(await periodOf(linePeriod.start, linePeriod.end), firstInvoice ? null : { amount, currency, reference: String(obj.id ?? eventId) });
         break;
       }
       case 'invoice.payment_failed':
@@ -306,12 +378,14 @@ export class StripeSubscriptionService {
         break;
     }
 
+    // The settled Checkout row already carries this event; every other event is recorded as its own row.
+    if (settled) return { received: true };
     try {
       const tx = await this.transactions.create({
         organizationId,
         subscriptionId: sub.id,
         provider: 'stripe',
-        razorpayPaymentId: typeof obj.payment_intent === 'string' ? obj.payment_intent : typeof obj.id === 'string' ? obj.id : null,
+        razorpayPaymentId: str(obj.payment_intent) ?? str(obj.id),
         razorpaySubscriptionId: stripeSubId,
         eventId: eventId || null,
         eventType: eventType || 'unknown',
