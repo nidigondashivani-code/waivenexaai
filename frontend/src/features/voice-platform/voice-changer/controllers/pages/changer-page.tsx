@@ -187,14 +187,20 @@ export function VoiceChangerPage() {
     setMode(m as "microphone" | "file");
   };
 
-  const clipRecRef = React.useRef<{ recorder: MediaRecorder | null; stream: MediaStream | null; chunks: Blob[] }>({
+  const clipRecRef = React.useRef<{ recorder: MediaRecorder | null; stream: MediaStream | null; chunks: Blob[]; timer: number | null }>({
     recorder: null,
     stream: null,
     chunks: [],
+    timer: null,
   });
   const [recordingClip, setRecordingClip] = React.useState(false);
+  const [clipSeconds, setClipSeconds] = React.useState(0);
 
   const stopClipRecording = React.useCallback(() => {
+    if (clipRecRef.current.timer !== null) {
+      window.clearInterval(clipRecRef.current.timer);
+      clipRecRef.current.timer = null;
+    }
     const rec = clipRecRef.current.recorder;
     if (rec && rec.state !== "inactive") rec.stop();
     clipRecRef.current.stream?.getTracks().forEach((t) => t.stop());
@@ -204,6 +210,13 @@ export function VoiceChangerPage() {
   }, []);
 
   React.useEffect(() => () => stopClipRecording(), [stopClipRecording]);
+
+  React.useEffect(() => {
+    if (state.source === "file" && state.running && trimRange.end > 0 && state.position >= trimRange.end) {
+      engine.current?.pause();
+      engine.current?.seek(trimRange.start);
+    }
+  }, [state.source, state.running, state.position, trimRange.start, trimRange.end]);
 
   const toggleClipRecording = async () => {
     if (recordingClip) {
@@ -217,15 +230,22 @@ export function VoiceChangerPage() {
     }
     engine.current?.stop();
     setError(null);
+    setClipSeconds(0);
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
       const chunks: Blob[] = [];
       const recorder = new MediaRecorder(stream);
-      clipRecRef.current = { recorder, stream, chunks };
+      const startedAt = Date.now();
+      const timer = window.setInterval(() => setClipSeconds(Math.floor((Date.now() - startedAt) / 1000)), 250);
+      clipRecRef.current = { recorder, stream, chunks, timer };
       recorder.ondataavailable = (ev) => {
         if (ev.data.size > 0) chunks.push(ev.data);
       };
       recorder.onstop = async () => {
+        if (clipRecRef.current.timer !== null) {
+          window.clearInterval(clipRecRef.current.timer);
+          clipRecRef.current.timer = null;
+        }
         stream.getTracks().forEach((t) => t.stop());
         clipRecRef.current.stream = null;
         clipRecRef.current.recorder = null;
@@ -335,7 +355,7 @@ export function VoiceChangerPage() {
                       onClick={toggleClipRecording}
                       disabled={!supported || !micSupported() || state.source === "microphone"}
                     >
-                      {recordingClip ? "Stop & preview clip" : "Record clip & preview"}
+                      {recordingClip ? `Stop & preview clip (${formatDuration(clipSeconds)})` : "Record clip & preview"}
                     </Button>
                     <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
                       <Headphones className="size-3.5" aria-hidden /> Listen is muted on mic to prevent echo (enable with headphones, or use Record clip &amp; preview).
@@ -461,14 +481,20 @@ export function VoiceChangerPage() {
             audioId={storedAudioId}
             duration={audioMeta?.duration ?? state.duration}
             noiseFloor={audioMeta?.noiseFloor}
-            onPreviewGenerated={() => void creditsQuery.refetch()}
+            onPreviewGenerated={() => {
+              void creditsQuery.refetch();
+              if (state.source === "file") {
+                engine.current?.seek(trimRange.start || 0);
+                void engine.current?.play().catch(() => undefined);
+              }
+            }}
             creditsRemaining={creditsQuery.data?.remainingCredits}
             creditsUsed={creditsQuery.data?.usedCredits}
           />
         </div>
 
         <div className="min-w-0">
-          <div className="grid gap-6 xl:sticky xl:top-20">
+          <div className="grid gap-6 xl:sticky xl:top-20 xl:max-h-[calc(100vh-6rem)] xl:overflow-y-auto xl:pr-1">
             <PresetsPanel settings={settings} activeId={presetId} onApply={applyPreset} />
             <TestConversationCard settings={settings} creditsRemaining={creditsQuery.data?.remainingCredits} />
           </div>

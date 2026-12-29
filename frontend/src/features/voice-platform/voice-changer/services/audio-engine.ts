@@ -464,15 +464,18 @@ export class VoiceChangerEngine {
     to(n.highpass.frequency, 40 + s.noiseReduction * 180);
     to(n.lowpass.frequency, 16000 - s.noiseReduction * 8000);
 
-    // Enhancement: compression, presence and make-up gain.
+    // Enhancement + Clarity + Energy + Voice Style: compression, presence and make-up gain.
     const e = s.enhancement;
-    to(n.presence.gain, e * 6);
-    to(n.compressor.threshold, -12 - e * 22);
-    to(n.compressor.ratio, 1.5 + e * 6);
+    const clarity = s.clarity ?? 0.7;
+    const energy = s.energy ?? 0.5;
+    const stylePresence = s.voiceStyle === "sales" || s.voiceStyle === "support" ? 1.5 : s.voiceStyle === "formal" ? -0.5 : 0;
+    to(n.presence.gain, e * 4 + (clarity - 0.5) * 6 + stylePresence);
+    to(n.compressor.threshold, -12 - e * 18 - energy * 8);
+    to(n.compressor.ratio, 1.5 + e * 5 + energy * 2);
     to(n.compressor.knee, 18);
     n.compressor.attack.setValueAtTime(0.005, now);
     n.compressor.release.setValueAtTime(0.18, now);
-    to(n.makeup.gain, 1 + e * 0.6);
+    to(n.makeup.gain, 0.9 + e * 0.45 + energy * 0.35);
 
     if (s.noiseReduction <= 0) this.stopGate();
     else if (this._state.running) this.startGate();
