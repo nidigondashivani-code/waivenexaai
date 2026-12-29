@@ -10,8 +10,13 @@ import { VoiceReadingScript } from "@/features/voice-platform/shared/views/compo
 import { formatDuration } from "@/features/voice-platform/shared/services/utils/format";
 import { DEFAULT_CHANGER_SETTINGS } from "@/features/voice-platform/voice-changer/models/constants";
 import { audioSupported, effectivePitch, micSupported, previewNotes, type EngineState } from "@/features/voice-platform/voice-changer/services/preview";
+import { validateAndInspectAudio, type ValidatedAudioMetadata } from "@/features/voice-platform/voice-changer/services/audio-validation";
+import { useChangerStudioMutations, usePresets, type AudioAnalysisResult } from "@/features/voice-platform/voice-changer/services/api";
 import { ControlsPanel } from "@/features/voice-platform/voice-changer/views/components/controls-panel";
 import { PresetsPanel } from "@/features/voice-platform/voice-changer/views/components/presets-panel";
+import { WaveformPlayer } from "@/features/voice-platform/voice-changer/views/components/waveform-player";
+import { VoiceStudioWorkspace } from "@/features/voice-platform/voice-changer/views/components/studio-panels";
+import { useCreditBalance } from "@/features/foundation/billing/services/api";
 
 // The canvas visualizer is client-only; the placeholder has the canvas's size and shape.
 const AudioVisualizer = dynamic(() => import("@/features/voice-platform/voice-changer/views/components/visualizer").then((m) => m.AudioVisualizer), { ssr: false, loading: () => <BlockSkeleton className="h-40 w-full rounded-xl" /> });
@@ -115,11 +120,54 @@ export function VoiceChangerPage() {
     }
   };
 
+  const studio = useChangerStudioMutations();
+  const presetsQuery = usePresets();
+  const creditsQuery = useCreditBalance();
+  const [uploadProgress, setUploadProgress] = React.useState<number | null>(null);
+  const [audioMeta, setAudioMeta] = React.useState<ValidatedAudioMetadata | null>(null);
+  const [storedAudioId, setStoredAudioId] = React.useState<string | null>(null);
+  const [analysis, setAnalysis] = React.useState<AudioAnalysisResult | null>(null);
+  const [trimRange, setTrimRange] = React.useState<{ start: number; end: number }>({ start: 0, end: 0 });
+
   const loadFile = async (file: File | undefined) => {
     if (!file || !supported) return;
     setBusy(true);
     setError(null);
+    setUploadProgress(15);
     try {
+      const checked = await validateAndInspectAudio(file);
+      if (!checked.valid || !checked.metadata) {
+        setError(checked.error ?? "Invalid audio file.");
+        setUploadProgress(null);
+        return;
+      }
+      setAudioMeta(checked.metadata);
+      setTrimRange({ start: 0, end: checked.metadata.duration });
+      setUploadProgress(45);
+
+      const form = new FormData();
+      form.append("audio", file);
+      const uploaded = await studio.uploadAudio.mutateAsync(form).catch(() => null);
+      if (uploaded?.audioId) setStoredAudioId(uploaded.audioId);
+      setUploadProgress(75);
+
+      const analyzed = await studio.analyzeAudio
+        .mutateAsync({
+          ...(uploaded?.audioId ? { audioId: uploaded.audioId } : {}),
+          fileName: checked.metadata.fileName,
+          fileSize: checked.metadata.fileSize,
+          duration: checked.metadata.duration,
+          sampleRate: checked.metadata.sampleRate,
+          channels: checked.metadata.channels,
+          rms: checked.metadata.rms,
+          peak: checked.metadata.peak,
+          noiseFloor: checked.metadata.noiseFloor,
+          zeroCrossingRate: checked.metadata.zeroCrossingRate,
+        })
+        .catch(() => null);
+      if (analyzed) setAnalysis(analyzed);
+      setUploadProgress(100);
+
       const e = await ensure();
       if (!e) return;
       await e.loadFile(file);
@@ -128,6 +176,7 @@ export function VoiceChangerPage() {
       setError((e as Error).message);
     } finally {
       setBusy(false);
+      setTimeout(() => setUploadProgress(null), 900);
     }
   };
 
@@ -317,25 +366,35 @@ export function VoiceChangerPage() {
                     )}
                   </div>
                   <input ref={fileInput} type="file" accept={AUDIO_ACCEPT} className="sr-only" tabIndex={-1} aria-label="Audio file" onChange={(e) => (void loadFile(e.target.files?.[0]), (e.target.value = ""))} />
-                  {state.source === "file" && (
-                    <div className="grid gap-1.5">
-                      <div className="flex items-center justify-between gap-2 text-xs">
-                        <span className="min-w-0 truncate font-medium">{state.fileName}</span>
-                        <span className="shrink-0 tabular-nums text-muted-foreground">
-                          {formatDuration(state.position)} / {formatDuration(state.duration)}
-                        </span>
+                  {uploadProgress !== null && (
+                    <div className="grid gap-1">
+                      <div className="flex items-center justify-between text-xs text-muted-foreground">
+                        <span>Validating, uploading &amp; analyzing audio…</span>
+                        <span className="tabular-nums">{uploadProgress}%</span>
                       </div>
-                      <input
-                        type="range"
-                        min={0}
-                        max={state.duration || 0}
-                        step={0.1}
-                        value={state.position}
-                        onChange={(e) => engine.current?.seek(Number(e.target.value))}
-                        aria-label="Position"
-                        className="h-2 w-full cursor-pointer accent-primary"
-                      />
+                      <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+                        <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${uploadProgress}%` }} />
+                      </div>
                     </div>
+                  )}
+                  {state.source === "file" && (
+                    <WaveformPlayer
+                      peaks={audioMeta?.peaks ?? Array.from({ length: 60 }, (_, i) => 0.25 + 0.55 * Math.abs(Math.sin(i * 0.4)))}
+                      duration={state.duration || audioMeta?.duration || 0}
+                      position={state.position}
+                      running={state.running}
+                      fileName={state.fileName}
+                      onPlay={() => void engine.current?.play().catch((e: Error) => setError(e.message))}
+                      onPause={() => engine.current?.pause()}
+                      onSeek={(sec) => engine.current?.seek(sec)}
+                      onReplay={() => {
+                        engine.current?.seek(trimRange.start || 0);
+                        void engine.current?.play().catch((e: Error) => setError(e.message));
+                      }}
+                      trimStart={trimRange.start}
+                      trimEnd={trimRange.end || state.duration}
+                      onTrimChange={(start, end) => setTrimRange({ start, end })}
+                    />
                   )}
                 </div>
               )}
@@ -388,6 +447,23 @@ export function VoiceChangerPage() {
                 Reset
               </Button>
             }
+          />
+
+          <VoiceStudioWorkspace
+            settings={settings}
+            onApplySettings={(next) => {
+              setSettings(next);
+              setPresetId(null);
+            }}
+            selectedPreset={(presetsQuery.data ?? []).find((p) => p.id === presetId) ?? null}
+            analysis={analysis}
+            analyzing={studio.analyzeAudio.isPending}
+            audioId={storedAudioId}
+            duration={audioMeta?.duration ?? state.duration}
+            noiseFloor={audioMeta?.noiseFloor}
+            onPreviewGenerated={() => void creditsQuery.refetch()}
+            creditsRemaining={creditsQuery.data?.remainingCredits}
+            creditsUsed={creditsQuery.data?.usedCredits}
           />
         </div>
 

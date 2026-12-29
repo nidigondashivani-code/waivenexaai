@@ -5,7 +5,7 @@ import { SectionCard } from "@/shared/views/components/display";
 import { ChoiceGroup, RangeField } from "@/features/voice-platform/shared/views/components/controls";
 import { VOICE_ACCENTS, VOICE_EMOTIONS } from "@/features/voice-platform/shared/models/constants";
 import type { VoiceChangerSettings } from "@/features/voice-platform/shared/models/types";
-import { CHANGER_AGES, CHANGER_GENDERS, CHANGER_LIMITS, CHANGER_TONES } from "@/features/voice-platform/voice-changer/models/constants";
+import { CHANGER_AGES, CHANGER_GENDERS, CHANGER_LIMITS, CHANGER_STYLES, CHANGER_TONES } from "@/features/voice-platform/voice-changer/models/constants";
 
 const emotionOptions = VOICE_EMOTIONS.map((e) => ({ value: e, label: e[0]!.toUpperCase() + e.slice(1) }));
 const accentOptions = VOICE_ACCENTS.map((a) => ({ value: a, label: a }));
@@ -66,6 +66,22 @@ export function ControlsPanel({ value, onChange, action }: { value: VoiceChanger
         <div className="grid gap-5 sm:grid-cols-2">
           <RangeField label="Noise reduction" value={value.noiseReduction} onChange={(v) => set("noiseReduction", v)} min={0} max={1} step={0.05} format={(v) => `${Math.round(v * 100)}%`} hint="Band-limits and gates background noise." />
           <RangeField label="Enhancement" value={value.enhancement} onChange={(v) => set("enhancement", v)} min={0} max={1} step={0.05} format={(v) => `${Math.round(v * 100)}%`} hint="Compression and presence." />
+        </div>
+
+        <div className="grid gap-5 sm:grid-cols-2">
+          <RangeField label="Stability" value={value.stability ?? 0.65} onChange={(v) => set("stability", v)} min={0} max={1} step={0.05} format={(v) => `${Math.round(v * 100)}%`} hint="Consistency vs expressive variation." />
+          <RangeField label="Similarity" value={value.similarity ?? 0.75} onChange={(v) => set("similarity", v)} min={0} max={1} step={0.05} format={(v) => `${Math.round(v * 100)}%`} hint="How closely output matches source voice." />
+        </div>
+
+        <div className="grid gap-5 sm:grid-cols-3">
+          <RangeField label="Energy" value={value.energy ?? 0.5} onChange={(v) => set("energy", v)} min={0} max={1} step={0.05} format={(v) => `${Math.round(v * 100)}%`} hint="Vocal intensity and liveliness." />
+          <RangeField label="Clarity" value={value.clarity ?? 0.7} onChange={(v) => set("clarity", v)} min={0} max={1} step={0.05} format={(v) => `${Math.round(v * 100)}%`} hint="Articulation and crispness." />
+          <RangeField label="Accent strength" value={value.accentStrength ?? 0.5} onChange={(v) => set("accentStrength", v)} min={0} max={1} step={0.05} format={(v) => `${Math.round(v * 100)}%`} hint="Intensity of selected accent." />
+        </div>
+
+        <div className="grid gap-2">
+          <Label>Voice style</Label>
+          <ChoiceGroup label="Voice style" size="sm" value={value.voiceStyle ?? "conversational"} onChange={(v) => set("voiceStyle", v)} options={CHANGER_STYLES} />
         </div>
 
         <SwitchRow id="changer-echo" label="Echo removal" hint="Uses the browser's echo cancellation on the microphone." checked={value.echoRemoval} onChange={(v) => set("echoRemoval", v)} />

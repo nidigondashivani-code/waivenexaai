@@ -112,6 +112,7 @@ import { VoiceLibraryService } from '#app/services/voice/voice-library.service.j
 import { VoiceMetricsService } from '#app/services/voice/voice-metrics.service.js';
 import { VoiceOptionsService } from '#app/services/voice/voice-options.service.js';
 import { VoicePresetsService } from '#app/services/voice/voice-presets.service.js';
+import { VoiceChangerService } from '#app/services/voice/voice-changer.service.js';
 import { VoiceProfilesService } from '#app/services/voice/voice-profiles.service.js';
 import { VoiceProviderManager } from '#app/services/voice/voice-provider-manager.service.js';
 import { VoiceProvidersService } from '#app/services/voice/voice-providers.service.js';
@@ -319,6 +320,7 @@ export function createServices({ config, prisma, mail, repositories: r }: Servic
   const voiceHistoryService = new VoiceHistoryService(r.voiceHistoryRepository, voiceOptionsService, auditService, planAccessService);
   const voiceMetricsService = new VoiceMetricsService(r.voiceReportsRepository, cacheService);
   const voicePresetsService = new VoicePresetsService(r.voicePresetsRepository, unitOfWork, auditService);
+  const voiceChangerService = new VoiceChangerService(prisma, creditService, auditService, voiceSpeechService);
   const voiceProvidersService = new VoiceProvidersService(r.voiceProvidersRepository, voiceProviderManager, voiceLibraryService, voiceUsageService, encryptionService, auditService);
 
   // services/webhooks
@@ -449,6 +451,7 @@ export function createServices({ config, prisma, mail, repositories: r }: Servic
     voiceMetricsService,
     voiceOptionsService,
     voicePresetsService,
+    voiceChangerService,
     voiceProfilesService,
     voiceSectorsService,
     voiceProviderManager,

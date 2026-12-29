@@ -218,7 +218,7 @@ export function apiRoutes(container: Container, guards: RouteGuards): MountedRou
     { path: '/organizations/:organizationId/voice', router: voiceOptionsRoutes(new VoiceOptionsController(s.voiceOptionsService), guards) },
     { path: '/organizations/:organizationId/voice', router: voiceSectorsRoutes(new VoiceSectorsController(s.voiceSectorsService), guards) },
     { path: '/organizations/:organizationId/voice', router: voiceCatalogRoutes(new VoiceCatalogController(s.voiceCatalogService), guards) },
-    { path: '/organizations/:organizationId/voice', router: voicePresetsRoutes(new VoicePresetsController(s.voicePresetsService), guards) },
+    { path: '/organizations/:organizationId/voice', router: voicePresetsRoutes(new VoicePresetsController(s.voicePresetsService, s.voiceChangerService), guards) },
     { path: '/organizations/:organizationId/voice/analytics', router: voiceMetricsRoutes(new VoiceMetricsController(s.voiceMetricsService), guards) },
     { path: '/organizations/:organizationId/voice', router: voiceReportsRoutes(new VoiceReportsController(s.voiceCallsService, s.voiceDashboardService), guards) },
     { path: '/organizations/:organizationId/voice', router: voiceAiRoutes(new VoiceAiController(s.voiceSpeechService, s.voiceLibraryService, s.voiceAgentVoiceService, s.voiceAgentBrainService), guards) },

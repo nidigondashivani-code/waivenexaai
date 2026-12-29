@@ -12,6 +12,12 @@ export const DEFAULT_CHANGER_SETTINGS: VoiceChangerSettings = {
   noiseReduction: 0.3,
   echoRemoval: false,
   enhancement: 0.3,
+  stability: 0.65,
+  similarity: 0.75,
+  energy: 0.5,
+  clarity: 0.7,
+  accentStrength: 0.5,
+  voiceStyle: "conversational",
 };
 
 export const CHANGER_LIMITS = {
@@ -39,6 +45,14 @@ export const CHANGER_AGES: { value: VoiceChangerSettings["age"]; label: string; 
   { value: "none", label: "Original", description: "Keep the speaker's age" },
   { value: "younger", label: "Younger", description: "Brighter, slightly higher" },
   { value: "older", label: "Older", description: "Darker, slightly lower" },
+];
+
+export const CHANGER_STYLES: { value: NonNullable<VoiceChangerSettings["voiceStyle"]>; label: string }[] = [
+  { value: "conversational", label: "Conversational" },
+  { value: "narration", label: "Narration" },
+  { value: "support", label: "Customer Support" },
+  { value: "sales", label: "Sales" },
+  { value: "formal", label: "Formal" },
 ];
 
 export const PRESET_NAME_MAX = 60;

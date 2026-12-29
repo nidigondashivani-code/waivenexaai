@@ -505,6 +505,17 @@ export interface VoiceChangerSettings {
   echoRemoval: boolean;
   /** 0 … 1 */
   enhancement: number;
+  /** 0 … 1 */
+  stability?: number;
+  /** 0 … 1 */
+  similarity?: number;
+  /** 0 … 1 */
+  energy?: number;
+  /** 0 … 1 */
+  clarity?: number;
+  /** 0 … 1 */
+  accentStrength?: number;
+  voiceStyle?: "conversational" | "narration" | "support" | "sales" | "formal";
 }
 
 export interface VoiceChangerPreset {

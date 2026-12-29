@@ -18,6 +18,12 @@ const preset = z.strictObject({
     gender: z.enum(['none','masculine','feminine']), age: z.enum(['none','younger','older']),
     accent: z.string().max(100).nullable(), noiseReduction: z.number().min(0).max(1),
     echoRemoval: z.boolean(), enhancement: z.number().min(0).max(1),
+    stability: z.number().min(0).max(1).optional(),
+    similarity: z.number().min(0).max(1).optional(),
+    energy: z.number().min(0).max(1).optional(),
+    clarity: z.number().min(0).max(1).optional(),
+    accentStrength: z.number().min(0).max(1).optional(),
+    voiceStyle: z.enum(['conversational', 'narration', 'support', 'sales', 'formal']).optional(),
   }),
 }).partial();
 
@@ -91,5 +97,48 @@ export class VoicePresetsService {
     });
     await this.audit.record('DELETE', { organizationId, module: 'voice', entityType: 'VoiceChangerPreset', entityId: id });
     return { success: true };
+  }
+
+  async exportPreset(organizationId: string, id: string) {
+    const row = await this.repo.find(organizationId, id);
+    if (!row) throw missing();
+    await this.audit.record('CREATE', { organizationId, module: 'voice_customization', entityType: 'VoiceChangerPreset', entityId: row.id, after: { activityAction: 'EXPORT', name: row.name } });
+    return {
+      schemaVersion: 1,
+      exportedAt: new Date().toISOString(),
+      preset: {
+        name: row.name,
+        description: row.description,
+        settings: row.settings,
+      },
+    };
+  }
+
+  async importPreset(organizationId: string, raw: unknown) {
+    const importSchema = z.object({
+      preset: z.object({
+        name: z.string().trim().min(1).max(150),
+        description: z.string().max(2000).optional(),
+        settings: preset.shape.settings.unwrap(),
+      }),
+    });
+    const body = importSchema.safeParse(raw);
+    if (!body.success) {
+      throw voiceError(400, 'INVALID_IMPORT_FILE', 'Invalid preset JSON file. Please export a valid GAVOX preset.');
+    }
+    const baseName = body.data.preset.name.slice(0, 130);
+    const created = await this.save(organizationId, {
+      name: `${baseName} (Imported)`,
+      description: body.data.preset.description ?? '',
+      settings: body.data.preset.settings,
+    }).catch(async () =>
+      this.save(organizationId, {
+        name: `${baseName} (${Date.now().toString().slice(-4)})`,
+        description: body.data.preset.description ?? '',
+        settings: body.data.preset.settings,
+      }),
+    );
+    await this.audit.record('CREATE', { organizationId, module: 'voice_customization', entityType: 'VoiceChangerPreset', entityId: created.id, after: { activityAction: 'IMPORT', name: created.name } });
+    return created;
   }
 }
