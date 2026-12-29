@@ -364,7 +364,29 @@ export class StripeSubscriptionService {
         const linePeriod = record(firstLine.period);
         // The first invoice of a subscription is recorded by checkout.session.completed; renewals are recorded here.
         const firstInvoice = obj.billing_reason === 'subscription_create';
-        await activate(await periodOf(linePeriod.start, linePeriod.end), firstInvoice ? null : { amount, currency, reference: String(obj.id ?? eventId) });
+        const after = await activate(
+          await periodOf(linePeriod.start, linePeriod.end),
+          firstInvoice ? null : { amount, currency, reference: String(obj.id ?? eventId) },
+        );
+        // If invoice.paid arrives before checkout.session.completed (or without it), settle any pending checkout row.
+        if (firstInvoice) {
+          const openCheckout = await this.transactions.openCheckout(organizationId, new Date(Date.now() - 24 * 60 * 60_000));
+          if (openCheckout && openCheckout.provider === 'stripe' && openCheckout.razorpaySubscriptionId) {
+            await this.settleCheckout(organizationId, openCheckout.razorpaySubscriptionId, {
+              subscriptionId: after.id,
+              planKey,
+              cycle,
+              amount,
+              currency,
+              paymentIntentId: str(obj.payment_intent),
+              customerId,
+              stripeSubscriptionId: stripeSubId,
+              eventType,
+              eventId: eventId || null,
+            });
+            settled = true;
+          }
+        }
         break;
       }
       case 'invoice.payment_failed':

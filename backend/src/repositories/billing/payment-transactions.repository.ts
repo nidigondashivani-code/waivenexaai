@@ -57,7 +57,7 @@ export class PaymentTransactionsRepository {
   /** A checkout opened since `since` whose payment has not arrived yet. */
   async openCheckout(organizationId: string, since: Date): Promise<PaymentTransaction | null> {
     const checkout = await this.prisma.paymentTransaction.findFirst({
-      where: { organizationId, eventType: 'checkout.created', createdAt: { gte: since } },
+      where: { organizationId, eventType: { in: ['checkout.created', 'stripe.checkout.created'] }, createdAt: { gte: since } },
       orderBy: { createdAt: 'desc' },
     });
     if (!checkout?.razorpaySubscriptionId) return null;

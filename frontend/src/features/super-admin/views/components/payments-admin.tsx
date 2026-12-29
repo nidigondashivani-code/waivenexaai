@@ -18,6 +18,14 @@ const tone = (status: string) => {
   if (/(FAIL|REFUND|CANCEL)/.test(s)) return "destructive" as const;
   return "soft" as const;
 };
+const statusLabel = (status: string) => {
+  const s = status.toUpperCase();
+  if (s === "CREATED" || s === "PENDING") return "Pending";
+  if (/(SUCCESS|SUCCEEDED|PAID|CAPTURED|COMPLETED)/.test(s)) return "Success";
+  if (/(FAIL)/.test(s)) return "Failed";
+  if (/(CANCEL)/.test(s)) return "Cancelled";
+  return status;
+};
 
 /** Payment history of every organization, newest first. */
 export function PaymentsAdmin() {
@@ -53,7 +61,7 @@ export function PaymentsAdmin() {
                 <td className="py-2.5 pr-4">{p.planName ?? "—"}</td>
                 <td className="py-2.5 pr-4 font-semibold tabular-nums">{money(p.amount, p.currency || "INR")}</td>
                 <td className="py-2.5 pr-4 font-mono text-xs">{p.razorpayPaymentId ?? "—"}</td>
-                <td className="py-2.5 pr-4"><Badge variant={tone(p.status)}>{p.status}</Badge></td>
+                <td className="py-2.5 pr-4"><Badge variant={tone(p.status)}>{statusLabel(p.status)}</Badge></td>
                 <td className="py-2.5 font-mono text-xs">{p.invoiceNumber ?? "—"}</td>
               </tr>
             ))}
