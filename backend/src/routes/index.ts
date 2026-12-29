@@ -193,7 +193,7 @@ export function apiRoutes(container: Container, guards: RouteGuards): MountedRou
     { path: '/organizations/:organizationId/activity', router: activityRoutes(new ActivityController(s.activityQueryService, s.activityExportService), guards) },
     { path: '/organizations/:organizationId/audit', router: auditRoutes(new AuditController(s.auditQueryService, s.activityExportService), guards) },
     { path: '/organizations/:organizationId/storage', router: storageRoutes(new StorageController(s.storageService), guards) },
-    { path: '/organizations/:organizationId/billing', router: billingRoutes(new BillingController(s.billingService, s.invoicesService, s.paymentMethodsService, s.billingProviderFactory), guards) },
+    { path: '/organizations/:organizationId/billing', router: billingRoutes(new BillingController(s.billingService, s.invoicesService, s.paymentMethodsService, s.billingProviderFactory, s.stripeSubscriptionService), guards) },
     { path: '/organizations/:organizationId/billing/subscription', router: subscriptionRoutes(new SubscriptionController(s.subscriptionService, s.stripeSubscriptionService), guards) },
     { path: '/plans', router: plansRoutes(new SubscriptionController(s.subscriptionService, s.stripeSubscriptionService), guards) },
     { path: '/subscription', router: subscriptionRoutes(new SubscriptionController(s.subscriptionService, s.stripeSubscriptionService), guards) },

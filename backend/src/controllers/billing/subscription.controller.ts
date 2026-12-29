@@ -20,8 +20,11 @@ export class SubscriptionController {
   plans = async (_req: Request, res: Response): Promise<void> => reply(res, 200, await this.subscriptions.plans());
 
   /** Current organization subscription, credit wallet summary, and gateway configuration. */
-  current = async (req: Request, res: Response): Promise<void> =>
-    reply(res, 200, await this.subscriptions.current(resolveOrgId(req)));
+  current = async (req: Request, res: Response): Promise<void> => {
+    const organizationId = resolveOrgId(req);
+    await this.stripeSubscriptions?.reconcilePendingCheckouts(organizationId).catch(() => undefined);
+    return reply(res, 200, await this.subscriptions.current(organizationId));
+  };
 
   /** Start a subscription (free trial activates immediately; paid plans return Razorpay checkout). */
   create = async (req: Request, res: Response): Promise<void> => {

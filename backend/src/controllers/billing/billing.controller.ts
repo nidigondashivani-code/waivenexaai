@@ -7,6 +7,7 @@ import { BillingProviderFactory } from '#app/services/billing/providers/billing-
 import { BillingService } from '#app/services/billing/billing.service.js';
 import { InvoicesService } from '#app/services/billing/invoices.service.js';
 import { PaymentMethodsService } from '#app/services/billing/payment-methods.service.js';
+import type { StripeSubscriptionService } from '#app/services/billing/stripe-subscription.service.js';
 import {
   ChangePlanDto,
   ConfirmCheckoutDto,
@@ -25,11 +26,13 @@ export class BillingController {
     private readonly invoices: InvoicesService,
     private readonly methods: PaymentMethodsService,
     private readonly providers: BillingProviderFactory,
+    private readonly stripeSubscriptions?: StripeSubscriptionService,
   ) {}
 
   /** Current subscription, billing provider and currency */
   overview = async (req: Request, res: Response): Promise<void> => {
     const organizationId = pathParam(req, 'organizationId');
+    await this.stripeSubscriptions?.reconcilePendingCheckouts(organizationId).catch(() => undefined);
     return reply(res, 200, await this.billing.overview(organizationId));
   };
 

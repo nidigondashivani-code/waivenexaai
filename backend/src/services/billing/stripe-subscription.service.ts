@@ -163,6 +163,23 @@ export class StripeSubscriptionService {
   }
 
   /**
+   * Reconciles any pending Stripe Checkout rows for an organization by checking Stripe directly.
+   * Ensures already-paid checkouts activate even if the webhook or success redirect was missed.
+   */
+  async reconcilePendingCheckouts(organizationId: string): Promise<void> {
+    if (!this.stripe.configured) return;
+    const pending = await this.transactions.findOpenStripeCheckouts(organizationId);
+    for (const row of pending) {
+      if (!row.razorpaySubscriptionId) continue;
+      try {
+        await this.confirmCheckout(organizationId, row.razorpaySubscriptionId);
+      } catch (err) {
+        this.logger.warn(`Failed to reconcile Stripe checkout ${row.razorpaySubscriptionId}: ${(err as Error).message}`);
+      }
+    }
+  }
+
+  /**
    * Marks the Checkout row this server opened as paid (PENDING → SUCCESS in the admin views) and stores
    * the Stripe ids. Creates the row if it is missing. Safe to repeat: a settled row is only completed.
    */

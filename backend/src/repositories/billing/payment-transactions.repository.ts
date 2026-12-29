@@ -28,6 +28,15 @@ export class PaymentTransactionsRepository {
     });
   }
 
+  /** Recent open Stripe Checkout rows that have not yet been marked paid/failed/cancelled. */
+  findOpenStripeCheckouts(organizationId: string): Promise<PaymentTransaction[]> {
+    return this.prisma.paymentTransaction.findMany({
+      where: { organizationId, provider: 'stripe', eventType: 'stripe.checkout.created', status: 'CREATED' },
+      orderBy: { createdAt: 'desc' },
+      take: 5,
+    });
+  }
+
   update(id: string, data: Prisma.PaymentTransactionUncheckedUpdateInput): Promise<PaymentTransaction> {
     return this.prisma.paymentTransaction.update({ where: { id }, data });
   }
