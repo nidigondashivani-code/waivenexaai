@@ -26,8 +26,10 @@ function seo(): Plugin {
     configResolved(config) {
       mode = config.mode;
     },
-    async transformIndexHtml(html) {
-      return html.replace("<!--app-head-->", (await load()).defaultHeadHtml());
+    async transformIndexHtml(html, { bundle }) {
+      const font = Object.keys(bundle ?? {}).find((file) => /\/manrope-latin-wght-normal-.*\.woff2$/.test(file));
+      const preload = font ? `<link rel="preload" href="/${font}" as="font" type="font/woff2" crossorigin />` : "";
+      return html.replace("<!--app-head-->", preload + (await load()).defaultHeadHtml());
     },
     configureServer(server) {
       server.watcher.on("change", (file) => {
@@ -54,8 +56,20 @@ function seo(): Plugin {
 
 export default defineConfig({
   plugins: [react(), seo()],
+  // Bundle the linked UI barrel in dev to avoid a separate request for every re-export.
+  optimizeDeps: { include: ["@wavenexa/ui", "@wavenexa/ui/icons"] },
   resolve: { alias },
   server: { port: 3000, strictPort: true, proxy: { "/api/v1": process.env.API_PROXY_TARGET || "http://localhost:4000" } },
   preview: { port: 3000, strictPort: true },
-  build: { outDir: "dist", sourcemap: false },
+  build: {
+    outDir: "dist",
+    sourcemap: false,
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [{ name: "lucide", test: /[\\/]lucide-react[\\/]/ }],
+        },
+      },
+    },
+  },
 });

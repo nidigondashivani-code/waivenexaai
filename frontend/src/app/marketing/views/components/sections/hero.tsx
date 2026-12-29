@@ -1,9 +1,8 @@
-import { CountUp } from "../count-up";
 import { branding } from "@/config/branding";
 import { routes } from "@/config/routes";
 import { Link } from "@/shared/controllers/router";
 import { ArrowRight, PlayCircle } from "lucide-react";
-import { Button, Reveal } from "@wavenexa/ui";
+import { Button } from "@wavenexa/ui";
 import { AiEcosystem } from "@/app/marketing/views/components/visuals/ai-ecosystem";
 import { Kicker } from "@/app/marketing/views/components/section";
 import { appLinks, heroStats } from "@/config/site";
@@ -30,49 +29,49 @@ export function Hero() {
 
       <div className="container-site grid grid-cols-1 items-center gap-9 sm:gap-14 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-10">
         <div className="flex flex-col items-center text-center lg:items-start lg:text-left">
-          <Reveal>
+          <div>
             <a href="#products" className="group inline-flex">
               <Kicker className="transition-colors group-hover:border-primary/35">
                 {branding.platform}
                 <ArrowRight aria-hidden className="size-3 transition-transform group-hover:translate-x-0.5" />
               </Kicker>
             </a>
-          </Reveal>
+          </div>
 
-          <Reveal preset="rise">
+          <div>
             <h1
               id="hero-title"
               className="mt-6 text-balance text-[clamp(1.875rem,9vw,2.6rem)] font-extrabold leading-[1.04] tracking-[-0.04em] text-foreground sm:text-6xl lg:text-[clamp(3rem,5vw,4.1rem)]"
             >
               {heading}
             </h1>
-          </Reveal>
+          </div>
 
-          <Reveal preset="rise">
+          <div>
             <p className="mt-6 max-w-xl text-pretty text-base leading-relaxed text-muted-foreground sm:text-lg">
               {subheading}
             </p>
-          </Reveal>
+          </div>
 
-          <Reveal delay={0.18} className="mt-9 flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
+          <div className="mt-9 flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
             <Button asChild size="lg" rightIcon={<ArrowRight />}>
               <Link href={createLink}>{createText}</Link>
             </Button>
             <Button asChild size="lg" variant="outline" leftIcon={<PlayCircle className="text-primary" />}>
               <Link href={routes.voice.library}>{branding.explore}</Link>
             </Button>
-          </Reveal>
+          </div>
 
-          <Reveal delay={0.3} className="mt-12 w-full">
+          <div className="mt-12 w-full">
             <dl className="grid grid-cols-1 divide-y divide-primary/10 rounded-2xl border border-primary/10 bg-white/60 py-2 backdrop-blur min-[360px]:grid-cols-3 min-[360px]:divide-x min-[360px]:divide-y-0 min-[360px]:py-4">
               {heroStats.map((s) => (
                 <div key={s.label} className="flex min-w-0 flex-col-reverse items-center gap-1 px-2 py-2.5 text-center min-[360px]:py-0">
                   <dt className="text-[11px] leading-tight text-muted-foreground sm:text-xs">{s.label}</dt>
-                  <dd className="text-lg font-extrabold tracking-tight text-foreground sm:text-2xl"><CountUp value={s.value} /></dd>
+                  <dd className="text-lg font-extrabold tracking-tight text-foreground sm:text-2xl">{s.value}</dd>
                 </div>
               ))}
             </dl>
-          </Reveal>
+          </div>
         </div>
 
         <div className="relative px-6 sm:px-10 lg:px-4">
