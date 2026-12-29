@@ -15,7 +15,7 @@ import { useChangerStudioMutations, usePresets, type AudioAnalysisResult } from 
 import { ControlsPanel } from "@/features/voice-platform/voice-changer/views/components/controls-panel";
 import { PresetsPanel } from "@/features/voice-platform/voice-changer/views/components/presets-panel";
 import { WaveformPlayer } from "@/features/voice-platform/voice-changer/views/components/waveform-player";
-import { VoiceStudioWorkspace } from "@/features/voice-platform/voice-changer/views/components/studio-panels";
+import { TestConversationCard, VoiceStudioWorkspace } from "@/features/voice-platform/voice-changer/views/components/studio-panels";
 import { useCreditBalance } from "@/features/foundation/billing/services/api";
 
 // The canvas visualizer is client-only; the placeholder has the canvas's size and shape.
@@ -468,8 +468,9 @@ export function VoiceChangerPage() {
         </div>
 
         <div className="min-w-0">
-          <div className="xl:sticky xl:top-20">
+          <div className="grid gap-6 xl:sticky xl:top-20">
             <PresetsPanel settings={settings} activeId={presetId} onApply={applyPreset} />
+            <TestConversationCard settings={settings} creditsRemaining={creditsQuery.data?.remainingCredits} />
           </div>
         </div>
       </div>

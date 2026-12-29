@@ -46,6 +46,92 @@ function MetricBar({ label, value }: { label: string; value: number }) {
   );
 }
 
+export function TestConversationCard({
+  settings,
+  creditsRemaining,
+}: {
+  settings: VoiceChangerSettings;
+  creditsRemaining?: number;
+}) {
+  const studio = useChangerStudioMutations();
+  const [testText, setTestText] = React.useState("Hello. Welcome to GAVOX AI. How can I help you today?");
+  const [testAudioUrl, setTestAudioUrl] = React.useState<string | null>(null);
+  const [lastSpokenText, setLastSpokenText] = React.useState<string | null>(null);
+
+  const replayBrowserSpeech = (text: string) => {
+    if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.rate = Math.max(0.5, Math.min(2, settings.speed));
+    utter.pitch = Math.max(0.2, Math.min(2, 1 + settings.pitch / 12));
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(utter);
+  };
+
+  const handleTestConversation = async () => {
+    if (testAudioUrl) {
+      URL.revokeObjectURL(testAudioUrl);
+      setTestAudioUrl(null);
+    }
+    const res = await studio.testConversation.mutateAsync({ text: testText, settings });
+    setLastSpokenText(res.text);
+    if (res.audioBase64) {
+      const bytes = Uint8Array.from(atob(res.audioBase64), (c) => c.charCodeAt(0));
+      const url = URL.createObjectURL(new Blob([bytes], { type: res.mimeType || "audio/mpeg" }));
+      setTestAudioUrl(url);
+      new Audio(url).play().catch(() => undefined);
+    } else {
+      replayBrowserSpeech(res.text);
+    }
+  };
+
+  return (
+    <SectionCard
+      title="Test conversation"
+      description="Generate and play speech with your customized voice (10 credits)."
+      action={<MessageSquare className="size-4 text-primary" aria-hidden />}
+    >
+      <div className="grid gap-3">
+        <Textarea
+          rows={3}
+          value={testText}
+          onChange={(e) => setTestText(e.target.value)}
+          placeholder="Hello. Welcome to GAVOX AI. How can I help you today?"
+        />
+        <Button
+          type="button"
+          leftIcon={<Volume2 />}
+          loading={studio.testConversation.isPending}
+          disabled={!testText.trim() || (creditsRemaining !== undefined && creditsRemaining < 10)}
+          onClick={handleTestConversation}
+        >
+          Generate &amp; play speech (10 credits)
+        </Button>
+        {(testAudioUrl || lastSpokenText) && (
+          <div className="grid gap-2 rounded-lg border border-border bg-muted/30 p-3">
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <span className="font-semibold text-foreground">Generated recording</span>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                leftIcon={<Play className="size-3.5" />}
+                onClick={() => {
+                  if (testAudioUrl) new Audio(testAudioUrl).play().catch(() => undefined);
+                  else if (lastSpokenText) replayBrowserSpeech(lastSpokenText);
+                }}
+              >
+                Replay
+              </Button>
+            </div>
+            {testAudioUrl && <audio controls src={testAudioUrl} className="h-9 w-full" />}
+            {lastSpokenText && <p className="text-xs text-muted-foreground">&ldquo;{lastSpokenText}&rdquo;</p>}
+          </div>
+        )}
+      </div>
+    </SectionCard>
+  );
+}
+
 export function VoiceStudioWorkspace({
   settings,
   onApplySettings,
@@ -79,9 +165,6 @@ export function VoiceStudioWorkspace({
   const [previewResult, setPreviewResult] = React.useState<PreviewGenerationResult | null>(null);
   const [previewError, setPreviewError] = React.useState<string | null>(null);
   const [previewCancelled, setPreviewCancelled] = React.useState(false);
-
-  const [testText, setTestText] = React.useState("Hello. Welcome to GAVOX AI. How can I help you today?");
-  const [testAudioUrl, setTestAudioUrl] = React.useState<string | null>(null);
 
   const [selectedAgentIds, setSelectedAgentIds] = React.useState<string[]>([]);
   const [assignPresetId, setAssignPresetId] = React.useState<string>("");
@@ -121,26 +204,6 @@ export function VoiceStudioWorkspace({
       }
     } catch (err) {
       setPreviewError((err as Error).message || "Preview generation failed.");
-    }
-  };
-
-  const handleTestConversation = async () => {
-    if (testAudioUrl) {
-      URL.revokeObjectURL(testAudioUrl);
-      setTestAudioUrl(null);
-    }
-    const res = await studio.testConversation.mutateAsync({ text: testText, settings });
-    if (res.audioBase64) {
-      const bytes = Uint8Array.from(atob(res.audioBase64), (c) => c.charCodeAt(0));
-      const url = URL.createObjectURL(new Blob([bytes], { type: res.mimeType || "audio/mpeg" }));
-      setTestAudioUrl(url);
-      new Audio(url).play().catch(() => undefined);
-    } else if (typeof window !== "undefined" && "speechSynthesis" in window) {
-      const utter = new SpeechSynthesisUtterance(res.text);
-      utter.rate = Math.max(0.5, Math.min(2, settings.speed));
-      utter.pitch = Math.max(0.2, Math.min(2, 1 + settings.pitch / 12));
-      window.speechSynthesis.cancel();
-      window.speechSynthesis.speak(utter);
     }
   };
 
@@ -305,38 +368,6 @@ export function VoiceStudioWorkspace({
         ) : (
           <p className="text-sm text-muted-foreground">Click &ldquo;Generate preview&rdquo; to evaluate your current voice customization settings.</p>
         )}
-      </SectionCard>
-
-      {/* Phase 8: Test Conversation */}
-      <SectionCard
-        title="Test conversation"
-        description="Enter sample dialogue to hear how the customized voice responds (10 credits)."
-        action={<MessageSquare className="size-4 text-primary" aria-hidden />}
-      >
-        <div className="grid gap-3">
-          <Textarea
-            rows={3}
-            value={testText}
-            onChange={(e) => setTestText(e.target.value)}
-            placeholder="Hello. Welcome to GAVOX AI. How can I help you today?"
-          />
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              type="button"
-              leftIcon={<Volume2 />}
-              loading={studio.testConversation.isPending}
-              disabled={!testText.trim() || (creditsRemaining !== undefined && creditsRemaining < 10)}
-              onClick={handleTestConversation}
-            >
-              Generate &amp; play speech (10 credits)
-            </Button>
-            {testAudioUrl && (
-              <Button type="button" variant="outline" leftIcon={<Play />} onClick={() => new Audio(testAudioUrl).play().catch(() => undefined)}>
-                Replay response
-              </Button>
-            )}
-          </div>
-        </div>
       </SectionCard>
 
       {/* Phase 7: Assign Presets to AI Agents */}
