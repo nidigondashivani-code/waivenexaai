@@ -37,7 +37,7 @@ const articles: readonly Article[] = [
     'Organization membership and role permissions control access. Never share secrets here. Request current security documentation for compliance or residency requirements.', '/#faq'],
   ['onboarding', 'launch deploy rollout how long setup wizard get started start building सुरुवात', 'Getting started',
     'Register, verify your email, set up a workspace and test an agent with approved knowledge before deployment.', '/register'],
-  ['team', 'members invite teams roles permissions owner employee manager कर्मचारी सदस्य బృందం', 'Team access & roles',
+  ['team', 'members invite teams roles permissions owner employee manager department departments staff कर्मचारी सदस्य विभाग ఉద్యోగి విభాగం బృందం', 'Team access & roles',
     'Organization owners can invite members, create departments and teams, and manage permissions under Users, Teams, and Roles. Ask your organization owner if you need additional access.', '/dashboard/users'],
   ['platform', 'super admin platform management system configuration organizations revenue', 'Platform management',
     'Use the platform console to manage Organizations, Users, Subscriptions, Plans & Pricing, AI Usage Analytics, Revenue Analytics, Feature Flags, and System Logs. Access is restricted to platform administrators.', '/platform/dashboard'],

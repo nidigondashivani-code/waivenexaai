@@ -1,5 +1,7 @@
 import type { Container } from '#app/container/index.js';
 import { examples } from './examples.js';
+import { productGuides, type Guide } from './product-guides.js';
+import type { Language } from './dialogue.js';
 import { normalize } from './dialogue.js';
 
 // Local signed feature hashing. Word and subword features tolerate spelling differences.
@@ -21,7 +23,9 @@ export function embed(text:string) {
   return Array.from(v,n=>n/norm);
 }
 // Cache only reviewed public guide content. No user input or model output enters this index.
-const index=examples.filter(e=>!['blocked','unknown','hello'].includes(e.topic))
+// Prefer the detailed guide when an older example has the same normalized wording.
+const guides: Guide[] = [...productGuides, ...examples];
+const index=guides.filter(e=>!['blocked','unknown','hello'].includes(e.topic))
   .map(entry=>({entry,vectors:entry.questions.map(embed)}));
 export function nearest(query:number[],admin:boolean){
   return index.filter(({entry})=>admin||entry.topic!=='platform').map(({entry,vectors})=>({
@@ -29,6 +33,11 @@ export function nearest(query:number[],admin:boolean){
   })).sort((a,b)=>b.score-a.score)[0];
 }
 type Article={question:string;answer:string;score:number};
+export function localizedAnswer(match: ReturnType<typeof nearest>, language: Language) {
+  if (!match || match.score < 0.85) return;
+  return match.translations?.[language];
+}
+
 export async function approved(app:Container,query:number[]){
   if(!query.some(Boolean))return;
   const vector=JSON.stringify(query);

@@ -1,4 +1,4 @@
-import { approved, embed, nearest } from './retrieval.js';
+import { approved, embed, localizedAnswer, nearest } from './retrieval.js';
 import { Insights } from './insights.js';
 import { policy as instructions } from './policy.js';
 import { offers } from './catalog.js';
@@ -210,7 +210,7 @@ export class ChatbotService {
       const vagueLogin=first.id==='login' && !/password|invalid|register|registration|credentials/.test(question);
       const moreText=follow==='more' && lang==='en' ? moreFollowUps[first.id] : undefined;
       const guide=first.id==='otp'?local.otp:vagueLogin?local.login:
-        moreText?moreText:
+        moreText?moreText:localizedAnswer(example, lang) ??
         (lang==='en'?'':labels[6]+'\n\n')+(first.technical?this.troubleshooting.steps(first.body):example&&example.score>=0.85?example.answer:first.body);
       escalation=first.technical || first.id==='support' || first.id==='help';
       pending=first.id==='otp'?'missing':vagueLogin?'login':first.technical?'resolved':undefined;
