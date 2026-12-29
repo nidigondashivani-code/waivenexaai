@@ -74,10 +74,9 @@ const typeLabel = (t: KnowledgeSourceType) => KNOWLEDGE_TYPES.find((x) => x.valu
 export function KnowledgeStep({ form, set, errors, sector }: StepProps) {
   const canUpload = useCan("voice:create", "knowledge:manage");
   const [adding, setAdding] = React.useState(false);
-  const reduce = useReducedMotion();
   const k = form.knowledge;
   const setK = (patch: Partial<typeof k>) => set({ knowledge: { ...k, ...patch } });
-  const { data, isLoading } = useKnowledgeOptions();
+  const { data, isLoading, isError, refetch } = useKnowledgeOptions();
   const toggle = (id: string) => setK({ sourceIds: k.sourceIds.includes(id) ? k.sourceIds.filter((x) => x !== id) : [...k.sourceIds, id] });
   return (
     <div className="grid gap-6">
@@ -97,7 +96,7 @@ export function KnowledgeStep({ form, set, errors, sector }: StepProps) {
           </div>
         }
       >
-        {isLoading ? (
+        {isError && !data ? <button type="button" onClick={() => void refetch()}>Could not load options. Retry</button> : isLoading ? (
           <div className="grid gap-3 sm:grid-cols-2">
             {Array.from({ length: 4 }, (_, i) => (
               <Skeleton key={i} className="h-20 rounded-2xl" />
@@ -107,19 +106,16 @@ export function KnowledgeStep({ form, set, errors, sector }: StepProps) {
           <EmptyState icon={<BookOpen />} title="No knowledge sources" description="Upload documents, FAQs, policies or product information so the agent can answer accurately." />
         ) : (
           <div role="group" aria-label="Knowledge sources" className="grid gap-3 sm:grid-cols-2">
-            {data.map((s, i) => {
+            {data.map((s) => {
               const on = k.sourceIds.includes(s.id);
               const Icon = KNOWLEDGE_ICONS[s.type];
               return (
-                <motion.button
+                <button
                   key={s.id}
                   type="button"
                   role="checkbox"
                   aria-checked={on}
                   onClick={() => toggle(s.id)}
-                  initial={reduce ? false : { opacity: 0, y: 6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: i * 0.025 }}
                   className={cn(
                     "flex min-w-0 items-start gap-3 rounded-2xl border bg-card p-3.5 text-left transition-all duration-200 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/30",
                     on ? "border-primary bg-primary/5 ring-1 ring-primary/30" : "border-border hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-sm",
@@ -146,7 +142,7 @@ export function KnowledgeStep({ form, set, errors, sector }: StepProps) {
                   <span className={cn("grid size-5 shrink-0 place-items-center rounded-md border", on ? "border-primary bg-primary text-primary-foreground" : "border-border")} aria-hidden>
                     {on && <Check className="size-3" />}
                   </span>
-                </motion.button>
+                </button>
               );
             })}
           </div>
@@ -266,7 +262,7 @@ export function WorkflowStep({ form, set, errors }: StepProps) {
   const w = form.workflow;
   const setW = (patch: Partial<typeof w>) => set({ workflow: { ...w, ...patch } });
   const setE = (patch: Partial<typeof w.escalation>) => setW({ escalation: { ...w.escalation, ...patch } });
-  const { data, isLoading } = useWorkflowOptions();
+  const { data, isLoading, isError, refetch } = useWorkflowOptions();
   const rules = w.transferRules;
   const setRule = (i: number, patch: Partial<(typeof rules)[number]>) => setW({ transferRules: rules.map((r, j) => (j === i ? { ...r, ...patch } : r)) });
   const options = [{ id: null, name: "No workflow", description: "Answer from knowledge only, no automated actions.", steps: [] as { type: WorkflowStepType; enabled: boolean }[], status: "" }, ...(data ?? [])];
@@ -282,23 +278,20 @@ export function WorkflowStep({ form, set, errors }: StepProps) {
           </Button>
         }
       >
-        {isLoading ? (
+        {isError && !data ? <button type="button" onClick={() => void refetch()}>Could not load options. Retry</button> : isLoading ? (
           <Skeleton className="h-28 rounded-2xl" />
         ) : (
           <div role="radiogroup" aria-label="Workflow" className="grid gap-3 md:grid-cols-2">
-            {options.map((wf, i) => {
+            {options.map((wf) => {
               const on = w.workflowId === wf.id;
               const enabled = wf.steps.filter((s) => s.enabled);
               return (
-                <motion.button
+                <button
                   key={wf.id ?? "none"}
                   type="button"
                   role="radio"
                   aria-checked={on}
                   onClick={() => setW({ workflowId: wf.id })}
-                  initial={reduce ? false : { opacity: 0, y: 6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: i * 0.03 }}
                   className={cn(
                     "flex min-w-0 flex-col gap-2.5 rounded-2xl border bg-card p-4 text-left transition-all duration-200 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/30",
                     on ? "border-primary bg-primary/5 ring-1 ring-primary/30" : "border-border hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-sm",
@@ -330,7 +323,7 @@ export function WorkflowStep({ form, set, errors }: StepProps) {
                       })}
                     </span>
                   )}
-                </motion.button>
+                </button>
               );
             })}
           </div>

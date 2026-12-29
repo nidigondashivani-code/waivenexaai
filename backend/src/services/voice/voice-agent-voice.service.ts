@@ -57,29 +57,23 @@ export class VoiceAgentVoiceService {
     return view!;
   }
 
-  /** Views for a page of agents: one query per related table, not per agent. */
-  private async views(organizationId: string, rows: AgentRow[]): Promise<AgentView[]> {
-    if (!rows.length) return [];
-    const ids = rows.map((r) => r.id);
-    const distinct = (values: (string | null)[]) => [...new Set(values.filter((v): v is string => !!v))];
-    const departmentIds = distinct(rows.map((r) => r.departmentId));
-    const profileIds = distinct(rows.map((r) => r.voiceProfileId));
-    const userIds = distinct(rows.map((r) => r.createdById));
+  // A committed draft has already passed the organization and sector checks in save().
+  async savedView(organizationId: string, row: AgentRow, sources: string[], created: boolean) {
+    const [view] = await this.views(organizationId, [row], { sources, created });
+    return view!;
+  }
+
+  async options(organizationId: string, q: AgentListQueryDto) {
+    return { items: await this.agents.options(organizationId, q) };
+  }
+
+  private async statistics(organizationId: string, ids: string[]) {
     const startOfDay = new Date();
     startOfDay.setHours(0, 0, 0, 0);
-    const [departments, profiles, users, knowledge, callGroups, todayGroups] = await Promise.all([
-      departmentIds.length ? this.agents.departments(organizationId, departmentIds) : [],
-      profileIds.length ? this.agents.profileNames(organizationId, profileIds) : [],
-      userIds.length ? this.agents.userSummaries(userIds) : [],
-      this.agents.knowledgeLinks(ids),
+    const [callGroups, todayGroups] = await Promise.all([
       this.agents.callGroups(organizationId, ids),
       this.agents.callsSince(organizationId, ids, startOfDay),
     ]);
-    const departmentById = new Map(departments.map((d) => [d.id, d]));
-    const profileById = new Map(profiles.map((p) => [p.id, { id: p.id, name: p.name, voiceName: p.voice?.name ?? null, enabled: p.enabled !== false && p.voice?.clone?.enabled !== false }]));
-    const userById = toUsers(users);
-    const sourcesByAgent = new Map<string, string[]>();
-    for (const k of knowledge) sourcesByAgent.set(k.agentId, [...(sourcesByAgent.get(k.agentId) ?? []), k.sourceId]);
     const groupsByAgent = new Map<string, AgentCallGroup[]>();
     for (const g of callGroups) {
       if (!g.agentId) continue;
@@ -87,12 +81,56 @@ export class VoiceAgentVoiceService {
       groupsByAgent.set(g.agentId, [...(groupsByAgent.get(g.agentId) ?? []), group]);
     }
     const todayByAgent = new Map(todayGroups.map((g) => [g.agentId, g._count._all]));
+    return (id: string) => agentStats(groupsByAgent.get(id) ?? [], todayByAgent.get(id) ?? 0);
+  }
+
+  async summary(organizationId: string) {
+    let cursor: string | undefined;
+    let total = 0, live = 0, callsToday = 0, success = 0, called = 0, csat = 0, rated = 0;
+    for (;;) {
+      const rows = await this.agents.summaryPage(organizationId, cursor);
+      if (!rows.length) break;
+      const stats = await this.statistics(organizationId, rows.map(r => r.id));
+      for (const row of rows) {
+        total++;
+        if (row.status === 'PUBLISHED') live++;
+        const s = stats(row.id);
+        callsToday += s.callsToday;
+        if (s.totalCalls) { success += s.successRate; called++; }
+        if (s.csat) { csat += s.csat; rated++; }
+      }
+      if (rows.length < 500) break;
+      cursor = rows[rows.length - 1]!.id;
+    }
+    return { total, live, callsToday, called, success: called ? success / called : 0, csat: rated ? csat / rated : 0 };
+  }
+
+  /** Views for a page of agents: one query per related table, not per agent. */
+  private async views(organizationId: string, rows: AgentRow[], saved?: { sources: string[]; created: boolean }): Promise<AgentView[]> {
+    if (!rows.length) return [];
+    const ids = rows.map((r) => r.id);
+    const distinct = (values: (string | null)[]) => [...new Set(values.filter((v): v is string => !!v))];
+    const departmentIds = distinct(rows.map((r) => r.departmentId));
+    const profileIds = distinct(rows.map((r) => r.voiceProfileId));
+    const userIds = distinct(rows.map((r) => r.createdById));
+    const [departments, profiles, users, knowledge, statistics] = await Promise.all([
+      departmentIds.length ? this.agents.departments(organizationId, departmentIds) : [],
+      profileIds.length ? this.agents.profileNames(organizationId, profileIds) : [],
+      userIds.length ? this.agents.userSummaries(userIds) : [],
+      saved ? [] : this.agents.knowledgeLinks(ids),
+      saved?.created ? () => agentStats([], 0) : this.statistics(organizationId, ids),
+    ]);
+    const departmentById = new Map(departments.map((d) => [d.id, d]));
+    const profileById = new Map(profiles.map((p) => [p.id, { id: p.id, name: p.name, voiceName: p.voice?.name ?? null, enabled: p.enabled !== false && p.voice?.clone?.enabled !== false }]));
+    const userById = toUsers(users);
+    const sourcesByAgent = new Map<string, string[]>();
+    for (const k of knowledge) sourcesByAgent.set(k.agentId, [...(sourcesByAgent.get(k.agentId) ?? []), k.sourceId]);
     return rows.map((r) =>
       agentView(r, {
         department: (r.departmentId && departmentById.get(r.departmentId)) || null,
         voiceProfile: (r.voiceProfileId && profileById.get(r.voiceProfileId)) || null,
-        knowledgeSourceIds: sourcesByAgent.get(r.id) ?? [],
-        stats: agentStats(groupsByAgent.get(r.id) ?? [], todayByAgent.get(r.id) ?? 0),
+        knowledgeSourceIds: saved?.sources ?? sourcesByAgent.get(r.id) ?? [],
+        stats: statistics(r.id),
         createdBy: r.createdById ? (userById.get(r.createdById) ?? null) : null,
         canEdit: canManage(r),
       }),

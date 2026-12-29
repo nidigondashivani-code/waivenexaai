@@ -1,5 +1,4 @@
 import * as React from "react";
-import { motion, useReducedMotion } from "framer-motion";
 import { Badge, Button, EmptyState, FormField, Label, Skeleton, Spinner, Textarea, cn } from "@wavenexa/ui";
 import { Check, Languages, Mic, Plus, Wand2 } from "lucide-react";
 import { ComboBox, MultiSelect, TagInput } from "@/shared/views/components/pickers";
@@ -17,10 +16,13 @@ import {
 import { useCan } from "@/shared/services/hooks/use-organization";
 import { MountOnOpen } from "@/shared/views/components/lazy";
 import { useClone } from "@/features/voice-platform/cloning/services/api";
-import { CreateCloneDialog } from "@/features/voice-platform/cloning/views/components/create-clone-dialog";
-import { ProfileEditor } from "@/features/voice-platform/profiles/views/components/profile-editor";
+import { dynamic } from "@/shared/controllers/router";
+
 import { DisabledBadge } from "@/features/voice-platform/sectors/views/components/enabled-control";
 import { FieldError, FieldGroup, SwitchRow, type StepProps } from "./fields";
+
+const CreateCloneDialog = dynamic(() => import("@/features/voice-platform/cloning/views/components/create-clone-dialog").then(m => m.CreateCloneDialog), { loading: () => <Spinner /> });
+const ProfileEditor = dynamic(() => import("@/features/voice-platform/profiles/views/components/profile-editor").then(m => m.ProfileEditor), { loading: () => <Spinner /> });
 
 /* Steps 2–4 of the agent builder (step 1 is in ./step-basics). Code-split: loaded with dynamic() (src/shared/controllers/router). */
 
@@ -83,9 +85,9 @@ function AddVoice({ sector, onReady }: { sector: StepProps["sector"]; onReady: (
 }
 
 export function VoiceStep({ form, set, errors, sector }: StepProps) {
-  const reduce = useReducedMotion();
-  const { data, isLoading } = useProfileOptions();
+  const { data, isLoading, isError, refetch } = useProfileOptions();
   const sample = form.personality.greeting || `Hi, this is ${form.name || "your assistant"}. How can I help you today?`;
+  if (isError && !data) return <button type="button" onClick={() => void refetch()}>Could not load voice profiles. Retry</button>;
   if (isLoading) {
     return (
       <div className="grid gap-3 sm:grid-cols-2">
@@ -109,14 +111,11 @@ export function VoiceStep({ form, set, errors, sector }: StepProps) {
     <div className="grid gap-4">
       <AddVoice sector={sector} onReady={(voiceProfileId) => set({ voiceProfileId })} />
       <div role="radiogroup" aria-label="Voice profile" aria-describedby={errors.voiceProfileId ? "voice-error" : undefined} className="grid gap-3 sm:grid-cols-2">
-        {data.map((p, i) => {
+        {data.map((p) => {
           const on = form.voiceProfileId === p.id;
           return (
-            <motion.div
+            <div
               key={p.id}
-              initial={reduce ? false : { opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: i * 0.03 }}
               role="radio"
               aria-checked={on}
               tabIndex={0}
@@ -166,7 +165,7 @@ export function VoiceStep({ form, set, errors, sector }: StepProps) {
                 ))}
               </dl>
               <PreviewButton id={`builder-profile-${p.id}`} request={{ profileId: p.id, text: sample }} label="Preview" className="w-fit" />
-            </motion.div>
+            </div>
           );
         })}
       </div>

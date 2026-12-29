@@ -62,7 +62,7 @@ function Shell({ children }: { children: React.ReactNode }) {
       <AppSidebar />
       <SidebarInset>
         <DashboardTopbar />
-        <main id="main" className="min-w-0 flex-1 px-3 py-4 min-[375px]:px-4 sm:py-6 sm:px-6 lg:px-8 lg:py-8">
+        <main key={organizationId} id="main" className="min-w-0 flex-1 px-3 py-4 min-[375px]:px-4 sm:py-6 sm:px-6 lg:px-8 lg:py-8">
           <div className="@container/workspace mx-auto w-full min-w-0 max-w-7xl [overflow-wrap:anywhere]">{held ? <PageSkeleton /> : blocked ? <ErrorState error={{ status: 403 }} /> : children}</div>
         </main>
         {!blocked && <SupportLauncher scope="member" organizationId={organizationId} />}

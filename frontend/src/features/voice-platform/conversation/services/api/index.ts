@@ -1,5 +1,5 @@
 import * as React from "react";
-import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "@wavenexa/ui";
 import type { ListQuery, Paginated } from "@/shared/models/types";
 import { useVoicePlayer, type SpokenLine } from "@/features/voice-platform/shared/services/hooks/use-voice-player";
@@ -20,8 +20,8 @@ export function useConversations(query: ConversationListQuery) {
   const { api, key } = useVoiceApi();
   return useQuery({
     queryKey: key("conversations", "list", query),
-    queryFn: () => api.get<Paginated<VoiceConversation>>("/conversations", query as Record<string, unknown>),
-    placeholderData: keepPreviousData,
+    queryFn: ({ signal }) => api.get<Paginated<VoiceConversation>>("/conversations", query as Record<string, unknown>, signal),
+    placeholderData: (data, previous) => previous?.queryKey[0] === key()[0] ? data : undefined,
   });
 }
 
@@ -29,7 +29,7 @@ export function useConversation(id: string | null | undefined) {
   const { api, key } = useVoiceApi();
   return useQuery({
     queryKey: key("conversations", "detail", id),
-    queryFn: () => api.get<VoiceConversationDetail>(`/conversations/${id}`),
+    queryFn: ({ signal }) => api.get<VoiceConversationDetail>(`/conversations/${id}`, undefined, signal),
     enabled: !!id,
     refetchInterval: (q) => (q.state.data?.status === "ACTIVE" ? 5_000 : false),
   });
@@ -84,7 +84,7 @@ export function useConversationPlayback() {
       if (player.activeKey === keyOf(conversationId) && player.status !== "idle") return player.stop();
       setLoadingId(conversationId);
       try {
-        const conv = await qc.fetchQuery({ queryKey: key("conversations", "detail", conversationId), queryFn: () => api.get<VoiceConversationDetail>(`/conversations/${conversationId}`), staleTime: 30_000 });
+        const conv = await qc.fetchQuery({ queryKey: key("conversations", "detail", conversationId), queryFn: ({ signal }) => api.get<VoiceConversationDetail>(`/conversations/${conversationId}`, undefined, signal), staleTime: 30_000 });
         let gender: VoiceGender | null = null;
         if (conv.agent) {
           gender = await qc

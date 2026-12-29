@@ -22,12 +22,17 @@ export class VoiceDashboardService {
     return request;
   }
 
-  private async compute(organizationId: string) {
+  private async hourlyActivity(organizationId: string) {
     const org = await this.repo.organizationTimezone(organizationId);
     const zone = org.timezone || 'UTC';
     const today = new Intl.DateTimeFormat('sv-SE', { timeZone: zone }).format(new Date());
     const day = (offset: number) => new Date(Date.parse(today) - offset * 86400000).toISOString().slice(0, 10);
-    const [agents, providers, availableVoices, profiles, clones, files, sub, recentCalls, hours, pendingCalls, activeConversations] = await Promise.all([
+    return { today, day, hours: await this.repo.callsByLocalHour(organizationId, zone, day(30), today) };
+  }
+
+  private async compute(organizationId: string) {
+    const [{ today, day, hours }, agents, providers, availableVoices, profiles, clones, files, sub, recentCalls, pendingCalls, activeConversations] = await Promise.all([
+      this.hourlyActivity(organizationId),
       this.repo.activeAgents(organizationId),
       this.repo.providers(organizationId),
       this.repo.countVoices(organizationId),
@@ -36,7 +41,6 @@ export class VoiceDashboardService {
       this.repo.recordingBytes(organizationId),
       this.repo.subscriptionPlan(organizationId),
       this.calls.recent(organizationId),
-      this.repo.callsByLocalHour(organizationId, zone, day(30), today),
       this.repo.countPendingCalls(organizationId),
       this.repo.countActiveCalls(organizationId),
     ]);

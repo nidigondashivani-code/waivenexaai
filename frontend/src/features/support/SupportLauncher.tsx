@@ -26,6 +26,7 @@ function Launcher(props: Scope) {
       return;
     }
     let frame = 0;
+    let scrollTimer: number | undefined;
     function position() {
       frame = 0;
       const el = button.current;
@@ -37,7 +38,13 @@ function Launcher(props: Scope) {
         const hit = [0,22,-22].some(dx=>[0,22,-22].some(dy=>
           document.elementsFromPoint(x+dx,y-offset+dy).some(node=>
             !el.contains(node) && node.closest("button,a,input,select,textarea,[role=button]"))));
-        if(!hit || offset===132) {el.dataset.lift=String(offset);el.style.bottom = "calc("+ (offset+12) +"px + env(safe-area-inset-bottom))"; break;}
+        if (!hit || offset === 132) {
+          if (Number(el.dataset.lift ?? 0) !== offset) {
+            el.dataset.lift = String(offset);
+            el.style.bottom = offset ? "calc(" + (offset + 12) + "px + env(safe-area-inset-bottom))" : "";
+          }
+          break;
+        }
       }
     }
     const schedule=()=>{if(!frame) frame=requestAnimationFrame(position);};
@@ -45,9 +52,14 @@ function Launcher(props: Scope) {
     const observer=new ResizeObserver(schedule);
     observer.observe(document.body);
     window.addEventListener("resize",schedule);
-    window.addEventListener("scroll",schedule,{passive:true});
+    // Hit-testing the entire stack while scrolling can consume a frame on long lists.
+    const onScroll = () => {
+      window.clearTimeout(scrollTimer);
+      scrollTimer = window.setTimeout(schedule, 100);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
     schedule();
-    return ()=>{observer.disconnect();cancelAnimationFrame(frame);window.removeEventListener("resize",schedule);window.removeEventListener("scroll",schedule);};
+    return ()=>{observer.disconnect();cancelAnimationFrame(frame);window.removeEventListener("resize",schedule);window.removeEventListener("scroll",onScroll);window.clearTimeout(scrollTimer);};
   },[client,open]);
 
   if(!client) return null;

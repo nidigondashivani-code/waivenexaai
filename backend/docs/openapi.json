@@ -19715,6 +19715,166 @@
     ]
    }
   },
+  "/api/v1/organizations/{organizationId}/voice/agents/summary": {
+   "get": {
+    "operationId": "VoiceAgentsController_summary",
+    "parameters": [
+     {
+      "name": "organizationId",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "security": [
+     {
+      "api-key": []
+     },
+     {
+      "bearer": []
+     }
+    ],
+    "summary": "Aggregate call and status metrics for visible agents",
+    "tags": [
+     ":agentId/voice"
+    ]
+   }
+  },
+  "/api/v1/organizations/{organizationId}/voice/agents/options": {
+   "get": {
+    "operationId": "VoiceAgentsController_options",
+    "parameters": [
+     {
+      "name": "organizationId",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "page",
+      "required": false,
+      "in": "query",
+      "schema": {
+       "minimum": 1,
+       "default": 1,
+       "type": "number"
+      }
+     },
+     {
+      "name": "pageSize",
+      "required": false,
+      "in": "query",
+      "schema": {
+       "minimum": 1,
+       "maximum": 500,
+       "default": 25,
+       "type": "number"
+      }
+     },
+     {
+      "name": "search",
+      "required": false,
+      "in": "query",
+      "description": "Free-text search",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "sort",
+      "required": false,
+      "in": "query",
+      "description": "Field to sort by (module-specific allow-list)",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "order",
+      "required": false,
+      "in": "query",
+      "schema": {
+       "default": "desc",
+       "type": "string",
+       "enum": [
+        "asc",
+        "desc"
+       ]
+      }
+     },
+     {
+      "name": "status",
+      "required": false,
+      "in": "query",
+      "description": "Comma separated or repeated",
+      "schema": {
+       "type": "array",
+       "items": {
+        "type": "string",
+        "enum": [
+         "DRAFT",
+         "TESTING",
+         "PUBLISHED",
+         "PAUSED",
+         "ARCHIVED"
+        ]
+       }
+      }
+     },
+     {
+      "name": "template",
+      "required": false,
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "departmentId",
+      "required": false,
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "voiceProfileId",
+      "required": false,
+      "in": "query",
+      "description": "Only agents using this voice profile",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "security": [
+     {
+      "api-key": []
+     },
+     {
+      "bearer": []
+     }
+    ],
+    "summary": "Paginated agent choices for voice pickers",
+    "tags": [
+     ":agentId/voice"
+    ]
+   }
+  },
   "/api/v1/organizations/{organizationId}/voice/agents": {
    "get": {
     "operationId": "VoiceAgentsController_list",

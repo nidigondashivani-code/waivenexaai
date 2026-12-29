@@ -85,8 +85,8 @@ const label = (s: string) => s.charAt(0) + s.slice(1).toLowerCase().replace(/_/g
 export function DashboardPage() {
   const { user } = useAuth();
   const { organization, role } = useOrg();
-  const { data, isLoading, error, refetch, isFetching, dataUpdatedAt } = useDashboardOverview();
-  const employee = useEmployeeDashboard(role === "MEMBER");
+  const { data, isLoading, error, refetch, isFetching, dataUpdatedAt } = useDashboardOverview(role !== "MEMBER");
+  const employee = useEmployeeDashboard(role === "MEMBER", user?.id);
   const state: WidgetState = { loading: isLoading, error: !data ? error : null, onRetry: () => refetch() };
   const firstName = user?.name.split(" ")[0] ?? "there";
 

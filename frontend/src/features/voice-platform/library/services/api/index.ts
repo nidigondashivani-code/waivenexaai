@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useApiMutation } from "@/shared/services/hooks/use-api-mutation";
 import { useVoiceApi, type Paginated, type Voice, type VoiceAge, type VoiceCategory, type VoiceGender, type VoiceLibraryFacets, type VoiceQuality, type CloneStatus } from "@/features/voice-platform/shared";
 
@@ -8,14 +8,14 @@ export function useVoiceLibrary(query: LibraryQuery) {
   const { api, key } = useVoiceApi();
   return useQuery({
     queryKey: key("library", "list", query),
-    queryFn: () => api.get<Paginated<Voice>>("/library", query),
-    placeholderData: keepPreviousData,
+    queryFn: ({ signal }) => api.get<Paginated<Voice>>("/library", query, signal),
+    placeholderData: (data, previous) => previous?.queryKey[0] === key()[0] ? data : undefined,
   });
 }
 
 export function useLibraryFacets() {
   const { api, key } = useVoiceApi();
-  return useQuery({ queryKey: key("library", "facets"), queryFn: () => api.get<VoiceLibraryFacets>("/library/facets"), staleTime: 60_000 });
+  return useQuery({ queryKey: key("library", "facets"), queryFn: ({ signal }) => api.get<VoiceLibraryFacets>("/library/facets", undefined, signal), staleTime: 60_000 });
 }
 
 /** Per-user favorite toggle. The caller keeps an optimistic value; lists refresh afterwards. */

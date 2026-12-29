@@ -35,8 +35,6 @@ export function AudioVisualizer({ analyser, active, className, label }: { analys
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
     resize();
-    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(resize) : null;
-    ro?.observe(canvas);
 
     const primary = themeColor(canvas, "--color-primary", "#2563eb");
     const info = themeColor(canvas, "--color-info", "#0ea5e9");
@@ -89,6 +87,15 @@ export function AudioVisualizer({ analyser, active, className, label }: { analys
       g.stroke();
     };
 
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => {
+      resize();
+      draw();
+    }) : null;
+    ro?.observe(canvas);
+    if (!active || !analyser) {
+      draw();
+      return () => ro?.disconnect();
+    }
     if (reduce) {
       draw();
       timer = window.setInterval(draw, 250);

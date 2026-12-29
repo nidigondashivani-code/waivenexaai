@@ -20,8 +20,17 @@ export class VoiceSectorsService {
       this.repo.departments(organizationId, scope.all ? undefined : scope.departmentIds),
       this.repo.counts(organizationId),
     ]);
-    const of = (rows: { departmentId: string | null; _count: { _all: number } }[], id: string) =>
-      rows.filter((r) => r.departmentId === id).reduce((n, r) => n + r._count._all, 0);
+    const totals = (rows: { departmentId: string | null; _count: { _all: number } }[]) => {
+      const byDepartment = new Map<string, number>();
+      for (const { departmentId, _count } of rows) {
+        if (departmentId) byDepartment.set(departmentId, (byDepartment.get(departmentId) ?? 0) + _count._all);
+      }
+      return byDepartment;
+    };
+    const agents = totals(counts.agents);
+    const published = totals(counts.agents.filter(a => a.status === 'PUBLISHED'));
+    const profiles = totals(counts.profiles);
+    const knowledge = totals(counts.knowledge);
     return {
       /** Owners work in every department; everyone else in the listed ones. */
       everySector: scope.all,
@@ -29,10 +38,10 @@ export class VoiceSectorsService {
       defaultSectorId: scope.all ? null : (scope.departmentIds[0] ?? null),
       items: departments.map((d) => ({
         id: d.id, name: d.name, description: d.description ?? null, memberCount: d._count.members,
-        agents: of(counts.agents, d.id),
-        publishedAgents: of(counts.agents.filter((a) => a.status === 'PUBLISHED'), d.id),
-        voiceProfiles: of(counts.profiles, d.id),
-        knowledgeSources: of(counts.knowledge, d.id),
+        agents: agents.get(d.id) ?? 0,
+        publishedAgents: published.get(d.id) ?? 0,
+        voiceProfiles: profiles.get(d.id) ?? 0,
+        knowledgeSources: knowledge.get(d.id) ?? 0,
       })),
     };
   }

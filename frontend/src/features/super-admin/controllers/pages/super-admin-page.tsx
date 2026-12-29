@@ -1,3 +1,4 @@
+import { useDebouncedValue } from "@/shared/services/hooks/use-debounced-value";
 import { SupportLauncher } from "@/features/support/SupportLauncher";
 import { useQuery } from "@tanstack/react-query";
 import { request, tokenStore } from "@/services/api/client";
@@ -118,23 +119,29 @@ export default function SuperAdminPage() {
     }
   }, [tabAuthorized, router]);
 
-  const dash = useAdminDashboard();
-  const orgs = useAdminOrganizations(search);
+  const term = useDebouncedValue(search, 250);
+  const dash = useAdminDashboard(tabAuthorized);
+  const orgs = useAdminOrganizations(term, tabAuthorized && section === "organizations" && !selectedOrgId);
   const orgDetail = useAdminOrganizationDetail(selectedOrgId);
-  const users = useAdminUsers(search);
-  const subs = useAdminSubscriptions();
-  const credits = useAdminCredits();
+  const users = useAdminUsers(term, tabAuthorized && section === "users");
+  const subs = useAdminSubscriptions(tabAuthorized && section === "subscriptions");
+  const credits = useAdminCredits(tabAuthorized && section === "credits");
   const supportSummary = useQuery({
     queryKey: ["platform", "support-tickets", "ALL", null],
+    enabled: tabAuthorized,
     retry: false,
     refetchInterval: 30000,
     queryFn: ({ signal }) => request<TicketListResponse>("/support/tickets", { signal }),
   });
   const openTickets = supportSummary.data?.counts?.open ?? 0;
-  const features = useAdminFeatures();
-  const logs = useAdminAuditLogs();
+  const features = useAdminFeatures(tabAuthorized && section === "features");
+  const logs = useAdminAuditLogs(tabAuthorized && section === "logs");
   const m = useAdminMutations();
 
+  const lists: Partial<Record<NavKey, { isLoading: boolean; isError: boolean; refetch: () => unknown }>> = {
+    organizations: selectedOrgId ? orgDetail : orgs, users, subscriptions: subs, credits, features, logs,
+  };
+  const activeList = lists[section];
   if (!tabAuthorized) {
     return null;
   }
@@ -274,6 +281,8 @@ export default function SuperAdminPage() {
               <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search…" aria-label={`Search ${section}`} />
             </div>
           )}
+          {activeList?.isLoading && <Skeleton className="h-40" aria-label="Loading section" />}
+          {activeList?.isError && <div role="alert">Couldn't load this section. <Button onClick={() => void activeList.refetch()}>Retry</Button></div>}
           {section === "dashboard" && (
             <>
               {dash.isLoading || !dash.data ? (

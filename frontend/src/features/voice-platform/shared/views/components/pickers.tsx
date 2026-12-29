@@ -1,5 +1,5 @@
 import * as React from "react";
-import { useQuery } from "@tanstack/react-query";
+import { queryOptions, useQuery } from "@tanstack/react-query";
 import { ComboBox, MultiSelect, type PickerOption } from "@/shared/views/components/pickers";
 import type { Paginated } from "@/shared/models/types";
 import { languageName } from "@/features/voice-platform/shared/models/constants";
@@ -11,27 +11,32 @@ export function useVoiceOptions() {
   const { api, key } = useVoiceApi();
   return useQuery({
     queryKey: key("library", "options"),
-    queryFn: () => api.get<Paginated<Voice>>("/library", { page: 1, pageSize: 500, sort: "name", order: "asc" }),
+    queryFn: ({ signal }) => api.get<Paginated<Voice>>("/library", { page: 1, pageSize: 500, sort: "name", order: "asc" }, signal),
+    select: (d) => d.items,
+    staleTime: 60_000,
+  });
+}
+
+export function profileOptions({ api, key }: ReturnType<typeof useVoiceApi>) {
+  return queryOptions({
+    queryKey: key("profiles", "options"),
+    queryFn: ({ signal }) => api.get<Paginated<VoiceProfile>>("/profiles", { page: 1, pageSize: 200, sort: "name", order: "asc" }, signal),
     select: (d) => d.items,
     staleTime: 60_000,
   });
 }
 
 export function useProfileOptions() {
-  const { api, key } = useVoiceApi();
-  return useQuery({
-    queryKey: key("profiles", "options"),
-    queryFn: () => api.get<Paginated<VoiceProfile>>("/profiles", { page: 1, pageSize: 200, sort: "name", order: "asc" }),
-    select: (d) => d.items,
-    staleTime: 60_000,
-  });
+  return useQuery(profileOptions(useVoiceApi()));
 }
+
+export type AgentOption = Pick<VoiceAgent, "id" | "name" | "role" | "template" | "status" | "avatar">;
 
 export function useAgentOptions() {
   const { api, key } = useVoiceApi();
   return useQuery({
     queryKey: key("agents", "options"),
-    queryFn: () => api.get<Paginated<VoiceAgent>>("/agents", { page: 1, pageSize: 200, sort: "name", order: "asc" }),
+    queryFn: ({ signal }) => api.get<{ items: AgentOption[] }>("/agents/options", { page: 1, pageSize: 200 }, signal),
     select: (d) => d.items,
     staleTime: 60_000,
   });

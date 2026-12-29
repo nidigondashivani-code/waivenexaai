@@ -26,8 +26,8 @@ export function orgApi(organizationId: string) {
   return {
     organizationId,
     get: <T>(path: string, query?: ListQuery | Record<string, unknown>, opts?: RequestOptions) => call<T>(`${path}${toQueryString(query)}`, opts),
-    post: <T>(path: string, body?: RequestOptions["body"]) => call<T>(path, { method: "POST", body: body ?? {} }),
-    patch: <T>(path: string, body: RequestOptions["body"]) => call<T>(path, { method: "PATCH", body }),
+    post: <T>(path: string, body?: RequestOptions["body"], signal?: AbortSignal) => call<T>(path, { method: "POST", body: body ?? {}, signal }),
+    patch: <T>(path: string, body: RequestOptions["body"], signal?: AbortSignal) => call<T>(path, { method: "PATCH", body, signal }),
     put: <T>(path: string, body: RequestOptions["body"]) => call<T>(path, { method: "PUT", body }),
     delete: <T = { success: boolean }>(path: string, query?: Record<string, unknown>) => call<T>(`${path}${toQueryString(query)}`, { method: "DELETE" }),
     /** Multipart upload (`file` field plus extra fields). */

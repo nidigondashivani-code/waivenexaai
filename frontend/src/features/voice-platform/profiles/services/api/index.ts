@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useApiMutation } from "@/shared/services/hooks/use-api-mutation";
 import type { ApiError } from "@/services/api/client";
 import { useVoiceApi, type Paginated, type VoiceProfile, type VoiceProfileInput } from "@/features/voice-platform/shared";
@@ -7,8 +7,8 @@ export function useProfiles(query: Record<string, string | number | undefined>) 
   const { api, key } = useVoiceApi();
   return useQuery({
     queryKey: key("profiles", "list", query),
-    queryFn: () => api.get<Paginated<VoiceProfile>>("/profiles", query),
-    placeholderData: keepPreviousData,
+    queryFn: ({ signal }) => api.get<Paginated<VoiceProfile>>("/profiles", query, signal),
+    placeholderData: (data, previous) => previous?.queryKey[0] === key()[0] ? data : undefined,
   });
 }
 

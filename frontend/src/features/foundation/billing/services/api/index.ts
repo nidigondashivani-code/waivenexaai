@@ -159,7 +159,7 @@ export function usePlanCapabilities() {
 
 export function useCreditBalance() {
   const { organizationId, api } = useOrg();
-  return useQuery({ queryKey: qk(organizationId, "credits", "balance"), queryFn: () => api.get<CreditWallet>("/credits") });
+  return useQuery({ queryKey: qk(organizationId, "credits", "wallet"), queryFn: () => api.get<CreditWallet>("/credits") });
 }
 
 export function useCreditUsage(range: "daily" | "weekly" | "monthly") {

@@ -68,8 +68,10 @@ export class VoiceReportsRepository {
           SELECT coalesce("startedAt", "queuedAt", "createdAt") AT TIME ZONE 'UTC' AT TIME ZONE ${zone} AS localtime_at,
             cost, "durationSec" AS duration, status
           FROM voice_calls WHERE "organizationId" = ${organizationId}::uuid
+            AND coalesce("startedAt", "queuedAt", "createdAt") >= (${from}::date::timestamp AT TIME ZONE ${zone} AT TIME ZONE 'UTC')
+            AND coalesce("startedAt", "queuedAt", "createdAt") < ((${to}::date + 1)::timestamp AT TIME ZONE ${zone} AT TIME ZONE 'UTC')
             AND status NOT IN ('SCHEDULED','QUEUED','RINGING') ${managedAgentSql(Prisma.sql`"agentId"`, organizationId)}
-        ) c WHERE localtime_at::date BETWEEN ${from}::date AND ${to}::date
+        ) c
         GROUP BY 1,2`;
   }
 

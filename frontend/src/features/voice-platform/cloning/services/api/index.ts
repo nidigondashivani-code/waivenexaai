@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useApiMutation } from "@/shared/services/hooks/use-api-mutation";
 import { useVoiceApi } from "@/features/voice-platform/shared/services/api";
 import type { Paginated, VoiceClone } from "@/features/voice-platform/shared/models/types";
@@ -56,8 +56,8 @@ export function useClones(query: CloneListQuery) {
   const { api, key } = useVoiceApi();
   return useQuery({
     queryKey: key("cloning", "list", query),
-    queryFn: () => api.get<Paginated<VoiceClone>>("/cloning", { pageSize: 100, ...query }),
-    placeholderData: keepPreviousData,
+    queryFn: ({ signal }) => api.get<Paginated<VoiceClone>>("/cloning", { pageSize: 100, ...query }, signal),
+    placeholderData: (data, previous) => previous?.queryKey[0] === key()[0] ? data : undefined,
     refetchInterval: (q) => (q.state.data?.items.some((c) => c.status === "PROCESSING") ? 1500 : false),
   });
 }
@@ -66,7 +66,7 @@ export function useClone(id: string | null) {
   const { api, key } = useVoiceApi();
   return useQuery({
     queryKey: key("cloning", "detail", id),
-    queryFn: () => api.get<VoiceClone>(`/cloning/${id}`),
+    queryFn: ({ signal }) => api.get<VoiceClone>(`/cloning/${id}`, undefined, signal),
     enabled: !!id,
     refetchInterval: (q) => (q.state.data?.status === "PROCESSING" ? 1500 : false),
   });
@@ -76,7 +76,7 @@ export function useCloningCapabilities() {
   const { api, key } = useVoiceApi();
   return useQuery({
     queryKey: key("cloning", "capabilities"),
-    queryFn: () => api.get<CloningCapabilities>("/cloning/capabilities"),
+    queryFn: ({ signal }) => api.get<CloningCapabilities>("/cloning/capabilities", undefined, signal),
     staleTime: 30_000,
   });
 }

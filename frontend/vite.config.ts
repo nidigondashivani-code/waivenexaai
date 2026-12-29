@@ -67,7 +67,13 @@ export default defineConfig({
     rolldownOptions: {
       output: {
         codeSplitting: {
-          groups: [{ name: "lucide", test: /[\\/]lucide-react[\\/]/ }],
+          groups: [
+            { name: "lucide", test: /[\\/]lucide-react[\\/]/ },
+            // Keep common runtime dependencies together across route transitions.
+            { name: "react-runtime", test: /[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/, includeDependenciesRecursively: false },
+            { name: "query", test: /[\\/]@tanstack[\\/](query-core|react-query)[\\/]/, includeDependenciesRecursively: false },
+            { name: "motion", test: /[\\/]node_modules[\\/](framer-motion|motion-dom|motion-utils)[\\/]/, includeDependenciesRecursively: false },
+          ],
         },
       },
     },

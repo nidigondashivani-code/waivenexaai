@@ -20,7 +20,7 @@ export interface ProvidersResponse {
 /** Registered providers plus the catalog (`GET voice/providers`). */
 export function useProviders() {
   const { api, key } = useVoiceApi();
-  return useQuery({ queryKey: key("providers"), queryFn: () => api.get<ProvidersResponse>("/providers") });
+  return useQuery({ queryKey: key("providers"), queryFn: ({ signal }) => api.get<ProvidersResponse>("/providers", undefined, signal) });
 }
 
 /**

@@ -79,7 +79,7 @@ try {
   app.url = "http://localhost:" + server.address().port;
   console.log("Embedded development API ready on", app.url);
   if (check) {
-    const { checkLocal } = await import(process.argv.includes("--support") ? "./check-support.mjs" : "./check-local.mjs");
+    const { checkLocal } = await import(process.argv.includes("--performance") ? "./check-dashboard-performance.mjs" : process.argv.includes("--support") ? "./check-support.mjs" : "./check-local.mjs");
     await checkLocal(app);
     await close();
   } else {

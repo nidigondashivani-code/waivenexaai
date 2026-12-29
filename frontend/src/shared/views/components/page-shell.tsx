@@ -25,7 +25,6 @@ export function PageShell({ title, description, icon, eyebrow, actions, permissi
 
   return (
     <div
-      data-reveal="fadeUp"
       className={cn("grid grid-cols-1 gap-6", className)}
     >
       <PageHeader

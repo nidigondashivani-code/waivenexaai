@@ -9,6 +9,14 @@ import { landingPath } from "@/services/auth/landing";
 import { authAdapter, type SignInInput, type SignInResult } from "@/services/auth/adapters";
 import type { AppRole } from "@/services/auth/roles";
 
+// Start the existing authenticated restore while the dashboard route modules load.
+let initialSession: Promise<MeResponse | null> | undefined;
+export function preloadDashboardSession() {
+  if (hasSessionHint() && authAdapter.kind === "api") {
+    initialSession ??= authAdapter.restore().catch(() => null);
+  }
+}
+
 type Status = "loading" | "authenticated" | "unauthenticated";
 
 /** The signed-in person. `appRole` is set by providers that know it (dummy auth). */
@@ -65,12 +73,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   // Restore the session on first load.
   React.useEffect(() => {
     let cancelled = false;
-    authAdapter
-      .restore()
-      .catch(() => null)
-      .then((data) => {
-        if (!cancelled) apply(data);
-      });
+    const restore = initialSession ?? authAdapter.restore().catch(() => null);
+    void restore.then(data => {
+      if (!cancelled) {
+        initialSession = undefined;
+        apply(data);
+      }
+    });
     return () => {
       cancelled = true;
     };

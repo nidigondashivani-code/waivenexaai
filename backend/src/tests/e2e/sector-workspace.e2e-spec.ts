@@ -101,6 +101,8 @@ describe('Sector workspace (e2e, in-memory Prisma)', () => {
     for (const path of ['/agents', '/profiles', '/knowledge']) {
       expect((await f.http.get(v(path)).set(support).expect(200)).body.total).toBe(0);
     }
+    expect((await f.http.get(v('/agents/options')).set(support).expect(200)).body.items).toEqual([]);
+    expect((await f.http.get(v('/agents/summary')).set(support).expect(200)).body.total).toBe(0);
     await f.http.get(v(`/agents/${agentId}`)).set(support).expect(404);
     await f.http.patch(v(`/agents/${agentId}`)).set(support).send({ name: 'Mine now' }).expect(404);
     await f.http.delete(v(`/agents/${agentId}`)).set(support).expect(404);

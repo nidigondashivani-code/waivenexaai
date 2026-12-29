@@ -18,9 +18,9 @@ export function useVoiceApi() {
       organizationId,
       permissions,
       api: {
-        get: <T>(path: string, query?: Record<string, unknown>) => api.get<T>(p(path), query),
-        post: <T>(path: string, body?: object | FormData) => api.post<T>(p(path), b(body)),
-        patch: <T>(path: string, body: object) => api.patch<T>(p(path), b(body)),
+        get: <T>(path: string, query?: Record<string, unknown>, signal?: AbortSignal) => api.get<T>(p(path), query, { signal }),
+        post: <T>(path: string, body?: object | FormData, signal?: AbortSignal) => api.post<T>(p(path), b(body), signal),
+        patch: <T>(path: string, body: object, signal?: AbortSignal) => api.patch<T>(p(path), b(body), signal),
         put: <T>(path: string, body: object) => api.put<T>(p(path), b(body)),
         delete: <T = { success: boolean }>(path: string, query?: Record<string, unknown>) => api.delete<T>(p(path), query),
         upload: <T>(path: string, file: File, fields?: Record<string, string | undefined>) => api.upload<T>(p(path), file, fields),

@@ -7,7 +7,7 @@ import type { VoiceSectors } from "@/features/voice-platform/shared/models/types
 /** The departments the signed-in person builds agents for, with what each one already has. */
 export function useSectors() {
   const { api, key } = useVoiceApi();
-  return useQuery({ queryKey: key("sectors"), queryFn: () => api.get<VoiceSectors>("/sectors"), staleTime: 30_000 });
+  return useQuery({ queryKey: key("sectors"), queryFn: ({ signal }) => api.get<VoiceSectors>("/sectors", undefined, signal), staleTime: 30_000 });
 }
 
 /** Owners may switch any agent, voice or knowledge source off (a presentation hint: the API enforces it). */

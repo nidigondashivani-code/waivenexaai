@@ -2104,6 +2104,8 @@ model VoiceAgent {
   generations      VoiceGeneration[]
 
   @@index([organizationId, status])
+  @@index([organizationId, name, id])
+  @@index([organizationId, updatedAt(sort: Desc), id])
   @@index([departmentId])
   @@map("voice_agents")
 }

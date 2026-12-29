@@ -1,5 +1,5 @@
 import * as React from "react";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useApiMutation } from "@/shared/services/hooks/use-api-mutation";
 import type { ListQuery, Paginated } from "@/shared/models/types";
 import { useVoiceApi } from "@/features/voice-platform/shared/services/api";
@@ -19,8 +19,8 @@ export function useCalls(query: CallListQuery) {
   const { api, key } = useVoiceApi();
   return useQuery({
     queryKey: key("calls", "list", query),
-    queryFn: () => api.get<Paginated<VoiceCall>>("/calls", query as Record<string, unknown>),
-    placeholderData: keepPreviousData,
+    queryFn: ({ signal }) => api.get<Paginated<VoiceCall>>("/calls", query as Record<string, unknown>, signal),
+    placeholderData: (data, previous) => previous?.queryKey[0] === key()[0] ? data : undefined,
   });
 }
 
@@ -28,9 +28,9 @@ export function useCall(id: string | null) {
   const { api, key } = useVoiceApi();
   return useQuery({
     queryKey: key("calls", "detail", id),
-    queryFn: () => api.get<VoiceCallDetail>(`/calls/${id}`),
+    queryFn: ({ signal }) => api.get<VoiceCallDetail>(`/calls/${id}`, undefined, signal),
     enabled: !!id,
-    refetchInterval: 10_000,
+    refetchInterval: ({ state }) => state.data && ["SCHEDULED", "QUEUED", "RINGING", "IN_PROGRESS"].includes(state.data.status) ? 10_000 : false,
   });
 }
 
@@ -39,14 +39,14 @@ export function useLiveBoard() {
   const { api, key } = useVoiceApi();
   return useQuery({
     queryKey: key("calls", "live"),
-    queryFn: () => api.get<LiveCallBoard>("/calls/live"),
+    queryFn: ({ signal }) => api.get<LiveCallBoard>("/calls/live", undefined, signal),
     refetchInterval: 5_000,
   });
 }
 
-export function useCallEngineConfig() {
+export function useCallEngineConfig(enabled = true) {
   const { api, key } = useVoiceApi();
-  return useQuery({ queryKey: key("calls", "config"), queryFn: () => api.get<CallEngineConfig>("/calls/config") });
+  return useQuery({ queryKey: key("calls", "config"), enabled, queryFn: ({ signal }) => api.get<CallEngineConfig>("/calls/config", undefined, signal) });
 }
 
 export function useCallMutations() {
@@ -89,8 +89,19 @@ export function useCallMutations() {
 export function useNow(ms = 1000) {
   const [now, setNow] = React.useState(() => Date.now());
   React.useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), ms);
-    return () => clearInterval(t);
+    let timer: number | undefined;
+    const update = () => {
+      window.clearInterval(timer);
+      if (document.hidden) return;
+      setNow(Date.now());
+      timer = window.setInterval(() => setNow(Date.now()), ms);
+    };
+    document.addEventListener("visibilitychange", update);
+    update();
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", update);
+    };
   }, [ms]);
   return now;
 }

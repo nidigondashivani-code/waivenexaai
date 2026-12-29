@@ -1,6 +1,5 @@
 import * as React from "react";
 import { useRouter, Link } from "@/shared/controllers/router";
-import { motion, useReducedMotion } from "framer-motion";
 import {
   Button,
   Card,
@@ -27,7 +26,7 @@ import { StatWidget } from "@/shared/views/components/display";
 import { useCan } from "@/shared/services/hooks/use-organization";
 import { useDebouncedValue } from "@/shared/services/hooks/use-debounced-value";
 import { AgentAvatarTile, AgentStatusBadge, PreviewButton, VoicePage, AGENT_TEMPLATES, formatPercent, templateLabel, type AgentTemplate, type VoiceAgent } from "@/features/voice-platform/shared";
-import { useAgentMutations, useAgents } from "@/features/voice-platform/agents/services/api";
+import { useAgentMutations, useAgents, useAgentSummary } from "@/features/voice-platform/agents/services/api";
 import { AGENT_STATUSES } from "@/features/voice-platform/agents/models/constants";
 import { DisabledBadge, EnabledMenuItem } from "@/features/voice-platform/sectors/views/components/enabled-control";
 import { ChannelIcons, TemplateIcon } from "@/features/voice-platform/agents/views/components/agent-icons";
@@ -41,18 +40,24 @@ export function VoiceAgentsPage() {
   const [template, setTemplate] = React.useState(ALL);
   const [sort, setSort] = React.useState("status");
   const debounced = useDebouncedValue(search, 250);
+  const [page, setPage] = React.useState(1);
   const query = {
-    page: 1,
-    pageSize: 100,
+    page,
+    pageSize: 24,
     search: debounced || undefined,
     status: status === ALL ? undefined : status,
     template: template === ALL ? undefined : template,
     sort,
     order: sort === "updatedAt" ? "desc" : "asc",
   };
-  const { data, isLoading, error, refetch } = useAgents(query);
-  const overall = useAgents({ page: 1, pageSize: 100 });
+  const { data, isLoading, isPlaceholderData, error, refetch } = useAgents(query);
   const filtered = !!(debounced || status !== ALL || template !== ALL);
+  const needsSummary = filtered || page > 1 || !!(data && data.total > data.items.length);
+  const overall = useAgentSummary(needsSummary);
+  const summary = React.useMemo(() => needsSummary ? overall.data : data && summarize(data.items), [needsSummary, overall.data, data]);
+  React.useEffect(() => {
+    if (data && !isPlaceholderData && page > 1 && !data.items.length) setPage(Math.max(1, data.pageCount));
+  }, [data, page, isPlaceholderData]);
 
   return (
     <VoicePage
@@ -67,7 +72,7 @@ export function VoiceAgentsPage() {
         ) : undefined
       }
     >
-      <Summary agents={overall.data?.items} loading={overall.isLoading} />
+      {needsSummary && overall.isError ? <ErrorState error={overall.error} onRetry={() => void overall.refetch()} /> : <Summary summary={summary} />}
       {canCreate && <TemplateGallery />}
 
       <section aria-labelledby="agents-heading" className="grid gap-4">
@@ -78,12 +83,12 @@ export function VoiceAgentsPage() {
           <div className="grid grid-cols-1 min-[375px]:grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
             <SearchInput
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => { setSearch(e.target.value); setPage(1); }}
               placeholder="Search agents…"
               aria-label="Search agents"
               className="min-[375px]:col-span-2 sm:w-56"
             />
-            <Select value={status} onValueChange={setStatus}>
+            <Select value={status} onValueChange={(value) => { setStatus(value); setPage(1); }}>
               <SelectTrigger className="w-full sm:w-36" aria-label="Filter by status">
                 <SelectValue />
               </SelectTrigger>
@@ -96,7 +101,7 @@ export function VoiceAgentsPage() {
                 ))}
               </SelectContent>
             </Select>
-            <Select value={template} onValueChange={setTemplate}>
+            <Select value={template} onValueChange={(value) => { setTemplate(value); setPage(1); }}>
               <SelectTrigger className="w-full sm:w-48" aria-label="Filter by template">
                 <SelectValue />
               </SelectTrigger>
@@ -109,7 +114,7 @@ export function VoiceAgentsPage() {
                 ))}
               </SelectContent>
             </Select>
-            <Select value={sort} onValueChange={setSort}>
+            <Select value={sort} onValueChange={(value) => { setSort(value); setPage(1); }}>
               <SelectTrigger className="col-span-2 w-full sm:w-40" aria-label="Sort agents">
                 <SelectValue />
               </SelectTrigger>
@@ -166,10 +171,17 @@ export function VoiceAgentsPage() {
           />
         ) : (
           <div className="grid grid-cols-1 gap-4 @2xl/workspace:grid-cols-2 @6xl/workspace:grid-cols-3">
-            {data.items.map((a, i) => (
-              <AgentCard key={a.id} agent={a} index={i} />
+            {data.items.map((a) => (
+              <AgentCard key={a.id} agent={a} />
             ))}
           </div>
+        )}
+        {data && data.pageCount > 1 && (
+          <nav className="flex items-center justify-end gap-3" aria-label="Agent pages" aria-busy={isPlaceholderData}>
+            <Button variant="outline" disabled={page === 1 || isPlaceholderData} onClick={() => setPage(page - 1)}>Previous</Button>
+            <span role="status">{isPlaceholderData ? "Loading..." : `Page ${page} of ${data.pageCount}`}</span>
+            <Button variant="outline" disabled={page >= data.pageCount || isPlaceholderData} onClick={() => setPage(page + 1)}>Next</Button>
+          </nav>
         )}
       </section>
     </VoicePage>
@@ -178,8 +190,18 @@ export function VoiceAgentsPage() {
 
 /* ------------------------------------------------------------------ summary */
 
-function Summary({ agents, loading }: { agents: VoiceAgent[] | undefined; loading: boolean }) {
-  if (loading || !agents) {
+function summarize(agents: VoiceAgent[]) {
+  const live = agents.filter((a) => a.status === "PUBLISHED").length;
+  const callsToday = agents.reduce((n, a) => n + a.stats.callsToday, 0);
+  const withCalls = agents.filter((a) => a.stats.totalCalls > 0);
+  const success = withCalls.length ? withCalls.reduce((n, a) => n + a.stats.successRate, 0) / withCalls.length : 0;
+  const rated = agents.filter((a) => a.stats.csat > 0);
+  const csat = rated.length ? rated.reduce((n, a) => n + a.stats.csat, 0) / rated.length : 0;
+  return { total: agents.length, called: withCalls.length, live, callsToday, success, csat };
+}
+
+function Summary({ summary }: { summary: ReturnType<typeof summarize> | undefined }) {
+  if (!summary) {
     return (
       <div className="grid grid-cols-1 gap-3 @xl/workspace:grid-cols-2 @5xl/workspace:grid-cols-4" aria-busy="true">
         {Array.from({ length: 4 }, (_, i) => (
@@ -188,16 +210,11 @@ function Summary({ agents, loading }: { agents: VoiceAgent[] | undefined; loadin
       </div>
     );
   }
-  const live = agents.filter((a) => a.status === "PUBLISHED").length;
-  const callsToday = agents.reduce((n, a) => n + a.stats.callsToday, 0);
-  const withCalls = agents.filter((a) => a.stats.totalCalls > 0);
-  const success = withCalls.length ? withCalls.reduce((n, a) => n + a.stats.successRate, 0) / withCalls.length : 0;
-  const rated = agents.filter((a) => a.stats.csat > 0);
-  const csat = rated.length ? rated.reduce((n, a) => n + a.stats.csat, 0) / rated.length : 0;
+  const { live, total, called, callsToday, success, csat } = summary;
   const items = [
-    { label: "Live agents", value: `${live}`, hint: `of ${agents.length} agents`, icon: <Rocket /> },
+    { label: "Live agents", value: `${live}`, hint: `of ${total} agents`, icon: <Rocket /> },
     { label: "Calls today", value: callsToday.toLocaleString(), hint: "across all agents", icon: <Activity /> },
-    { label: "Success rate", value: withCalls.length ? formatPercent(success) : "—", hint: "completed or transferred", icon: <FlaskConical /> },
+    { label: "Success rate", value: called ? formatPercent(success) : "—", hint: "completed or transferred", icon: <FlaskConical /> },
     { label: "Avg CSAT", value: csat ? csat.toFixed(1) : "—", hint: "out of 5", icon: <Smile /> },
   ];
   return (
@@ -211,8 +228,7 @@ function Summary({ agents, loading }: { agents: VoiceAgent[] | undefined; loadin
 
 /* ---------------------------------------------------------------- templates */
 
-function TemplateGallery() {
-  const reduce = useReducedMotion();
+const TemplateGallery = React.memo(function TemplateGallery() {
   const templates = AGENT_TEMPLATES.filter((t) => t.value !== "custom");
   return (
     <section aria-labelledby="templates-heading" className="grid gap-3">
@@ -228,8 +244,8 @@ function TemplateGallery() {
         </Button>
       </div>
       <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
-        {templates.map((t, i) => (
-          <motion.li key={t.value} initial={reduce ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03, duration: 0.25 }}>
+        {templates.map((t) => (
+          <li key={t.value}>
             <Link
               href={`${routes.voice.newAgent}?template=${t.value}`}
               className="group flex h-full flex-col gap-2 rounded-2xl border border-border bg-card p-3.5 shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/30"
@@ -242,17 +258,16 @@ function TemplateGallery() {
                 <span className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">{t.description}</span>
               </span>
             </Link>
-          </motion.li>
+          </li>
         ))}
       </ul>
     </section>
   );
-}
+});
 
 /* --------------------------------------------------------------------- card */
 
-function AgentCard({ agent: a, index }: { agent: VoiceAgent; index: number }) {
-  const reduce = useReducedMotion();
+const AgentCard = React.memo(function AgentCard({ agent: a }: { agent: VoiceAgent }) {
   const router = useRouter();
   const confirm = useConfirm();
   const canCreate = useCan("voice:create");
@@ -280,10 +295,7 @@ function AgentCard({ agent: a, index }: { agent: VoiceAgent; index: number }) {
   ];
 
   return (
-    <motion.article
-      initial={reduce ? false : { opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: Math.min(index, 8) * 0.04, duration: 0.28, ease: [0.2, 0, 0, 1] }}
+    <article
       className={cn(
         "group relative flex min-w-0 flex-col gap-4 rounded-2xl border border-border bg-card p-5 shadow-sm transition-[transform,box-shadow,border-color] duration-200 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-lg",
         busy && "opacity-70",
@@ -408,6 +420,6 @@ function AgentCard({ agent: a, index }: { agent: VoiceAgent; index: number }) {
           <span className="shrink-0">v{a.version}</span>
         </span>
       </footer>
-    </motion.article>
+    </article>
   );
-}
+});

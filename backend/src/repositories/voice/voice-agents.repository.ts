@@ -31,12 +31,28 @@ export class VoiceAgentsRepository {
     return Promise.all([
       this.prisma.voiceAgent.findMany({
         where,
-        orderBy: sortArgs(q, ['name', 'createdAt', 'updatedAt', 'status'] as const, 'updatedAt'),
+        orderBy: [sortArgs(q, ['name', 'createdAt', 'updatedAt', 'status'] as const, 'updatedAt'), { id: 'asc' }],
         skip: (q.page - 1) * q.pageSize,
         take: q.pageSize,
       }),
       this.prisma.voiceAgent.count({ where }),
     ]);
+  }
+
+  options(organizationId: string, q: AgentListQueryDto) {
+    return this.prisma.voiceAgent.findMany({
+      where: { organizationId, ...visibleWhere() },
+      select: { id: true, name: true, role: true, template: true, status: true, avatar: true },
+      orderBy: [{ name: 'asc' }, { id: 'asc' }],
+      skip: (q.page - 1) * q.pageSize, take: q.pageSize,
+    });
+  }
+
+  summaryPage(organizationId: string, cursor?: string) {
+    return this.prisma.voiceAgent.findMany({
+      where: { organizationId, ...visibleWhere(), ...(cursor && { id: { gt: cursor } }) },
+      select: { id: true, status: true }, orderBy: { id: 'asc' }, take: 500,
+    });
   }
 
   organizationName(organizationId: string) {

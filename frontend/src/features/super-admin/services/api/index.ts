@@ -198,18 +198,20 @@ export interface AdminPaymentRow {
   invoiceNumber: string | null;
 }
 
-export function useAdminDashboard() {
+export function useAdminDashboard(enabled = true) {
   return useQuery({
+    enabled,
     queryKey: ["admin", "dashboard"],
     queryFn: () => request<AdminDashboardResponse>("/admin/dashboard"),
   });
 }
 
-export function useAdminOrganizations(search = "") {
+export function useAdminOrganizations(search = "", enabled = true) {
   const qs = search ? `?search=${encodeURIComponent(search)}` : "";
   return useQuery({
+    enabled,
     queryKey: ["admin", "organizations", search],
-    queryFn: () => request<{ items: AdminOrgRow[]; total: number }>(`/admin/organizations${qs}`),
+    queryFn: ({ signal }) => request<{ items: AdminOrgRow[]; total: number }>(`/admin/organizations${qs}`, { signal }),
   });
 }
 
@@ -221,16 +223,18 @@ export function useAdminOrganizationDetail(id: string | null) {
   });
 }
 
-export function useAdminUsers(search = "") {
+export function useAdminUsers(search = "", enabled = true) {
   const qs = search ? `?search=${encodeURIComponent(search)}` : "";
   return useQuery({
+    enabled,
     queryKey: ["admin", "users", search],
-    queryFn: () => request<{ items: AdminUserRow[]; total: number }>(`/admin/users${qs}`),
+    queryFn: ({ signal }) => request<{ items: AdminUserRow[]; total: number }>(`/admin/users${qs}`, { signal }),
   });
 }
 
-export function useAdminSubscriptions() {
+export function useAdminSubscriptions(enabled = true) {
   return useQuery({
+    enabled,
     queryKey: ["admin", "subscriptions"],
     queryFn: () => request<{ items: AdminSubscriptionRow[]; total: number }>("/admin/subscriptions"),
   });
@@ -251,8 +255,9 @@ export function useAdminPayments(page: number, pageSize = 25) {
   });
 }
 
-export function useAdminCredits() {
+export function useAdminCredits(enabled = true) {
   return useQuery({
+    enabled,
     queryKey: ["admin", "credits"],
     queryFn: () =>
       request<{
@@ -262,15 +267,17 @@ export function useAdminCredits() {
   });
 }
 
-export function useAdminFeatures() {
+export function useAdminFeatures(enabled = true) {
   return useQuery({
+    enabled,
     queryKey: ["admin", "features"],
     queryFn: () => request<{ features: AdminFeatureRow[] }>("/admin/features"),
   });
 }
 
-export function useAdminAuditLogs() {
+export function useAdminAuditLogs(enabled = true) {
   return useQuery({
+    enabled,
     queryKey: ["admin", "audit-logs"],
     queryFn: () =>
       request<{ items: { id: string; action: string; module: string; resourceType: string; ipAddress?: string | null; createdAt: string }[] }>("/admin/audit-logs"),

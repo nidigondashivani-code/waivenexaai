@@ -34,8 +34,8 @@ const TABS = [
 type Tab = (typeof TABS)[number]["value"];
 
 /** Call-engine settings draft with dirty tracking (shared by the three settings tabs). */
-function useConfigDraft() {
-  const { data, isLoading, error, refetch } = useCallEngineConfig();
+function useConfigDraft(enabled: boolean) {
+  const { data, isLoading, error, refetch } = useCallEngineConfig(enabled);
   const { saveConfig } = useCallMutations();
   const [draft, setDraft] = React.useState<CallEngineConfig | null>(null);
   const dirty = !!draft && !!data && JSON.stringify(draft) !== JSON.stringify(data);
@@ -68,7 +68,7 @@ export function CallEnginePage() {
   const [simulateOpen, setSimulateOpen] = React.useState(false);
   const [outboundOpen, setOutboundOpen] = React.useState(false);
   const [transfer, setTransfer] = React.useState<{ id: string; customer: string } | null>(null);
-  const config = useConfigDraft();
+  const config = useConfigDraft(["routing", "hours", "settings"].includes(tab));
 
   const setParams = React.useCallback(
     (changes: Record<string, string | null>) => {

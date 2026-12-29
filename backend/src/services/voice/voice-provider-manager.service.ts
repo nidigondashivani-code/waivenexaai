@@ -118,11 +118,9 @@ export class VoiceProviderManager {
 
   /** Provider by id or by key ("elevenlabs"). */
   async findByIdOrKey(organizationId: string, idOrKey: string): Promise<ProviderRow> {
-    await this.ensureProviders(organizationId);
-    const isKey = /^[a-z]+$/.test(idOrKey);
-    const row = isKey
-      ? await this.providers.findByKey(organizationId, keyToDb(idOrKey as VoiceProviderKey))
-      : await this.providers.findById(organizationId, idOrKey);
+    const providers = await this.ensureProviders(organizationId);
+    const key = /^[a-z]+$/.test(idOrKey) ? keyToDb(idOrKey as VoiceProviderKey) : undefined;
+    const row = providers.find(provider => key ? provider.key === key : provider.id === idOrKey);
     if (!row) throw voiceError(404, 'VOICE_PROVIDER_NOT_FOUND', 'Voice provider not found.');
     return row;
   }

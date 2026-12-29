@@ -1,3 +1,6 @@
+import { useQueryClient } from "@tanstack/react-query";
+import { profileOptions } from "@/features/voice-platform/shared/views/components/pickers";
+import { useVoiceApi } from "@/features/voice-platform/shared/services/api";
 import * as React from "react";
 import { usePathname, useRouter, useSearchParams, Link, dynamic } from "@/shared/controllers/router";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
@@ -61,6 +64,9 @@ export function AgentBuilderPage({ agentId }: { agentId?: string }) {
       </VoicePage>
     );
   }
+  if (!agentId && sectors.isError && !sectors.data) {
+    return <VoicePage title="Voice agent" icon="Bot"><ErrorState error={sectors.error} onRetry={() => void sectors.refetch()} /></VoicePage>;
+  }
   if (agentId && (error || !agent)) {
     return (
       <VoicePage title="Voice agent" icon="Bot">
@@ -73,6 +79,15 @@ export function AgentBuilderPage({ agentId }: { agentId?: string }) {
 
 function Builder({ agent, canEdit, sectors }: { agent: VoiceAgent | undefined; canEdit: boolean; sectors: VoiceSectors | undefined }) {
   const reduce = useReducedMotion();
+  const client = useQueryClient();
+  const voice = useVoiceApi();
+  const writing = React.useRef(false);
+  const mounted = React.useRef(false);
+  React.useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
+  const [opening, setOpening] = React.useState(false);
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -102,7 +117,7 @@ function Builder({ agent, canEdit, sectors }: { agent: VoiceAgent | undefined; c
       return false;
     },
   });
-  const saving = m.create.isPending || m.update.isPending;
+  const saving = opening || m.create.isPending || m.update.isPending;
 
   // Keep the newest server copy of the agent (tests, status, version) without discarding edits.
   React.useEffect(() => {
@@ -147,18 +162,31 @@ function Builder({ agent, canEdit, sectors }: { agent: VoiceAgent | undefined; c
 
   /** Saves the current step; resolves to the saved agent or null on failure. */
   const saveStep = async (wizardStep?: number): Promise<VoiceAgent | null> => {
+    if (writing.current) return null;
+    writing.current = true;
     try {
+      if (wizardStep === 2 && !agent) {
+        void client.prefetchQuery(profileOptions(voice));
+        void import("./builder/steps-identity").catch(() => undefined);
+      }
       if (!agent) {
         const created = await m.create.mutateAsync({ ...sliceOf(form, 1), name: form.name.trim(), wizardStep });
+        if (!mounted.current) return null;
+        // Keep both controls locked until the new record route replaces this form.
+        setOpening(true);
         return created;
       }
       const body = { ...(dirty ? sliceOf(form, step) : {}), ...(wizardStep ? { wizardStep } : {}) };
       if (!Object.keys(body).length) return agent;
       const updated = await m.update.mutateAsync({ id: agent.id, body });
+      if (!mounted.current) return null;
       applySaved(updated);
       return updated;
     } catch {
+      writing.current = false;
       return null;
+    } finally {
+      if (agent) writing.current = false;
     }
   };
 
@@ -189,12 +217,12 @@ function Builder({ agent, canEdit, sectors }: { agent: VoiceAgent | undefined; c
     }
     const result = await saveStep();
     if (!result) return focusFirstError();
-    toast.success(agent?.status === "PUBLISHED" ? "Changes saved — the live agent uses them now" : "Draft saved");
+    if (agent) toast.success(agent.status === "PUBLISHED" ? "Changes saved — the live agent uses them now" : "Draft saved");
     if (!agent) router.replace(`${routes.voice.agent(result.id)}?step=1`);
   };
 
   const goTo = async (n: number) => {
-    if (n === step) return;
+    if (saving || n === step) return;
     if (agent && canEdit && dirty && step <= 8) {
       const result = await saveStep();
       if (!result) return;
@@ -319,9 +347,9 @@ function Builder({ agent, canEdit, sectors }: { agent: VoiceAgent | undefined; c
                 initial={reduce ? false : { opacity: 0, x: 16 }}
                 animate={{ opacity: 1, x: 0 }}
                 exit={reduce ? undefined : { opacity: 0, x: -16 }}
-                transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }}
+                transition={{ duration: 0.1, ease: [0.2, 0, 0, 1] }}
               >
-                <fieldset disabled={!canEdit && step <= 8} className="min-w-0">
+                <fieldset disabled={saving || (!canEdit && step <= 8)} className="min-w-0">
                   <legend className="sr-only">{meta.title}</legend>
                   {content}
                 </fieldset>
@@ -330,19 +358,20 @@ function Builder({ agent, canEdit, sectors }: { agent: VoiceAgent | undefined; c
           </div>
 
           <div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-between gap-2 rounded-b-2xl border-t border-border bg-card/95 px-4 py-3 backdrop-blur sm:px-6">
+            <span className="sr-only" role="status">{opening ? "Opening draft" : saving ? "Saving agent" : ""}</span>
             <Button type="button" variant="ghost" leftIcon={<ArrowLeft />} onClick={back} disabled={saving}>
               {step === 1 ? "Cancel" : "Back"}
             </Button>
             <div className="flex flex-wrap items-center gap-2">
               {canEdit && step <= 8 && (
-                <Button type="button" variant="outline" leftIcon={<Save />} onClick={() => void saveDraft()} disabled={saving || (!!agent && !dirty)} loading={saving && !m.create.isPending && !m.update.variables?.body.wizardStep}>
+                <Button type="button" variant="outline" leftIcon={<Save />} onClick={() => void saveDraft()} disabled={saving || unassigned || (!!agent && !dirty)} loading={saving && !m.create.isPending && !m.update.variables?.body.wizardStep}>
                   <span className="hidden sm:inline">{agent?.status === "PUBLISHED" ? "Save changes" : "Save draft"}</span>
                   <span className="sm:hidden">Save</span>
                 </Button>
               )}
               {step < 10 && (
-                <Button type="button" rightIcon={<ArrowRight />} onClick={() => void next()} loading={saving && (!!m.create.isPending || !!m.update.variables?.body.wizardStep)} disabled={saving}>
-                  {step === 9 ? "Review & publish" : step === 1 && !agent ? "Create draft" : "Next"}
+                <Button type="button" rightIcon={<ArrowRight />} onClick={() => void next()} loading={saving && (!!m.create.isPending || !!m.update.variables?.body.wizardStep)} disabled={saving || unassigned}>
+                  {opening ? "Opening draft..." : m.create.isPending ? "Creating draft..." : step === 9 ? "Review & publish" : step === 1 && !agent ? "Create draft" : "Next"}
                 </Button>
               )}
             </div>

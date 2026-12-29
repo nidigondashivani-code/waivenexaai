@@ -30,11 +30,13 @@ const key = (orgId: string) => `wn_active_ws:${orgId}`;
  * `useActiveWorkspace()` to scope their data; the Foundation itself is organization-wide.
  */
 export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
-  const { active: org } = useActiveOrganization();
+  const { active: org, permissions } = useActiveOrganization();
   const organizationId = org.organization.id;
+  const canRead = permissions.has("workspace:read");
   const { data, isLoading } = useQuery({
+    enabled: canRead,
     queryKey: qk(organizationId, "workspaces", "switcher"),
-    queryFn: () => orgApi(organizationId).get<{ workspaces: WorkspaceItem[] }>("/workspaces"),
+    queryFn: ({ signal }) => orgApi(organizationId).get<{ workspaces: WorkspaceItem[] }>("/workspaces", undefined, { signal }),
     staleTime: 60_000,
   });
   const [activeId, setActiveId] = React.useState<string | null>(null);
@@ -42,7 +44,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     setActiveId(localStorage.getItem(key(organizationId)));
   }, [organizationId]);
 
-  const workspaces = React.useMemo(() => (data?.workspaces ?? []).filter((w) => w.status !== "ARCHIVED"), [data]);
+  const workspaces = React.useMemo(() => canRead ? (data?.workspaces ?? []).filter((w) => w.status !== "ARCHIVED") : [], [canRead, data]);
   const active = workspaces.find((w) => w.id === activeId) ?? workspaces[0] ?? null;
 
   const switchTo = React.useCallback(

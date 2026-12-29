@@ -71,7 +71,7 @@ export function sliceOf(form: AgentForm, step: number): VoiceAgentInput {
 }
 
 export const isDirty = (form: AgentForm, saved: AgentForm | null, step: number) =>
-  !saved || (STEP_FIELDS[step] ?? []).some((k) => JSON.stringify(form[k]) !== JSON.stringify(saved[k]));
+  !saved || (STEP_FIELDS[step] ?? []).some((k) => form[k] !== saved[k] && JSON.stringify(form[k]) !== JSON.stringify(saved[k]));
 
 const URL_RE = /^https?:\/\/[^\s/$.?#][^\s]*$/i;
 const DOMAIN_RE = /^(?!-)[a-z0-9-]+(\.[a-z0-9-]+)+$/i;

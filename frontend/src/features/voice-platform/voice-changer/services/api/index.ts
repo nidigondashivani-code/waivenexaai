@@ -15,7 +15,7 @@ export function usePresets() {
   const { api, key } = useVoiceApi();
   return useQuery({
     queryKey: key("changer", "presets"),
-    queryFn: () => api.get<Paginated<VoiceChangerPreset>>("/changer/presets", { pageSize: 200 }),
+    queryFn: ({ signal }) => api.get<Paginated<VoiceChangerPreset>>("/changer/presets", { pageSize: 200 }, signal),
     select: (d) => d.items,
   });
 }

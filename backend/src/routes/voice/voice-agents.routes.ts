@@ -17,6 +17,10 @@ export function voiceAgentsRoutes(controller: VoiceAgentsController, { rateLimit
     validateQuery(AgentListQueryDto),
     controller.list,
   );
+  router.get('/summary', rateLimit('voiceAgents.list'), authenticate, requirePermissions('voice:read'),
+    uuidParams('organizationId'), controller.summary);
+  router.get('/options', rateLimit('voiceAgents.list'), authenticate, requirePermissions('voice:read'),
+    uuidParams('organizationId'), validateQuery(AgentListQueryDto), controller.options);
   router.post(
     '/',
     rateLimit('voiceAgents.create'),

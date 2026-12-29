@@ -37,12 +37,12 @@ export class AgentDraftsService {
   ) {}
 
   async save({ organizationId, userId }: Caller, input: unknown, id?: string, copied?: Attached) {
-    if (!id) await this.planAccess?.assertCanAdd(organizationId, 'agents');
     const { knowledge, workflow, ...fields } = parseDraft(input, !id);
+    if (!id) await this.planAccess?.assertCanAdd(organizationId, 'agents');
     const { sourceIds, ...options } = knowledge ?? {};
     const { workflowId, ...workflowConfig } = workflow ?? {};
     const sources = [...new Set(sourceIds)];
-    const { after, before, agentId } = await this.uow.run(async tx => {
+    const { after, before, row } = await this.uow.run(async tx => {
       const missing = (field: string) => voiceError(400, 'VALIDATION_FAILED', 'Unknown organization resource: ' + field);
       const current = id ? await this.repo.findForUpdate(organizationId, id, tx) : null;
       if (id && !current) throw voiceError(404, 'VOICE_AGENT_NOT_FOUND', 'Agent not found.');
@@ -72,16 +72,18 @@ export class AgentDraftsService {
             personality: {}, languages: {}, knowledge: {}, memory: {}, workflowConfig: {}, deployment: {},
             ...data, name: fields.name!,
           }, tx);
-      if (knowledge) await this.repo.replaceKnowledge(row.id, sources, tx);
+      if (knowledge && (!current ? sources.length > 0 : newSources.length > 0 || sources.length !== attached.sourceIds.length)) {
+        await this.repo.replaceKnowledge(row.id, sources, tx);
+      }
       return {
-        agentId: row.id, after: snapshot(row, knowledge ? sources : attached.sourceIds),
+        row, after: snapshot(row, knowledge ? sources : attached.sourceIds),
         before: current && snapshot(current, attached.sourceIds),
       };
     });
     await this.audit.record(id ? 'UPDATE' : 'CREATE', {
-      module: 'voice', entityType: 'VoiceAgent', entityId: agentId, organizationId, before, after,
+      module: 'voice', entityType: 'VoiceAgent', entityId: row.id, organizationId, before, after,
     });
-    return this.agents.get(organizationId, agentId);
+    return this.agents.savedView(organizationId, row, after.knowledgeSourceIds, !id);
   }
 
   /** An agent the caller may change; one that is only shared with them is refused. */

@@ -51,6 +51,7 @@ let refreshInFlight: Promise<AuthResponse | null> | null = null;
 const listeners = new Set<(auth: AuthResponse | null) => void>();
 
 export const tokenStore = {
+  version: () => sessionVersion,
   get: () => accessToken,
   set(token: string | null) {
     sessionVersion++;

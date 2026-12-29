@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useApiMutation } from "@/shared/services/hooks/use-api-mutation";
 import { useOrg } from "@/shared/services/hooks/use-organization";
 import { retrieveKnowledgeContext } from "@/features/knowledge-platform/services/api";
@@ -21,8 +21,8 @@ export function useKnowledgeSources() {
   const { api, key } = useVoiceApi();
   return useQuery({
     queryKey: key("knowledge", "list"),
-    queryFn: () => api.get<Paginated<VoiceKnowledgeSource>>("/knowledge", { page: 1, pageSize: 100, sort: "name", order: "asc" }),
-    placeholderData: keepPreviousData,
+    queryFn: ({ signal }) => api.get<Paginated<VoiceKnowledgeSource>>("/knowledge", { page: 1, pageSize: 100, sort: "name", order: "asc" }, signal),
+    placeholderData: (data, previous) => previous?.queryKey[0] === key()[0] ? data : undefined,
   });
 }
 

@@ -1,3 +1,4 @@
+import type { AgentOption } from "@/features/voice-platform/shared/views/components/pickers";
 import * as React from "react";
 import { dynamic } from "@/shared/controllers/router";
 import {
@@ -20,7 +21,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { AlertTriangle, BookOpen, Bot, Database, Layers, Link2, MoreHorizontal, Plus, RefreshCw, Search, Trash2, Upload } from "lucide-react";
 import { MountOnOpen } from "@/shared/views/components/lazy";
 import { EmptyCard, ErrorState, StatWidget, TimeAgo, formatNumber, useCan, useConfirm, useDebouncedValue } from "@/shared";
-import { AgentAvatarTile, KNOWLEDGE_TYPES, VoicePage, useAgentOptions, type KnowledgeSourceType, type VoiceAgent, type VoiceKnowledgeSource } from "@/features/voice-platform/shared";
+import { AgentAvatarTile, KNOWLEDGE_TYPES, VoicePage, useAgentOptions, type KnowledgeSourceType, type VoiceKnowledgeSource } from "@/features/voice-platform/shared";
 import { useKnowledgeMutations, useKnowledgeSources } from "@/features/voice-platform/knowledge/services/api";
 import { useSectors } from "@/features/voice-platform/sectors/services/api";
 import { DisabledBadge, EnabledMenuItem } from "@/features/voice-platform/sectors/views/components/enabled-control";
@@ -51,8 +52,8 @@ function SourceStatus({ status }: { status: VoiceKnowledgeSource["status"] }) {
   );
 }
 
-function AgentStack({ ids, agents }: { ids: string[]; agents: Map<string, VoiceAgent> }) {
-  const list = ids.map((id) => agents.get(id)).filter((a): a is VoiceAgent => !!a);
+function AgentStack({ ids, agents }: { ids: string[]; agents: Map<string, AgentOption> }) {
+  const list = ids.map((id) => agents.get(id)).filter((a): a is AgentOption => !!a);
   if (!list.length) return <span className="text-xs text-muted-foreground">No agents connected</span>;
   const shown = list.slice(0, 4);
   return (
@@ -81,7 +82,7 @@ function SourceCard({
   onConnect,
 }: {
   source: VoiceKnowledgeSource;
-  agents: Map<string, VoiceAgent>;
+  agents: Map<string, AgentOption>;
   index: number;
   onSearch: () => void;
   onConnect: () => void;

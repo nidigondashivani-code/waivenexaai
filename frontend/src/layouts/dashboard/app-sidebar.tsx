@@ -38,8 +38,10 @@ function lockedBadge(href: string, caps: PlanCapabilities | null | undefined): s
   return null;
 }
 
-function NavLink({ item, pathname, router }: { item: NavItem; pathname: string; router: AppRouter }) {
-  const { data: caps } = usePlanCapabilities();
+function NavLink({ item, pathname, router, caps }: { item: NavItem; pathname: string; router: AppRouter; caps: PlanCapabilities | null | undefined }) {
+  const hover = React.useRef<number | undefined>(undefined);
+  const cancel = React.useCallback(() => window.clearTimeout(hover.current), []);
+  React.useEffect(() => cancel, [cancel, item.href]);
   const badge = lockedBadge(item.href, caps);
   return (
     <SidebarMenuItem>
@@ -47,7 +49,12 @@ function NavLink({ item, pathname, router }: { item: NavItem; pathname: string; 
         <Link
           href={item.href}
           prefetch={false}
-          onPointerEnter={() => router.prefetch(item.href)}
+          onPointerEnter={(event) => {
+            cancel();
+            if (event.pointerType === "mouse") hover.current = window.setTimeout(() => router.prefetch(item.href), 100);
+          }}
+          onPointerLeave={cancel}
+          onPointerCancel={cancel}
           onFocus={() => router.prefetch(item.href)}
         >
           <SiteIcon name={item.icon} />
@@ -132,6 +139,7 @@ export function AppSidebar() {
   const inKnowledge = isKnowledgePath(pathname);
   const inPlatform = inVoice || inKnowledge;
   // Locked organization (no usable subscription): only the pages that still open are listed.
+  const { data: caps } = usePlanCapabilities();
   const { locked } = useDashboardLock();
   const sections = locked
     ? [{ id: "subscription", label: "Subscription", items: [upgradeItem, ...visibleNav(permissions, role, dashboardNav).flatMap((s) => s.items).filter((i) => isAllowedWhileLocked(i.href))] }]
@@ -164,7 +172,7 @@ export function AppSidebar() {
         {inPlatform && !locked && (
           <SidebarGroup>
             <SidebarMenu>
-              <NavLink item={back} pathname={pathname} router={router} />
+              <NavLink item={back} pathname={pathname} router={router} caps={caps} />
             </SidebarMenu>
           </SidebarGroup>
         )}
@@ -173,7 +181,7 @@ export function AppSidebar() {
             <SidebarGroupLabel>{section.label}</SidebarGroupLabel>
             <SidebarMenu>
               {section.items.map((item) => (
-                <NavLink key={item.href} item={item} pathname={pathname} router={router} />
+                <NavLink key={item.href} item={item} pathname={pathname} router={router} caps={caps} />
               ))}
             </SidebarMenu>
           </SidebarGroup>
@@ -183,7 +191,7 @@ export function AppSidebar() {
       <SidebarFooter>
         <SidebarMenu>
           {footer.map((item) => (
-            <NavLink key={item.href} item={item} pathname={pathname} router={router} />
+            <NavLink key={item.href} item={item} pathname={pathname} router={router} caps={caps} />
           ))}
           <LogoutItem />
         </SidebarMenu>

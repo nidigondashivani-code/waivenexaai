@@ -3,11 +3,12 @@ import { useOrg, qk } from "@/shared";
 import type { DashboardOverview } from "@/features/dashboard/models/types";
 
 /** The dashboard overview (server caches it for 30 s; refreshed every minute while open). */
-export function useDashboardOverview() {
+export function useDashboardOverview(enabled = true) {
   const { organizationId, api } = useOrg();
   return useQuery({
     queryKey: qk(organizationId, "dashboard", "overview"),
-    queryFn: () => api.get<DashboardOverview>("/dashboard/overview"),
+    enabled,
+    queryFn: ({ signal }) => api.get<DashboardOverview>("/dashboard/overview", undefined, { signal }),
     staleTime: 30_000,
     refetchInterval: 60_000,
   });
@@ -20,12 +21,12 @@ export interface EmployeeDashboardData {
 }
 
 /** Personal analytics only; the API scopes this response to the authenticated employee. */
-export function useEmployeeDashboard(enabled: boolean) {
+export function useEmployeeDashboard(enabled: boolean, userId: string | undefined) {
   const { organizationId, api } = useOrg();
   return useQuery({
-    queryKey: qk(organizationId, "dashboard", "employee"),
-    queryFn: () => api.get<EmployeeDashboardData>("/analytics/me", { range: "monthly" }),
-    enabled,
+    queryKey: qk(organizationId, "dashboard", "employee", userId),
+    queryFn: ({ signal }) => api.get<EmployeeDashboardData>("/analytics/me", { range: "monthly" }, { signal }),
+    enabled: enabled && !!userId,
     staleTime: 30_000,
   });
 }

@@ -26,6 +26,14 @@ export class VoiceAgentsController {
     return reply(res, 200, await this.agents.list(organizationId, q));
   };
 
+  summary = async (req: Request, res: Response): Promise<void> => {
+    return reply(res, 200, await this.agents.summary(pathParam(req, 'organizationId')));
+  };
+
+  options = async (req: Request, res: Response): Promise<void> => {
+    return reply(res, 200, await this.agents.options(pathParam(req, 'organizationId'), validatedQuery<AgentListQueryDto>(req)));
+  };
+
   create = async (req: Request, res: Response): Promise<void> => {
     const organizationId = pathParam(req, 'organizationId');
     const input: unknown = req.body;
