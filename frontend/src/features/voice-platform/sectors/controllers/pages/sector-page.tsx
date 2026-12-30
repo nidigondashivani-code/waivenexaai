@@ -50,7 +50,11 @@ export function SectorWorkspacePage() {
   const pathname = usePathname();
   const requested = useSearchParams().get("department");
   const items = data?.items ?? [];
-  const sector = items.find((s) => s.id === requested) ?? items.find((s) => s.id === data?.defaultSectorId) ?? items[0];
+  const sector =
+    items.find((s) => s.id === requested) ??
+    items.find((s) => s.id === data?.defaultSectorId) ??
+    items.find((s) => s.agents > 0) ??
+    items[0];
 
   return (
     <VoicePage
@@ -66,7 +70,7 @@ export function SectorWorkspacePage() {
             <SelectContent>
               {items.map((s) => (
                 <SelectItem key={s.id} value={s.id}>
-                  {s.name}
+                  {s.name}{s.agents > 0 ? ` (${s.agents})` : ""}
                 </SelectItem>
               ))}
             </SelectContent>
