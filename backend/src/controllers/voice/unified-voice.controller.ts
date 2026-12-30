@@ -68,7 +68,7 @@ export class UnifiedVoiceController {
     reply(res, 200, await this.voices.remove(resolveOrgId(req), pathParam(req, 'id')));
 
   clone = async (req: Request, res: Response): Promise<void> =>
-    reply(res, 200, await this.voices.cloneVoice(resolveOrgId(req), pathParam(req, 'id')));
+    reply(res, 200, await this.voices.cloneVoice(resolveOrgId(req), pathParam(req, 'id'), req.body));
 
   assignAgent = async (req: Request, res: Response): Promise<void> =>
     reply(res, 200, await this.voices.assignToAgents(resolveOrgId(req), pathParam(req, 'id'), req.body));

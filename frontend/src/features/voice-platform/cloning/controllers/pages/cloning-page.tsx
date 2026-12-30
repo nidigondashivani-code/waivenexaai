@@ -2,7 +2,7 @@ import * as React from "react";
 import { Link, dynamic } from "@/shared/controllers/router";
 import { MountOnOpen } from "@/shared/views/components/lazy";
 import { routes } from "@/config/routes";
-import { Alert, Button, Card, SearchInput, Skeleton, Tabs, TabsList, TabsTrigger } from "@wavenexa/ui";
+import { Alert, Button, Card, Checkbox, SearchInput, Skeleton, Tabs, TabsList, TabsTrigger } from "@wavenexa/ui";
 import { AnimatePresence } from "framer-motion";
 import { Gauge, Loader2, Mic, Plus, SearchX, Sparkles, CheckCircle2 } from "lucide-react";
 import { StatWidget } from "@/shared/views/components/display";
@@ -15,6 +15,7 @@ import type { VoiceGender } from "@/features/voice-platform/shared/models/types"
 import { useClones, useCloningCapabilities } from "@/features/voice-platform/cloning/services/api";
 import { CloneCard } from "@/features/voice-platform/cloning/views/components/clone-card";
 import { useUnifiedVoiceMutations, useUnifiedVoices } from "@/features/voice-platform/library/services/unified-api";
+import { useVoiceAgentsForPreset } from "@/features/voice-platform/voice-changer/services/api";
 
 // Overlays are downloaded the first time they open (the create dialog carries the audio recorder).
 const CloneDetailSheet = dynamic(() => import("@/features/voice-platform/cloning/views/components/clone-detail-sheet").then((m) => m.CloneDetailSheet), { loading: () => null });
@@ -156,8 +157,10 @@ export function VoiceCloningPage() {
 
 function CloneFromLibraryBar() {
   const voicesQuery = useUnifiedVoices({ pageSize: 100 });
+  const agentsQuery = useVoiceAgentsForPreset();
   const mutations = useUnifiedVoiceMutations();
   const [sourceId, setSourceId] = React.useState("");
+  const [agentIds, setAgentIds] = React.useState<string[]>([]);
 
   const eligible = React.useMemo(() => {
     const all = voicesQuery.data?.items ?? [];
@@ -171,35 +174,56 @@ function CloneFromLibraryBar() {
       <div>
         <h2 className="text-sm font-bold text-foreground">Clone from Voice Library</h2>
         <p className="text-xs text-muted-foreground">
-          Select a recorded, customized, or imported voice from the Voice Library to create a new cloned voice.
+          Select a source voice and optionally choose which AI Agent(s) should use the cloned voice right away.
         </p>
       </div>
       {eligible.length === 0 ? (
         <p className="text-xs text-muted-foreground">No uncloned voices available in the Voice Library.</p>
       ) : (
-        <div className="flex flex-wrap items-center gap-2">
-          <select
-            aria-label="Select source voice"
-            value={selected?.id ?? ""}
-            onChange={(e) => setSourceId(e.target.value)}
-            className="h-9 min-w-56 rounded-lg border border-input bg-background px-3 text-sm"
-          >
-            {eligible.map((v) => (
-              <option key={v.id} value={v.id}>
-                {v.voiceName} ({v.voiceType} · {v.language})
-              </option>
-            ))}
-          </select>
-          <Button
-            type="button"
-            size="sm"
-            leftIcon={<Sparkles className="size-3.5" />}
-            loading={mutations.cloneVoice.isPending}
-            disabled={!selected}
-            onClick={() => selected && void mutations.cloneVoice.mutateAsync(selected)}
-          >
-            Clone selected voice (15 credits)
-          </Button>
+        <div className="grid gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              aria-label="Select source voice"
+              value={selected?.id ?? ""}
+              onChange={(e) => setSourceId(e.target.value)}
+              className="h-9 min-w-56 rounded-lg border border-input bg-background px-3 text-sm"
+            >
+              {eligible.map((v) => (
+                <option key={v.id} value={v.id}>
+                  {v.voiceName} ({v.voiceType} · {v.language})
+                </option>
+              ))}
+            </select>
+            <Button
+              type="button"
+              size="sm"
+              leftIcon={<Sparkles className="size-3.5" />}
+              loading={mutations.cloneVoice.isPending}
+              disabled={!selected}
+              onClick={() => selected && void mutations.cloneVoice.mutateAsync({ voice: selected, agentIds })}
+            >
+              Clone selected voice (15 credits)
+            </Button>
+          </div>
+          {(agentsQuery.data ?? []).length > 0 && (
+            <div className="flex flex-wrap items-center gap-3 text-xs">
+              <span className="font-medium text-muted-foreground">Assign cloned voice to agent:</span>
+              {(agentsQuery.data ?? []).map((a) => {
+                const checked = agentIds.includes(a.id);
+                return (
+                  <label key={a.id} className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-border px-2.5 py-1">
+                    <Checkbox
+                      checked={checked}
+                      onCheckedChange={(v) =>
+                        setAgentIds((prev) => (v ? [...prev, a.id] : prev.filter((id) => id !== a.id)))
+                      }
+                    />
+                    <span className="font-medium text-foreground">{a.name}</span>
+                  </label>
+                );
+              })}
+            </div>
+          )}
         </div>
       )}
     </Card>

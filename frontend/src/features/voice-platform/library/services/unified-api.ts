@@ -91,9 +91,9 @@ export function useUnifiedVoiceMutations() {
       invalidate,
       success: (_r, v) => `Deleted "${v.voiceName}"`,
     }),
-    cloneVoice: useApiMutation<UnifiedVoiceAsset, UnifiedVoiceAsset>({
-      mutationFn: (v) => api.post(`/../voices/${v.id}/clone`),
-      invalidate: [...invalidate, ["voice", organizationId, "clones"]],
+    cloneVoice: useApiMutation<{ voice: UnifiedVoiceAsset; agentIds?: string[] }, UnifiedVoiceAsset>({
+      mutationFn: ({ voice, agentIds }) => api.post(`/../voices/${voice.id}/clone`, agentIds?.length ? { agentIds } : {}),
+      invalidate: [...invalidate, ["voice", organizationId, "clones"], ["voice", organizationId, "agents"], ["voice", organizationId, "changer", "agents"]],
       success: (v) => `Cloned "${v.voiceName}" (15 credits)`,
     }),
     assignAgents: useApiMutation<{ id: string; agentIds: string[]; replaceExisting?: boolean }, UnifiedVoiceAsset>({

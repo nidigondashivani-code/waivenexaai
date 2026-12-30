@@ -395,7 +395,9 @@ export class UnifiedVoiceService {
     return { deleted: true, id };
   }
 
-  async cloneVoice(organizationId: string, id: string) {
+  async cloneVoice(organizationId: string, id: string, raw?: unknown) {
+    const parsedBody = z.object({ agentIds: z.array(z.string().uuid()).max(50).optional() }).safeParse(raw ?? {});
+    const agentIds = parsedBody.success ? (parsedBody.data.agentIds ?? []) : [];
     const existing = await this.prisma.voice.findFirst({
       where: { id, organizationId },
       include: { provider: true },
@@ -483,6 +485,9 @@ export class UnifiedVoiceService {
     });
 
     await this.logActivity(organizationId, 'VOICE_CLONED', clonedId, { voiceName: clonedName, sourceVoiceId: existing.id, providerVoiceId: clonedProviderVoiceId });
+    if (agentIds.length > 0) {
+      await this.assignToAgents(organizationId, clonedId, { agentIds });
+    }
     return this.get(organizationId, clonedId);
   }
 

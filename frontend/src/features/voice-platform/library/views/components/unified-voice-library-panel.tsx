@@ -185,7 +185,7 @@ export function UnifiedVoiceLibraryPanel({
                           variant="outline"
                           leftIcon={<Sparkles className="size-3.5" />}
                           loading={mutations.cloneVoice.isPending}
-                          onClick={() => void mutations.cloneVoice.mutateAsync(v)}
+                          onClick={() => void mutations.cloneVoice.mutateAsync({ voice: v })}
                         >
                           Clone
                         </Button>
