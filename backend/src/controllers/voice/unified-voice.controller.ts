@@ -77,11 +77,12 @@ export class UnifiedVoiceController {
     reply(res, 200, await this.voices.activity(resolveOrgId(req)));
 
   streamAudio = async (req: Request, res: Response): Promise<void> => {
+    const organizationId = resolveOrgId(req);
     const id = pathParam(req, 'id');
-    await this.voices.get(resolveOrgId(req), id);
-    const stored = this.voices.getAudioBuffer(id);
+    await this.voices.get(organizationId, id);
+    const stored = await this.voices.getAudioBuffer(organizationId, id);
     if (!stored) {
-      res.status(404).json({ message: 'Audio file is no longer in memory cache.', code: 'AUDIO_NOT_FOUND' });
+      res.status(404).json({ message: 'Audio file is not available for this recording.', code: 'AUDIO_NOT_FOUND' });
       return;
     }
     res.setHeader('Content-Type', stored.mimeType);

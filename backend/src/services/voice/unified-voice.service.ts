@@ -140,11 +140,16 @@ export class UnifiedVoiceService {
     const providerVoiceId = `gavox_${voiceType.toLowerCase()}_${id.slice(0, 8)}`;
     const cleanName = (input.voiceName?.trim() || file?.originalname?.replace(/\.[^.]+$/, '') || `${voiceType} Voice ${new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}`).slice(0, 120);
 
+    let audioDataUrl: string | null = null;
     if (file?.buffer) {
-      audioBufferStore.set(id, { buffer: file.buffer, mimeType: file.mimetype || 'audio/webm', fileName: file.originalname || `${id}.webm` });
+      const mime = file.mimetype || 'audio/webm';
+      audioBufferStore.set(id, { buffer: file.buffer, mimeType: mime, fileName: file.originalname || `${id}.webm` });
       if (audioBufferStore.size > 200) {
         const oldest = audioBufferStore.keys().next().value;
         if (oldest) audioBufferStore.delete(oldest);
+      }
+      if (file.size <= 2 * 1024 * 1024) {
+        audioDataUrl = `data:${mime};base64,${file.buffer.toString('base64')}`;
       }
     }
 
@@ -159,6 +164,7 @@ export class UnifiedVoiceService {
       cloneStatus: voiceType === 'Cloned' ? 'READY' : 'NOT_CLONED',
       providerName: provider.name,
       originalAudioUrl: file ? `/api/v1/organizations/${organizationId}/voices/${id}/audio` : null,
+      audioDataUrl,
       processedAudioUrl: null,
       assignedAgentIds: [] as string[],
     };
@@ -206,8 +212,20 @@ export class UnifiedVoiceService {
     return this.get(organizationId, voice.id);
   }
 
-  getAudioBuffer(id: string) {
-    return audioBufferStore.get(id) ?? null;
+  async getAudioBuffer(organizationId: string, id: string) {
+    const cached = audioBufferStore.get(id);
+    if (cached) return cached;
+    const row = await this.prisma.voice.findFirst({ where: { id, organizationId }, select: { name: true, labels: true } });
+    const labels = (row?.labels && typeof row.labels === 'object' && !Array.isArray(row.labels) ? row.labels : {}) as Record<string, unknown>;
+    const dataUrl = typeof labels.audioDataUrl === 'string' ? labels.audioDataUrl : null;
+    if (!dataUrl) return null;
+    const match = /^data:([^;]+);base64,(.+)$/.exec(dataUrl);
+    if (!match) return null;
+    return {
+      buffer: Buffer.from(match[2]!, 'base64'),
+      mimeType: match[1]!,
+      fileName: `${row?.name || id}.webm`,
+    };
   }
 
   async list(

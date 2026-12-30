@@ -162,12 +162,44 @@ export class VoiceSpeechService {
   /** Complete audio for `dto.text` (any length up to VOICE_TTS_MAX_CHARS). */
   async synthesize(caller: Caller, dto: SpeechDto, opts: { kind?: GenerationKind; signal?: AbortSignal; maxChars?: number } = {}): Promise<SynthesisOutcome> {
     const target = await this.resolve(caller.organizationId, dto);
+    const outputFormat = dto.outputFormat ?? target.provider.outputFormat;
+    const model = dto.model ?? target.provider.model;
+
+    // For locally recorded/customized voices, return stored recorded audio if available, or fall back to a synced provider voice.
+    let activeProviderVoiceId = target.voice.providerVoiceId;
+    if (activeProviderVoiceId.startsWith('gavox_') || activeProviderVoiceId.startsWith('el_clone_')) {
+      const labels = (target.voice.row?.labels && typeof target.voice.row.labels === 'object' && !Array.isArray(target.voice.row.labels)
+        ? target.voice.row.labels
+        : {}) as Record<string, unknown>;
+      const dataUrl = typeof labels.audioDataUrl === 'string' ? labels.audioDataUrl : null;
+      if (dataUrl) {
+        const match = /^data:([^;]+);base64,(.+)$/.exec(dataUrl);
+        if (match) {
+          const audio = Buffer.from(match[2]!, 'base64');
+          return {
+            audio,
+            contentType: match[1]!,
+            characters: dto.text.length,
+            latencyMs: 0,
+            totalMs: 0,
+            retries: 0,
+            chunks: 1,
+            generationId: null,
+            target,
+            outputFormat,
+            model,
+          };
+        }
+      }
+      const fallback = await this.library.list(caller.organizationId, null, { page: 1, pageSize: 10 } as never).catch(() => null);
+      const syncedVoice = fallback?.items?.find((v) => !v.providerVoiceId.startsWith('gavox_') && !v.providerVoiceId.startsWith('el_clone_'));
+      if (syncedVoice) activeProviderVoiceId = syncedVoice.providerVoiceId;
+    }
+
     this.requireLive(target);
     if (opts.kind !== 'PREVIEW') await this.usage.assertCredits(caller.organizationId);
     const { text, chunks } = this.prepare(target, dto.text, opts.maxChars ?? this.config.get('VOICE_TTS_MAX_CHARS'));
     const row = target.provider;
-    const outputFormat = dto.outputFormat ?? row.outputFormat;
-    const model = dto.model ?? row.model;
     const started = Date.now();
     const parts: Buffer[] = [];
     let latencyMs = 0;
@@ -179,7 +211,7 @@ export class VoiceSpeechService {
         const res = await this.manager.execute(
           row,
           'tts',
-          (p) => p.textToSpeech({ text: chunks[i]!, providerVoiceId: target.voice.providerVoiceId, settings: target.settings, language: target.language, model, outputFormat, signal: opts.signal, ...this.context(chunks, i) }),
+          (p) => p.textToSpeech({ text: chunks[i]!, providerVoiceId: activeProviderVoiceId, settings: target.settings, language: target.language, model, outputFormat, signal: opts.signal, ...this.context(chunks, i) }),
           { signal: opts.signal },
         );
         if (i === 0) latencyMs = res.value.latencyMs;
