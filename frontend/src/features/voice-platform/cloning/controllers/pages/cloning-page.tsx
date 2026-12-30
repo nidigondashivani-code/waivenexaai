@@ -6,10 +6,17 @@ import {
   Alert,
   Button,
   Card,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
   DropdownMenu,
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuTrigger,
+  Input,
   SearchInput,
   Skeleton,
   Tabs,
@@ -17,7 +24,7 @@ import {
   TabsTrigger,
 } from "@wavenexa/ui";
 import { AnimatePresence } from "framer-motion";
-import { ChevronDown, Gauge, Loader2, Mic, Plus, SearchX, Sparkles, CheckCircle2 } from "lucide-react";
+import { ChevronDown, Gauge, Loader2, Mic, Pencil, Plus, SearchX, Sparkles, CheckCircle2, Trash2 } from "lucide-react";
 import { StatWidget } from "@/shared/views/components/display";
 import { EmptyCard, ErrorState } from "@/shared/views/components/states";
 import { useCan } from "@/shared/services/hooks/use-organization";
@@ -174,6 +181,9 @@ function CloneFromLibraryBar() {
   const mutations = useUnifiedVoiceMutations();
   const [sourceId, setSourceId] = React.useState("");
   const [agentIds, setAgentIds] = React.useState<string[]>([]);
+  const [editingOpen, setEditingOpen] = React.useState(false);
+  const [editName, setEditName] = React.useState("");
+  const [editLang, setEditLang] = React.useState("en-US");
 
   const eligible = React.useMemo(() => {
     const all = voicesQuery.data?.items ?? [];
@@ -181,6 +191,13 @@ function CloneFromLibraryBar() {
   }, [voicesQuery.data?.items]);
 
   const selected = eligible.find((v) => v.id === sourceId) ?? eligible[0] ?? null;
+
+  const openEdit = () => {
+    if (!selected) return;
+    setEditName(selected.voiceName);
+    setEditLang(selected.language || "en-US");
+    setEditingOpen(true);
+  };
 
   return (
     <Card className="grid gap-3 p-4">
@@ -250,8 +267,66 @@ function CloneFromLibraryBar() {
           >
             Clone selected voice (15 credits)
           </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            leftIcon={<Pencil className="size-3.5" />}
+            disabled={!selected}
+            onClick={openEdit}
+          >
+            Edit
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            leftIcon={<Trash2 className="size-3.5 text-destructive" />}
+            loading={mutations.deleteVoice.isPending}
+            disabled={!selected}
+            onClick={async () => {
+              if (!selected) return;
+              await mutations.deleteVoice.mutateAsync(selected);
+              setSourceId("");
+            }}
+          >
+            Delete
+          </Button>
         </div>
       )}
+
+      <Dialog open={editingOpen} onOpenChange={setEditingOpen}>
+        <DialogContent size="sm">
+          <DialogHeader>
+            <DialogTitle>Edit Voice</DialogTitle>
+            <DialogDescription>Rename or update language for this voice before cloning.</DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-3">
+            <Input value={editName} onChange={(e) => setEditName(e.target.value)} placeholder="Voice name" />
+            <Input value={editLang} onChange={(e) => setEditLang(e.target.value)} placeholder="Language (e.g. en-US)" />
+          </div>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setEditingOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              loading={mutations.updateVoice.isPending}
+              disabled={!selected || !editName.trim()}
+              onClick={async () => {
+                if (!selected) return;
+                await mutations.updateVoice.mutateAsync({
+                  id: selected.id,
+                  body: { voiceName: editName.trim(), language: editLang.trim() || "en-US" },
+                });
+                setEditingOpen(false);
+              }}
+            >
+              Save changes
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </Card>
   );
 }
