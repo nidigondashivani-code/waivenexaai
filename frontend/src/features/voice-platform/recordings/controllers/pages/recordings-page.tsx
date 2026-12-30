@@ -1,7 +1,7 @@
 import * as React from "react";
 import { useRouter, Link } from "@/shared/controllers/router";
 import { Badge, Button, Card, Skeleton, Spinner, Stagger, StaggerItem, cn } from "@wavenexa/ui";
-import { Clock, Disc3, Download, ExternalLink, HardDrive, Play, ShieldCheck, Trash2 } from "lucide-react";
+import { Clock, Disc3, Download, ExternalLink, Play, ShieldCheck, Trash2 } from "lucide-react";
 import { routes } from "@/config/routes";
 import { DataTable, EmptyCard, TimeAgo, formatBytes, formatDate, useCan, useConfirm, useIdParam, useListState, type DataTableColumn, type RowAction } from "@/shared";
 import { DemoPill, VoicePage, Waveform, formatDuration, useAgentOptions, type VoiceRecording } from "@/features/voice-platform/shared";
@@ -140,10 +140,9 @@ export function RecordingsPage() {
 
   return (
     <VoicePage title="Recordings" icon="Disc3" description="Call recordings with transcripts, retention and redaction from your voice settings.">
-      <Stagger className="grid grid-cols-1 gap-4 @xl/workspace:grid-cols-2 @5xl/workspace:grid-cols-4">
+      <Stagger className="grid grid-cols-1 gap-4 @xl/workspace:grid-cols-2 @5xl/workspace:grid-cols-3">
         <SummaryTile label="Recordings" icon={Disc3} loading={summary.isLoading} value={s?.count.toLocaleString()} hint={s ? (s.recordingEnabled ? "Recording is on" : "Recording is off") : undefined} />
         <SummaryTile label="Total minutes" icon={Clock} loading={summary.isLoading} value={s?.minutes.toLocaleString()} hint="Of recorded calls" />
-        <SummaryTile label="Storage" icon={HardDrive} loading={summary.isLoading} value={s ? formatBytes(s.bytes) : null} hint={s ? `${s.format.toUpperCase()} · stereo` : undefined} />
         <SummaryTile
           label="Retention"
           icon={ShieldCheck}
