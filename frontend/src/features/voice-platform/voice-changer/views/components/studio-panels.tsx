@@ -1,8 +1,7 @@
 import * as React from "react";
 import { Alert, Badge, Button, Card, Checkbox, Input, Textarea } from "@wavenexa/ui";
-import { Bot, History, MessageSquare, Play, RefreshCw, Sparkles, Trash2, Volume2, X } from "lucide-react";
+import { Bot, MessageSquare, Play, RefreshCw, Sparkles, Volume2, X } from "lucide-react";
 import { SectionCard } from "@/shared/views/components/display";
-import { formatDateTime } from "@/shared";
 import { formatDuration } from "@/features/voice-platform/shared/services/utils/format";
 import type { VoiceChangerPreset, VoiceChangerSettings } from "@/features/voice-platform/shared/models/types";
 import {
@@ -12,24 +11,6 @@ import {
   type AudioAnalysisResult,
   type PreviewGenerationResult,
 } from "@/features/voice-platform/voice-changer/services/api";
-
-interface VersionSnapshot {
-  id: string;
-  label: string;
-  createdAt: string;
-  settings: VoiceChangerSettings;
-}
-
-const VERSIONS_KEY = "gavox_vc_versions_v1";
-
-function loadVersions(): VersionSnapshot[] {
-  try {
-    const raw = localStorage.getItem(VERSIONS_KEY);
-    return raw ? (JSON.parse(raw) as VersionSnapshot[]) : [];
-  } catch {
-    return [];
-  }
-}
 
 function MetricBar({ label, value }: { label: string; value: number }) {
   return (
@@ -133,7 +114,6 @@ export function TestConversationCard({
 
 export function VoiceStudioWorkspace({
   settings,
-  onApplySettings,
   selectedPreset,
   analysis,
   analyzing,
@@ -145,7 +125,6 @@ export function VoiceStudioWorkspace({
   creditsUsed,
 }: {
   settings: VoiceChangerSettings;
-  onApplySettings: (s: VoiceChangerSettings) => void;
   selectedPreset: VoiceChangerPreset | null;
   analysis: AudioAnalysisResult | null;
   analyzing: boolean;
@@ -167,23 +146,11 @@ export function VoiceStudioWorkspace({
   const [selectedAgentIds, setSelectedAgentIds] = React.useState<string[]>([]);
   const [assignPresetId, setAssignPresetId] = React.useState<string>("");
 
-  const [versions, setVersions] = React.useState<VersionSnapshot[]>(() => loadVersions());
-  const [compareId, setCompareId] = React.useState<string | null>(null);
-
   React.useEffect(() => {
     if (!assignPresetId && (selectedPreset?.id || presets.data?.[0]?.id)) {
       setAssignPresetId(selectedPreset?.id ?? presets.data?.[0]?.id ?? "");
     }
   }, [assignPresetId, selectedPreset, presets.data]);
-
-  const persistVersions = (next: VersionSnapshot[]) => {
-    setVersions(next);
-    try {
-      localStorage.setItem(VERSIONS_KEY, JSON.stringify(next.slice(0, 20)));
-    } catch {
-      /* storage quota ignored */
-    }
-  };
 
   const handleGeneratePreview = async () => {
     setPreviewError(null);
@@ -203,18 +170,6 @@ export function VoiceStudioWorkspace({
       setPreviewError((err as Error).message || "Preview generation failed.");
     }
   };
-
-  const saveVersionSnapshot = () => {
-    const snap: VersionSnapshot = {
-      id: `${Date.now()}`,
-      label: `v${versions.length + 1} · ${settings.tone} (${settings.pitch > 0 ? "+" : ""}${settings.pitch} st)`,
-      createdAt: new Date().toISOString(),
-      settings: { ...settings },
-    };
-    persistVersions([snap, ...versions]);
-  };
-
-  const compared = versions.find((v) => v.id === compareId) ?? null;
 
   return (
     <div className="grid gap-6">
@@ -409,57 +364,6 @@ export function VoiceStudioWorkspace({
             <p className="text-xs text-muted-foreground">No AI agents created yet. Create an AI agent first to assign a voice preset.</p>
           )}
         </div>
-      </SectionCard>
-
-      {/* Version History */}
-      <SectionCard
-        title="Version history"
-        description="Save snapshots of your settings, compare changes, or restore any previous version."
-        action={
-          <Button type="button" size="sm" variant="outline" leftIcon={<History />} onClick={saveVersionSnapshot}>
-            Save version
-          </Button>
-        }
-      >
-          {versions.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No versions saved yet.</p>
-          ) : (
-            <div className="grid gap-2">
-              {versions.map((v) => (
-                <div key={v.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border px-3 py-2 text-xs">
-                  <div>
-                    <p className="font-semibold text-foreground">{v.label}</p>
-                    <p className="text-muted-foreground">{formatDateTime(v.createdAt)}</p>
-                  </div>
-                  <div className="flex items-center gap-1">
-                    <Button type="button" size="sm" variant="ghost" onClick={() => setCompareId(compareId === v.id ? null : v.id)}>
-                      {compareId === v.id ? "Hide diff" : "Compare"}
-                    </Button>
-                    <Button type="button" size="sm" variant="outline" onClick={() => onApplySettings(v.settings)}>
-                      Restore
-                    </Button>
-                    <Button
-                      type="button"
-                      size="icon"
-                      variant="ghost"
-                      aria-label="Delete version"
-                      onClick={() => persistVersions(versions.filter((x) => x.id !== v.id))}
-                    >
-                      <Trash2 className="size-3.5" />
-                    </Button>
-                  </div>
-                </div>
-              ))}
-              {compared && (
-                <div className="mt-2 rounded-lg bg-muted/40 p-2.5 text-xs">
-                  <p className="font-semibold">Comparing current vs {compared.label}:</p>
-                  <p className="mt-1 text-muted-foreground">
-                    Pitch: {settings.pitch} vs {compared.settings.pitch} · Speed: {settings.speed}× vs {compared.settings.speed}× · Tone: {settings.tone} vs {compared.settings.tone}
-                  </p>
-                </div>
-              )}
-            </div>
-          )}
       </SectionCard>
     </div>
   );

@@ -495,10 +495,6 @@ export function VoiceChangerPage() {
 
           <VoiceStudioWorkspace
             settings={settings}
-            onApplySettings={(next) => {
-              setSettings(next);
-              setPresetId(null);
-            }}
             selectedPreset={(presetsQuery.data ?? []).find((p) => p.id === presetId) ?? null}
             analysis={analysis}
             analyzing={studio.analyzeAudio.isPending}
