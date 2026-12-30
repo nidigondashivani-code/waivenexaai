@@ -96,9 +96,21 @@ export function TestingStep({ agent, canEdit }: { agent: VoiceAgent; canEdit: bo
 
   const playKey = `agent-convo-${agent.id}`;
   const playingConvo = player.activeKey === playKey && player.status !== "idle";
-  const playConversation = () => {
+  const playConversation = async () => {
     if (!convo?.transcript) return;
-    if (playingConvo) return player.stop();
+    if (playingConvo || isPlaying(playKey)) {
+      player.stop();
+      return;
+    }
+    const agentLine = convo.transcript.find((t) => t.speaker === "agent");
+    if (agent.voiceProfileId && agentLine) {
+      await speak(playKey, {
+        profileId: agent.voiceProfileId,
+        text: convo.transcript.map((t) => t.text).join(" "),
+        agentId: agent.id,
+      });
+      return;
+    }
     player.speakLines(
       playKey,
       convo.transcript.map((t) => ({ text: t.text, gender: t.speaker === "agent" ? gender : customerGender, language: agent.languages.primary })),

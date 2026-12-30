@@ -39,21 +39,28 @@ export function TestChat({ agent }: { agent: VoiceAgent }) {
       const r = await reply.mutateAsync({ id: agent.id, message, history, speak });
       const id = nextId.current++;
       // The same player as every preview: provider audio, or the browser's voice in demo mode.
-      const speech: SpeechResult | undefined =
-        r.audio && voice?.voice
-          ? {
-              mode: r.audio.mode,
-              audioUrl: r.audio.audioUrl,
-              contentType: r.audio.contentType ?? null,
-              text: r.reply,
-              voice: voice.voice,
-              settings: { ...DEFAULT_VOICE_SETTINGS, ...voice.settings },
-              latencyMs: r.audio.latencyMs,
-              characters: r.reply.length,
-              providerKey: r.audio.providerKey,
-              note: r.audio.note,
-            }
-          : undefined;
+      const resolvedVoice = voice?.voice ?? {
+        id: agent.voiceProfileId ?? "default",
+        name: agent.voiceProfile?.name ?? "Agent voice",
+        gender: "neutral" as const,
+        language: agent.languages.primary,
+        accent: "",
+        providerKey: r.audio?.providerKey ?? "elevenlabs",
+      };
+      const speech: SpeechResult | undefined = r.audio
+        ? {
+            mode: r.audio.mode,
+            audioUrl: r.audio.audioUrl,
+            contentType: r.audio.contentType ?? null,
+            text: r.reply,
+            voice: resolvedVoice,
+            settings: { ...DEFAULT_VOICE_SETTINGS, ...(voice?.settings ?? {}) },
+            latencyMs: r.audio.latencyMs,
+            characters: r.reply.length,
+            providerKey: r.audio.providerKey,
+            note: r.audio.note,
+          }
+        : undefined;
       setTurns((t) => [...t, { id, role: "assistant", content: r.reply, sources: r.sources, handoff: r.handoff, speech, note: r.audioError?.message }]);
       if (speech) player.play(`test-chat-${id}`, speech);
     } catch {

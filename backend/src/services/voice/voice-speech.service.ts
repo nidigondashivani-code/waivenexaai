@@ -165,34 +165,39 @@ export class VoiceSpeechService {
     const outputFormat = dto.outputFormat ?? target.provider.outputFormat;
     const model = dto.model ?? target.provider.model;
 
-    // For locally recorded/customized voices, return stored recorded audio if available, or fall back to a synced provider voice.
+    // For locally recorded/customized voices: return stored recorded audio for PREVIEW,
+    // or fall back to a matching synced provider voice when synthesizing dynamic TTS replies.
     let activeProviderVoiceId = target.voice.providerVoiceId;
     if (activeProviderVoiceId.startsWith('gavox_') || activeProviderVoiceId.startsWith('el_clone_')) {
-      const labels = (target.voice.row?.labels && typeof target.voice.row.labels === 'object' && !Array.isArray(target.voice.row.labels)
-        ? target.voice.row.labels
-        : {}) as Record<string, unknown>;
-      const dataUrl = typeof labels.audioDataUrl === 'string' ? labels.audioDataUrl : null;
-      if (dataUrl) {
-        const match = /^data:([^;]+);base64,(.+)$/.exec(dataUrl);
-        if (match) {
-          const audio = Buffer.from(match[2]!, 'base64');
-          return {
-            audio,
-            contentType: match[1]!,
-            characters: dto.text.length,
-            latencyMs: 0,
-            totalMs: 0,
-            retries: 0,
-            chunks: 1,
-            generationId: null,
-            target,
-            outputFormat,
-            model,
-          };
+      if (opts.kind === 'PREVIEW') {
+        const labels = (target.voice.row?.labels && typeof target.voice.row.labels === 'object' && !Array.isArray(target.voice.row.labels)
+          ? target.voice.row.labels
+          : {}) as Record<string, unknown>;
+        const dataUrl = typeof labels.audioDataUrl === 'string' ? labels.audioDataUrl : null;
+        if (dataUrl) {
+          const match = /^data:([^;]+);base64,(.+)$/.exec(dataUrl);
+          if (match) {
+            const audio = Buffer.from(match[2]!, 'base64');
+            return {
+              audio,
+              contentType: match[1]!,
+              characters: dto.text.length,
+              latencyMs: 0,
+              totalMs: 0,
+              retries: 0,
+              chunks: 1,
+              generationId: null,
+              target,
+              outputFormat,
+              model,
+            };
+          }
         }
       }
-      const fallback = await this.library.list(caller.organizationId, null, { page: 1, pageSize: 10 } as never).catch(() => null);
-      const syncedVoice = fallback?.items?.find((v) => !v.providerVoiceId.startsWith('gavox_') && !v.providerVoiceId.startsWith('el_clone_'));
+      const fallback = await this.library.list(caller.organizationId, null, { page: 1, pageSize: 30 } as never).catch(() => null);
+      const syncedVoices = (fallback?.items ?? []).filter((v) => !v.providerVoiceId.startsWith('gavox_') && !v.providerVoiceId.startsWith('el_clone_'));
+      const preferredGender = target.voice.row?.gender;
+      const syncedVoice = syncedVoices.find((v) => preferredGender && v.gender.toUpperCase() === preferredGender) ?? syncedVoices[0];
       if (syncedVoice) activeProviderVoiceId = syncedVoice.providerVoiceId;
     }
 
