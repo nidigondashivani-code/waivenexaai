@@ -2,9 +2,22 @@ import * as React from "react";
 import { Link, dynamic } from "@/shared/controllers/router";
 import { MountOnOpen } from "@/shared/views/components/lazy";
 import { routes } from "@/config/routes";
-import { Alert, Button, Card, Checkbox, SearchInput, Skeleton, Tabs, TabsList, TabsTrigger } from "@wavenexa/ui";
+import {
+  Alert,
+  Button,
+  Card,
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuTrigger,
+  SearchInput,
+  Skeleton,
+  Tabs,
+  TabsList,
+  TabsTrigger,
+} from "@wavenexa/ui";
 import { AnimatePresence } from "framer-motion";
-import { Gauge, Loader2, Mic, Plus, SearchX, Sparkles, CheckCircle2 } from "lucide-react";
+import { ChevronDown, Gauge, Loader2, Mic, Plus, SearchX, Sparkles, CheckCircle2 } from "lucide-react";
 import { StatWidget } from "@/shared/views/components/display";
 import { EmptyCard, ErrorState } from "@/shared/views/components/states";
 import { useCan } from "@/shared/services/hooks/use-organization";
@@ -180,50 +193,59 @@ function CloneFromLibraryBar() {
       {eligible.length === 0 ? (
         <p className="text-xs text-muted-foreground">No uncloned voices available in the Voice Library.</p>
       ) : (
-        <div className="grid gap-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <select
-              aria-label="Select source voice"
-              value={selected?.id ?? ""}
-              onChange={(e) => setSourceId(e.target.value)}
-              className="h-9 min-w-56 rounded-lg border border-input bg-background px-3 text-sm"
-            >
-              {eligible.map((v) => (
-                <option key={v.id} value={v.id}>
-                  {v.voiceName} ({v.voiceType} · {v.language})
-                </option>
-              ))}
-            </select>
-            <Button
-              type="button"
-              size="sm"
-              leftIcon={<Sparkles className="size-3.5" />}
-              loading={mutations.cloneVoice.isPending}
-              disabled={!selected}
-              onClick={() => selected && void mutations.cloneVoice.mutateAsync({ voice: selected, agentIds })}
-            >
-              Clone selected voice (15 credits)
-            </Button>
-          </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            aria-label="Select source voice"
+            value={selected?.id ?? ""}
+            onChange={(e) => setSourceId(e.target.value)}
+            className="h-9 min-w-56 rounded-lg border border-input bg-background px-3 text-sm"
+          >
+            {eligible.map((v) => (
+              <option key={v.id} value={v.id}>
+                {v.voiceName} ({v.voiceType} · {v.language})
+              </option>
+            ))}
+          </select>
           {(agentsQuery.data ?? []).length > 0 && (
-            <div className="flex flex-wrap items-center gap-3 text-xs">
-              <span className="font-medium text-muted-foreground">Assign cloned voice to agent:</span>
-              {(agentsQuery.data ?? []).map((a) => {
-                const checked = agentIds.includes(a.id);
-                return (
-                  <label key={a.id} className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-border px-2.5 py-1">
-                    <Checkbox
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button type="button" size="sm" variant="outline" rightIcon={<ChevronDown className="size-3.5" />}>
+                  {agentIds.length === 0
+                    ? "Assign to agent(s) (optional)"
+                    : agentIds.length === 1
+                      ? (agentsQuery.data ?? []).find((a) => a.id === agentIds[0])?.name ?? "1 agent selected"
+                      : `${agentIds.length} agents selected`}
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start" className="w-64">
+                {(agentsQuery.data ?? []).map((a) => {
+                  const checked = agentIds.includes(a.id);
+                  return (
+                    <DropdownMenuCheckboxItem
+                      key={a.id}
                       checked={checked}
+                      onSelect={(e) => e.preventDefault()}
                       onCheckedChange={(v) =>
                         setAgentIds((prev) => (v ? [...prev, a.id] : prev.filter((id) => id !== a.id)))
                       }
-                    />
-                    <span className="font-medium text-foreground">{a.name}</span>
-                  </label>
-                );
-              })}
-            </div>
+                    >
+                      <span className="truncate">{a.name}</span>
+                    </DropdownMenuCheckboxItem>
+                  );
+                })}
+              </DropdownMenuContent>
+            </DropdownMenu>
           )}
+          <Button
+            type="button"
+            size="sm"
+            leftIcon={<Sparkles className="size-3.5" />}
+            loading={mutations.cloneVoice.isPending}
+            disabled={!selected}
+            onClick={() => selected && void mutations.cloneVoice.mutateAsync({ voice: selected, agentIds })}
+          >
+            Clone selected voice (15 credits)
+          </Button>
         </div>
       )}
     </Card>
