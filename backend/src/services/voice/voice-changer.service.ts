@@ -309,15 +309,46 @@ export class VoiceChangerService {
       where: { organizationId, id: { in: parsed.data.agentIds } },
       select: { id: true, voiceProfileId: true, personality: true },
     });
-    const fallbackProfile =
+    const baseVoice =
       (presetRow.targetVoiceId
-        ? await this.prisma.voiceProfile.findFirst({ where: { organizationId, voiceId: presetRow.targetVoiceId }, select: { id: true } })
+        ? await this.prisma.voice.findFirst({ where: { organizationId, id: presetRow.targetVoiceId }, select: { id: true, language: true } })
         : null) ??
-      (await this.prisma.voiceProfile.findFirst({
+      (await this.prisma.voice.findFirst({
         where: { organizationId },
-        orderBy: [{ isDefault: 'desc' }, { createdAt: 'asc' }],
-        select: { id: true },
+        orderBy: { createdAt: 'desc' },
+        select: { id: true, language: true },
       }));
+
+    let presetProfileId: string | null = null;
+    if (baseVoice) {
+      const profileName = `${presetRow.name} (${presetRow.id.slice(0, 4)})`;
+      const existingProfile = await this.prisma.voiceProfile.findFirst({
+        where: { organizationId, name: profileName },
+        select: { id: true },
+      });
+      if (existingProfile) {
+        await this.prisma.voiceProfile.update({
+          where: { id: existingProfile.id },
+          data: { voiceId: baseVoice.id, settings: presetRow.settings as object },
+        });
+        presetProfileId = existingProfile.id;
+      } else {
+        const createdProfile = await this.prisma.voiceProfile.create({
+          data: {
+            organizationId,
+            voiceId: baseVoice.id,
+            name: profileName,
+            description: presetRow.description,
+            language: baseVoice.language || 'en-US',
+            settings: presetRow.settings as object,
+            createdById: this.actorId(),
+          },
+          select: { id: true },
+        });
+        presetProfileId = createdProfile.id;
+      }
+    }
+
     for (const agent of agents) {
       const p = (agent.personality && typeof agent.personality === 'object' && !Array.isArray(agent.personality)
         ? agent.personality
@@ -325,7 +356,7 @@ export class VoiceChangerService {
       await this.prisma.voiceAgent.update({
         where: { id: agent.id },
         data: {
-          ...(!agent.voiceProfileId && fallbackProfile ? { voiceProfileId: fallbackProfile.id } : {}),
+          ...(presetProfileId ? { voiceProfileId: presetProfileId } : {}),
           personality: {
             ...p,
             voiceChangerPresetId: presetRow.id,
