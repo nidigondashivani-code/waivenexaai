@@ -15,7 +15,7 @@ export class UnifiedVoiceController {
     const created = await this.voices.saveVoiceAsset(resolveOrgId(req), {
       file: req.file,
       voiceName: typeof body.voiceName === 'string' ? body.voiceName : undefined,
-      voiceType: body.voiceType === 'Customized' || body.voiceType === 'Cloned' ? body.voiceType : 'Recorded',
+      voiceType: typeof body.voiceType === 'string' ? body.voiceType.toUpperCase() : 'RECORDED',
       language: typeof body.language === 'string' ? body.language : undefined,
       duration: body.duration ? Number(body.duration) : undefined,
       sampleRate: body.sampleRate ? Number(body.sampleRate) : undefined,

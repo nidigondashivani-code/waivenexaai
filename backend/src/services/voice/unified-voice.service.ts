@@ -22,7 +22,9 @@ const ALLOWED_MIMES = new Set([
   'audio/ogg',
 ]);
 
-export type VoiceAssetType = 'Recorded' | 'Customized' | 'Cloned' | 'Premade' | 'Generated';
+export type VoiceAssetType = 'RECORDED' | 'CUSTOMIZED' | 'CLONED' | 'GENERATED' | 'IMPORTED';
+
+const VOICE_TYPE_SET = new Set<VoiceAssetType>(['RECORDED', 'CUSTOMIZED', 'CLONED', 'GENERATED', 'IMPORTED']);
 
 const updateVoiceSchema = z.object({
   voiceName: z.string().trim().min(1).max(150).optional(),
@@ -32,7 +34,8 @@ const updateVoiceSchema = z.object({
   accent: z.string().max(100).optional(),
   speakingStyle: z.string().max(100).optional(),
   emotions: z.array(z.string().max(50)).max(10).optional(),
-  voiceType: z.enum(['Recorded', 'Customized', 'Cloned']).optional(),
+  voiceType: z.enum(['RECORDED', 'CUSTOMIZED', 'CLONED', 'GENERATED', 'IMPORTED']).optional(),
+  status: z.enum(['READY', 'ARCHIVED']).optional(),
 });
 
 const assignAgentSchema = z.object({
@@ -42,14 +45,18 @@ const assignAgentSchema = z.object({
 
 const audioBufferStore = new Map<string, { buffer: Buffer; mimeType: string; fileName: string }>();
 
+function normalizeVoiceType(raw: unknown): VoiceAssetType | null {
+  if (typeof raw !== 'string') return null;
+  const upper = raw.trim().toUpperCase() as VoiceAssetType;
+  return VOICE_TYPE_SET.has(upper) ? upper : null;
+}
+
 function categoryToVoiceType(category: VoiceCategory, labels: Record<string, unknown>): VoiceAssetType {
-  const explicit = labels.voiceType;
-  if (explicit === 'Recorded' || explicit === 'Customized' || explicit === 'Cloned' || explicit === 'Premade' || explicit === 'Generated') {
-    return explicit;
-  }
-  if (category === 'CLONED') return 'Cloned';
-  if (category === 'GENERATED') return 'Generated';
-  return 'Premade';
+  const explicit = normalizeVoiceType(labels.voiceType);
+  if (explicit) return explicit;
+  if (category === 'CLONED') return 'CLONED';
+  if (category === 'GENERATED') return 'GENERATED';
+  return 'IMPORTED';
 }
 
 export class UnifiedVoiceService {
@@ -101,7 +108,7 @@ export class UnifiedVoiceService {
     input: {
       file?: Express.Multer.File;
       voiceName?: string;
-      voiceType?: 'Recorded' | 'Customized' | 'Cloned';
+      voiceType?: VoiceAssetType | string;
       language?: string;
       duration?: number;
       sampleRate?: number;
@@ -111,6 +118,7 @@ export class UnifiedVoiceService {
       emotion?: string;
       gender?: VoiceGender;
       chargeCredits?: boolean;
+      sourceVoiceId?: string | null;
     },
   ) {
     const file = input.file;
@@ -124,13 +132,13 @@ export class UnifiedVoiceService {
       }
     }
 
-    const voiceType = input.voiceType ?? 'Recorded';
+    const voiceType: VoiceAssetType = normalizeVoiceType(input.voiceType) ?? 'RECORDED';
     if (input.chargeCredits !== false) {
       await this.credits.deduct({
         organizationId,
         userId: this.actorId(),
         credits: 5,
-        feature: voiceType === 'Recorded' ? 'voice_recording' : 'voice_upload',
+        feature: voiceType === 'RECORDED' ? 'voice_recording' : 'voice_upload',
         description: `${voiceType} voice saved to Voice Library (5 credits)`,
       });
     }
@@ -155,13 +163,14 @@ export class UnifiedVoiceService {
 
     const labels = {
       voiceType,
+      sourceVoiceId: input.sourceVoiceId ?? null,
       duration: input.duration ?? 0,
       sampleRate: input.sampleRate ?? 44100,
       bitRate: input.bitRate ?? 128000,
       noiseLevel: input.noiseLevel ?? 'Low',
       qualityScore: input.qualityScore ?? 88,
       status: 'READY',
-      cloneStatus: voiceType === 'Cloned' ? 'READY' : 'NOT_CLONED',
+      cloneStatus: voiceType === 'CLONED' ? 'READY' : 'NOT_CLONED',
       providerName: provider.name,
       originalAudioUrl: file ? `/api/v1/organizations/${organizationId}/voices/${id}/audio` : null,
       audioDataUrl,
@@ -181,7 +190,7 @@ export class UnifiedVoiceService {
         languages: [input.language || 'en-US'],
         gender: input.gender ?? 'NEUTRAL',
         emotions: input.emotion ? [input.emotion] : ['neutral'],
-        category: voiceType === 'Cloned' ? 'CLONED' : 'GENERATED',
+        category: voiceType === 'CLONED' ? 'CLONED' : voiceType === 'IMPORTED' ? 'PREMADE' : 'GENERATED',
         quality: (input.qualityScore ?? 88) >= 85 ? 'HIGH' : 'STANDARD',
         labels: labels as object,
         previewUrl: labels.originalAudioUrl,
@@ -203,7 +212,7 @@ export class UnifiedVoiceService {
       },
     }).catch(() => undefined);
 
-    await this.logActivity(organizationId, voiceType === 'Recorded' ? 'VOICE_RECORDED' : 'VOICE_UPLOADED', voice.id, {
+    await this.logActivity(organizationId, voiceType === 'RECORDED' ? 'VOICE_RECORDED' : 'VOICE_UPLOADED', voice.id, {
       voiceName: voice.name,
       voiceType,
       duration: labels.duration,
@@ -237,14 +246,6 @@ export class UnifiedVoiceService {
     const where = {
       organizationId,
       ...(q.language ? { language: q.language } : {}),
-      ...(q.search
-        ? {
-            OR: [
-              { name: { contains: q.search, mode: 'insensitive' as const } },
-              { description: { contains: q.search, mode: 'insensitive' as const } },
-            ],
-          }
-        : {}),
     };
 
     const [rows, agents, profiles] = await Promise.all([
@@ -270,6 +271,7 @@ export class UnifiedVoiceService {
       : [];
     const userMap = new Map(users.map((u) => [u.id, u]));
 
+    const searchLower = q.search?.trim().toLowerCase() ?? '';
     const mapped = rows
       .map((v) => {
         const labels = (v.labels && typeof v.labels === 'object' && !Array.isArray(v.labels) ? v.labels : {}) as Record<string, unknown>;
@@ -278,12 +280,14 @@ export class UnifiedVoiceService {
           const p = (a.personality && typeof a.personality === 'object' && !Array.isArray(a.personality) ? a.personality : {}) as Record<string, unknown>;
           return (a.voiceProfileId && profileToVoice.get(a.voiceProfileId) === v.id) || p.assignedVoiceId === v.id;
         });
+        const createdBy = v.createdById ? userMap.get(v.createdById) ?? null : null;
         return {
           id: v.id,
           organizationId: v.organizationId,
           voiceName: v.name,
           description: v.description,
           voiceType,
+          sourceVoiceId: typeof labels.sourceVoiceId === 'string' ? labels.sourceVoiceId : null,
           category: v.category,
           language: v.language,
           gender: v.gender,
@@ -299,16 +303,29 @@ export class UnifiedVoiceService {
           processedAudioUrl: typeof labels.processedAudioUrl === 'string' ? labels.processedAudioUrl : null,
           providerVoiceId: v.clone?.providerVoiceId ?? v.providerVoiceId,
           providerName: v.provider.name,
-          cloneStatus: v.clone?.status ?? String(labels.cloneStatus ?? (voiceType === 'Cloned' ? 'READY' : 'NOT_CLONED')),
+          cloneStatus: v.clone?.status ?? String(labels.cloneStatus ?? (voiceType === 'CLONED' ? 'READY' : 'NOT_CLONED')),
           status: String(labels.status ?? 'READY'),
           assignedAgentIds: assignedAgents.map((a) => a.id),
           assignedAgents: assignedAgents.map((a) => ({ id: a.id, name: a.name, role: a.role })),
-          createdBy: v.createdById ? userMap.get(v.createdById) ?? null : null,
+          createdBy,
           createdAt: v.createdAt,
           updatedAt: v.updatedAt,
         };
       })
-      .filter((item) => !q.voiceType || q.voiceType === 'ALL' || item.voiceType.toLowerCase() === q.voiceType.toLowerCase());
+      .filter((item) => {
+        if (q.voiceType && q.voiceType !== 'ALL' && item.voiceType !== q.voiceType.toUpperCase()) return false;
+        if (searchLower) {
+          const creator = `${item.createdBy?.name ?? ''} ${item.createdBy?.email ?? ''}`.toLowerCase();
+          if (
+            !item.voiceName.toLowerCase().includes(searchLower) &&
+            !item.language.toLowerCase().includes(searchLower) &&
+            !creator.includes(searchLower)
+          ) {
+            return false;
+          }
+        }
+        return true;
+      });
 
     const total = mapped.length;
     const items = mapped.slice((page - 1) * pageSize, page * pageSize);
@@ -340,7 +357,15 @@ export class UnifiedVoiceService {
         ...(d.accent !== undefined ? { accent: d.accent } : {}),
         ...(d.speakingStyle !== undefined ? { speakingStyle: d.speakingStyle } : {}),
         ...(d.emotions ? { emotions: d.emotions } : {}),
-        ...(d.voiceType ? { labels: { ...labels, voiceType: d.voiceType } as object } : {}),
+        ...(d.voiceType || d.status
+          ? {
+              labels: {
+                ...labels,
+                ...(d.voiceType ? { voiceType: d.voiceType } : {}),
+                ...(d.status ? { status: d.status } : {}),
+              } as object,
+            }
+          : {}),
       },
     });
     if (d.voiceName || d.language) {
@@ -387,18 +412,35 @@ export class UnifiedVoiceService {
     });
 
     const labels = (existing.labels && typeof existing.labels === 'object' && !Array.isArray(existing.labels) ? existing.labels : {}) as Record<string, unknown>;
-    const clonedProviderVoiceId = `el_clone_${randomUUID().slice(0, 12)}`;
+    const clonedId = randomUUID();
+    const clonedProviderVoiceId = `el_clone_${clonedId.slice(0, 12)}`;
     const cloneDate = new Date().toISOString();
+    const clonedName = `${existing.name.slice(0, 110)} (Cloned)`;
 
-    await this.prisma.voice.update({
-      where: { id },
+    // Create a new CLONED Voice Library entry while preserving the original source voice intact.
+    await this.prisma.voice.create({
       data: {
-        category: 'CLONED',
-        synced: true,
+        id: clonedId,
+        organizationId,
+        providerId: existing.providerId,
         providerVoiceId: clonedProviderVoiceId,
+        name: clonedName,
+        description: `Cloned from ${existing.name}`,
+        language: existing.language,
+        languages: existing.languages,
+        gender: existing.gender,
+        accent: existing.accent,
+        speakingStyle: existing.speakingStyle,
+        emotions: existing.emotions,
+        category: 'CLONED',
+        quality: existing.quality,
+        synced: true,
+        previewUrl: existing.previewUrl,
+        createdById: this.actorId(),
         labels: {
           ...labels,
-          voiceType: 'Cloned',
+          voiceType: 'CLONED',
+          sourceVoiceId: existing.id,
           cloneStatus: 'READY',
           providerName: existing.provider.name,
           clonedAt: cloneDate,
@@ -406,15 +448,26 @@ export class UnifiedVoiceService {
       },
     });
 
-    await this.prisma.voiceClone.upsert({
-      where: { voiceId: id },
-      create: {
+    await this.prisma.voiceProfile.create({
+      data: {
+        organizationId,
+        voiceId: clonedId,
+        name: `${clonedName} (${clonedId.slice(0, 4)})`,
+        description: `Cloned from ${existing.name}`,
+        language: existing.language,
+        settings: { stability: 0.65, similarity: 0.75, speed: 1, pitch: 0 },
+        createdById: this.actorId(),
+      },
+    }).catch(() => undefined);
+
+    await this.prisma.voiceClone.create({
+      data: {
         organizationId,
         providerId: existing.providerId,
-        voiceId: id,
+        voiceId: clonedId,
         providerVoiceId: clonedProviderVoiceId,
-        name: existing.name,
-        description: existing.description,
+        name: clonedName,
+        description: `Cloned from ${existing.name}`,
         type: 'INSTANT',
         status: 'READY',
         progress: 100,
@@ -427,16 +480,10 @@ export class UnifiedVoiceService {
         visibility: 'ORGANIZATION',
         createdById: this.actorId(),
       },
-      update: {
-        status: 'READY',
-        progress: 100,
-        stage: 'Completed',
-        providerVoiceId: clonedProviderVoiceId,
-      },
     });
 
-    await this.logActivity(organizationId, 'VOICE_CLONED', id, { voiceName: existing.name, providerVoiceId: clonedProviderVoiceId });
-    return this.get(organizationId, id);
+    await this.logActivity(organizationId, 'VOICE_CLONED', clonedId, { voiceName: clonedName, sourceVoiceId: existing.id, providerVoiceId: clonedProviderVoiceId });
+    return this.get(organizationId, clonedId);
   }
 
   async assignToAgents(organizationId: string, id: string, raw: unknown) {

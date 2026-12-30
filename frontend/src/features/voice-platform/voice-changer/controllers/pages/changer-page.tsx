@@ -174,7 +174,7 @@ export function VoiceChangerPage() {
       const libForm = new FormData();
       libForm.append("audio", file);
       libForm.append("voiceName", file.name.replace(/\.[^.]+$/, ""));
-      libForm.append("voiceType", isRecorded ? "Recorded" : "Customized");
+      libForm.append("voiceType", isRecorded ? "RECORDED" : "CUSTOMIZED");
       libForm.append("duration", String(checked.metadata.duration));
       libForm.append("sampleRate", String(checked.metadata.sampleRate));
       libForm.append("bitRate", String(checked.metadata.bitRate));

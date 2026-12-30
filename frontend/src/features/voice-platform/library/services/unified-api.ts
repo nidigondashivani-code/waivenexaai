@@ -7,7 +7,8 @@ export interface UnifiedVoiceAsset {
   organizationId: string;
   voiceName: string;
   description: string;
-  voiceType: "Recorded" | "Customized" | "Cloned" | "Premade" | "Generated";
+  voiceType: "RECORDED" | "CUSTOMIZED" | "CLONED" | "GENERATED" | "IMPORTED";
+  sourceVoiceId: string | null;
   category: string;
   language: string;
   gender: "NEUTRAL" | "MALE" | "FEMALE";
@@ -92,7 +93,7 @@ export function useUnifiedVoiceMutations() {
     }),
     cloneVoice: useApiMutation<UnifiedVoiceAsset, UnifiedVoiceAsset>({
       mutationFn: (v) => api.post(`/../voices/${v.id}/clone`),
-      invalidate,
+      invalidate: [...invalidate, ["voice", organizationId, "clones"]],
       success: (v) => `Cloned "${v.voiceName}" (15 credits)`,
     }),
     assignAgents: useApiMutation<{ id: string; agentIds: string[]; replaceExisting?: boolean }, UnifiedVoiceAsset>({

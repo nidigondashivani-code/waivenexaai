@@ -28,6 +28,7 @@ import { ErrorState } from "@/shared/views/components/states";
 import { useCan } from "@/shared/services/hooks/use-organization";
 import type { VoiceChangerPreset, VoiceChangerSettings } from "@/features/voice-platform/shared/models/types";
 import { usePresetMutations, usePresets } from "@/features/voice-platform/voice-changer/services/api";
+import { useUnifiedVoiceMutations } from "@/features/voice-platform/library/services/unified-api";
 import { CHANGER_TONES, PRESET_DESCRIPTION_MAX, PRESET_NAME_MAX } from "@/features/voice-platform/voice-changer/models/constants";
 
 const same = (a: VoiceChangerSettings, b: VoiceChangerSettings) => (Object.keys(a) as (keyof VoiceChangerSettings)[]).every((k) => a[k] === b[k]);
@@ -47,6 +48,7 @@ function summary(s: VoiceChangerSettings) {
 
 function SavePresetDialog({ open, onOpenChange, settings, onSaved }: { open: boolean; onOpenChange: (o: boolean) => void; settings: VoiceChangerSettings; onSaved: (p: VoiceChangerPreset) => void }) {
   const { create } = usePresetMutations();
+  const unifiedVoices = useUnifiedVoiceMutations();
   const [name, setName] = React.useState("");
   const [description, setDescription] = React.useState("");
   const [isDefault, setIsDefault] = React.useState(false);
@@ -71,6 +73,11 @@ function SavePresetDialog({ open, onOpenChange, settings, onSaved }: { open: boo
               { name: name.trim(), description: description.trim(), settings, isDefault },
               {
                 onSuccess: (p) => {
+                  const form = new FormData();
+                  form.append("voiceName", p.name);
+                  form.append("voiceType", "CUSTOMIZED");
+                  form.append("language", "en-US");
+                  void unifiedVoices.uploadVoice.mutateAsync(form).catch(() => undefined);
                   onSaved(p);
                   onOpenChange(false);
                 },

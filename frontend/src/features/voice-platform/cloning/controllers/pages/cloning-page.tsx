@@ -14,7 +14,7 @@ import { useVoiceOptions } from "@/features/voice-platform/shared/views/componen
 import type { VoiceGender } from "@/features/voice-platform/shared/models/types";
 import { useClones, useCloningCapabilities } from "@/features/voice-platform/cloning/services/api";
 import { CloneCard } from "@/features/voice-platform/cloning/views/components/clone-card";
-import { UnifiedVoiceLibraryPanel } from "@/features/voice-platform/library/views/components/unified-voice-library-panel";
+import { useUnifiedVoiceMutations, useUnifiedVoices } from "@/features/voice-platform/library/services/unified-api";
 
 // Overlays are downloaded the first time they open (the create dialog carries the audio recorder).
 const CloneDetailSheet = dynamic(() => import("@/features/voice-platform/cloning/views/components/clone-detail-sheet").then((m) => m.CloneDetailSheet), { loading: () => null });
@@ -149,11 +149,60 @@ export function VoiceCloningPage() {
         <CloneDetailSheet cloneId={openId} onOpenChange={(o) => !o && setOpenId(null)} />
       </MountOnOpen>
 
-      <UnifiedVoiceLibraryPanel
-        defaultTab="Recorded"
-        title="Central Voice Library (Recorded, Customized & Cloned)"
-        description="Voices recorded or uploaded in Voice Customization appear here automatically. Preview, rename, clone, or assign them to AI agents."
-      />
+      <CloneFromLibraryBar />
     </VoicePage>
+  );
+}
+
+function CloneFromLibraryBar() {
+  const recordedQuery = useUnifiedVoices({ voiceType: "RECORDED", pageSize: 50 });
+  const importedQuery = useUnifiedVoices({ voiceType: "IMPORTED", pageSize: 50 });
+  const mutations = useUnifiedVoiceMutations();
+  const [sourceId, setSourceId] = React.useState("");
+
+  const eligible = React.useMemo(() => {
+    const all = [...(recordedQuery.data?.items ?? []), ...(importedQuery.data?.items ?? [])];
+    return all.filter((v) => v.cloneStatus !== "READY" && v.status !== "ARCHIVED");
+  }, [recordedQuery.data?.items, importedQuery.data?.items]);
+
+  const selected = eligible.find((v) => v.id === sourceId) ?? eligible[0] ?? null;
+
+  return (
+    <Card className="grid gap-3 p-4">
+      <div>
+        <h2 className="text-sm font-bold text-foreground">Clone from Voice Library</h2>
+        <p className="text-xs text-muted-foreground">
+          Select an eligible recorded or imported voice from the Voice Library to create a new cloned voice.
+        </p>
+      </div>
+      {eligible.length === 0 ? (
+        <p className="text-xs text-muted-foreground">No uncloned recorded or imported voices available.</p>
+      ) : (
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            aria-label="Select source voice"
+            value={selected?.id ?? ""}
+            onChange={(e) => setSourceId(e.target.value)}
+            className="h-9 min-w-56 rounded-lg border border-input bg-background px-3 text-sm"
+          >
+            {eligible.map((v) => (
+              <option key={v.id} value={v.id}>
+                {v.voiceName} ({v.voiceType} · {v.language})
+              </option>
+            ))}
+          </select>
+          <Button
+            type="button"
+            size="sm"
+            leftIcon={<Sparkles className="size-3.5" />}
+            loading={mutations.cloneVoice.isPending}
+            disabled={!selected}
+            onClick={() => selected && void mutations.cloneVoice.mutateAsync(selected)}
+          >
+            Clone selected voice (15 credits)
+          </Button>
+        </div>
+      )}
+    </Card>
   );
 }

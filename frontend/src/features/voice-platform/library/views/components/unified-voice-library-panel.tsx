@@ -16,7 +16,7 @@ import {
   TabsList,
   TabsTrigger,
 } from "@wavenexa/ui";
-import { Bot, CopyPlus, Pencil, Play, Search, Sparkles, Trash2 } from "lucide-react";
+import { Archive, Bot, CopyPlus, Pencil, Play, Search, Sparkles, Trash2 } from "lucide-react";
 import { formatDateTime } from "@/shared";
 import { formatDuration } from "@/features/voice-platform/shared/services/utils/format";
 import { useVoiceAgentsForPreset } from "@/features/voice-platform/voice-changer/services/api";
@@ -26,7 +26,15 @@ import {
   type UnifiedVoiceAsset,
 } from "@/features/voice-platform/library/services/unified-api";
 
-const VOICE_TABS = ["ALL", "Recorded", "Customized", "Cloned", "Generated"] as const;
+const VOICE_TABS = ["ALL", "RECORDED", "CUSTOMIZED", "CLONED", "GENERATED", "IMPORTED"] as const;
+const TAB_LABELS: Record<(typeof VOICE_TABS)[number], string> = {
+  ALL: "All",
+  RECORDED: "Recorded",
+  CUSTOMIZED: "Customized",
+  CLONED: "Cloned",
+  GENERATED: "Generated",
+  IMPORTED: "Imported",
+};
 
 export function UnifiedVoiceLibraryPanel({
   defaultTab = "ALL",
@@ -90,7 +98,7 @@ export function UnifiedVoiceLibraryPanel({
               setSearch(e.target.value);
               setPage(1);
             }}
-            placeholder="Search voices…"
+            placeholder="Search name, language, or creator…"
             className="pl-9"
           />
         </div>
@@ -106,7 +114,7 @@ export function UnifiedVoiceLibraryPanel({
         <TabsList className="flex flex-wrap">
           {VOICE_TABS.map((t) => (
             <TabsTrigger key={t} value={t}>
-              {t === "ALL" ? "All Voices" : `${t} Voices`}
+              {TAB_LABELS[t]}
             </TabsTrigger>
           ))}
         </TabsList>
@@ -124,12 +132,13 @@ export function UnifiedVoiceLibraryPanel({
             <thead className="border-b border-border text-xs uppercase text-muted-foreground">
               <tr>
                 <th className="py-2 pr-3">Voice Name</th>
-                <th className="py-2 pr-3">Type</th>
+                <th className="py-2 pr-3">Voice Type</th>
                 <th className="py-2 pr-3">Language</th>
                 <th className="py-2 pr-3">Duration</th>
+                <th className="py-2 pr-3">Status</th>
+                <th className="py-2 pr-3">Created By</th>
+                <th className="py-2 pr-3">Created Date</th>
                 <th className="py-2 pr-3">Assigned Agents</th>
-                <th className="py-2 pr-3">Clone Status</th>
-                <th className="py-2 pr-3">Created</th>
                 <th className="py-2 text-right">Actions</th>
               </tr>
             </thead>
@@ -138,15 +147,18 @@ export function UnifiedVoiceLibraryPanel({
                 <tr key={v.id} className="hover:bg-muted/30">
                   <td className="py-2.5 pr-3">
                     <p className="font-semibold text-foreground">{v.voiceName}</p>
-                    <p className="text-[11px] text-muted-foreground">
-                      Quality {v.qualityScore}% · {v.createdBy?.name || v.createdBy?.email || "System"}
-                    </p>
+                    <p className="text-[11px] text-muted-foreground">Quality {v.qualityScore}%</p>
                   </td>
                   <td className="py-2.5 pr-3">
-                    <Badge variant={v.voiceType === "Cloned" ? "success" : "soft"}>{v.voiceType}</Badge>
+                    <Badge variant={v.voiceType === "CLONED" ? "success" : "soft"}>{v.voiceType}</Badge>
                   </td>
                   <td className="py-2.5 pr-3 text-xs">{v.language}</td>
                   <td className="py-2.5 pr-3 text-xs tabular-nums">{v.duration > 0 ? formatDuration(v.duration) : "—"}</td>
+                  <td className="py-2.5 pr-3">
+                    <Badge variant={v.status === "ARCHIVED" ? "destructive" : "success"}>{v.status}</Badge>
+                  </td>
+                  <td className="py-2.5 pr-3 text-xs text-muted-foreground">{v.createdBy?.name || v.createdBy?.email || "System"}</td>
+                  <td className="py-2.5 pr-3 text-xs text-muted-foreground">{formatDateTime(v.createdAt)}</td>
                   <td className="py-2.5 pr-3 text-xs">
                     {v.assignedAgents.length > 0 ? (
                       <div className="flex flex-wrap gap-1">
@@ -158,10 +170,6 @@ export function UnifiedVoiceLibraryPanel({
                       <span className="text-muted-foreground">Unassigned</span>
                     )}
                   </td>
-                  <td className="py-2.5 pr-3">
-                    <Badge variant={v.cloneStatus === "READY" ? "success" : "soft"}>{v.cloneStatus}</Badge>
-                  </td>
-                  <td className="py-2.5 pr-3 text-xs text-muted-foreground">{formatDateTime(v.createdAt)}</td>
                   <td className="py-2.5 text-right">
                     <div className="inline-flex items-center gap-1">
                       <Button type="button" size="icon" variant="ghost" aria-label="Preview voice" onClick={() => previewVoice(v)}>
@@ -170,7 +178,7 @@ export function UnifiedVoiceLibraryPanel({
                       <Button type="button" size="icon" variant="ghost" aria-label="Edit voice" onClick={() => openEdit(v)}>
                         <Pencil className="size-3.5" />
                       </Button>
-                      {v.voiceType !== "Cloned" && (
+                      {(v.voiceType === "RECORDED" || v.voiceType === "IMPORTED") && (
                         <Button
                           type="button"
                           size="sm"
@@ -191,6 +199,17 @@ export function UnifiedVoiceLibraryPanel({
                       >
                         Assign
                       </Button>
+                      {v.status !== "ARCHIVED" && (
+                        <Button
+                          type="button"
+                          size="icon"
+                          variant="ghost"
+                          aria-label="Archive voice"
+                          onClick={() => void mutations.updateVoice.mutateAsync({ id: v.id, body: { status: "ARCHIVED" } })}
+                        >
+                          <Archive className="size-3.5" />
+                        </Button>
+                      )}
                       <Button
                         type="button"
                         size="icon"
