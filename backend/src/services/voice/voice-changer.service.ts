@@ -307,8 +307,17 @@ export class VoiceChangerService {
     }
     const agents = await this.prisma.voiceAgent.findMany({
       where: { organizationId, id: { in: parsed.data.agentIds } },
-      select: { id: true, personality: true },
+      select: { id: true, voiceProfileId: true, personality: true },
     });
+    const fallbackProfile =
+      (presetRow.targetVoiceId
+        ? await this.prisma.voiceProfile.findFirst({ where: { organizationId, voiceId: presetRow.targetVoiceId }, select: { id: true } })
+        : null) ??
+      (await this.prisma.voiceProfile.findFirst({
+        where: { organizationId },
+        orderBy: [{ isDefault: 'desc' }, { createdAt: 'asc' }],
+        select: { id: true },
+      }));
     for (const agent of agents) {
       const p = (agent.personality && typeof agent.personality === 'object' && !Array.isArray(agent.personality)
         ? agent.personality
@@ -316,6 +325,7 @@ export class VoiceChangerService {
       await this.prisma.voiceAgent.update({
         where: { id: agent.id },
         data: {
+          ...(!agent.voiceProfileId && fallbackProfile ? { voiceProfileId: fallbackProfile.id } : {}),
           personality: {
             ...p,
             voiceChangerPresetId: presetRow.id,

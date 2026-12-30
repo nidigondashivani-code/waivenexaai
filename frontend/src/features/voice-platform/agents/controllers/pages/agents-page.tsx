@@ -387,10 +387,17 @@ const AgentCard = React.memo(function AgentCard({ agent: a }: { agent: VoiceAgen
                 {a.voiceProfile.name}
                 {a.voiceProfile.voiceName && <span className="text-muted-foreground"> · {a.voiceProfile.voiceName}</span>}
               </>
+            ) : (a.personality as Record<string, unknown>)?.voiceChangerPresetName ? (
+              <span>{String((a.personality as Record<string, unknown>).voiceChangerPresetName)}</span>
             ) : (
               <span className="text-muted-foreground">No voice profile yet</span>
             )}
           </p>
+          {Boolean((a.personality as Record<string, unknown>)?.voiceChangerPresetName) && a.voiceProfile && (
+            <p className="truncate text-[11px] text-primary">
+              Preset: {String((a.personality as Record<string, unknown>).voiceChangerPresetName)}
+            </p>
+          )}
         </div>
         {a.voiceProfileId && a.personality.greeting && (
           <PreviewButton

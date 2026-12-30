@@ -126,8 +126,8 @@ export function useChangerActivity() {
 }
 
 export function useChangerStudioMutations() {
-  const { api, key } = useVoiceApi();
-  const invalidate = [key("changer"), ["credits"]];
+  const { api, key, organizationId } = useVoiceApi();
+  const invalidate = [key("changer"), ["credits"], ["voice", organizationId, "agents"]];
   return {
     uploadAudio: useApiMutation<FormData, { audioId: string; fileName: string; mimeType: string; size: number; storedAt: string }>({
       mutationFn: (form) => api.post("/changer/audio", form),

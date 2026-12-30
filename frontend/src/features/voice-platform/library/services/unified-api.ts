@@ -97,7 +97,7 @@ export function useUnifiedVoiceMutations() {
     }),
     assignAgents: useApiMutation<{ id: string; agentIds: string[]; replaceExisting?: boolean }, UnifiedVoiceAsset>({
       mutationFn: ({ id, agentIds, replaceExisting }) => api.post(`/../voices/${id}/assign-agent`, { agentIds, replaceExisting }),
-      invalidate: [...invalidate, ["voice", organizationId, "changer", "agents"]],
+      invalidate: [...invalidate, ["voice", organizationId, "changer", "agents"], ["voice", organizationId, "agents"]],
       success: (v) => `Updated agent assignments for "${v.voiceName}"`,
     }),
   };
