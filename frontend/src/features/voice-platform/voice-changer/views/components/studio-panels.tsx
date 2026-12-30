@@ -1,12 +1,11 @@
 import * as React from "react";
 import { Alert, Badge, Button, Card, Checkbox, Input, Textarea } from "@wavenexa/ui";
-import { Activity, Bot, Download, History, MessageSquare, Play, RefreshCw, Sparkles, Trash2, Upload, Volume2, X } from "lucide-react";
+import { Bot, History, MessageSquare, Play, RefreshCw, Sparkles, Trash2, Volume2, X } from "lucide-react";
 import { SectionCard } from "@/shared/views/components/display";
 import { formatDateTime } from "@/shared";
 import { formatDuration } from "@/features/voice-platform/shared/services/utils/format";
 import type { VoiceChangerPreset, VoiceChangerSettings } from "@/features/voice-platform/shared/models/types";
 import {
-  useChangerActivity,
   useChangerStudioMutations,
   usePresets,
   useVoiceAgentsForPreset,
@@ -160,7 +159,6 @@ export function VoiceStudioWorkspace({
   const studio = useChangerStudioMutations();
   const presets = usePresets();
   const agents = useVoiceAgentsForPreset();
-  const activity = useChangerActivity();
 
   const [previewResult, setPreviewResult] = React.useState<PreviewGenerationResult | null>(null);
   const [previewError, setPreviewError] = React.useState<string | null>(null);
@@ -171,7 +169,6 @@ export function VoiceStudioWorkspace({
 
   const [versions, setVersions] = React.useState<VersionSnapshot[]>(() => loadVersions());
   const [compareId, setCompareId] = React.useState<string | null>(null);
-  const importInputRef = React.useRef<HTMLInputElement>(null);
 
   React.useEffect(() => {
     if (!assignPresetId && (selectedPreset?.id || presets.data?.[0]?.id)) {
@@ -205,34 +202,6 @@ export function VoiceStudioWorkspace({
     } catch (err) {
       setPreviewError((err as Error).message || "Preview generation failed.");
     }
-  };
-
-  const handleExportJson = () => {
-    const payload = {
-      schemaVersion: 1,
-      exportedAt: new Date().toISOString(),
-      preset: {
-        name: selectedPreset?.name ?? "Custom Voice Preset",
-        description: selectedPreset?.description ?? "Exported from GAVOX AI Voice Customization",
-        settings,
-      },
-    };
-    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `${(selectedPreset?.name ?? "voice-preset").toLowerCase().replace(/[^a-z0-9]+/g, "-")}.json`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  };
-
-  const handleImportJson = async (file: File | undefined) => {
-    if (!file) return;
-    const text = await file.text();
-    const json = JSON.parse(text) as Record<string, unknown>;
-    await studio.importPreset.mutateAsync(json);
   };
 
   const saveVersionSnapshot = () => {
@@ -442,17 +411,16 @@ export function VoiceStudioWorkspace({
         </div>
       </SectionCard>
 
-      {/* Phases 10 & 11: Version History + Export / Import JSON */}
-      <div className="grid gap-6 lg:grid-cols-2">
-        <SectionCard
-          title="Version history"
-          description="Save snapshots of your settings, compare changes, or restore any previous version."
-          action={
-            <Button type="button" size="sm" variant="outline" leftIcon={<History />} onClick={saveVersionSnapshot}>
-              Save version
-            </Button>
-          }
-        >
+      {/* Version History */}
+      <SectionCard
+        title="Version history"
+        description="Save snapshots of your settings, compare changes, or restore any previous version."
+        action={
+          <Button type="button" size="sm" variant="outline" leftIcon={<History />} onClick={saveVersionSnapshot}>
+            Save version
+          </Button>
+        }
+      >
           {versions.length === 0 ? (
             <p className="text-sm text-muted-foreground">No versions saved yet.</p>
           ) : (
@@ -492,59 +460,6 @@ export function VoiceStudioWorkspace({
               )}
             </div>
           )}
-        </SectionCard>
-
-        <SectionCard
-          title="Export & import presets"
-          description="Download your current or selected preset as JSON, or import a validated preset JSON file."
-        >
-          <div className="flex flex-wrap items-center gap-2">
-            <Button type="button" variant="outline" leftIcon={<Download />} onClick={handleExportJson}>
-              Export JSON
-            </Button>
-            <Button type="button" variant="outline" leftIcon={<Upload />} loading={studio.importPreset.isPending} onClick={() => importInputRef.current?.click()}>
-              Import JSON
-            </Button>
-            <input
-              ref={importInputRef}
-              type="file"
-              accept=".json,application/json"
-              className="sr-only"
-              onChange={(e) => {
-                void handleImportJson(e.target.files?.[0]);
-                e.target.value = "";
-              }}
-            />
-          </div>
-          {studio.importPreset.error && (
-            <Alert variant="destructive" className="mt-3" title="Import failed">
-              {studio.importPreset.error.message}
-            </Alert>
-          )}
-        </SectionCard>
-      </div>
-
-      {/* Phase 13: Activity Logs */}
-      <SectionCard
-        title="Activity history"
-        description="Recent recordings, uploads, previews, preset changes, agent assignments, and exports."
-        action={<Activity className="size-4 text-primary" aria-hidden />}
-      >
-        {activity.data && activity.data.length > 0 ? (
-          <div className="max-h-56 overflow-y-auto divide-y divide-border rounded-lg border border-border text-xs">
-            {activity.data.slice(0, 15).map((log) => {
-              const label = typeof log.after?.activityAction === "string" ? log.after.activityAction : log.action;
-              return (
-                <div key={log.id} className="flex items-center justify-between gap-2 px-3 py-2">
-                  <span className="font-medium text-foreground">{label.replace(/_/g, " ")}</span>
-                  <span className="text-muted-foreground">{formatDateTime(log.createdAt)}</span>
-                </div>
-              );
-            })}
-          </div>
-        ) : (
-          <p className="text-sm text-muted-foreground">No voice customization activity recorded yet.</p>
-        )}
       </SectionCard>
     </div>
   );
