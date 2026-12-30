@@ -10,7 +10,7 @@ import { VoiceReadingScript } from "@/features/voice-platform/shared/views/compo
 import { formatDuration } from "@/features/voice-platform/shared/services/utils/format";
 import { DEFAULT_CHANGER_SETTINGS } from "@/features/voice-platform/voice-changer/models/constants";
 import { audioSupported, effectivePitch, micSupported, previewNotes, type EngineState } from "@/features/voice-platform/voice-changer/services/preview";
-import { validateAndInspectAudio, type ValidatedAudioMetadata } from "@/features/voice-platform/voice-changer/services/audio-validation";
+import { buildLocalAnalysis, validateAndInspectAudio, type ValidatedAudioMetadata } from "@/features/voice-platform/voice-changer/services/audio-validation";
 import { useChangerStudioMutations, usePresets, type AudioAnalysisResult } from "@/features/voice-platform/voice-changer/services/api";
 import { useUnifiedVoiceMutations } from "@/features/voice-platform/library/services/unified-api";
 import { ControlsPanel } from "@/features/voice-platform/voice-changer/views/components/controls-panel";
@@ -145,6 +145,7 @@ export function VoiceChangerPage() {
         return;
       }
       setAudioMeta(checked.metadata);
+      setAnalysis(buildLocalAnalysis(checked.metadata));
       setTrimRange({ start: 0, end: checked.metadata.duration });
       setUploadProgress(45);
 

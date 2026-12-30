@@ -249,7 +249,7 @@ export function VoiceStudioWorkspace({
                 size="sm"
                 leftIcon={<Sparkles />}
                 onClick={handleGeneratePreview}
-                disabled={creditsRemaining !== undefined && creditsRemaining < 5}
+                disabled={!analysis || (creditsRemaining !== undefined && creditsRemaining < 5)}
               >
                 Generate preview (5 credits)
               </Button>
@@ -257,6 +257,11 @@ export function VoiceStudioWorkspace({
           </div>
         }
       >
+        {!analysis && (
+          <Alert variant="info" className="mb-3" title="Audio analysis required">
+            Record a voice clip or upload an audio file above to run audio analysis before generating a preview.
+          </Alert>
+        )}
         {creditsRemaining !== undefined && creditsRemaining < 5 && (
           <Alert variant="warning" className="mb-3" title="Insufficient credits">
             You need at least 5 AI credits to generate a preview. Upgrade your plan or purchase credits to continue.

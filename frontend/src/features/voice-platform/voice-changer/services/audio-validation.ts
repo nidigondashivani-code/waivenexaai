@@ -19,6 +19,28 @@ export interface AudioValidationResult {
   metadata?: ValidatedAudioMetadata;
 }
 
+export function buildLocalAnalysis(meta: ValidatedAudioMetadata) {
+  const snrDb = Math.max(5, Math.min(48, Math.round(20 * Math.log10(Math.max(0.001, meta.rms) / Math.max(0.0005, meta.noiseFloor)))));
+  const qualityScore = Math.max(40, Math.min(99, Math.round(50 + snrDb * 1.1 + (meta.sampleRate >= 44100 ? 8 : 0))));
+  const noiseLabel = snrDb >= 28 ? "Low" : snrDb >= 18 ? "Moderate" : "High";
+  const speechSpeed = meta.zeroCrossingRate > 0.13 ? "Fast (~155 WPM)" : meta.zeroCrossingRate < 0.06 ? "Slow (~105 WPM)" : "Natural (~130 WPM)";
+  return {
+    duration: Number(meta.duration.toFixed(2)),
+    sampleRate: meta.sampleRate,
+    bitRate: meta.bitRate,
+    channels: meta.channels,
+    language: "English (en-US)",
+    qualityScore,
+    noiseEstimation: { snrDb, label: noiseLabel },
+    speechSpeed,
+    recommendations: [
+      ...(snrDb < 20 ? ["Increase Noise Reduction slider to 0.6+ for cleaner voice clarity."] : []),
+      ...(meta.sampleRate < 22050 ? ["Use 44.1 kHz or 48 kHz recording for higher naturalness."] : []),
+      ...(meta.duration < 3 ? ["Record at least 5–10 seconds for more accurate analysis."] : []),
+    ],
+  };
+}
+
 const ALLOWED_EXTENSIONS = new Set(["mp3", "wav", "webm", "m4a"]);
 const ALLOWED_MIMES = new Set([
   "audio/mpeg",
