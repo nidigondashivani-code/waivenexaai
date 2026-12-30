@@ -206,19 +206,23 @@ function CloneFromLibraryBar() {
               </option>
             ))}
           </select>
-          {(agentsQuery.data ?? []).length > 0 && (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button type="button" size="sm" variant="outline" rightIcon={<ChevronDown className="size-3.5" />}>
-                  {agentIds.length === 0
-                    ? "Assign to agent(s) (optional)"
-                    : agentIds.length === 1
-                      ? (agentsQuery.data ?? []).find((a) => a.id === agentIds[0])?.name ?? "1 agent selected"
-                      : `${agentIds.length} agents selected`}
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="start" className="w-64">
-                {(agentsQuery.data ?? []).map((a) => {
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button type="button" size="sm" variant="outline" rightIcon={<ChevronDown className="size-3.5" />}>
+                {agentIds.length === 0
+                  ? "Assign to agent(s) (optional)"
+                  : agentIds.length === 1
+                    ? (agentsQuery.data ?? []).find((a) => a.id === agentIds[0])?.name ?? "1 agent selected"
+                    : `${agentIds.length} agents selected`}
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="w-64">
+              {agentsQuery.isLoading ? (
+                <div className="px-3 py-2 text-xs text-muted-foreground">Loading agents…</div>
+              ) : (agentsQuery.data ?? []).length === 0 ? (
+                <div className="px-3 py-2 text-xs text-muted-foreground">No AI agents found.</div>
+              ) : (
+                (agentsQuery.data ?? []).map((a) => {
                   const checked = agentIds.includes(a.id);
                   return (
                     <DropdownMenuCheckboxItem
@@ -232,10 +236,10 @@ function CloneFromLibraryBar() {
                       <span className="truncate">{a.name}</span>
                     </DropdownMenuCheckboxItem>
                   );
-                })}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          )}
+                })
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
           <Button
             type="button"
             size="sm"
