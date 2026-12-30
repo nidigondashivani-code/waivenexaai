@@ -16,8 +16,17 @@ export class VoiceProfilesRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   async findPage(organizationId: string, q: ProfileListQueryDto): Promise<[ProfileWithVoice[], number]> {
-    const where: Prisma.VoiceProfileWhereInput = { organizationId, AND: [visibleWhere()] };
-    if (q.departmentId) where.departmentId = q.departmentId;
+    const and: Prisma.VoiceProfileWhereInput[] = [visibleWhere()];
+    if (q.departmentId) {
+      and.push({
+        OR: [
+          { departmentId: q.departmentId },
+          { departmentId: null },
+          { agents: { some: { departmentId: q.departmentId } } },
+        ],
+      });
+    }
+    const where: Prisma.VoiceProfileWhereInput = { organizationId, AND: and };
     if (q.search) where.OR = [{ name: ilike(q.search) }, { description: ilike(q.search) }];
     if (q.providerKey) where.voice = { provider: { key: keyToDb(q.providerKey as VoiceProviderKey) } };
     if (q.language) where.language = q.language.includes('-') ? q.language : { startsWith: q.language };

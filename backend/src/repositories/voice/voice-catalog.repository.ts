@@ -38,7 +38,22 @@ export class VoiceCatalogRepository {
   }
 
   sourcePage(organizationId: string, q: CatalogListQueryDto): Promise<[KnowledgeSourceRow[], number]> {
-    const { where, options } = this.listArgs(organizationId, q);
+    const and: Prisma.VoiceKnowledgeSourceWhereInput[] = [visibleWhere()];
+    if (q.departmentId) {
+      and.push({
+        OR: [
+          { departmentId: q.departmentId },
+          { departmentId: null },
+          { agents: { some: { agent: { is: { departmentId: q.departmentId } } } } },
+        ],
+      });
+    }
+    const where: Prisma.VoiceKnowledgeSourceWhereInput = {
+      organizationId,
+      AND: and,
+      ...(q.search && { name: ilike(q.search) }),
+    };
+    const options = { where, ...pageArgs(q), orderBy: [sortArgs(q, ['name','createdAt','updatedAt'] as const, 'name'), { id: 'asc' as const }] };
     return Promise.all([
       this.prisma.voiceKnowledgeSource.findMany({ ...options, include: sourceInclude() }),
       this.prisma.voiceKnowledgeSource.count({ where }),
