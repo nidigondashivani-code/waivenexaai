@@ -20,7 +20,7 @@ import {
 } from "lucide-react";
 import { ChartSkeleton } from "@/shared/views/components/lazy";
 import { routes } from "@/config/routes";
-import { ErrorState, formatDateTime } from "@/shared";
+import { ErrorState, formatDateTime, useCan } from "@/shared";
 import {
   DEPLOYMENT_CHANNELS,
   DemoPill,
@@ -37,6 +37,30 @@ import {
 } from "@/features/voice-platform/shared";
 import { useConversation, useConversationPlayback } from "@/features/voice-platform/conversation/services/api";
 import { intentName } from "../../services/intent-name";
+
+import { useMutation } from "@tanstack/react-query";
+
+function ConversationReview({ id }: { id: string }) {
+  const { api } = useVoiceApi();
+  const allowed = useCan("voice:create");
+  const review = useMutation({
+    mutationFn: () => api.post<{ summary: string; intent: string; lead: string; outcome: string }>("/conversations/" + id + "/analyze", {}),
+    retry: false, gcTime: 0,
+  });
+  if (!allowed) return null;
+  return <div className="mt-3 grid gap-2 text-sm">
+    <Button type="button" size="sm" variant="outline" className="w-fit" loading={review.isPending} disabled={review.isPending}
+      onClick={() => review.mutate()}>Review with DeepSeek</Button>
+    {review.isError && <p role="alert">{review.error.message}</p>}
+    {review.data && <div className="grid gap-1" aria-live="polite">
+      <p className="font-semibold">AI review for human verification</p>
+      <p>{review.data.summary}</p>
+      <p>Intent &middot; {review.data.intent}</p>
+      <p>Lead interest &middot; {review.data.lead}</p>
+      <p>Outcome &middot; {review.data.outcome}</p>
+    </div>}
+  </div>;
+}
 
 const mmss = (ms: number) => {
   const s = Math.max(0, Math.floor(ms / 1000));
@@ -227,6 +251,7 @@ function Body({ c }: { c: VoiceConversationDetail }) {
                 <CardTitle>Summary</CardTitle>
               </CardHeader>
               <p className="text-sm leading-relaxed">{c.summary}</p>
+              {c.agent && c.endedAt && c.turns.length > 0 && <ConversationReview key={c.id} id={c.id} />}
             </Card>
           </StaggerItem>
           {c.escalated && (

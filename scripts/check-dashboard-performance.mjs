@@ -48,7 +48,20 @@ export async function checkLocal(app) {
     assert.equal(page.total, 3);
     if (round === 3 && process.env.BENCH_BROWSER) {
       const { testBrowser } = await import("./perf-browser-local.mjs");
-      await testBrowser(app, session);
+      const editId = page.items[1].id;
+      if (process.env.CHECK_MODELS) {
+        // Prepare a separate saved step-three draft for the model editor regression.
+        const saved = await fetch(base + "/agents/" + editId, {
+          method: "PATCH", headers: { Authorization: "Bearer " + session.body.accessToken, "Content-Type": "application/json" },
+          body: JSON.stringify({ wizardStep: 3 }),
+        });
+        assert.equal(saved.status, 200);
+      }
+      await testBrowser(app, session, editId);
+    }
+    if (round === 3 && process.env.CHECK_MODELS) {
+      const { checkModels } = await import("./check-voice-models.mjs");
+      await checkModels({ prisma, services, org, owner, agent: page.items[0], request, base, session });
     }
     const options = await request("/agents/options?page=1&pageSize=2");
     assert.equal(options.items.length, 2);

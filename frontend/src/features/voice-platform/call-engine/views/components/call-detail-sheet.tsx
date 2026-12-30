@@ -34,8 +34,8 @@ export function CallDetailSheet({ callId, onOpenChange, onTransfer }: { callId: 
 
   return (
     <Sheet open={!!callId} onOpenChange={onOpenChange}>
-      <SheetContent className="w-full max-w-full overflow-y-auto sm:max-w-lg">
-        <SheetHeader className="pr-8">
+      <SheetContent className="w-full max-w-full gap-0 overflow-hidden sm:max-w-lg">
+        <SheetHeader className="border-b border-border pr-16">
           <SheetTitle className="flex min-w-0 items-center gap-2">
             {call && <DirectionIcon direction={call.direction} />}
             <span className="truncate">{call ? call.customer.name : "Call"}</span>
@@ -43,24 +43,25 @@ export function CallDetailSheet({ callId, onOpenChange, onTransfer }: { callId: 
           <SheetDescription>{call ? `${call.direction === "inbound" ? "Inbound" : "Outbound"} call · ${call.customer.phone}` : "Loading call…"}</SheetDescription>
         </SheetHeader>
 
-        {isLoading ? (
-          <div className="grid gap-3" aria-busy="true">
-            <Skeleton className="h-6 w-40" />
-            <Skeleton className="h-32 w-full" />
-            <Skeleton className="h-40 w-full" />
-          </div>
-        ) : error || !call ? (
-          <ErrorState error={error} onRetry={() => refetch()} />
-        ) : (
-          <div className="grid gap-5">
-            <div className="flex flex-wrap items-center gap-2">
-              <CallStatusBadge status={call.status} />
-              <SentimentBadge sentiment={call.sentiment} />
-              {call.escalated && (
-                <Badge variant="warning" size="sm">
-                  Escalated
-                </Badge>
-              )}
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+          {isLoading ? (
+            <div className="grid gap-3" aria-busy="true">
+              <Skeleton className="h-6 w-40" />
+              <Skeleton className="h-32 w-full" />
+              <Skeleton className="h-40 w-full" />
+            </div>
+          ) : error || !call ? (
+            <ErrorState error={error} onRetry={() => refetch()} />
+          ) : (
+            <div className="grid grid-cols-1 gap-5">
+              <div className="flex flex-wrap items-center gap-2">
+                <CallStatusBadge status={call.status} />
+                {call.sentiment && <SentimentBadge sentiment={call.sentiment} />}
+                {call.escalated && (
+                  <Badge variant="warning" size="sm">
+                    Escalated
+                  </Badge>
+                )}
               {call.attempts > 1 && (
                 <Badge variant="secondary" size="sm">
                   Attempt {call.attempts}
@@ -89,7 +90,7 @@ export function CallDetailSheet({ callId, onOpenChange, onTransfer }: { callId: 
               </div>
             )}
 
-            <section aria-labelledby="call-timeline" className="grid gap-2">
+            <section aria-labelledby="call-timeline" className="grid gap-3">
               <h3 id="call-timeline" className="text-sm font-semibold">
                 Timeline
               </h3>
@@ -98,7 +99,7 @@ export function CallDetailSheet({ callId, onOpenChange, onTransfer }: { callId: 
                   const Icon = EVENT_ICON[e.kind];
                   const last = i === call.timeline.length - 1;
                   return (
-                    <li key={`${e.kind}-${i}`} className="relative flex gap-3 pb-3">
+                    <li key={`${e.kind}-${i}`} className="relative flex gap-3 pb-3 last:pb-0">
                       {!last && <span className="absolute left-[15px] top-8 h-[calc(100%-2rem)] w-px bg-border" aria-hidden />}
                       <span className={cn("grid size-8 shrink-0 place-items-center rounded-full border border-border bg-card", e.kind === "transferred" ? "text-warning" : e.kind === "answered" ? "text-success" : "text-primary")}>
                         <Icon className="size-4" aria-hidden />
@@ -118,26 +119,29 @@ export function CallDetailSheet({ callId, onOpenChange, onTransfer }: { callId: 
 
             <Separator />
 
-            <KeyValue
-              className="sm:grid-cols-[8rem_1fr]"
-              items={[
-                { label: "Agent", value: call.agent?.name ?? "Unassigned" },
-                { label: "From", value: <span className="tabular-nums">{call.from}</span> },
-                { label: "To", value: <span className="tabular-nums">{call.to}</span> },
-                { label: "Language", value: languageName(call.language) },
-                { label: "Intent", value: intentLabel(call.intent) },
-                { label: "Duration", value: formatDuration(call.durationSec) },
-                { label: "Wait time", value: `${call.waitSec}s` },
-                { label: "Outcome", value: call.outcome ?? "—" },
-                ...(call.transferredTo ? [{ label: "Transferred to", value: call.transferredTo }] : []),
-                ...(call.scheduledAt ? [{ label: "Scheduled for", value: formatDateTime(call.scheduledAt) }] : []),
-                { label: "Cost", value: formatCurrency(call.cost, 4) },
-              ]}
-            />
+            <section aria-labelledby="call-details" className="grid min-w-0 gap-3">
+              <h3 id="call-details" className="text-sm font-semibold">Call details</h3>
+              <KeyValue
+                className="grid-cols-[minmax(0,36%)_minmax(0,1fr)] gap-x-3 gap-y-2.5 sm:grid-cols-[8rem_minmax(0,1fr)] [&_dd]:[overflow-wrap:anywhere]"
+                items={[
+                  { label: "Agent", value: call.agent?.name ?? "Unassigned" },
+                  { label: "From", value: <span className="tabular-nums">{call.from}</span> },
+                  { label: "To", value: <span className="tabular-nums">{call.to}</span> },
+                  { label: "Language", value: languageName(call.language) },
+                  { label: "Intent", value: intentLabel(call.intent) },
+                  { label: "Duration", value: formatDuration(call.durationSec) },
+                  { label: "Wait time", value: `${call.waitSec}s` },
+                  { label: "Outcome", value: call.outcome ?? "—" },
+                  ...(call.transferredTo ? [{ label: "Transferred to", value: call.transferredTo }] : []),
+                  ...(call.scheduledAt ? [{ label: "Scheduled for", value: formatDateTime(call.scheduledAt) }] : []),
+                  { label: "Cost", value: formatCurrency(call.cost, 4) },
+                ]}
+              />
+            </section>
 
             <Separator />
 
-            <section aria-labelledby="call-media" className="grid gap-2">
+            <section aria-labelledby="call-media" className="grid gap-3">
               <h3 id="call-media" className="text-sm font-semibold">
                 Transcript &amp; recording
               </h3>
@@ -159,12 +163,16 @@ export function CallDetailSheet({ callId, onOpenChange, onTransfer }: { callId: 
                   )}
                 </div>
               ) : (
-                <p className="text-sm text-muted-foreground">{active ? "The transcript appears once the call is answered." : "No transcript for this call."}</p>
+                <p className="flex items-center gap-2 rounded-xl bg-muted/50 p-3 text-sm text-muted-foreground">
+                  <MessagesSquare className="size-4 shrink-0" aria-hidden />
+                  {active ? "The transcript appears once the call is answered." : "No transcript for this call."}
+                </p>
               )}
               {call.recordingId && <p className="text-xs text-muted-foreground">Playback is simulated: the transcript is read aloud with two browser voices.</p>}
             </section>
           </div>
         )}
+        </div>
       </SheetContent>
     </Sheet>
   );

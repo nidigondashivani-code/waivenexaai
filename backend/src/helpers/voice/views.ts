@@ -345,6 +345,7 @@ export function agentView(
     voiceProfile: extra.voiceProfile,
     personality: {
       preset: (personality.preset as string) ?? 'friendly',
+      ...(personality.modelConfig ? { modelConfig: personality.modelConfig } : {}),
       instructions: (personality.instructions as string) ?? '',
       greeting: (personality.greeting as string) ?? '',
       traits: Array.isArray(personality.traits) ? (personality.traits as string[]) : [],

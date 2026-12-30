@@ -137,8 +137,9 @@ export class VoiceAgentVoiceService {
     );
   }
 
-  async getConfig(organizationId: string, agentId: string) {
+  async getConfig(organizationId: string, agentId: string, requireEnabled = false) {
     const agent = await this.agent(organizationId, agentId);
+    if (requireEnabled && !agent.enabled) throw voiceError(409, 'VOICE_AGENT_DISABLED', 'This agent is disabled.');
     if (!agent.voiceProfileId) {
       const provider = await this.manager.defaultRow(organizationId).catch(() => null);
       return {

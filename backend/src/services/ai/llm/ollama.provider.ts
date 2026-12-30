@@ -1,5 +1,33 @@
 import { LlmError, type ChatReply, type ChatRequest, type LlmProvider, type LlmStatus } from './llm-provider.interface.js';
 
+// Retain partial tags across NDJSON records. Never pass hidden reasoning to TTS.
+export function spokenDelta() {
+  let pending = '';
+  let depth = 0;
+  return (part: string) => {
+    pending += part;
+    let output = '';
+    while (pending) {
+      const start = pending.indexOf('<');
+      if (start < 0) {
+        if (!depth) output += pending;
+        pending = '';
+        break;
+      }
+      if (!depth) output += pending.slice(0, start);
+      pending = pending.slice(start);
+      const end = pending.indexOf('>');
+      if (end < 0) break;
+      const tag = pending.slice(0, end + 1);
+      if (/^<(think|thinking|reasoning|analysis)\b/i.test(tag)) depth++;
+      else if (/^<\/(think|thinking|reasoning|analysis)\s*>/i.test(tag)) depth = Math.max(0, depth - 1);
+      else if (!depth) output += tag;
+      pending = pending.slice(end + 1);
+    }
+    return output;
+  };
+}
+
 export interface OllamaConfig {
   baseUrl: string;
   model: string;
@@ -11,6 +39,7 @@ export interface OllamaConfig {
 }
 
 interface OllamaChatResponse {
+  response?: string;
   message?: { role?: string; content?: string };
   done?: boolean;
   done_reason?: string;
@@ -37,10 +66,10 @@ export class OllamaProvider implements LlmProvider {
 
   async chat(request: ChatRequest): Promise<ChatReply> {
     const started = Date.now();
-    const res = await this.request('/api/chat', { method: 'POST', body: JSON.stringify(this.body(request, false)), signal: request.signal });
+    const res = await this.generate(request, false);
     const data = (await res.json().catch(() => null)) as OllamaChatResponse | null;
     if (!res.ok) throw this.httpError(res.status, data?.error);
-    const text = data?.message?.content?.trim();
+    const text = spokenDelta()(data?.message?.content ?? data?.response ?? '').trim();
     if (!text) throw new LlmError('BAD_RESPONSE', 'The language model returned an empty reply.', 502);
     return {
       text,
@@ -55,18 +84,19 @@ export class OllamaProvider implements LlmProvider {
 
   async *chatStream(request: ChatRequest): AsyncGenerator<string, ChatReply, void> {
     const started = Date.now();
-    const res = await this.request('/api/chat', { method: 'POST', body: JSON.stringify(this.body(request, true)), signal: request.signal });
+    const res = await this.generate(request, true);
     if (!res.ok || !res.body) {
       const data = (await res.json().catch(() => null)) as OllamaChatResponse | null;
       throw this.httpError(res.status, data?.error);
     }
+    const visible = spokenDelta();
     let text = '';
     let last: OllamaChatResponse | null = null;
     try {
       for await (const line of ndjsonLines(res.body)) {
         const chunk = JSON.parse(line) as OllamaChatResponse;
         if (chunk.error) throw new LlmError('UPSTREAM', 'Ollama stream failed.', 502);
-        const delta = chunk.message?.content ?? '';
+        const delta = visible(chunk.message?.content ?? chunk.response ?? '');
         if (delta) {
           text += delta;
           yield delta;
@@ -92,14 +122,35 @@ export class OllamaProvider implements LlmProvider {
     };
   }
 
+  private generate(request: ChatRequest, stream: boolean) {
+    const body = this.body(request, stream);
+    // On the small R1 build /chat can consume the entire voice budget before
+    // producing any visible tokens. Use its native template in direct-answer mode.
+    if (request.voice && process.env.NODE_ENV === 'development' && process.env.VOICE_DEV_MODELS === 'true' &&
+        this.model === 'deepseek-r1:1.5b' && this.baseUrl === 'http://127.0.0.1:11434') {
+      const { messages, ...settings } = body;
+      const prompt = messages.map(({ role, content }) => {
+        const text = content.replaceAll('\uFF5C', '|');
+        if (role === 'system') return text;
+        return role === 'user' ? '<\uFF5CUser\uFF5C>' + text
+          : '<\uFF5CAssistant\uFF5C>' + text + '<\uFF5Cend\u2581of\u2581sentence\uFF5C>';
+      }).join('') + '<\uFF5CAssistant\uFF5C><think>\n\n</think>\n\n';
+      return this.request('/api/generate', { method: 'POST', signal: request.signal,
+        body: JSON.stringify({ ...settings, raw: true, prompt, format: request.responseSchema }) });
+    }
+    return this.request('/api/chat', { method: 'POST', body: JSON.stringify(body), signal: request.signal });
+  }
+
   private body(request: ChatRequest, stream: boolean) {
     return {
       model: this.model,
       messages: request.messages,
-      ...(this.baseUrl === 'https://ollama.com' ? { think: false } : {}),
+      ...(this.baseUrl === 'https://ollama.com' || request.voice ? { think: false } : {}),
       stream,
       ...(this.config.keepAlive ? { keep_alive: this.config.keepAlive } : {}),
       options: {
+        ...(request.voice && process.env.NODE_ENV === 'development' && process.env.VOICE_DEV_MODELS === 'true' ? { num_thread: 2 } : {}),
+        ...(request.voice ? { num_ctx: request.voice.config.context } : {}),
         ...(request.temperature !== undefined ? { temperature: request.temperature } : {}),
         ...(request.maxTokens !== undefined ? { num_predict: request.maxTokens } : {}),
       },
@@ -132,14 +183,14 @@ export class OllamaProvider implements LlmProvider {
     } catch (e) {
       if (init.signal?.aborted) throw new LlmError('CANCELLED', 'The request was cancelled.', 499);
       if (timeout.aborted) throw new LlmError('TIMEOUT', `The language model did not answer within ${Math.round(timeoutMs / 1000)} s.`, 504);
-      throw new LlmError('UNREACHABLE', `Cannot reach Ollama at ${this.baseUrl}: is it running? (${(e as Error).message})`, 503);
+      throw new LlmError('UNREACHABLE', `Cannot reach Ollama. Check the inference server.`, 503);
     }
   }
 
-  private httpError(status: number, detail?: string): LlmError {
+  private httpError(status: number, _detail?: string): LlmError {
     if (this.baseUrl === 'https://ollama.com') return new LlmError('UPSTREAM', 'Ollama Cloud HTTP ' + status, status);
     if (status === 404) return new LlmError('MODEL_NOT_FOUND', `The model ${this.model} is not installed in Ollama: run \`ollama pull ${this.model}\`.`, 503);
-    return new LlmError('UPSTREAM', `Ollama answered ${status}${detail ? `: ${detail}` : ''}.`, 502);
+    return new LlmError('UPSTREAM', `Ollama answered ${status}.`, 502);
   }
 }
 

@@ -38,6 +38,7 @@
     "prisma:studio": "prisma studio"
   },
   "dependencies": {
+    "@livekit/rtc-node": "^1.2.4",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
     "bcrypt": "^6.0.0",
@@ -52,7 +53,9 @@
     "ioredis": "^6.1.1",
     "jose": "^6.3.1",
     "jsonwebtoken": "^9.0.3",
+    "livekit-server-sdk": "^2.21.0",
     "morgan": "^1.12.1",
+    "mpg123-decoder": "^1.0.3",
     "multer": "^2.5.0",
     "nodemailer": "^10.6.7",
     "passport": "^0.7.0",

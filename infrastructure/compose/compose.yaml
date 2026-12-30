@@ -75,6 +75,12 @@ x-api-env: &api-env
   ELEVENLABS_MOCK: ${ELEVENLABS_MOCK:-false}
   VOICE_AUDIO_STORAGE: ${VOICE_AUDIO_STORAGE:-local}
   VOICE_SYNTHESIS_RATE_LIMIT: ${VOICE_SYNTHESIS_RATE_LIMIT:-30}
+  VOICE_LLM_RETRIES: "${VOICE_LLM_RETRIES:-0}"
+  VOICE_LLM_CONCURRENCY: ${VOICE_LLM_CONCURRENCY:-1}
+  VOICE_LOCAL_AUDIO: ${VOICE_LOCAL_AUDIO:-false}
+  KOKORO_URL: ${KOKORO_URL:-}
+  WHISPER_URL: ${WHISPER_URL:-}
+  WHISPER_MODEL: ${WHISPER_MODEL:-whisper-1}
   LLM_PROVIDER: ${LLM_PROVIDER:-ollama}
   OLLAMA_BASE_URL: http://ai-gateway:${AI_GATEWAY_PORT:-8080}
   OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5:7b}
@@ -309,7 +315,7 @@ services:
       resources:
         limits: { cpus: "${AI_GATEWAY_CPUS:-0.5}", memory: "${AI_GATEWAY_MEMORY:-128m}" }
 
-  # Model server for Qwen (Ollama). No published port: Ollama has no authentication.
+  # Shared Ollama inference server. No published port: Ollama has no authentication.
   ollama-qwen:
     <<: *hardening
     image: ${OLLAMA_IMAGE:-ollama/ollama:latest}
@@ -317,7 +323,7 @@ services:
       OLLAMA_HOST: 0.0.0.0:${OLLAMA_PORT:-11434}
       OLLAMA_MODELS: /models
       OLLAMA_KEEP_ALIVE: ${OLLAMA_KEEP_ALIVE:-30m}
-      OLLAMA_NUM_PARALLEL: ${OLLAMA_NUM_PARALLEL:-2}
+      OLLAMA_NUM_PARALLEL: ${OLLAMA_NUM_PARALLEL:-1}
       OLLAMA_MAX_LOADED_MODELS: ${OLLAMA_MAX_LOADED_MODELS:-1}
       OLLAMA_NOPRUNE: "true"
     volumes:
@@ -335,8 +341,9 @@ services:
       resources:
         limits: { cpus: "${OLLAMA_CPUS:-4}", memory: "${OLLAMA_MEMORY:-10g}" }
 
-  # One-shot: pulls the configured model into the shared model store (instant once present).
+  # Explicit model setup only.
   model-pull:
+    profiles: [model-setup]
     image: ${OLLAMA_IMAGE:-ollama/ollama:latest}
     restart: "no"
     security_opt: ["no-new-privileges:true"]

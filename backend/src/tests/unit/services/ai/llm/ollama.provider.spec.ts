@@ -1,12 +1,21 @@
 import { describe, expect, it, jest } from '@jest/globals';
 import { LlmError } from '#app/services/ai/llm/llm-provider.interface.js';
-import { OllamaProvider } from '#app/services/ai/llm/ollama.provider.js';
+import { OllamaProvider, spokenDelta } from '#app/services/ai/llm/ollama.provider.js';
 
 const json = (body: unknown, status = 200) => Promise.resolve(Response.json(body, { status }));
 const provider = (fetch: (url: string, init?: RequestInit) => Promise<Response>, timeoutMs = 1000, keepAlive?: string) =>
   new OllamaProvider({ baseUrl: 'http://ollama:11434/', model: 'qwen2.5:7b', timeoutMs, keepAlive, fetch: fetch as unknown as typeof globalThis.fetch });
 
 describe('OllamaProvider', () => {
+  it('suppresses reasoning across split tags, nested blocks and unfinished streams', () => {
+    const filter = spokenDelta();
+    expect(['<thi','nk>hidden<analysis>still hidden</analysis></th','ink>Hello', ' there<reasoning>private'].map(filter).join('')).toBe('Hello there');
+  });
+
+  it('uses only visible content for a completed response', async () => {
+    const reply = await provider(() => json({ message: { content: '<think>private</think>Welcome', thinking: 'private' } })).chat({ messages: [] });
+    expect(reply.text).toBe('Welcome');
+  });
   it('sends a non-streaming chat with options and maps the reply', async () => {
     const fetch = jest.fn((_url: string, _init?: RequestInit) =>
       json({ message: { role: 'assistant', content: '  Hello there.  ' }, done: true, done_reason: 'stop', prompt_eval_count: 12, eval_count: 4 }));

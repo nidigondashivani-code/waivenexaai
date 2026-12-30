@@ -15,7 +15,9 @@ export interface ChatMessage {
 }
 
 export interface ChatRequest {
+  voice?: import('./voice-models.js').VoiceScope;
   messages: ChatMessage[];
+  responseSchema?: Record<string, unknown>;
   /** 0 … 1 */
   temperature?: number;
   /** Upper bound on generated tokens */

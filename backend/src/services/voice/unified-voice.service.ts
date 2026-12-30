@@ -543,8 +543,8 @@ export class UnifiedVoiceService {
       where: { organizationId, module: { in: ['voice_library', 'voice_customization', 'voice'] } },
       orderBy: { createdAt: 'desc' },
       take: 60,
-      select: { id: true, action: true, entityType: true, entityId: true, actorId: true, after: true, createdAt: true },
+      select: { id: true, action: true, entityType: true, entityId: true, actorUserId: true, newValue: true, createdAt: true },
     });
-    return { items };
+    return { items: items.map(({ actorUserId, newValue, ...row }) => ({ ...row, actorId: actorUserId, after: newValue })) };
   }
 }

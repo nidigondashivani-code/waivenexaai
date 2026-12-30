@@ -37,7 +37,7 @@ export const MODEL_NAMES = [
   'subscription', 'billingAccount', 'invoice', 'payment', 'paymentMethod', 'coupon', 'usageRecord', 'securitySettings',
   'blockedIp', 'creditWallet', 'creditTransaction', 'subscriptionPlan', 'paymentTransaction', 'lead', 'leadActivity', 'task', 'platformSetting', 'featureManagement', 'voiceCallUsage',
   // Voice Platform
-  'voiceProvider', 'voice', 'voiceFavorite', 'voiceProfile', 'voiceClone', 'voiceAgent', 'voiceSettings', 'voiceAnalytics',
+  'voiceModel', 'voiceModelAccess', 'voiceInference', 'voicePolicyAudit', 'voiceProvider', 'voice', 'voiceFavorite', 'voiceProfile', 'voiceClone', 'voiceAgent', 'voiceSettings', 'voiceAnalytics',
   'voiceGeneration', 'voiceCall', 'voiceAgentKnowledge', 'voiceKnowledgeSource', 'voiceWorkflow', 'knowledgeBase',
 ] as const;
 export type ModelName = (typeof MODEL_NAMES)[number];
@@ -339,6 +339,7 @@ const RELATIONS: Partial<Record<ModelName, Record<string, Relation>>> = {
     agents: { model: 'voiceAgent', local: 'id', foreign: 'voiceProfileId', many: true },
     department: { model: 'department', local: 'departmentId', foreign: 'id' },
   },
+  voiceModel: { policies: { model: 'voiceModelAccess', local: 'id', foreign: 'modelId', many: true } },
   voiceGeneration: { agent: { model: 'voiceAgent', local: 'agentId', foreign: 'id' } },
   voiceCall: { agent: { model: 'voiceAgent', local: 'agentId', foreign: 'id' } },
   voiceAgentKnowledge: {
@@ -547,6 +548,7 @@ export class FakePrisma {
   private seq = 0;
 
   constructor() {
+    for (const id of ['llama3.1:8b','deepseek-r1:7b','qwen2.5:14b']) this.tables.voiceModel.push({ id, name: id, enabled: true, plans: [] });
     for (const m of MODEL_NAMES) (this as any)[m] = this.delegate(m);
   }
 

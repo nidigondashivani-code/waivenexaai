@@ -372,6 +372,7 @@ export interface VoiceAgent {
   personality: {
     preset: AgentPersonality;
     /** Custom instructions (always used for "custom", appended otherwise). */
+    modelConfig?: { model: string; fallback: string | null; context: number; temperature: number; maxTokens: number };
     instructions: string;
     greeting: string;
     traits: string[];

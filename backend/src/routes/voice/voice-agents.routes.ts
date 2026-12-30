@@ -17,6 +17,8 @@ export function voiceAgentsRoutes(controller: VoiceAgentsController, { rateLimit
     validateQuery(AgentListQueryDto),
     controller.list,
   );
+  router.get('/models', rateLimit('voiceAgents.models'), authenticate, requirePermissions('voice:create'),
+    uuidParams('organizationId'), controller.listModels);
   router.get('/summary', rateLimit('voiceAgents.list'), authenticate, requirePermissions('voice:read'),
     uuidParams('organizationId'), controller.summary);
   router.get('/options', rateLimit('voiceAgents.list'), authenticate, requirePermissions('voice:read'),
@@ -164,5 +166,14 @@ export function voiceAgentsRoutes(controller: VoiceAgentsController, { rateLimit
     validateBody(AgentSpeechDto),
     controller.stream,
   );
+  router.post('/:agentId/live', rateLimit('voiceAgents.live'), authenticate, requirePermissions('voice:create'),
+    uuidParams('organizationId', 'agentId'), controller.startPreview);
+  router.post('/:agentId/live/:sessionId', llmRateLimit('voiceAgents.liveTurn'), synthesisRateLimit('voiceAgents.liveSpeech'),
+    authenticate, requirePermissions('voice:create'), uuidParams('organizationId', 'agentId', 'sessionId'),
+    validateBody(AgentRespondDto), controller.previewTurn);
+  router.post('/:agentId/live/:sessionId/transcript', synthesisRateLimit('voiceAgents.transcript'), authenticate,
+    requirePermissions('voice:create'), uuidParams('organizationId', 'agentId', 'sessionId'), controller.transcript);
+  router.delete('/:agentId/live/:sessionId', rateLimit('voiceAgents.endLive'), authenticate, requirePermissions('voice:create'),
+    uuidParams('organizationId', 'agentId', 'sessionId'), controller.endPreview);
   return router;
 }

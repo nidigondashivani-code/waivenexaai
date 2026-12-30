@@ -12,6 +12,8 @@ export function superAdminRoutes(c: SuperAdminController, { rateLimit, authentic
   const router = Router();
   const guard = [authenticateUser, requireSuperAdmin];
 
+  router.get('/models', rateLimit('platform.models'), ...guard, c.listModels);
+  router.put('/models', rateLimit('platform.models.edit'), ...guard, c.changeModel);
   router.get('/dashboard', rateLimit('platform.overview'), ...guard, c.dashboard);
 
   router.get('/organizations', rateLimit('platform.organizations'), ...guard, validateQuery(PaginationQueryDto), c.organizations);

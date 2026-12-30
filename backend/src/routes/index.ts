@@ -211,12 +211,12 @@ export function apiRoutes(container: Container, guards: RouteGuards): MountedRou
     { path: '/organizations/:organizationId/credits', router: creditsRoutes(new CreditsController(s.creditService), guards) },
     { path: '/organizations/:organizationId/analytics', router: analyticsRoutes(new AnalyticsController(s.analyticsService), guards) },
     { path: '/platform', router: platformRoutes(new PlatformController(s.platformService), new AuthController(s.authService, s.signupGuardService, s.passwordResetService, s.refreshCookieService), s.platformService, guards) },
-    { path: '/admin', router: superAdminRoutes(new SuperAdminController(s.superAdminService, s.platformService), guards) },
+    { path: '/admin', router: superAdminRoutes(new SuperAdminController(s.superAdminService, s.platformService, s.llmService.models), guards) },
     { path: '/admin/website', router: websiteCmsRoutes(new WebsiteCmsController(s.websiteCmsService), s.platformService, guards) },
     { path: '/website', router: publicWebsiteRoutes(new WebsiteCmsController(s.websiteCmsService), guards) },
     { path: '/organizations/:organizationId/search', router: searchRoutes(new SearchController(s.searchService), guards) },
     { path: '/knowledge', router: knowledgeRoutes(new KnowledgeController(s.knowledgeService, s.knowledgeIngestionService), guards) },
-    { path: '/organizations/:organizationId/voice', router: voiceHistoryRoutes(new VoiceHistoryController(s.voiceHistoryService), guards) },
+    { path: '/organizations/:organizationId/voice', router: voiceHistoryRoutes(new VoiceHistoryController(s.voiceHistoryService, s.voiceAgentBrainService), guards) },
     { path: '/organizations/:organizationId/voice', router: voiceOptionsRoutes(new VoiceOptionsController(s.voiceOptionsService), guards) },
     { path: '/organizations/:organizationId/voice', router: voiceSectorsRoutes(new VoiceSectorsController(s.voiceSectorsService), guards) },
     { path: '/organizations/:organizationId/voice', router: voiceCatalogRoutes(new VoiceCatalogController(s.voiceCatalogService), guards) },
@@ -231,7 +231,7 @@ export function apiRoutes(container: Container, guards: RouteGuards): MountedRou
     { path: '/organizations/:organizationId/voice', router: voiceSpeechRoutes(new VoiceSpeechController(s.voiceSpeechService, s.voiceUsageService, s.voiceGenerationsService), guards) },
     { path: '/organizations/:organizationId/voice', router: voiceClonesRoutes(new VoiceClonesController(s.voiceClonesService, s.voiceSpeechService), guards) },
     { path: '/organizations/:organizationId/voice/profiles', router: voiceProfilesRoutes(new VoiceProfilesController(s.voiceProfilesService, s.voiceSpeechService), guards) },
-    { path: '/organizations/:organizationId/voice/agents', router: voiceAgentsRoutes(new VoiceAgentsController(s.agentDraftsService, s.voiceAgentVoiceService, s.voiceSpeechService, s.voiceAgentBrainService), guards) },
+    { path: '/organizations/:organizationId/voice/agents', router: voiceAgentsRoutes(new VoiceAgentsController(s.agentDraftsService, s.voiceAgentVoiceService, s.voiceSpeechService, s.voiceAgentBrainService, s.llmService.models), guards) },
     { path: '/voice/gateway', router: voiceGatewayRoutes(new VoiceGatewayController(s.voiceGatewayService), guards) },
   ];
 }

@@ -1,3 +1,4 @@
+import { modelConfig } from '#app/services/ai/llm/voice-models.js';
 import { z } from 'zod';
 import { voiceError } from '#app/services/voice/exceptions/voice-http.exception.js';
 
@@ -13,7 +14,7 @@ const draft = z.strictObject({
   avatar: z.strictObject({ kind: z.enum(['initials', 'emoji']), value: label, color: z.string().regex(/^#[0-9a-f]{6}$/i) }),
   personality: z.strictObject({
     preset: z.enum(['professional', 'friendly', 'sales', 'formal', 'technical', 'custom']),
-    instructions: text, greeting: text, traits: z.array(label).max(50),
+    modelConfig: modelConfig.optional(), instructions: text, greeting: text, traits: z.array(label).max(50),
   }),
   languages: z.strictObject({ primary: language, secondary: z.array(language).max(100), autoDetect: z.boolean(), translation: z.boolean() }),
   knowledge: z.strictObject({

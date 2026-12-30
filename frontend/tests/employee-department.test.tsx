@@ -34,6 +34,7 @@ it("submits the selected department ID from the employee drawer", async () => {
   await user.type(screen.getByLabelText(/Email/), "sam@example.com");
   await user.type(screen.getByLabelText(/First name/), "Sam");
   await user.type(screen.getByLabelText(/Last name/), "Lee");
+  await user.type(screen.getByLabelText(/^Initial password/i), "TestOnly!8394xy");
   await user.selectOptions(screen.getByLabelText("Department"), await screen.findByRole("option", { name: "Sales" }));
   await user.click(screen.getByRole("button", { name: "Create user" }));
   await waitFor(() => expect(api.post).toHaveBeenCalledWith("/users", expect.objectContaining({ departmentId: sales.id, role: "MEMBER" })));

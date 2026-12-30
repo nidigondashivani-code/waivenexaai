@@ -29,6 +29,9 @@ describe('Voice Platform with ELEVENLABS_MOCK (development, e2e)', () => {
     expect(list.body.items[0]).toMatchObject({ key: 'elevenlabs', apiKeySource: 'environment' });
     expect((await f.http.get(v('/library')).set(f.as(f.owner.token)).expect(200)).body.total).toBe(3);
 
+    const preview = await f.http.post(v('/speech')).set(f.as(f.owner.token)).send({ text: 'Preview', voiceId: 'el_rachel' }).expect(200);
+    expect(preview.body).toMatchObject({ mode: 'simulated', audioUrl: null, note: expect.stringContaining('browser preview') });
+
     const gen = await f.http.post(v('/generate')).set(f.as(f.owner.token)).send({ text: 'Welcome to WaiveNexa AI, how can I help you today?', voiceId: 'el_rachel' }).expect(200);
     expect(gen.body).toMatchObject({ mode: 'provider', contentType: 'audio/mpeg' });
     const mp3 = Buffer.from(gen.body.audioUrl.split(',')[1], 'base64');

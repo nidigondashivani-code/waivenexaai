@@ -10,13 +10,16 @@ import { parseEnv } from "node:util";
 
 if (process.env.NODE_ENV === "production") throw Error("Embedded storage is for development only");
 const check = process.argv.includes("--check");
+const liveVoice = !check && process.argv.includes("--live-voice");
+const development = process.argv.includes("--dev-models");
 const temporary = check || process.argv.includes("--temporary");
 process.chdir(fileURLToPath(new URL("../backend/", import.meta.url)));
-const dir = ".local-data";
-// Sign-in, email and support settings only: a database URL or key in these files must never reach embedded mode.
+const dir = development ? ".local-data/voice-dev" : ".local-data";
+// LiveKit is opt-in. Never load a remote database. Only --dev-models --live-voice can use a local ElevenLabs credential.
 if (!check) for (const file of [".env.local", ".env"]) {
   const values = parseEnv(await readFile(file, "utf8").catch(error => { if (error.code === "ENOENT") return ""; throw error; }));
-  for (const [name, value] of Object.entries(values)) if (/^(GOOGLE|MICROSOFT|GITHUB|SMTP|OLLAMA|LLM)_/.test(name)) process.env[name] ??= value;
+  if (development && liveVoice && file === ".env.local" && values.ELEVENLABS_API_KEY) process.env.ELEVENLABS_API_KEY ??= values.ELEVENLABS_API_KEY;
+  for (const [name, value] of Object.entries(values)) if ((liveVoice && /^(LIVEKIT_(URL|API_KEY|API_SECRET)|VOICE_LOCAL_AUDIO|WHISPER_URL|WHISPER_MODEL|KOKORO_URL|VOICE_LLM_CONCURRENCY|VOICE_LLM_RETRIES)$/.test(name)) || /^(GOOGLE|MICROSOFT|GITHUB|SMTP|OLLAMA|LLM)_/.test(name)) process.env[name] ??= value;
 }
 const secrets = () => Object.fromEntries(["JWT_ACCESS_SECRET", "TOKEN_HASH_SECRET", "DATA_ENCRYPTION_KEY"]
   .map(name => [name, randomBytes(32).toString("hex")]));
@@ -60,8 +63,13 @@ try {
   const url = "postgresql://postgres@" + socket.getServerConn() + "/postgres";
   Object.assign(process.env, keys, {
     NODE_ENV: "development", WAVENEXA_EMBEDDED: "1", DATABASE_URL: url, DIRECT_URL: url,
-    DATABASE_SSL_CA: "", DATABASE_POOL_MAX: "1", ELEVENLABS_MOCK: "true", ELEVENLABS_API_KEY: "",
-    REDIS_URL: "", COOKIE_SECURE: "false", FRONTEND_URL: "http://localhost:3000",
+    DATABASE_SSL_CA: "", DATABASE_POOL_MAX: "1", ELEVENLABS_MOCK: liveVoice ? "false" : "true", ELEVENLABS_API_KEY: development && liveVoice ? process.env.ELEVENLABS_API_KEY ?? "" : "",
+    REDIS_URL: "", COOKIE_SECURE: "false", FRONTEND_URL: liveVoice && /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(process.env.FRONTEND_URL ?? "") ? process.env.FRONTEND_URL : "http://localhost:3000",
+  });
+  if (development) Object.assign(process.env, {
+    VOICE_DEV_MODELS: "true", VOICE_LLM_CONCURRENCY: "1", VOICE_LLM_RETRIES: "0",
+    OLLAMA_KEEP_ALIVE: "2m", LLM_TIMEOUT_MS: "120000", LLM_PROVIDER: "ollama",
+    VOICE_STT: "whisper", WHISPER_URL: "http://127.0.0.1:8178", WHISPER_MODEL: "base", VOICE_LOCAL_AUDIO: "false",
   });
   const { createContainer } = await import("../backend/dist/container/index.js");
   const { createApp } = await import("../backend/dist/app.js");
@@ -78,6 +86,10 @@ try {
   await once(server, "listening");
   app.url = "http://localhost:" + server.address().port;
   console.log("Embedded development API ready on", app.url);
+  if (development && liveVoice && !temporary && process.argv.includes("--maya")) {
+    const { maya } = await import("./local-maya.mjs");
+    await maya(app);
+  }
   if (check) {
     const { checkLocal } = await import(process.argv.includes("--performance") ? "./check-dashboard-performance.mjs" : process.argv.includes("--support") ? "./check-support.mjs" : "./check-local.mjs");
     await checkLocal(app);

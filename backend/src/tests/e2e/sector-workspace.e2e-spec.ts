@@ -107,6 +107,9 @@ describe('Sector workspace (e2e, in-memory Prisma)', () => {
     await f.http.patch(v(`/agents/${agentId}`)).set(support).send({ name: 'Mine now' }).expect(404);
     await f.http.delete(v(`/agents/${agentId}`)).set(support).expect(404);
     await f.http.post(v(`/agents/${agentId}/respond`)).set(support).send({ message: 'Hi' }).expect(404);
+    await f.http.post(v(`/agents/${agentId}/live`)).set(support).send({}).expect(404);
+    await f.http.post(v(`/agents/${agentId}/live/${agentId}`)).set(support).send({ message: 'Hi' }).expect(404);
+    await f.http.delete(v(`/agents/${agentId}/live/${agentId}`)).set(support).expect(404);
     await f.http.delete(v(`/profiles/${profileId}`)).set(support).expect(404);
     await f.http.patch(v(`/knowledge/${sourceId}`)).set(support).send({ name: 'Mine now' }).expect(404);
     // Nor can they be attached to an agent of the other department.

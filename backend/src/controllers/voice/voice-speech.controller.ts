@@ -53,7 +53,7 @@ export class VoiceSpeechController {
   speechJson = async (req: Request, res: Response): Promise<void> => {
     const organizationId = pathParam(req, 'organizationId');
     const dto = validatedBody<SpeechDto>(req);
-    return reply(res, 200, await this.speech.speech(callerOf(organizationId), dto, requestSignal(req, res)));
+    return reply(res, 200, await this.speech.speech(callerOf(organizationId), dto, requestSignal(req, res), { browserPreview: true }));
   };
 
   /** Generated audio metadata: agent, user, provider, voice, duration, characters, size, timings, cost */

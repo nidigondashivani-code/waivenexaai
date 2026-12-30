@@ -1,3 +1,4 @@
+import { defaultModel, type VoiceModels } from '#app/services/ai/llm/voice-models.js';
 import { buildAgentSystemPrompt, toSpokenText } from '#app/utils/voice/agent-prompt.js';
 import { UnitOfWork } from '#app/prisma/unit-of-work.js';
 import { AuditService } from '#app/services/audit/audit.service.js';
@@ -34,11 +35,13 @@ export class AgentDraftsService {
     private readonly agents: VoiceAgentVoiceService,
     private readonly audit: AuditService,
     private readonly planAccess?: PlanAccessService,
+    private readonly models?: VoiceModels,
   ) {}
 
   async save({ organizationId, userId }: Caller, input: unknown, id?: string, copied?: Attached) {
     const { knowledge, workflow, ...fields } = parseDraft(input, !id);
     if (!id) await this.planAccess?.assertCanAdd(organizationId, 'agents');
+    if (fields.personality?.modelConfig) await this.models?.authorize(organizationId, fields.personality.modelConfig);
     const { sourceIds, ...options } = knowledge ?? {};
     const { workflowId, ...workflowConfig } = workflow ?? {};
     const sources = [...new Set(sourceIds)];
@@ -60,8 +63,11 @@ export class AgentDraftsService {
       if (voiceProfileId && voiceProfileId !== attached.voiceProfileId && !await this.repo.countProfile(organizationId, voiceProfileId, tx)) throw missing('profile');
       if (workflowId && workflowId !== attached.workflowId && !await this.repo.countWorkflow(organizationId, workflowId, tx)) throw missing('workflow');
       if (newSources.length && await this.repo.countKnowledgeSources(organizationId, newSources, tx) !== newSources.length) throw missing('knowledge');
+      const saved = (current?.personality ?? {}) as Record<string, unknown>;
+      const selected = fields.personality?.modelConfig ?? saved.modelConfig ?? (!current ? defaultModel : undefined);
       const data = {
         ...fields,
+        ...((!current || fields.personality) && selected ? { personality: { ...fields.personality, modelConfig: selected } } : {}),
         ...(workflow && { workflowId, workflowConfig }),
         ...(knowledge && { knowledge: options }),
       };

@@ -1,0 +1,10 @@
+﻿# NVIDIA override. Apply only on a host with the NVIDIA Container Toolkit.
+services:
+  ollama-qwen:
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]

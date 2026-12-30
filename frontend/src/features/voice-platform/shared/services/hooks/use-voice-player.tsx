@@ -26,7 +26,7 @@ interface PlayerContext {
   play: (key: string, result: SpeechResult) => void;
   /** Speak several lines one after another (recordings, simulated conversations). */
   speakLines: (key: string, lines: SpokenLine[]) => void;
-  setLoading: (key: string) => void;
+  setLoading: (key: string) => () => boolean;
   stop: () => void;
   supported: boolean;
 }
@@ -71,8 +71,11 @@ export function VoicePlayerProvider({ children }: { children: React.ReactNode })
   const halt = React.useCallback(() => {
     tokenRef.current += 1;
     if (audioRef.current) {
-      audioRef.current.pause();
-      audioRef.current.src = "";
+      const audio = audioRef.current;
+      audio.onended = audio.onerror = null;
+      audio.pause();
+      audio.removeAttribute("src");
+      audio.load();
       audioRef.current = null;
     }
     if (supported) speechSynthesis.cancel();
@@ -124,17 +127,28 @@ export function VoicePlayerProvider({ children }: { children: React.ReactNode })
       if (result.mode === "provider" && result.audioUrl) {
         halt();
         const token = tokenRef.current;
-        const audio = new Audio(result.audioUrl);
+        const audio = new Audio();
         audio.volume = Math.min(1, Math.max(0, result.settings.volume));
         audioRef.current = audio;
-        audio.onended = () => finish(token);
-        audio.onerror = () => {
+        const complete = (message?: string) => {
+          if (token !== tokenRef.current || audioRef.current !== audio) return;
+          audio.onended = audio.onerror = null;
+          audioRef.current = null;
           finish(token);
-          toast.error("The audio could not be played.");
+          if (message) toast.error(message);
         };
+        audio.onended = () => complete();
+        audio.onerror = () => complete(audio.error?.code === 2
+          ? "The voice preview could not load. Check your connection and try again."
+          : "The browser could not decode this voice preview. Check the provider audio format.");
+        audio.src = result.audioUrl;
         setActiveKey(key);
         setStatus("playing");
-        void audio.play().catch(() => finish(token));
+        void audio.play().catch((error: unknown) => complete(
+          error instanceof Error && error.name === "NotAllowedError"
+            ? "Playback was blocked. Allow sound for this site and try again."
+            : "The voice preview could not start. Check your audio device and the provider format.",
+        ));
         return;
       }
       // Simulated: one utterance per sentence approximates pause timing.
@@ -153,6 +167,8 @@ export function VoicePlayerProvider({ children }: { children: React.ReactNode })
       halt();
       setActiveKey(key);
       setStatus("loading");
+      const token = tokenRef.current;
+      return () => token === tokenRef.current;
     },
     [halt],
   );
@@ -180,14 +196,16 @@ export function useSpeak() {
   const speak = React.useCallback(
     async (key: string, req: SpeechRequest & { agentId?: string }) => {
       if (player.activeKey === key && player.status !== "idle") return player.stop();
-      player.setLoading(key);
+      const isCurrent = player.setLoading(key);
       try {
         const result = await api.post<SpeechResult>("/speech", req);
+        if (!isCurrent()) return;
         setNote(result.note);
         setLast(result);
         player.play(key, result);
         return result;
       } catch (e) {
+        if (!isCurrent()) return;
         player.stop();
         toast.error(e instanceof ApiError ? e.message : "Speech failed.");
       }

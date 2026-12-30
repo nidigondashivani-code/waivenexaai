@@ -189,7 +189,55 @@ model PasswordResetToken {
   @@map("password_reset_tokens")
 }
 
+model VoiceModel {
+  id String @id
+  name String
+  enabled Boolean @default(true)
+  plans String[] @default([])
+  policies VoiceModelAccess[]
+  @@map("voice_models")
+}
+
+model VoiceModelAccess {
+  organizationId String @db.Uuid
+  modelId String
+  enabled Boolean @default(true)
+  dailyLimit Int?
+  model VoiceModel @relation(fields: [modelId], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  @@id([organizationId, modelId])
+  @@map("voice_model_access")
+}
+
+model VoiceInference {
+  id String @id @default(uuid()) @db.Uuid
+  organizationId String @db.Uuid
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  agentId String @db.Uuid
+  modelId String
+  createdAt DateTime @default(now())
+  fallback Boolean @default(false)
+  status String
+  firstMs Int?
+  latencyMs Int?
+  inputTokens Int?
+  outputTokens Int?
+  @@index([organizationId, modelId, createdAt])
+  @@index([createdAt])
+  @@map("voice_inference")
+}
+
+model VoicePolicyAudit {
+  id String @id @default(uuid()) @db.Uuid
+  actorId String @db.Uuid
+  createdAt DateTime @default(now())
+  change Json
+  @@map("voice_policy_audit")
+}
+
 model Organization {
+  modelAccess VoiceModelAccess[]
+  inference VoiceInference[]
   knowledgeBases         KnowledgeBase[]
   knowledgeSettings      KnowledgeSettings?
   knowledgeSearchLogs    KnowledgeSearchLog[]

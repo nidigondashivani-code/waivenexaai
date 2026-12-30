@@ -1,3 +1,4 @@
+import { ModelAccess } from "./model-access";
 import { useDebouncedValue } from "@/shared/services/hooks/use-debounced-value";
 import { SupportLauncher } from "@/features/support/SupportLauncher";
 import { useQuery } from "@tanstack/react-query";
@@ -361,6 +362,8 @@ export default function SuperAdminPage() {
             </>
           )}
 
+          {section === "dashboard" && <ModelAccess />}
+          {section === "organizations" && selectedOrgId && <ModelAccess key={selectedOrgId} organizationId={selectedOrgId} />}
           {section === "organizations" && !selectedOrgId && (
             <div className="space-y-3">
               <div className="grid gap-3 md:hidden">

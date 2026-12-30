@@ -1,3 +1,5 @@
+import type { PrismaService } from '#app/prisma/prisma.service.js';
+import { development, lightweight, VoiceModels } from './voice-models.js';
 import { Logger } from '#app/logs/logger.js';
 import { AppConfigService } from '#app/config/app-config.service.js';
 import { LlmError, type ChatReply, type ChatRequest, type LlmProvider, type LlmStatus } from './llm-provider.interface.js';
@@ -19,9 +21,17 @@ export class LlmService {
   private readonly logger = new Logger('Llm');
   private readonly provider: LlmProvider | null;
 
-  constructor(config: AppConfigService) {
+  readonly models: VoiceModels;
+  private readonly origin: string;
+  private selected = (model: string) => new OllamaProvider({ baseUrl: this.origin, model,
+    timeoutMs: this.config.get('LLM_TIMEOUT_MS'), keepAlive: this.config.get('OLLAMA_KEEP_ALIVE') });
+
+  constructor(private readonly config: AppConfigService, db: PrismaService) {
+    const base = new URL(config.get('OLLAMA_BASE_URL'));
+    this.origin = development ? 'http://127.0.0.1:11434' : base.hostname === 'ollama.com' ? 'http://localhost:11434' : base.origin;
+    this.models = new VoiceModels(db, this.origin, config.get('LLM_PROVIDER') !== 'none');
     const key = config.get('LLM_PROVIDER');
-    this.provider = key === 'none' ? null : (LLM_PROVIDER_FACTORIES[key]?.(config) ?? null);
+    this.provider = key === 'none' ? null : development ? this.selected(lightweight[0]) : (LLM_PROVIDER_FACTORIES[key]?.(config) ?? null);
   }
 
   get enabled() {
@@ -31,6 +41,11 @@ export class LlmService {
   async chat(request: ChatRequest): Promise<ChatReply> {
     if (!this.provider) throw new LlmError('DISABLED', 'AI replies are turned off on this server (LLM_PROVIDER=none).', 503);
     try {
+      if (request.voice) {
+        const result = await this.models.run(request, request.voice, this.selected, false).next();
+        if (!result.done) throw new LlmError('BAD_RESPONSE', 'Unexpected stream.', 502);
+        return result.value;
+      }
       const reply = await this.provider.chat(request);
       this.logger.log(`chat ${reply.provider}/${reply.model} ${reply.latencyMs}ms tokens=${reply.promptTokens ?? '?'}+${reply.completionTokens ?? '?'} finish=${reply.finishReason ?? '?'}`);
       return reply;
@@ -47,6 +62,7 @@ export class LlmService {
     const started = Date.now();
     let firstMs: number | null = null;
     try {
+      if (request.voice) return yield* this.models.run(request, request.voice, this.selected, true);
       const stream = this.provider.chatStream(request);
       while (true) {
         const next = await stream.next();

@@ -385,12 +385,14 @@ export class VoiceSpeechService {
    * `POST voice/speech` (SpeechResult). Live providers return the audio inline as a data URL; without
    * a live provider the result is `simulated` and the browser speaks the text itself.
    */
-  async speech(caller: Caller, dto: SpeechDto, signal?: AbortSignal) {
+  async speech(caller: Caller, dto: SpeechDto, signal?: AbortSignal, { browserPreview = false } = {}) {
     const target = await this.resolve(caller.organizationId, dto);
     const providerKey = keyFromDb(target.provider.key);
     const ref = target.voice.row ? voiceRef(target.voice.row, providerKey) : { id: target.voice.providerVoiceId, name: target.voice.name, gender: 'neutral' as const, language: target.voice.language, accent: '', providerKey };
-    if (!this.manager.isLive(target.provider)) {
-      const reason = !target.provider.enabled
+    const browserElevenLabs = browserPreview && providerKey === 'elevenlabs';
+    const silentMock = browserElevenLabs && this.config.get('ELEVENLABS_MOCK');
+    if (!this.manager.isLive(target.provider) || silentMock) {
+      const reason = silentMock ? 'ElevenLabs is simulated locally' : !target.provider.enabled
         ? `${target.provider.name} is disabled`
         : !this.manager.hasCredentials(target.provider)
           ? `${target.provider.name} runs in demo mode (no API key)`
@@ -398,7 +400,9 @@ export class VoiceSpeechService {
       const text = normalizeText(dto.text).slice(0, SPEECH_MAX_CHARS);
       return { mode: 'simulated' as const, audioUrl: null, contentType: null, durationSec: null, text, voice: ref, settings: target.settings, language: target.language ?? target.voice.language, characters: text.length, latencyMs: 0, providerKey, generationId: null, note: `${reason}: playing a browser preview instead.` };
     }
-    const r = await this.synthesize(caller, dto, { kind: 'TTS', signal, maxChars: SPEECH_MAX_CHARS });
+    // Raw PCM and telephony formats configured for calls cannot be decoded by HTMLAudioElement.
+    const request = browserElevenLabs && !dto.outputFormat ? { ...dto, outputFormat: 'mp3_44100_128' } : dto;
+    const r = await this.synthesize(caller, request, { kind: 'TTS', signal, maxChars: SPEECH_MAX_CHARS });
     return {
       mode: 'provider' as const,
       audioUrl: `data:${r.contentType};base64,${r.audio.toString('base64')}`,

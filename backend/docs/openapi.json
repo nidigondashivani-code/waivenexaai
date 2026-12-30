@@ -14645,6 +14645,7 @@
     ]
    }
   },
+  "/api/v1/organizations/{organizationId}/voice/conversations/{id}/analyze": {"post":{"operationId":"VoiceHistoryController_analyze","parameters":[{"name":"organizationId","required":true,"in":"path","schema":{"type":"string"}},{"name":"id","required":true,"in":"path","schema":{"type":"string"}}],"responses":{"200":{"description":""}},"security":[{"api-key":[]},{"bearer":[]}],"tags":["VoiceHistory"],"summary":"Review a completed transcript"}},
   "/api/v1/organizations/{organizationId}/voice/conversations/{id}": {
    "get": {
     "operationId": "VoiceHistoryController_session",
@@ -20528,6 +20529,179 @@
     ]
    }
   },
+  "/api/v1/organizations/{organizationId}/voices/upload": {"post":{"summary":"Upload a voice","parameters":[{"name":"organizationId","in":"path","required":true,"schema":{"type":"string"}}],"security":[{"api-key":[]},{"bearer":[]}],"responses":{"201":{"description":"Success"}}}},
+  "/api/v1/organizations/{organizationId}/voices/record": {"post":{"summary":"Save a recording","parameters":[{"name":"organizationId","in":"path","required":true,"schema":{"type":"string"}}],"security":[{"api-key":[]},{"bearer":[]}],"responses":{"201":{"description":"Success"}}}},
+  "/api/v1/organizations/{organizationId}/voices": {"get":{"summary":"List voices","parameters":[{"name":"organizationId","in":"path","required":true,"schema":{"type":"string"}}],"security":[{"api-key":[]},{"bearer":[]}],"responses":{"2XX":{"description":"Success"}}}},
+  "/api/v1/organizations/{organizationId}/voices/library": {"get":{"summary":"Browse the voice library","parameters":[{"name":"organizationId","in":"path","required":true,"schema":{"type":"string"}}],"security":[{"api-key":[]},{"bearer":[]}],"responses":{"2XX":{"description":"Success"}}}},
+  "/api/v1/organizations/{organizationId}/voices/activity": {"get":{"summary":"List voice activity","parameters":[{"name":"organizationId","in":"path","required":true,"schema":{"type":"string"}}],"security":[{"api-key":[]},{"bearer":[]}],"responses":{"2XX":{"description":"Success"}}}},
+  "/api/v1/organizations/{organizationId}/voices/{id}": {"get":{"summary":"Get voice details","parameters":[{"name":"organizationId","in":"path","required":true,"schema":{"type":"string"}},{"name":"id","in":"path","required":true,"schema":{"type":"string"}}],"security":[{"api-key":[]},{"bearer":[]}],"responses":{"2XX":{"description":"Success"}}},"put":{"summary":"Update voice","parameters":[{"name":"organizationId","in":"path","required":true,"schema":{"type":"string"}},{"name":"id","in":"path","required":true,"schema":{"type":"string"}}],"security":[{"api-key":[]},{"bearer":[]}],"responses":{"2XX":{"description":"Success"}}},"delete":{"summary":"Delete voice","parameters":[{"name":"organizationId","in":"path","required":true,"schema":{"type":"string"}},{"name":"id","in":"path","required":true,"schema":{"type":"string"}}],"security":[{"api-key":[]},{"bearer":[]}],"responses":{"2XX":{"description":"Success"}}}},
+  "/api/v1/organizations/{organizationId}/voices/{id}/audio": {"get":{"summary":"Stream voice audio","parameters":[{"name":"organizationId","in":"path","required":true,"schema":{"type":"string"}},{"name":"id","in":"path","required":true,"schema":{"type":"string"}}],"security":[{"api-key":[]},{"bearer":[]}],"responses":{"2XX":{"description":"Success"}}}},
+  "/api/v1/organizations/{organizationId}/voices/{id}/clone": {"post":{"summary":"Clone voice","parameters":[{"name":"organizationId","in":"path","required":true,"schema":{"type":"string"}},{"name":"id","in":"path","required":true,"schema":{"type":"string"}}],"security":[{"api-key":[]},{"bearer":[]}],"responses":{"2XX":{"description":"Success"}}}},
+  "/api/v1/organizations/{organizationId}/voices/{id}/assign-agent": {"post":{"summary":"Assign voice to agents","parameters":[{"name":"organizationId","in":"path","required":true,"schema":{"type":"string"}},{"name":"id","in":"path","required":true,"schema":{"type":"string"}}],"security":[{"api-key":[]},{"bearer":[]}],"responses":{"2XX":{"description":"Success"}}}},
+  "/api/v1/voices/upload": {"post":{"summary":"Upload a voice","parameters":[],"security":[{"api-key":[]},{"bearer":[]}],"responses":{"201":{"description":"Success"}}}},
+  "/api/v1/voices/record": {"post":{"summary":"Save a recording","parameters":[],"security":[{"api-key":[]},{"bearer":[]}],"responses":{"201":{"description":"Success"}}}},
+  "/api/v1/voices": {"get":{"summary":"List voices","parameters":[],"security":[{"api-key":[]},{"bearer":[]}],"responses":{"2XX":{"description":"Success"}}}},
+  "/api/v1/voices/library": {"get":{"summary":"Browse the voice library","parameters":[],"security":[{"api-key":[]},{"bearer":[]}],"responses":{"2XX":{"description":"Success"}}}},
+  "/api/v1/voices/activity": {"get":{"summary":"List voice activity","parameters":[],"security":[{"api-key":[]},{"bearer":[]}],"responses":{"2XX":{"description":"Success"}}}},
+  "/api/v1/voices/{id}": {"get":{"summary":"Get voice details","parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"string"}}],"security":[{"api-key":[]},{"bearer":[]}],"responses":{"2XX":{"description":"Success"}}},"put":{"summary":"Update voice","parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"string"}}],"security":[{"api-key":[]},{"bearer":[]}],"responses":{"2XX":{"description":"Success"}}},"delete":{"summary":"Delete voice","parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"string"}}],"security":[{"api-key":[]},{"bearer":[]}],"responses":{"2XX":{"description":"Success"}}}},
+  "/api/v1/voices/{id}/audio": {"get":{"summary":"Stream voice audio","parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"string"}}],"security":[{"api-key":[]},{"bearer":[]}],"responses":{"2XX":{"description":"Success"}}}},
+  "/api/v1/voices/{id}/clone": {"post":{"summary":"Clone voice","parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"string"}}],"security":[{"api-key":[]},{"bearer":[]}],"responses":{"2XX":{"description":"Success"}}}},
+  "/api/v1/voices/{id}/assign-agent": {"post":{"summary":"Assign voice to agents","parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"string"}}],"security":[{"api-key":[]},{"bearer":[]}],"responses":{"2XX":{"description":"Success"}}}},
+  "/api/v1/organizations/{organizationId}/voice/changer/presets/{id}/export": {"get":{"summary":"Export preset","parameters":[{"name":"organizationId","in":"path","required":true,"schema":{"type":"string"}},{"name":"id","in":"path","required":true,"schema":{"type":"string"}}],"security":[{"api-key":[]},{"bearer":[]}],"responses":{"2XX":{"description":"Success"}}}},
+  "/api/v1/organizations/{organizationId}/voice/changer/presets/import": {"post":{"summary":"Import preset","parameters":[{"name":"organizationId","in":"path","required":true,"schema":{"type":"string"}}],"security":[{"api-key":[]},{"bearer":[]}],"responses":{"2XX":{"description":"Success"}}}},
+  "/api/v1/organizations/{organizationId}/voice/changer/audio": {"post":{"summary":"Upload customization audio","parameters":[{"name":"organizationId","in":"path","required":true,"schema":{"type":"string"}}],"security":[{"api-key":[]},{"bearer":[]}],"responses":{"2XX":{"description":"Success"}}}},
+  "/api/v1/organizations/{organizationId}/voice/changer/analyze": {"post":{"summary":"Analyze audio","parameters":[{"name":"organizationId","in":"path","required":true,"schema":{"type":"string"}}],"security":[{"api-key":[]},{"bearer":[]}],"responses":{"2XX":{"description":"Success"}}}},
+  "/api/v1/organizations/{organizationId}/voice/changer/preview": {"post":{"summary":"Preview voice customization","parameters":[{"name":"organizationId","in":"path","required":true,"schema":{"type":"string"}}],"security":[{"api-key":[]},{"bearer":[]}],"responses":{"2XX":{"description":"Success"}}}},
+  "/api/v1/organizations/{organizationId}/voice/changer/test-conversation": {"post":{"summary":"Test a conversation","parameters":[{"name":"organizationId","in":"path","required":true,"schema":{"type":"string"}}],"security":[{"api-key":[]},{"bearer":[]}],"responses":{"2XX":{"description":"Success"}}}},
+  "/api/v1/organizations/{organizationId}/voice/changer/agents": {"get":{"summary":"List agents for voice assignment","parameters":[{"name":"organizationId","in":"path","required":true,"schema":{"type":"string"}}],"security":[{"api-key":[]},{"bearer":[]}],"responses":{"2XX":{"description":"Success"}}}},
+  "/api/v1/organizations/{organizationId}/voice/changer/presets/{id}/assign": {"post":{"summary":"Assign preset","parameters":[{"name":"organizationId","in":"path","required":true,"schema":{"type":"string"}},{"name":"id","in":"path","required":true,"schema":{"type":"string"}}],"security":[{"api-key":[]},{"bearer":[]}],"responses":{"2XX":{"description":"Success"}}}},
+  "/api/v1/organizations/{organizationId}/voice/changer/agents/{agentId}/preset": {"delete":{"summary":"Remove assigned preset","parameters":[{"name":"organizationId","in":"path","required":true,"schema":{"type":"string"}},{"name":"agentId","in":"path","required":true,"schema":{"type":"string"}}],"security":[{"api-key":[]},{"bearer":[]}],"responses":{"2XX":{"description":"Success"}}}},
+  "/api/v1/organizations/{organizationId}/voice/changer/activity": {"get":{"summary":"List customization activity","parameters":[{"name":"organizationId","in":"path","required":true,"schema":{"type":"string"}}],"security":[{"api-key":[]},{"bearer":[]}],"responses":{"2XX":{"description":"Success"}}}},
+  "/api/v1/organizations/{organizationId}/voice/agents/{agentId}/live": {
+   "post": {
+    "operationId": "VoiceAgentsController_startPreview",
+    "parameters": [
+     {
+      "name": "organizationId",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "agentId",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "security": [
+     {
+      "api-key": []
+     },
+     {
+      "bearer": []
+     }
+    ],
+    "summary": "Start a private LiveKit test",
+    "tags": [
+     ":agentId/voice"
+    ]
+   }
+  },
+  "/api/v1/organizations/{organizationId}/voice/agents/{agentId}/live/{sessionId}/transcript": {"post":{"operationId":"VoiceAgentsController_transcript","parameters":[{"name":"organizationId","required":true,"in":"path","schema":{"type":"string"}},{"name":"agentId","required":true,"in":"path","schema":{"type":"string"}},{"name":"sessionId","required":true,"in":"path","schema":{"type":"string"}}],"responses":{"200":{"description":""}},"security":[{"api-key":[]},{"bearer":[]}],"summary":"Transcribe a microphone turn with Whisper","tags":[":agentId/voice"]}},
+  "/api/v1/organizations/{organizationId}/voice/agents/{agentId}/live/{sessionId}": {
+   "post": {
+    "operationId": "VoiceAgentsController_previewTurn",
+    "parameters": [
+     {
+      "name": "organizationId",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "agentId",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "sessionId",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AgentRespondDto"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "security": [
+     {
+      "api-key": []
+     },
+     {
+      "bearer": []
+     }
+    ],
+    "summary": "Speak a test reply over LiveKit",
+    "tags": [
+     ":agentId/voice"
+    ]
+   },
+   "delete": {
+    "operationId": "VoiceAgentsController_endPreview",
+    "parameters": [
+     {
+      "name": "organizationId",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "agentId",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "sessionId",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "security": [
+     {
+      "api-key": []
+     },
+     {
+      "bearer": []
+     }
+    ],
+    "summary": "End a LiveKit test",
+    "tags": [
+     ":agentId/voice"
+    ]
+   }
+  },
   "/api/v1/organizations/{organizationId}/voice/agents/{agentId}/respond": {
    "post": {
     "operationId": "VoiceAgentsController_respond",
@@ -24791,6 +24965,8 @@
   "/api/v1/webhooks/stripe": {
    "post": {}
   },
+  "/api/v1/admin/models": {"get":{"summary":"List model health and access","security":[{"bearer":[]}],"responses":{"200":{"description":"Models"}}},"put":{"summary":"Change model access and daily quota","security":[{"bearer":[]}],"responses":{"200":{"description":"Models"}}}},
+  "/api/v1/organizations/{organizationId}/voice/agents/models": {"get":{"summary":"List model health and access","security":[{"bearer":[]}],"responses":{"200":{"description":"Models"}},"parameters":[{"name":"organizationId","in":"path","required":true,"schema":{"type":"string"}}]}},
   "/api/v1/admin/dashboard": {
    "get": {}
   },

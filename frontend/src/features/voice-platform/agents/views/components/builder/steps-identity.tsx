@@ -176,6 +176,8 @@ export function VoiceStep({ form, set, errors, sector }: StepProps) {
 
 /* -------------------------------------------------------------- 3 Personality */
 
+import { ModelSettings } from "./model-settings";
+
 export function PersonalityStep({ form, set, errors }: StepProps) {
   const p = form.personality;
   const setP = (patch: Partial<typeof p>) => set({ personality: { ...p, ...patch } });
@@ -188,6 +190,7 @@ export function PersonalityStep({ form, set, errors }: StepProps) {
   const custom = p.preset === "custom";
   return (
     <div className="grid gap-6">
+      <ModelSettings value={p.modelConfig} change={modelConfig => setP({ modelConfig })} />
       <FieldGroup title="Personality" description="Sets tone, pacing and how the agent handles objections.">
         <ChoiceGroup label="Personality" options={PERSONALITIES.map((x) => ({ value: x.value, label: x.label, description: x.description }))} value={p.preset} onChange={changePreset} columns={3} />
       </FieldGroup>
@@ -219,7 +222,7 @@ export function PersonalityStep({ form, set, errors }: StepProps) {
       </div>
 
       <FormField
-        label={custom ? "Custom instructions" : "Additional instructions"}
+        label={custom ? "Custom instructions" : "System prompt / additional instructions"}
         required={custom}
         error={errors.instructions}
         description={custom ? "Describe exactly how the agent should behave." : "Optional rules appended to the personality (escalations, things never to say…)."}

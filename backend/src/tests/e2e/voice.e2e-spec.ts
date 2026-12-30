@@ -259,7 +259,12 @@ describe('Voice Platform × ElevenLabs (e2e, in-memory Prisma, fake ElevenLabs)'
     expect(g.generatedAt).toEqual(expect.any(String));
     expect(JSON.stringify(f.db.tables.voiceGeneration)).not.toContain('Thank you for calling');
     expect(f.db.tables.voice.find((x) => x.providerVoiceId === 'el_george')!.usageCount).toBeGreaterThan(0);
-    await f.http.post(v('/text-to-speech')).set(f.as(viewer.token)).send({ text, voiceId: 'el_george' }).expect(403);
+    // The speech route grants voice:read, while agent replies still require voice:create.
+    await f.http.post(v('/text-to-speech')).set(f.as(viewer.token)).send({ text, voiceId: 'el_george' }).expect(200);
+    const denied = await f.member('speech-denied@example.com', 'MEMBER');
+    await f.http.put(`${f.base}/permissions/users/${denied.userId}/overrides`).set(f.as(f.owner.token))
+      .send({ permission: 'voice:read', effect: 'DENY' }).expect(200);
+    await f.http.post(v('/text-to-speech')).set(f.as(denied.token)).send({ text, voiceId: 'el_george' }).expect(403);
   });
 
   it('long text is split into provider-sized chunks with prosody context and joined into one file', async () => {

@@ -152,7 +152,7 @@ export function createServices({ config, prisma, mail, repositories: r }: Servic
   const activityQueryService = new ActivityQueryService(r.activityRepository, memberDirectoryService);
 
   // services/ai
-  const llmService = new LlmService(config);
+  const llmService = new LlmService(config, prisma);
 
   // services/cache
   const redisService = new RedisService(config);
@@ -309,7 +309,7 @@ export function createServices({ config, prisma, mail, repositories: r }: Servic
   const voiceUsageService = new VoiceUsageService(r.voiceUsageRepository, voiceAudioStorage, creditService);
   const voiceSpeechService = new VoiceSpeechService(r.voiceSpeechRepository, voiceProviderManager, voiceLibraryService, voiceUsageService, config);
   const voiceAgentVoiceService = new VoiceAgentVoiceService(r.voiceAgentsRepository, voiceProviderManager, voiceLibraryService, voiceProfilesService, voiceSpeechService, auditService);
-  const agentDraftsService = new AgentDraftsService(unitOfWork, r.voiceAgentsRepository, voiceAgentVoiceService, auditService, planAccessService);
+  const agentDraftsService = new AgentDraftsService(unitOfWork, r.voiceAgentsRepository, voiceAgentVoiceService, auditService, planAccessService, llmService.models);
   const voiceAgentBrainService = new VoiceAgentBrainService(r.voiceAgentsRepository, llmService, settingsService, voiceSpeechService, knowledgeService, creditService, prisma);
   const voiceOptionsService = new VoiceOptionsService(r.voiceOptionsRepository, unitOfWork, voiceLibraryService, auditService);
   const voiceCallsService = new VoiceCallsService(r.voiceCallsRepository, voiceOptionsService, auditService, creditService, prisma, planAccessService);

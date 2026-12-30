@@ -5,7 +5,7 @@ import {resolve} from 'node:path';
 // Use an installed Lighthouse and its matching Puppeteer without adding runtime dependencies.
 const tools = createRequire(resolve(process.env.BENCH_TOOLS ?? "../node_modules", "package.json"));
 const puppeteer = (await import(pathToFileURL(tools.resolve("puppeteer-core")))).default;
-export async function testBrowser(app, session) {
+export async function testBrowser(app, session, editId) {
  const server=await preview({configFile:false,root:resolve('../frontend'),preview:{host:'127.0.0.1',port:4358,strictPort:true,proxy:{'/api/v1':{target:app.url,changeOrigin:true}}}});
  const browser=await puppeteer.launch({executablePath:process.env.CHROME_PATH,headless:true,args:['--disable-gpu']});
  try {
@@ -44,6 +44,25 @@ export async function testBrowser(app, session) {
  await new Promise(r=>setTimeout(r,500));
  console.log('BROWSER double submit POST count',posts,'detail requests',details);
  if(posts!==1||details!==0)throw Error('Draft request regression');
+ if (process.env.CHECK_MODELS) {
+   const url = new URL(page.url());
+   url.pathname = '/dashboard/voice/agents/' + editId;
+   url.searchParams.set('step','3');
+   await page.goto(url.href);
+   const selector = 'section[aria-label="AI model configuration"] select';
+   const dev = process.argv.includes('--dev-models');
+   const alternative = dev ? 'qwen2.5:3b' : 'qwen2.5:14b';
+   await page.waitForFunction((s,n) => document.querySelector(s)?.options.length === n, {}, selector, dev ? 6 : 3);
+   if (await page.$eval(selector, el => el.value) !== (dev ? 'llama3.2:3b' : 'llama3.1:8b')) throw Error('Wrong initial model');
+   await page.type('#agent-greeting', 'Welcome');
+   await page.select(selector, alternative);
+   const response = page.waitForResponse(r => r.request().method() === 'PATCH' && r.url().includes('/agents/'));
+   await page.evaluate(() => Array.from(document.querySelectorAll('button')).find(b => b.textContent.includes('Save draft')).click());
+   if (!(await response).ok()) throw Error('Saving model failed');
+   await page.reload();
+   await page.waitForFunction((s,v) => document.querySelector(s)?.value === v, {}, selector, alternative);
+   console.log('BROWSER model persisted after reload');
+ }
  }catch(e){console.log('BROWSER failed',e.message, page.url().split('?')[0],await page.evaluate(()=>document.body.innerText.slice(-130)));throw e}
  } finally {await browser.close();await server.close()}
 }

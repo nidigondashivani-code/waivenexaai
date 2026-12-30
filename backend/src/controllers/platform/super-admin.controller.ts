@@ -5,11 +5,23 @@ import type { PaginationQueryDto } from '#app/dto/common/pagination.js';
 import type { PlatformService } from '#app/services/platform/platform.service.js';
 import type { SuperAdminService } from '#app/services/platform/super-admin.service.js';
 
+import type { VoiceModels } from '#app/services/ai/llm/voice-models.js';
 export class SuperAdminController {
   constructor(
     private readonly admin: SuperAdminService,
     private readonly platform: PlatformService,
+    private readonly models: VoiceModels,
   ) {}
+
+  listModels = async (req: Request, res: Response) => {
+    const org = req.query.organizationId;
+    if (org !== undefined && (typeof org !== 'string' || !/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(org)))
+      return reply(res, 400, { message: 'Invalid organization ID.' });
+    return reply(res, 200, await this.models.list(org, true));
+  };
+
+  changeModel = async (req: Request, res: Response) =>
+    reply(res, 200, await this.models.change(req.body, currentUser(req).id));
 
   dashboard = async (_req: Request, res: Response): Promise<void> => reply(res, 200, await this.admin.dashboard());
 

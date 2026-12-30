@@ -5,8 +5,10 @@ import type { VoiceHistoryController } from '#app/controllers/voice/voice-histor
 import { ConversationQueryDto, HistoryQueryDto } from '#app/dto/voice/call-query.dto.js';
 
 /** Mounted at `/organizations/:organizationId/voice`. */
-export function voiceHistoryRoutes(controller: VoiceHistoryController, { rateLimit, authenticate, requirePermissions }: RouteGuards): Router {
+export function voiceHistoryRoutes(controller: VoiceHistoryController, { rateLimit, authenticate, requirePermissions, llmRateLimit }: RouteGuards): Router {
   const router = Router({ mergeParams: true });
+  router.post('/conversations/:id/analyze', llmRateLimit('voiceHistory.analyze'), authenticate,
+    requirePermissions('voice:read'), requirePermissions('voice:create'), uuidParams('organizationId','id'), controller.analyze);
   router.get(
     '/conversations',
     rateLimit('voiceHistory.sessions'),

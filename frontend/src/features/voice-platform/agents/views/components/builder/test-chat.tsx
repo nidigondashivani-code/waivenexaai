@@ -3,6 +3,7 @@ import { Alert, Badge, Button, Card, Input, Spinner, Switch, cn } from "@wavenex
 import { BookOpen, Mic, RotateCcw, Send, Square, Volume2 } from "lucide-react";
 import { DEFAULT_VOICE_SETTINGS, Waveform, useProfileOptions, useVoicePlayer, type SpeechResult, type VoiceAgent } from "@/features/voice-platform/shared";
 import { useAgentReply } from "@/features/voice-platform/agents/services/api";
+import { useLivePreview } from "@/features/voice-platform/agents/services/use-live-preview";
 import { useDictation } from "@/features/voice-platform/agents/services/use-dictation";
 
 interface Turn {
@@ -26,16 +27,27 @@ export function TestChat({ agent }: { agent: VoiceAgent }) {
   const [draft, setDraft] = React.useState("");
   const [speak, setSpeak] = React.useState(!!agent.voiceProfileId);
   const voice = profiles.data?.find((p) => p.id === agent.voiceProfileId);
+  const live = useLivePreview(agent.id);
+  const connected = live.state !== "off";
+  const pending = reply.isPending || live.state === "answering";
   const disabled = agent.enabled === false;
+  const recording = live.mic === "recording";
+  const unavailable = disabled || live.blocked || live.state === "connecting";
 
   const send = async (raw: string) => {
     const message = raw.trim().slice(0, 2000);
-    if (!message || reply.isPending || disabled) return;
+    if (!message || pending || unavailable) return;
     const history = turns.slice(-20).map(({ role, content }) => ({ role, content }));
     const asked: Turn = { id: nextId.current++, role: "user", content: message };
     setTurns((t) => [...t, asked]);
     setDraft("");
     try {
+      if (connected) {
+        const result = await live.turn(message, history, agent.languages.primary);
+        const id = nextId.current++;
+        setTurns((t) => [...t, { id, role: "assistant", content: result.reply }]);
+        return;
+      }
       const r = await reply.mutateAsync({ id: agent.id, message, history, speak });
       const id = nextId.current++;
       // The same player as every preview: provider audio, or the browser's voice in demo mode.
@@ -69,11 +81,16 @@ export function TestChat({ agent }: { agent: VoiceAgent }) {
       setDraft(message);
     }
   };
-  const mic = useDictation({ language: agent.languages.primary, onText: (text) => void send(text) });
+  const browserMic = useDictation({ language: agent.languages.primary, onText: (text) => void send(text) });
+
+  const mic = live.local ? { ...browserMic, supported: true, listening: recording, partial: "Listening..." } : browserMic;
 
   React.useEffect(() => {
     log.current?.scrollTo({ top: log.current.scrollHeight });
-  }, [turns, reply.isPending]);
+  }, [turns, pending]);
+  React.useEffect(() => {
+    if (!connected) mic.cancel();
+  }, [connected, mic.cancel]);
 
   return (
     <Card padding="none" className="min-w-0 gap-0">
@@ -84,7 +101,7 @@ export function TestChat({ agent }: { agent: VoiceAgent }) {
         </div>
         <div className="flex items-center gap-3">
           <label className="flex items-center gap-2 text-xs font-medium">
-            <Switch checked={speak} onCheckedChange={setSpeak} disabled={!agent.voiceProfileId} aria-label="Speak answers" />
+            <Switch checked={speak} onCheckedChange={setSpeak} disabled={connected || !agent.voiceProfileId} aria-label="Speak answers" />
             Speak answers
           </label>
           <Button
@@ -92,7 +109,7 @@ export function TestChat({ agent }: { agent: VoiceAgent }) {
             size="sm"
             variant="ghost"
             leftIcon={<RotateCcw />}
-            disabled={!turns.length || reply.isPending}
+            disabled={!turns.length || pending}
             onClick={() => {
               player.stop();
               setTurns([]);
@@ -103,6 +120,28 @@ export function TestChat({ agent }: { agent: VoiceAgent }) {
         </div>
       </div>
 
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/30 px-4 py-3">
+        <div className="min-w-0 flex-1 basis-48">
+          <p className="text-sm font-semibold">{connected ? live.state === "connecting" ? "Connecting to LiveKit..." : "LiveKit connected" : "Live voice test"}</p>
+          <p className="text-xs text-muted-foreground">
+            {live.local ? "LiveKit microphone / Whisper / " + live.tts + ". Tap to record up to 29 seconds." : connected ? "Use the mic or type. Replies play through ElevenLabs. Ends after 5 minutes." :
+              agent.voiceProfileId ? "Uses LiveKit and the configured speech services. Usage may consume credits." : "Save a voice profile to test live audio."}
+          </p>
+        </div>
+        {live.state === "answering" && <Button type="button" size="sm" variant="outline" onClick={live.interrupt}>Interrupt</Button>}
+        {live.blocked && <Button type="button" size="sm" onClick={live.resume}>Enable sound</Button>}
+        <Button type="button" size="sm" variant={connected ? "outline" : "primary"}
+          disabled={!connected && (disabled || !agent.voiceProfileId || pending || mic.listening)}
+          onClick={() => {
+            player.stop();
+            mic.cancel();
+            if (connected) live.end();
+            else void live.start();
+          }}>
+          {connected ? "End test" : "Start live test"}
+        </Button>
+      </div>
+
       <ol ref={log} aria-live="polite" aria-label="Test conversation" className="grid max-h-96 min-h-40 content-start gap-2.5 overflow-y-auto p-4">
         {agent.personality.greeting && <Bubble name={agent.name} turn={{ id: -1, role: "assistant", content: agent.personality.greeting }} />}
         {turns.map((t) => {
@@ -110,7 +149,7 @@ export function TestChat({ agent }: { agent: VoiceAgent }) {
           const playing = player.activeKey === key && player.status === "playing";
           return (
             <Bubble key={t.id} name={t.role === "assistant" ? agent.name : "You"} turn={t}>
-              {t.speech && (
+              {t.speech && !connected && (
                 <Button type="button" size="xs" variant="ghost" className="w-fit" onClick={() => (playing ? player.stop() : player.play(key, t.speech!))} aria-pressed={playing}>
                   {playing ? <Waveform active className="text-primary" /> : <Volume2 />}
                   {playing ? "Stop" : "Play"}
@@ -119,7 +158,7 @@ export function TestChat({ agent }: { agent: VoiceAgent }) {
             </Bubble>
           );
         })}
-        {reply.isPending && (
+        {pending && (
           <li className="flex items-center gap-2 text-xs text-muted-foreground">
             <Spinner className="size-3.5" /> {agent.name} is answering…
           </li>
@@ -148,7 +187,7 @@ export function TestChat({ agent }: { agent: VoiceAgent }) {
             placeholder={mic.listening ? "Listening…" : "Ask what a customer would ask"}
             aria-label="Message"
             maxLength={2000}
-            disabled={disabled}
+            disabled={unavailable}
           />
           {mic.supported && (
             <Button
@@ -157,8 +196,9 @@ export function TestChat({ agent }: { agent: VoiceAgent }) {
               variant={mic.listening ? "destructive" : "outline"}
               aria-label={mic.listening ? "Stop and send" : "Speak"}
               aria-pressed={mic.listening}
-              disabled={disabled || reply.isPending}
+              disabled={unavailable || pending || live.mic === "starting" || live.mic === "transcribing"}
               onClick={() => {
+                if (live.local) return void live.toggleMic(text => void send(text));
                 if (mic.listening) return mic.stop();
                 player.stop();
                 mic.start();
@@ -167,7 +207,7 @@ export function TestChat({ agent }: { agent: VoiceAgent }) {
               {mic.listening ? <Square className="fill-current" /> : <Mic />}
             </Button>
           )}
-          <Button type="submit" size="icon" aria-label="Send" disabled={disabled || mic.listening || !draft.trim()} loading={reply.isPending}>
+          <Button type="submit" size="icon" aria-label="Send" disabled={unavailable || live.mic !== "off" || mic.listening || !draft.trim()} loading={pending}>
             <Send />
           </Button>
         </form>
