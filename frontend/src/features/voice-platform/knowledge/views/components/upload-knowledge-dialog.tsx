@@ -6,13 +6,13 @@ import type { VoiceKnowledgeSource } from "@/features/voice-platform/shared/mode
 import { useKnowledgeSources } from "@/features/voice-platform/knowledge/services/api";
 import { KNOWLEDGE_KINDS, useKnowledgeUpload, type KnowledgeKind, type KnowledgeUploadResult } from "@/features/voice-platform/knowledge/services/api/upload";
 
-const ACCEPT = ".pdf,.docx,.txt,.csv,.md,.markdown,.html,.htm,.png,.jpg,.jpeg,.webp,.tiff,.bmp,.vtt,.srt";
+const ACCEPT = ".pdf,.doc,.docx,.txt,.csv,.xlsx,.pptx,.md,.markdown,.json,.html,.htm,.png,.jpg,.jpeg,.webp,.tiff,.bmp,.vtt,.srt";
 const NEW = "new";
 const MAX_FILES = 20;
 
 type Mode = "files" | "faq" | "text";
 const MODES: { value: Mode; label: string; description: string }[] = [
-  { value: "files", label: "Upload files", description: "PDF, Word, CSV, text" },
+  { value: "files", label: "Upload files", description: "PDF, Word, Excel, PPT, CSV, JSON, text" },
   { value: "faq", label: "Write FAQs", description: "Questions and answers" },
   { value: "text", label: "Paste text", description: "Policy or product details" },
 ];

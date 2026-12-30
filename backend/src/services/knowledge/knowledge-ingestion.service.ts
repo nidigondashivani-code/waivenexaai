@@ -1,4 +1,5 @@
 import { BadRequestException } from '#app/utils/http-exceptions.js';
+import { Logger } from '#app/logs/logger.js';
 import type { ResolvedMembership } from '#app/types/express-augment.js';
 import {
   CRAWL_MAX_PAGES, CRAWL_MODES, IMAGE_EXTENSIONS, MAX_TEXT, PLAIN_TEXT_EXTENSIONS, UPLOAD_EXTENSIONS,
@@ -6,49 +7,69 @@ import {
 import type { UploadedKnowledgeFile } from '#app/interfaces/knowledge/knowledge.interfaces.js';
 import { IngestionClient } from '#app/services/knowledge/providers/ingestion.client.js';
 import { KnowledgeConfig } from '#app/services/knowledge/providers/knowledge.config.js';
+import { extractDocumentText } from '#app/utils/knowledge/document-extractor.js';
 import { choice, id, object, string, url } from '#app/validators/knowledge/knowledge.validators.js';
 import { KnowledgeService } from './knowledge.service.js';
 
-/**
- * Turns uploaded files and crawled websites into knowledge documents. Text extraction, OCR,
- * language detection and crawling run in external adapters; documents are saved through
- * {@link KnowledgeService}, so the usual access checks, revisions and audit apply.
- */
 export class KnowledgeIngestionService {
+  private readonly logger = new Logger('KnowledgeIngestion');
+
   constructor(
     private readonly knowledge: KnowledgeService,
     private readonly ingestion: IngestionClient,
     private readonly config: KnowledgeConfig,
   ) {}
 
-  /**
-   * Creates a document from a file, or a new revision of `body.documentId`. Plain-text files are read
-   * directly unless language detection needs the extractor; everything else goes to the extractor,
-   * and images only when OCR is enabled.
-   */
   async upload(member: ResolvedMembership, body: Record<string, string>, file?: UploadedKnowledgeFile) {
-    if (!file || !UPLOAD_EXTENSIONS.test(file.originalname)) throw new BadRequestException('Select a supported document or transcript file.');
+    if (!file) throw new BadRequestException('Please choose a file to upload.');
+    if (!UPLOAD_EXTENSIONS.test(file.originalname)) {
+      throw new BadRequestException('Unsupported file type. Allowed formats: PDF, DOCX, DOC, TXT, CSV, XLSX, PPTX, MD, JSON.');
+    }
+    if (!file.buffer || file.buffer.length === 0) {
+      throw new BadRequestException('The uploaded file is empty.');
+    }
+
+    this.logger.log(`Upload started: "${file.originalname}" (${file.buffer.length} bytes) by user ${member.userId} in org ${member.organizationId}`);
     const documentId = body.documentId ? id(body.documentId) : undefined;
     await this.knowledge.assertDestination(member, body, documentId);
     const settings = await this.knowledge.settings(member);
+
     let extracted: { text?: unknown; language?: unknown };
-    if (PLAIN_TEXT_EXTENSIONS.test(file.originalname) && (!settings.detectLanguage || !this.config.extractorUrl)) {
-      extracted = { text: file.buffer.toString('utf8') };
-    } else {
-      const image = IMAGE_EXTENSIONS.test(file.originalname);
-      if (image && !settings.enableOcr) throw new BadRequestException('Enable OCR before uploading images.');
-      const form = new FormData();
-      form.set('file', new Blob([new Uint8Array(file.buffer)], { type: file.mimetype }), file.originalname);
-      form.set('ocr', String(settings.enableOcr));
-      form.set('detectLanguage', String(settings.detectLanguage));
-      extracted = object(await this.ingestion.extract(form));
+    try {
+      if (PLAIN_TEXT_EXTENSIONS.test(file.originalname) && (!settings.detectLanguage || !this.config.extractorUrl)) {
+        extracted = { text: extractDocumentText(file.originalname, file.buffer) };
+      } else if (this.config.extractorUrl) {
+        const image = IMAGE_EXTENSIONS.test(file.originalname);
+        if (image && !settings.enableOcr) throw new BadRequestException('Enable OCR before uploading images.');
+        const form = new FormData();
+        form.set('file', new Blob([new Uint8Array(file.buffer)], { type: file.mimetype }), file.originalname);
+        form.set('ocr', String(settings.enableOcr));
+        form.set('detectLanguage', String(settings.detectLanguage));
+        extracted = object(await this.ingestion.extract(form));
+      } else {
+        if (IMAGE_EXTENSIONS.test(file.originalname)) {
+          throw new BadRequestException('Image OCR requires an external ingestion extractor. Upload PDF, DOCX, DOC, TXT, CSV, XLSX, PPTX, MD, or JSON.');
+        }
+        extracted = { text: extractDocumentText(file.originalname, file.buffer) };
+      }
+      this.logger.log(`Text extraction completed for "${file.originalname}"`);
+    } catch (err) {
+      this.logger.error(`Upload failed during text extraction for "${file.originalname}": ${(err as Error).message}`);
+      throw err;
     }
-    return this.knowledge.saveDocument(member, {
-      ...body, title: body.title || file.originalname, text: string(extracted.text, MAX_TEXT),
+
+    const baseTitle = (body.title || file.originalname).trim();
+    const doc = await this.knowledge.saveDocument(member, {
+      ...body,
+      title: baseTitle,
+      text: string(extracted.text, MAX_TEXT),
       ...(body.tags === undefined ? {} : { tags: body.tags.split(',').map((tag) => tag.trim()).filter(Boolean) }),
       ...(settings.detectLanguage && typeof extracted.language === 'string' ? { language: extracted.language } : {}),
       metadata: { filename: file.originalname, mimeType: file.mimetype, originalBytes: file.buffer.length },
     }, documentId);
+
+    this.logger.log(`Upload completed: document ${doc.id} ("${baseTitle}") indexed by user ${member.userId}`);
+    return doc;
   }
 
   /**

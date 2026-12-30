@@ -8,8 +8,8 @@ export const DOCUMENT_KINDS = ['document', 'website', 'faq', 'audio-transcript',
 
 /** Upload limits and accepted file types for POST /knowledge/upload. */
 export const UPLOAD_LIMIT_BYTES = 20 * 1024 * 1024;
-export const UPLOAD_EXTENSIONS = /\.(pdf|docx|txt|csv|md|markdown|html?|png|jpe?g|webp|tiff?|bmp|vtt|srt)$/i;
-export const PLAIN_TEXT_EXTENSIONS = /\.(txt|csv|md|markdown|vtt|srt)$/i;
+export const UPLOAD_EXTENSIONS = /\.(pdf|docx?|txt|csv|xlsx|pptx|md|markdown|json|html?|png|jpe?g|webp|tiff?|bmp|vtt|srt)$/i;
+export const PLAIN_TEXT_EXTENSIONS = /\.(txt|csv|md|markdown|json|vtt|srt)$/i;
 export const IMAGE_EXTENSIONS = /\.(png|jpe?g|webp|tiff?|bmp)$/i;
 
 /** Pages accepted from one crawl, by mode. */
