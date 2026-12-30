@@ -4,7 +4,7 @@ import { Badge, Button, Card, Spinner, cn } from "@wavenexa/ui";
 import { Activity, AlertTriangle, CheckCircle2, Gauge, MessagesSquare, Mic, Play, Square, Volume2, XCircle } from "lucide-react";
 import { TimeAgo } from "@/shared/views/components/display";
 import { useCan } from "@/shared/services/hooks/use-organization";
-import { ChoiceGroup, Waveform, useProfileOptions, useSpeak, useVoicePlayer, type AgentTestResult, type VoiceAgent, type VoiceGender } from "@/features/voice-platform/shared";
+import { ChoiceGroup, Waveform, useProfileOptions, useSpeak, useVoiceApi, useVoicePlayer, type AgentTestResult, type SpeechResult, type VoiceAgent, type VoiceGender } from "@/features/voice-platform/shared";
 import { useAgentMutations } from "@/features/voice-platform/agents/services/api";
 import { TestChat } from "./test-chat";
 import { STRESS_LEVELS, type AgentTestKind } from "@/features/voice-platform/agents/models/constants";
@@ -77,7 +77,9 @@ export function TestingStep({ agent, canEdit }: { agent: VoiceAgent; canEdit: bo
   const [concurrency, setConcurrency] = React.useState<"10" | "50" | "100">("50");
   const [latest, setLatest] = React.useState<Partial<Record<AgentTestKind, AgentTestResult>>>({});
   const { speak, isLoading, isPlaying } = useSpeak();
+  const { api } = useVoiceApi();
   const player = useVoicePlayer();
+  const convoStopRef = React.useRef(false);
   const profiles = useProfileOptions();
   const gender: VoiceGender = profiles.data?.find((p) => p.id === agent.voiceProfileId)?.voice?.gender ?? "female";
   const customerGender: VoiceGender = gender === "female" ? "male" : "female";
@@ -95,26 +97,86 @@ export function TestingStep({ agent, canEdit }: { agent: VoiceAgent; canEdit: bo
   const stress = resultOf("stress");
 
   const playKey = `agent-convo-${agent.id}`;
-  const playingConvo = player.activeKey === playKey && player.status !== "idle";
+  const [playingTurns, setPlayingTurns] = React.useState(false);
+  const playingConvo = playingTurns || (player.activeKey === playKey && player.status !== "idle");
+
+  React.useEffect(() => () => {
+    convoStopRef.current = true;
+  }, []);
+
+  const playTurnWait = (key: string, fn: () => Promise<void> | void) =>
+    new Promise<void>((resolve) => {
+      let settled = false;
+      const done = () => {
+        if (!settled) {
+          settled = true;
+          resolve();
+        }
+      };
+      void Promise.resolve(fn()).catch(done);
+      const timer = window.setInterval(() => {
+        if (convoStopRef.current || (player.activeKey !== key && player.status === "idle")) {
+          window.clearInterval(timer);
+          done();
+        }
+      }, 200);
+      window.setTimeout(() => {
+        window.clearInterval(timer);
+        done();
+      }, 15000);
+    });
+
   const playConversation = async () => {
     if (!convo?.transcript) return;
-    if (playingConvo || isPlaying(playKey)) {
+    if (playingConvo) {
+      convoStopRef.current = true;
       player.stop();
+      setPlayingTurns(false);
       return;
     }
-    const agentLine = convo.transcript.find((t) => t.speaker === "agent");
-    if (agent.voiceProfileId && agentLine) {
-      await speak(playKey, {
-        profileId: agent.voiceProfileId,
-        text: convo.transcript.map((t) => t.text).join(" "),
-        agentId: agent.id,
-      });
-      return;
+    convoStopRef.current = false;
+    setPlayingTurns(true);
+    try {
+      for (const turn of convo.transcript) {
+        if (convoStopRef.current) break;
+        if (turn.speaker === "agent" && agent.voiceProfileId) {
+          try {
+            const speech = await api.post<SpeechResult>("/speech", {
+              profileId: agent.voiceProfileId,
+              text: turn.text,
+              agentId: agent.id,
+            });
+            if (convoStopRef.current) break;
+            if (speech.mode === "provider" && speech.audioUrl) {
+              await new Promise<void>((resolve) => {
+                const audio = new Audio(speech.audioUrl!);
+                audio.onended = () => resolve();
+                audio.onerror = () => resolve();
+                const stopper = window.setInterval(() => {
+                  if (convoStopRef.current) {
+                    audio.pause();
+                    window.clearInterval(stopper);
+                    resolve();
+                  }
+                }, 150);
+                audio.play().catch(() => {
+                  window.clearInterval(stopper);
+                  resolve();
+                });
+              });
+              continue;
+            }
+          } catch {
+            /* fall back to browser turn playback below */
+          }
+        }
+        await playTurnWait(playKey, () => {
+          player.speakLines(playKey, [{ text: turn.text, gender: turn.speaker === "agent" ? gender : customerGender, language: agent.languages.primary }]);
+        });
+      }
+    } finally {
+      setPlayingTurns(false);
     }
-    player.speakLines(
-      playKey,
-      convo.transcript.map((t) => ({ text: t.text, gender: t.speaker === "agent" ? gender : customerGender, language: agent.languages.primary })),
-    );
   };
 
   const greetingKey = `agent-greeting-test-${agent.id}`;
