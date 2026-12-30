@@ -32,6 +32,7 @@ export interface OllamaConfig {
   baseUrl: string;
   model: string;
   timeoutMs: number;
+  apiKey?: string;
   /** Ollama `keep_alive`: how long the model stays loaded after a request (loading it can take minutes). */
   keepAlive?: string;
   /** Injected in tests */
@@ -179,7 +180,16 @@ export class OllamaProvider implements LlmProvider {
     const timeout = AbortSignal.timeout(timeoutMs);
     const signal = init.signal ? AbortSignal.any([init.signal, timeout]) : timeout;
     try {
-      return await this.fetch(`${this.baseUrl}${path}`, { method: init.method, body: init.body, signal, headers: { 'content-type': 'application/json', accept: 'application/json' } });
+      return await this.fetch(`${this.baseUrl}${path}`, {
+        method: init.method,
+        body: init.body,
+        signal,
+        headers: {
+          'content-type': 'application/json',
+          accept: 'application/json',
+          ...(this.config.apiKey ? { authorization: `Bearer ${this.config.apiKey}` } : {}),
+        },
+      });
     } catch (e) {
       if (init.signal?.aborted) throw new LlmError('CANCELLED', 'The request was cancelled.', 499);
       if (timeout.aborted) throw new LlmError('TIMEOUT', `The language model did not answer within ${Math.round(timeoutMs / 1000)} s.`, 504);
