@@ -107,7 +107,16 @@ export function PublishStep({ agent, goTo, canEdit }: { agent: VoiceAgent; goTo:
 
   const summary: { step: number; rows: [string, React.ReactNode][] }[] = [
     { step: 1, rows: [["Name", agent.name], ["Role", agent.role || "—"], ["Department", agent.department?.name ?? "—"], ["Template", templateLabel(agent.template)]] },
-    { step: 2, rows: [["Profile", agent.voiceProfile?.name ?? "—"], ["Voice", agent.voiceProfile?.voiceName ?? "—"]] },
+    {
+      step: 2,
+      rows: [
+        ["Profile", agent.voiceProfile?.name ?? "—"],
+        ["Voice", agent.voiceProfile?.voiceName ?? "—"],
+        ...((agent.personality as Record<string, unknown>)?.voiceChangerPresetName
+          ? ([["Preset", String((agent.personality as Record<string, unknown>).voiceChangerPresetName)]] as [string, React.ReactNode][])
+          : []),
+      ],
+    },
     { step: 3, rows: [["Personality", personality], ["Greeting", <span key="g" className="line-clamp-2">{agent.personality.greeting || "—"}</span>]] },
     { step: 4, rows: [["Primary", languageName(agent.languages.primary)], ["Also speaks", agent.languages.secondary.map(languageName).join(", ") || "—"], ["Auto-detect", agent.languages.autoDetect ? "On" : "Off"]] },
     { step: 5, rows: [["Sources", sources.length ? sources.map((s) => s.name).join(", ") : "None"], ["Website", agent.knowledge.websiteUrl ?? "—"]] },

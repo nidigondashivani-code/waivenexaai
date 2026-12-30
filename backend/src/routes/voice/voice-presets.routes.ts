@@ -66,8 +66,8 @@ export function voicePresetsRoutes(controller: VoicePresetsController, { rateLim
   router.post('/changer/preview', rateLimit('voicePresets.create'), authenticate, requirePermissions('voice:read'), uuidParams('organizationId'), controller.generatePreview);
   router.post('/changer/test-conversation', rateLimit('voicePresets.create'), authenticate, requirePermissions('voice:read'), uuidParams('organizationId'), controller.testConversation);
   router.get('/changer/agents', rateLimit('voicePresets.list'), authenticate, requirePermissions('voice:read'), uuidParams('organizationId'), controller.listAgents);
-  router.post('/changer/presets/:id/assign', rateLimit('voicePresets.edit'), authenticate, requirePermissions('voice:create'), uuidParams('organizationId', 'id'), controller.assignPreset);
-  router.delete('/changer/agents/:agentId/preset', rateLimit('voicePresets.edit'), authenticate, requirePermissions('voice:create'), uuidParams('organizationId', 'agentId'), controller.unassignAgent);
+  router.post('/changer/presets/:id/assign', rateLimit('voicePresets.edit'), authenticate, requirePermissions('voice:read'), uuidParams('organizationId', 'id'), controller.assignPreset);
+  router.delete('/changer/agents/:agentId/preset', rateLimit('voicePresets.edit'), authenticate, requirePermissions('voice:read'), uuidParams('organizationId', 'agentId'), controller.unassignAgent);
   router.get('/changer/activity', rateLimit('voicePresets.list'), authenticate, requirePermissions('voice:read'), uuidParams('organizationId'), controller.activity);
   return router;
 }
