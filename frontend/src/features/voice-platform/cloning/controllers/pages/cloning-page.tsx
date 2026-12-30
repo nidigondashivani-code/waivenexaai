@@ -14,6 +14,7 @@ import { useVoiceOptions } from "@/features/voice-platform/shared/views/componen
 import type { VoiceGender } from "@/features/voice-platform/shared/models/types";
 import { useClones, useCloningCapabilities } from "@/features/voice-platform/cloning/services/api";
 import { CloneCard } from "@/features/voice-platform/cloning/views/components/clone-card";
+import { UnifiedVoiceLibraryPanel } from "@/features/voice-platform/library/views/components/unified-voice-library-panel";
 
 // Overlays are downloaded the first time they open (the create dialog carries the audio recorder).
 const CloneDetailSheet = dynamic(() => import("@/features/voice-platform/cloning/views/components/clone-detail-sheet").then((m) => m.CloneDetailSheet), { loading: () => null });
@@ -147,6 +148,12 @@ export function VoiceCloningPage() {
       <MountOnOpen open={!!openId}>
         <CloneDetailSheet cloneId={openId} onOpenChange={(o) => !o && setOpenId(null)} />
       </MountOnOpen>
+
+      <UnifiedVoiceLibraryPanel
+        defaultTab="Recorded"
+        title="Central Voice Library (Recorded, Customized & Cloned)"
+        description="Voices recorded or uploaded in Voice Customization appear here automatically. Preview, rename, clone, or assign them to AI agents."
+      />
     </VoicePage>
   );
 }

@@ -27,6 +27,7 @@ import { EmptyCard, ErrorState, useDebouncedValue } from "@/shared";
 import { VoicePage, languageName, type Voice } from "@/features/voice-platform/shared";
 import { AGE_LABELS, CATEGORY_LABELS, CLONE_STATUS_LABELS, GENDER_LABELS, QUALITY_LABELS, capitalize, useFavoriteVoice, useLibraryFacets, useVoiceLibrary } from "@/features/voice-platform/library/services/api";
 import { VoiceCard } from "@/features/voice-platform/library/views/components/voice-card";
+import { UnifiedVoiceLibraryPanel } from "@/features/voice-platform/library/views/components/unified-voice-library-panel";
 
 // Downloaded the first time a voice is opened.
 const VoiceDetailSheet = dynamic(() => import("@/features/voice-platform/library/views/components/voice-detail-sheet").then((m) => m.VoiceDetailSheet), { loading: () => null });
@@ -249,6 +250,12 @@ export function VoiceLibraryPage() {
           <PaginationNext disabled={page >= pageCount} onClick={() => setPage((p) => Math.min(pageCount, p + 1))} />
         </Pagination>
       )}
+
+      <UnifiedVoiceLibraryPanel
+        defaultTab="ALL"
+        title="Organization Voice Assets"
+        description="Shared voice assets recorded, customized, cloned, or generated across Voice Customization, Voice Cloning, AI Agents, and Live Calls."
+      />
 
       <MountOnOpen open={!!openVoice}>
         <VoiceDetailSheet voice={openVoice} favorite={openVoice ? isFav(openVoice) : false} onFavorite={(next) => openVoice && toggleFav(openVoice, next)} onClose={() => setOpened(null)} />

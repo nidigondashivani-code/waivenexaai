@@ -12,6 +12,7 @@ import { DEFAULT_CHANGER_SETTINGS } from "@/features/voice-platform/voice-change
 import { audioSupported, effectivePitch, micSupported, previewNotes, type EngineState } from "@/features/voice-platform/voice-changer/services/preview";
 import { validateAndInspectAudio, type ValidatedAudioMetadata } from "@/features/voice-platform/voice-changer/services/audio-validation";
 import { useChangerStudioMutations, usePresets, type AudioAnalysisResult } from "@/features/voice-platform/voice-changer/services/api";
+import { useUnifiedVoiceMutations } from "@/features/voice-platform/library/services/unified-api";
 import { ControlsPanel } from "@/features/voice-platform/voice-changer/views/components/controls-panel";
 import { PresetsPanel } from "@/features/voice-platform/voice-changer/views/components/presets-panel";
 import { WaveformPlayer } from "@/features/voice-platform/voice-changer/views/components/waveform-player";
@@ -121,15 +122,17 @@ export function VoiceChangerPage() {
   };
 
   const studio = useChangerStudioMutations();
+  const unifiedVoices = useUnifiedVoiceMutations();
   const presetsQuery = usePresets();
   const creditsQuery = useCreditBalance();
   const [uploadProgress, setUploadProgress] = React.useState<number | null>(null);
   const [audioMeta, setAudioMeta] = React.useState<ValidatedAudioMetadata | null>(null);
   const [storedAudioId, setStoredAudioId] = React.useState<string | null>(null);
+  const [savedLibraryVoiceName, setSavedLibraryVoiceName] = React.useState<string | null>(null);
   const [analysis, setAnalysis] = React.useState<AudioAnalysisResult | null>(null);
   const [trimRange, setTrimRange] = React.useState<{ start: number; end: number }>({ start: 0, end: 0 });
 
-  const loadFile = async (file: File | undefined) => {
+  const loadFile = async (file: File | undefined, isRecorded = false) => {
     if (!file || !supported) return;
     setBusy(true);
     setError(null);
@@ -166,6 +169,21 @@ export function VoiceChangerPage() {
         })
         .catch(() => null);
       if (analyzed) setAnalysis(analyzed);
+
+      // Save automatically to the Central Voice Library so it is reusable in Voice Cloning & AI Agents.
+      const libForm = new FormData();
+      libForm.append("audio", file);
+      libForm.append("voiceName", file.name.replace(/\.[^.]+$/, ""));
+      libForm.append("voiceType", isRecorded ? "Recorded" : "Customized");
+      libForm.append("duration", String(checked.metadata.duration));
+      libForm.append("sampleRate", String(checked.metadata.sampleRate));
+      libForm.append("bitRate", String(checked.metadata.bitRate));
+      libForm.append("qualityScore", String(analyzed?.qualityScore ?? 88));
+      libForm.append("noiseLevel", analyzed?.noiseEstimation.label ?? "Low");
+      libForm.append("language", "en-US");
+      const savedAsset = await (isRecorded ? unifiedVoices.recordVoice.mutateAsync(libForm) : unifiedVoices.uploadVoice.mutateAsync(libForm)).catch(() => null);
+      if (savedAsset?.voiceName) setSavedLibraryVoiceName(savedAsset.voiceName);
+
       setUploadProgress(100);
 
       const e = await ensure();
@@ -254,7 +272,7 @@ export function VoiceChangerPage() {
         if (blob.size > 0) {
           const file = new File([blob], "voice-customization-sample.webm", { type: blob.type });
           setMode("file");
-          await loadFile(file);
+          await loadFile(file, true);
         }
       };
       recorder.start();
@@ -417,6 +435,12 @@ export function VoiceChangerPage() {
                     />
                   )}
                 </div>
+              )}
+
+              {savedLibraryVoiceName && (
+                <Alert variant="success" title="Saved to Central Voice Library">
+                  &ldquo;{savedLibraryVoiceName}&rdquo; is now available in Voice Library, Voice Cloning, and AI Agents.
+                </Alert>
               )}
 
               {(error || state.error) && (
