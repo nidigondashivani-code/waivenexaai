@@ -348,6 +348,10 @@ export function agentView(
       instructions: (personality.instructions as string) ?? '',
       greeting: (personality.greeting as string) ?? '',
       traits: Array.isArray(personality.traits) ? (personality.traits as string[]) : [],
+      ...(typeof personality.voiceChangerPresetId === 'string' ? { voiceChangerPresetId: personality.voiceChangerPresetId } : {}),
+      ...(typeof personality.voiceChangerPresetName === 'string' ? { voiceChangerPresetName: personality.voiceChangerPresetName } : {}),
+      ...(typeof personality.assignedVoiceId === 'string' ? { assignedVoiceId: personality.assignedVoiceId } : {}),
+      ...(typeof personality.assignedVoiceName === 'string' ? { assignedVoiceName: personality.assignedVoiceName } : {}),
     },
     languages: {
       primary: (languages.primary as string) ?? 'en-US',
