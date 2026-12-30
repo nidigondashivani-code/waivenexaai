@@ -1,4 +1,4 @@
-﻿import * as React from "react";
+import * as React from "react";
 import { toast } from "@wavenexa/ui";
 import { ApiError } from "@/services/api/client";
 import { useVoiceApi } from "@/features/voice-platform/shared/services/api";
@@ -85,7 +85,11 @@ export function useLivePreview(agentId: string) {
     } catch (e) {
       if (!abort.signal.aborted) {
         session.close();
-        toast.error(e instanceof ApiError ? e.message : "Could not join the live test. Check your connection.");
+        if (e instanceof ApiError && e.status === 404) {
+          toast.error("Live voice test isn't available on the server yet. Redeploy the backend, or keep chatting below.");
+        } else {
+          toast.error(e instanceof ApiError ? e.message : "Could not join the live test. Check your connection.");
+        }
       }
     } finally {
       if (abort.signal.aborted) clearTimeout(timer);
