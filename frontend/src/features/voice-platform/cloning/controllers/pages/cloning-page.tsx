@@ -104,6 +104,8 @@ export function VoiceCloningPage() {
         <StatWidget label="Avg. quality" value={avgQuality === null ? "—" : avgQuality} icon={<Gauge />} tone="primary" progress={avgQuality ?? undefined} />
       </div>
 
+      <CloneFromLibraryBar />
+
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <Tabs value={status} onValueChange={setStatus} className="min-w-0">
           <TabsList aria-label="Filter by status" className="max-w-full overflow-x-auto">
@@ -148,22 +150,19 @@ export function VoiceCloningPage() {
       <MountOnOpen open={!!openId}>
         <CloneDetailSheet cloneId={openId} onOpenChange={(o) => !o && setOpenId(null)} />
       </MountOnOpen>
-
-      <CloneFromLibraryBar />
     </VoicePage>
   );
 }
 
 function CloneFromLibraryBar() {
-  const recordedQuery = useUnifiedVoices({ voiceType: "RECORDED", pageSize: 50 });
-  const importedQuery = useUnifiedVoices({ voiceType: "IMPORTED", pageSize: 50 });
+  const voicesQuery = useUnifiedVoices({ pageSize: 100 });
   const mutations = useUnifiedVoiceMutations();
   const [sourceId, setSourceId] = React.useState("");
 
   const eligible = React.useMemo(() => {
-    const all = [...(recordedQuery.data?.items ?? []), ...(importedQuery.data?.items ?? [])];
-    return all.filter((v) => v.cloneStatus !== "READY" && v.status !== "ARCHIVED");
-  }, [recordedQuery.data?.items, importedQuery.data?.items]);
+    const all = voicesQuery.data?.items ?? [];
+    return all.filter((v) => v.voiceType !== "CLONED" && v.cloneStatus !== "READY" && v.status !== "ARCHIVED");
+  }, [voicesQuery.data?.items]);
 
   const selected = eligible.find((v) => v.id === sourceId) ?? eligible[0] ?? null;
 
@@ -172,11 +171,11 @@ function CloneFromLibraryBar() {
       <div>
         <h2 className="text-sm font-bold text-foreground">Clone from Voice Library</h2>
         <p className="text-xs text-muted-foreground">
-          Select an eligible recorded or imported voice from the Voice Library to create a new cloned voice.
+          Select a recorded, customized, or imported voice from the Voice Library to create a new cloned voice.
         </p>
       </div>
       {eligible.length === 0 ? (
-        <p className="text-xs text-muted-foreground">No uncloned recorded or imported voices available.</p>
+        <p className="text-xs text-muted-foreground">No uncloned voices available in the Voice Library.</p>
       ) : (
         <div className="flex flex-wrap items-center gap-2">
           <select
