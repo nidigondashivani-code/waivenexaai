@@ -107,4 +107,7 @@ export class AgentRespondDto {
 
   @IsOptional() @IsBoolean()
   speak?: boolean;
+
+  @IsOptional() @IsUUID()
+  sessionId?: string;
 }

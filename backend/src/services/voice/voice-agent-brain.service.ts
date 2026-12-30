@@ -14,6 +14,7 @@ import { buildAgentSystemPrompt, isHandoff, toSpokenText } from '#app/utils/voic
 import { SentenceChunker } from '#app/utils/voice/sentence-chunker.js';
 import { VoiceSpeechService, type Caller } from './voice-speech.service.js';
 import type { CreditService } from '#app/services/billing/credit.service.js';
+import type { PrismaService } from '#app/prisma/prisma.service.js';
 
 /** Spoken replies are short; the organization's maxOutputTokens applies below this cap. */
 const MAX_REPLY_TOKENS = 400;
@@ -40,7 +41,161 @@ export class VoiceAgentBrainService {
     private readonly knowledge: KnowledgeService,
     /** Charges one credit per reply (absent in unit tests that do not meter credits) */
     private readonly credits?: Pick<CreditService, 'assertAvailable' | 'charge'>,
+    private readonly prisma?: PrismaService,
   ) {}
+
+  private async recordTurn(params: {
+    caller: Caller;
+    agentId: string;
+    userMessage: string;
+    reply: string;
+    history: NonNullable<AgentRespondDto['history']>;
+    language: string;
+    handoff: boolean;
+    latencyMs: number;
+    durationSec?: number | null;
+    sessionId?: string;
+  }): Promise<string | undefined> {
+    if (!this.prisma) return undefined;
+    const { caller, agentId, userMessage, reply, history, language, handoff, latencyMs, durationSec, sessionId } = params;
+    try {
+      const now = new Date();
+      const agentDurationSec = Math.max(1, Math.round(durationSec ?? Math.max(2, reply.split(/\s+/).length / 2.5)));
+      const agentDurationMs = agentDurationSec * 1000;
+      const safeLatency = Math.max(0, Math.round(latencyMs));
+
+      let existing = sessionId
+        ? await this.prisma.voiceSession.findFirst({ where: { id: sessionId, organizationId: caller.organizationId } })
+        : null;
+
+      if (!existing && history.length > 0) {
+        const recentCutoff = new Date(Date.now() - 30 * 60 * 1000);
+        existing = await this.prisma.voiceSession.findFirst({
+          where: { organizationId: caller.organizationId, agentId, channel: 'website', startedAt: { gte: recentCutoff } },
+          orderBy: { createdAt: 'desc' },
+        });
+      }
+
+      if (existing) {
+        const agg = await this.prisma.voiceTranscript.aggregate({
+          where: { sessionId: existing.id },
+          _max: { sequence: true },
+        });
+        const seq = agg._max.sequence ?? 0;
+        const elapsedMs = Math.max(0, now.getTime() - existing.startedAt.getTime());
+        await this.prisma.voiceTranscript.createMany({
+          data: [
+            {
+              sessionId: existing.id,
+              sequence: seq + 1,
+              speaker: 'CUSTOMER',
+              text: userMessage,
+              atMs: Math.max(0, elapsedMs - safeLatency),
+              durationMs: 1500,
+            },
+            {
+              sessionId: existing.id,
+              sequence: seq + 2,
+              speaker: 'AGENT',
+              text: reply,
+              atMs: elapsedMs,
+              durationMs: agentDurationMs,
+              latencyMs: safeLatency,
+            },
+          ],
+        });
+        await this.prisma.voiceSession.update({
+          where: { id: existing.id },
+          data: {
+            endedAt: now,
+            durationSec: Math.max(existing.durationSec + agentDurationSec, Math.round(elapsedMs / 1000) + agentDurationSec),
+            status: handoff ? 'ESCALATED' : existing.status,
+            escalated: existing.escalated || handoff,
+            ...(handoff && !existing.escalationReason ? { escalationReason: 'Agent handed off to human support' } : {}),
+            summary: reply.slice(0, 220),
+            avgResponseMs: Math.round(((existing.avgResponseMs || safeLatency) + safeLatency) / 2),
+          },
+        });
+        return existing.id;
+      }
+
+      const user = caller.userId
+        ? await this.prisma.user.findUnique({
+            where: { id: caller.userId },
+            select: { firstName: true, lastName: true, email: true },
+          })
+        : null;
+      const fullName = [user?.firstName, user?.lastName].filter(Boolean).join(' ').trim();
+      const customerName = fullName || user?.email || 'Test Caller';
+      const startedAt = new Date(now.getTime() - safeLatency - 1500);
+
+      const created = await this.prisma.voiceSession.create({
+        data: {
+          organizationId: caller.organizationId,
+          agentId,
+          channel: 'website',
+          status: handoff ? 'ESCALATED' : 'ENDED',
+          customerName,
+          startedAt,
+          endedAt: now,
+          durationSec: Math.max(2, agentDurationSec + 2),
+          language,
+          sentiment: handoff ? 'NEGATIVE' : 'NEUTRAL',
+          sentimentScore: handoff ? -0.3 : 0.2,
+          intents: [{ name: 'agent_conversation', confidence: 0.9 }],
+          summary: reply.slice(0, 220),
+          avgResponseMs: safeLatency,
+          escalated: handoff,
+          ...(handoff ? { escalationReason: 'Agent handed off to human support' } : {}),
+        },
+      });
+
+      const turns: Array<{
+        sessionId: string;
+        sequence: number;
+        speaker: 'CUSTOMER' | 'AGENT';
+        text: string;
+        atMs: number;
+        durationMs: number;
+        latencyMs?: number;
+      }> = [];
+      let seq = 1;
+      for (const h of history) {
+        turns.push({
+          sessionId: created.id,
+          sequence: seq++,
+          speaker: h.role === 'user' ? 'CUSTOMER' : 'AGENT',
+          text: h.content,
+          atMs: (seq - 2) * 2000,
+          durationMs: 2000,
+        });
+      }
+      const baseAtMs = history.length * 2000;
+      turns.push({
+        sessionId: created.id,
+        sequence: seq++,
+        speaker: 'CUSTOMER',
+        text: userMessage,
+        atMs: baseAtMs,
+        durationMs: 1500,
+      });
+      turns.push({
+        sessionId: created.id,
+        sequence: seq++,
+        speaker: 'AGENT',
+        text: reply,
+        atMs: baseAtMs + safeLatency,
+        durationMs: agentDurationMs,
+        latencyMs: safeLatency,
+      });
+
+      await this.prisma.voiceTranscript.createMany({ data: turns });
+      return created.id;
+    } catch (e) {
+      this.logger.error(`Failed to record conversation turn for agent ${agentId}: ${(e as Error).message}`);
+      return undefined;
+    }
+  }
 
   private charge(caller: Caller, agentId: string, llm: { model: string; promptTokens?: number | null; completionTokens?: number | null }) {
     return this.credits?.charge({
@@ -118,26 +273,64 @@ export class VoiceAgentBrainService {
     }
     const reply = toSpokenText(llm.text) || handoffMessage;
     await this.charge(caller, agentId, llm);
+    const handoff = isHandoff(reply, handoffMessage);
 
     const base = {
       agentId,
       message: dto.message,
       reply,
       language,
-      handoff: isHandoff(reply, handoffMessage),
+      handoff,
       /** Documents whose passages the agent was given for this answer */
       sources,
       llm: { provider: llm.provider, model: llm.model, latencyMs: llm.latencyMs, promptTokens: llm.promptTokens, completionTokens: llm.completionTokens, finishReason: llm.finishReason },
     };
-    if (dto.speak === false) return { ...base, audio: null };
+    if (dto.speak === false) {
+      const recordedSessionId = await this.recordTurn({
+        caller,
+        agentId,
+        userMessage: dto.message,
+        reply,
+        history: dto.history ?? [],
+        language,
+        handoff,
+        latencyMs: llm.latencyMs,
+        sessionId: dto.sessionId,
+      });
+      return { ...base, audio: null, ...(recordedSessionId ? { sessionId: recordedSessionId } : {}) };
+    }
 
     // The reply is kept even when speech fails: the caller can still show it, or speak it another way.
     try {
-      return { ...base, audio: await this.speech.generate(caller, { text: reply, agentId, language }, signal) };
+      const audio = await this.speech.generate(caller, { text: reply, agentId, language }, signal);
+      const recordedSessionId = await this.recordTurn({
+        caller,
+        agentId,
+        userMessage: dto.message,
+        reply,
+        history: dto.history ?? [],
+        language,
+        handoff,
+        latencyMs: llm.latencyMs,
+        durationSec: audio.duration,
+        sessionId: dto.sessionId,
+      });
+      return { ...base, audio, ...(recordedSessionId ? { sessionId: recordedSessionId } : {}) };
     } catch (e) {
       if (!(e instanceof HttpException)) throw e;
       const body = e.getResponse() as { code?: string; message?: string };
-      return { ...base, audio: null, audioError: { status: e.getStatus(), code: body.code ?? 'VOICE_ERROR', message: body.message ?? e.message } };
+      const recordedSessionId = await this.recordTurn({
+        caller,
+        agentId,
+        userMessage: dto.message,
+        reply,
+        history: dto.history ?? [],
+        language,
+        handoff,
+        latencyMs: llm.latencyMs,
+        sessionId: dto.sessionId,
+      });
+      return { ...base, audio: null, audioError: { status: e.getStatus(), code: body.code ?? 'VOICE_ERROR', message: body.message ?? e.message }, ...(recordedSessionId ? { sessionId: recordedSessionId } : {}) };
     }
   }
 
@@ -221,17 +414,30 @@ export class VoiceAgentBrainService {
 
     const reply = toSpokenText(llm.text) || handoffMessage;
     await this.charge(caller, agentId, llm);
+    const handoff = isHandoff(reply, handoffMessage);
     timings.totalMs = Date.now() - started;
+    const recordedSessionId = await this.recordTurn({
+      caller,
+      agentId,
+      userMessage: dto.message,
+      reply,
+      history: dto.history ?? [],
+      language,
+      handoff,
+      latencyMs: llm.latencyMs,
+      sessionId: dto.sessionId,
+    });
     await emit({
       type: 'done',
       agentId,
       reply,
       language,
-      handoff: isHandoff(reply, handoffMessage),
+      handoff,
       /** Documents whose passages the agent was given for this answer */
       sources,
       llm: { provider: llm.provider, model: llm.model, latencyMs: llm.latencyMs, promptTokens: llm.promptTokens, completionTokens: llm.completionTokens, finishReason: llm.finishReason },
       timings,
+      ...(recordedSessionId ? { sessionId: recordedSessionId } : {}),
     });
   }
 

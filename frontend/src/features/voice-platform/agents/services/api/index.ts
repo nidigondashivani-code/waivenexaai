@@ -66,9 +66,10 @@ export function useWorkflowOptions() {
 
 /** One turn of a test conversation. The agent answers exactly as it would on a channel. */
 export function useAgentReply() {
-  const { api } = useVoiceApi();
-  return useApiMutation<{ id: string; message: string; history: { role: "user" | "assistant"; content: string }[]; speak: boolean }, AgentReply>({
+  const { api, key } = useVoiceApi();
+  return useApiMutation<{ id: string; message: string; history: { role: "user" | "assistant"; content: string }[]; speak: boolean; sessionId?: string }, AgentReply>({
     mutationFn: ({ id, ...body }) => api.post(`/agents/${id}/respond`, body),
+    invalidate: [key("conversations")],
   });
 }
 
