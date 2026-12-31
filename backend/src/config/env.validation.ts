@@ -281,12 +281,21 @@ export class EnvironmentVariables {
   ELEVENLABS_MOCK_LATENCY_MS = 300;
 
   // --- LLM for AI agent replies (voice agents' "brain"). Server side only. ---
-  /** "ollama" runs a local model through Ollama; "none" turns agent replies off (503). */
-  @IsIn(['ollama', 'none'])
-  LLM_PROVIDER: 'ollama' | 'none' = 'ollama';
+  /** "ollama" runs Ollama (local or cloud); "openai" uses OpenAI; "none" turns agent replies off (503). */
+  @IsIn(['ollama', 'openai', 'none'])
+  LLM_PROVIDER: 'ollama' | 'openai' | 'none' = 'ollama';
 
   @IsOptional() @IsString()
   OLLAMA_API_KEY?: string;
+
+  @Transform(emptyToUndefined) @IsOptional() @IsString()
+  OPENAI_API_KEY?: string;
+
+  @IsString() @Matches(/^[a-zA-Z0-9._:/-]{1,100}$/)
+  OPENAI_MODEL = 'gpt-4o-mini';
+
+  @Matches(/^https?:\/\/[^\s/]+(:\d+)?(\/[^\s]*)?\/?$/)
+  OPENAI_BASE_URL = 'https://api.openai.com/v1';
 
   /** Only the exact HTTPS Ollama Cloud origin receives credentials. */
   @Matches(/^https?:\/\/[^\s/]+(:\d+)?\/?$/, { message: 'OLLAMA_BASE_URL must be an http(s) origin, e.g. http://localhost:11434' })

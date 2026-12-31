@@ -4,6 +4,7 @@ import { Logger } from '#app/logs/logger.js';
 import { AppConfigService } from '#app/config/app-config.service.js';
 import { LlmError, type ChatReply, type ChatRequest, type LlmProvider, type LlmStatus } from './llm-provider.interface.js';
 import { OllamaProvider } from './ollama.provider.js';
+import { OpenAiProvider } from './openai.provider.js';
 
 /** Provider key → factory. Add a model backend here (and to LLM_PROVIDER in env.validation.ts). */
 const LLM_PROVIDER_FACTORIES: Record<string, (config: AppConfigService) => LlmProvider> = {
@@ -20,6 +21,13 @@ const LLM_PROVIDER_FACTORIES: Record<string, (config: AppConfigService) => LlmPr
       keepAlive: c.get('OLLAMA_KEEP_ALIVE'),
     });
   },
+  openai: (c) =>
+    new OpenAiProvider({
+      apiKey: c.get('OPENAI_API_KEY')?.trim() ?? '',
+      baseUrl: c.get('OPENAI_BASE_URL'),
+      model: c.get('OPENAI_MODEL'),
+      timeoutMs: c.get('LLM_TIMEOUT_MS'),
+    }),
 };
 
 /**

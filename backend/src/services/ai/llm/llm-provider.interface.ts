@@ -7,7 +7,7 @@
  * factory to LLM_PROVIDER_FACTORIES in llm.service.ts. Nothing that uses LlmService changes.
  */
 
-export type LlmProviderKey = 'ollama';
+export type LlmProviderKey = 'ollama' | 'openai';
 
 export interface ChatMessage {
   role: 'system' | 'user' | 'assistant';
