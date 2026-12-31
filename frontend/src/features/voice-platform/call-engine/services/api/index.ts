@@ -58,6 +58,14 @@ export function useCallMutations() {
       invalidate,
       success: (c) => (c.status === "SCHEDULED" ? `Call to ${c.customer.name} scheduled` : `Dialing ${c.customer.name}…`),
     }),
+    bulkOutbound: useApiMutation<
+      { agentId: string; promptFocus?: string; fileName?: string; fileBase64: string },
+      { total: number; queued: number; failed: Array<{ row: number; name: string; phone: string; reason: string }>; calls: VoiceCall[] }
+    >({
+      mutationFn: (body) => api.post("/calls/bulk-outbound", body),
+      invalidate,
+      success: (r) => `Started ${r.queued} of ${r.total} client calls`,
+    }),
     simulate: useApiMutation<SimulateInboundInput, SimulateInboundResult>({
       mutationFn: (body) => api.post<SimulateInboundResult>("/calls/simulate-inbound", body),
       invalidate,

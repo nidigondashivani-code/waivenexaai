@@ -8,6 +8,7 @@ import { paginated } from '#app/dto/common/pagination.js';
 import type { CallQueryDto } from '#app/dto/voice/call-query.dto.js';
 import { voiceError } from '#app/services/voice/exceptions/voice-http.exception.js';
 import { keyFromDb } from '#app/helpers/voice/views.js';
+import { parseContactsSheet } from '#app/utils/voice/parse-contacts-sheet.js';
 import { VoiceCallsRepository, type CallRow as Call, type CallStatus } from '#app/repositories/voice/voice-calls.repository.js';
 
 function view(c: Call) {
@@ -148,6 +149,120 @@ export class VoiceCallsService {
     await this.record(organizationId, row.id, 'CREATE', row.status);
     if (row.startedAt && this.prisma) await this.repo.createUsage({ organizationId, userId, agentId: row.agentId, callId: row.id, startTime: row.startedAt });
     return view(row);
+  }
+
+  async bulkOutbound(organizationId: string, raw: unknown, userId?: string | null) {
+    await this.planAccess?.assertCallAccess(organizationId);
+    const parsed = z.strictObject({
+      agentId: z.uuid(),
+      promptFocus: z.string().trim().max(500).optional(),
+      fileName: z.string().trim().max(200).optional(),
+      fileBase64: z.string().min(1).max(8_000_000).optional(),
+      contacts: z.array(z.strictObject({
+        name: z.string().trim().min(1).max(80),
+        phone: z.string().trim().min(6).max(30),
+        business: z.string().trim().max(120).optional(),
+        notes: z.string().trim().max(300).optional(),
+      })).max(100).optional(),
+    }).safeParse(raw);
+    if (!parsed.success) throw voiceError(400, 'VALIDATION_FAILED', 'Select an agent and upload a valid Excel (.xlsx) or CSV sheet.');
+
+    const { agentId, promptFocus, fileBase64, fileName, contacts } = parsed.data;
+    const rows = fileBase64
+      ? parseContactsSheet(Buffer.from(fileBase64, 'base64'), fileName)
+      : (contacts ?? []).map((c, idx) => ({ row: idx + 1, ...c }));
+
+    if (!rows.length) {
+      throw voiceError(400, 'EMPTY_SHEET', 'No valid client rows with phone numbers were found in the uploaded sheet.');
+    }
+
+    const a = await this.repo.findAgent(organizationId, agentId);
+    if (!a) throw voiceError(404, 'AGENT_NOT_FOUND', 'Agent not found.');
+    if (a.enabled === false) throw voiceError(409, 'AGENT_DISABLED', 'The organization owner switched this agent off.');
+    await this.credits?.assertAvailable(organizationId, 'voice_call', 1);
+
+    const phone = (a.deployment as { phoneNumber?: string } | null)?.phoneNumber;
+    const twilioSid = process.env.TWILIO_ACCOUNT_SID?.trim();
+    const twilioToken = process.env.TWILIO_AUTH_TOKEN?.trim();
+    const twilioFrom = phone || process.env.TWILIO_SMS_FROM?.trim();
+    const publicUrl = (
+      process.env.RENDER_EXTERNAL_URL ||
+      process.env.API_PUBLIC_URL ||
+      process.env.BACKEND_URL ||
+      'https://waivenexaai.onrender.com'
+    ).replace(/\/+$/, '');
+    const providerKey = await this.provider(organizationId);
+    const language = (a.languages as { primary?: string } | null)?.primary ?? 'en-US';
+    const goal = promptFocus || 'Ask the client whether they have any business updates and whether they need any help from our organization.';
+
+    const calls = [];
+    const failed: Array<{ row: number; name: string; phone: string; reason: string }> = [];
+
+    for (const c of rows.slice(0, 100)) {
+      if (!/^[+][0-9]{7,15}$/.test(c.phone)) {
+        failed.push({ row: c.row, name: c.name, phone: c.phone, reason: 'Invalid phone format' });
+        continue;
+      }
+
+      let externalCallId: string | undefined;
+      let simulated = true;
+      if (process.env.NODE_ENV !== 'test' && twilioSid && twilioToken && twilioFrom) {
+        try {
+          const form = new URLSearchParams({
+            To: c.phone,
+            From: twilioFrom,
+            Url: `${publicUrl}/api/v1/webhooks/twilio/voice/${agentId}`,
+            StatusCallback: `${publicUrl}/api/v1/webhooks/twilio/voice/status`,
+            Record: 'true',
+          });
+          const auth = Buffer.from(`${twilioSid}:${twilioToken}`).toString('base64');
+          const res = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${encodeURIComponent(twilioSid)}/Calls.json`, {
+            method: 'POST',
+            headers: { authorization: `Basic ${auth}`, 'content-type': 'application/x-www-form-urlencoded' },
+            body: form.toString(),
+            signal: AbortSignal.timeout(10_000),
+          });
+          if (res.ok) {
+            const data = (await res.json()) as { sid?: string };
+            if (data.sid) {
+              externalCallId = data.sid;
+              simulated = false;
+            }
+          }
+        } catch {
+          // keep simulated fallback if Twilio call fails
+        }
+      }
+
+      const row = await this.repo.create(organizationId, {
+        agentId,
+        customerName: c.name,
+        customerPhone: c.phone,
+        toNumber: c.phone,
+        fromNumber: twilioFrom ?? 'Simulation',
+        direction: 'OUTBOUND',
+        providerKey,
+        metadata: {
+          simulated,
+          bulkCampaign: true,
+          promptFocus: goal,
+          ...(c.business ? { business: c.business } : {}),
+          ...(c.notes ? { notes: c.notes } : {}),
+          ...(externalCallId ? { twilioCallSid: externalCallId } : {}),
+        },
+        scheduledAt: null,
+        status: 'IN_PROGRESS',
+        startedAt: new Date(),
+        language,
+      });
+      await this.record(organizationId, row.id, 'CREATE', row.status);
+      if (row.startedAt && this.prisma) {
+        await this.repo.createUsage({ organizationId, userId, agentId: row.agentId, callId: row.id, startTime: row.startedAt });
+      }
+      calls.push(view(row));
+    }
+
+    return { total: rows.length, queued: calls.length, failed, calls };
   }
 
   async inbound(organizationId: string, raw: unknown, userId?: string | null) {

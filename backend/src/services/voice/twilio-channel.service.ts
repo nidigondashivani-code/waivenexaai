@@ -159,10 +159,14 @@ export class TwilioChannelService {
         });
       }
 
+      const meta = (existingCall.metadata ?? {}) as { promptFocus?: string; business?: string };
+
       if (!speech) {
-        const greeting =
-          personality.greeting?.trim() || `Hello! This is ${agent.name}. How can I help you today?`;
-        return `<Response><Gather input="speech" action="${escapeXml(actionUrl)}" method="POST" speechTimeout="auto" language="${escapeXml(language)}"><Say>${escapeXml(greeting)}</Say></Gather><Say>I did not catch that. Goodbye.</Say><Hangup/></Response>`;
+        const clientIntro = existingCall.customerName ? `Hello ${existingCall.customerName}, ` : 'Hello! ';
+        const defaultGreeting = meta.promptFocus
+          ? `${clientIntro}this is ${agent.name}. I am calling to check in on ${meta.business ? `your business (${meta.business})` : 'your business updates'} and see if you need any help from our organization.`
+          : personality.greeting?.trim() || `Hello! This is ${agent.name}. How can I help you today?`;
+        return `<Response><Gather input="speech" action="${escapeXml(actionUrl)}" method="POST" speechTimeout="auto" language="${escapeXml(language)}"><Say>${escapeXml(defaultGreeting)}</Say></Gather><Say>I did not catch that. Goodbye.</Say><Hangup/></Response>`;
       }
 
       const existingSession = await this.prisma.voiceSession.findFirst({
@@ -182,6 +186,12 @@ export class TwilioChannelService {
         role: (t.speaker === 'CUSTOMER' ? 'user' : 'assistant') as 'user' | 'assistant',
         content: t.text,
       }));
+      if (meta.promptFocus && history.length === 0) {
+        history.push({
+          role: 'assistant',
+          content: `Call objective: ${meta.promptFocus}${meta.business ? ` (Client business: ${meta.business})` : ''}`,
+        });
+      }
 
       const result = await this.brain.respond(
         { organizationId: agent.organizationId, userId: null },

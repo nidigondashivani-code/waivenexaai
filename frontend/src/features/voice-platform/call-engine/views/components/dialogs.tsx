@@ -16,7 +16,7 @@ import {
   cn,
 } from "@wavenexa/ui";
 import { motion, useReducedMotion } from "framer-motion";
-import { ArrowRightLeft, Bot, CheckCircle2, PhoneForwarded, PhoneIncoming, PhoneOutgoing, Voicemail, XCircle } from "lucide-react";
+import { ArrowRightLeft, Bot, CheckCircle2, Download, FileSpreadsheet, PhoneForwarded, PhoneIncoming, PhoneOutgoing, Upload, Voicemail, XCircle } from "lucide-react";
 import { ComboBox } from "@/shared/views/components/pickers";
 import { ApiError } from "@/services/api/client";
 import { CallStatusBadge, VOICE_LANGUAGES, languageName, useAgentOptions } from "@/features/voice-platform/shared";
@@ -313,6 +313,138 @@ export function TransferDialog({ callId, customer, onOpenChange }: { callId: str
           <Button type="submit" form="transfer-call" disabled={invalid} loading={transfer.isPending} leftIcon={<ArrowRightLeft />}>
             Transfer
           </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/* ------------------------------------------------------------------ bulk excel / csv */
+
+const DEFAULT_CAMPAIGN_PROMPT = "Ask the client whether they have any business updates and whether they need any help from our organization.";
+
+function downloadSampleCsv() {
+  const csv = "name,phone,business,notes\nRavi Kumar,+917815863866,Retail Store,Monthly check-in\nAnita Sharma,+919876543210,Logistics,Follow up on support";
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "clients-call-list.csv";
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+export function BulkOutboundDialog({ open, onOpenChange, defaultAgentId }: { open: boolean; onOpenChange: (v: boolean) => void; defaultAgentId?: string | null }) {
+  const { bulkOutbound } = useCallMutations();
+  const agents = useAgentOptions();
+  const published = React.useMemo(() => (agents.data ?? []).filter((a) => a.status === "PUBLISHED"), [agents.data]);
+  const [agentId, setAgentId] = React.useState<string | null>(null);
+  const [promptFocus, setPromptFocus] = React.useState(DEFAULT_CAMPAIGN_PROMPT);
+  const [file, setFile] = React.useState<{ name: string; base64: string } | null>(null);
+  const [fileError, setFileError] = React.useState<string>();
+  const [summary, setSummary] = React.useState<{ total: number; queued: number; failed: Array<{ row: number; name: string; phone: string; reason: string }> } | null>(null);
+
+  React.useEffect(() => {
+    if (open) {
+      setAgentId(defaultAgentId && published.some((a) => a.id === defaultAgentId) ? defaultAgentId : (published[0]?.id ?? null));
+      setPromptFocus(DEFAULT_CAMPAIGN_PROMPT);
+      setFile(null);
+      setFileError(undefined);
+      setSummary(null);
+    }
+  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const handleFile = (selected: File | undefined) => {
+    setFileError(undefined);
+    if (!selected) {
+      setFile(null);
+      return;
+    }
+    if (!/\.(xlsx|csv)$/i.test(selected.name)) {
+      setFileError("Upload an .xlsx (Excel) or .csv file.");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const res = typeof reader.result === "string" ? reader.result : "";
+      const base64 = res.includes(",") ? res.split(",")[1]! : res;
+      setFile({ name: selected.name, base64 });
+    };
+    reader.readAsDataURL(selected);
+  };
+
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!agentId || !file) {
+      if (!file) setFileError("Choose an Excel (.xlsx) or CSV file first.");
+      return;
+    }
+    bulkOutbound.mutate(
+      { agentId, promptFocus: promptFocus.trim() || undefined, fileName: file.name, fileBase64: file.base64 },
+      { onSuccess: (res) => setSummary({ total: res.total, queued: res.queued, failed: res.failed }) },
+    );
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogIcon>
+            <FileSpreadsheet />
+          </DialogIcon>
+          <DialogTitle>Bulk AI calls from Excel / CSV</DialogTitle>
+          <DialogDescription>Upload a client list (.xlsx or .csv with name, phone, business columns). The selected AI agent calls each client and logs updates in Call History &amp; Conversation Intelligence.</DialogDescription>
+        </DialogHeader>
+        {!summary ? (
+          <form id="bulk-outbound-call" onSubmit={submit} className="grid gap-4" noValidate>
+            <FormField label="Voice agent" required description={published.length ? `${published.length} live agent${published.length === 1 ? "" : "s"}` : "Publish an agent first"}>
+              <ComboBox
+                value={agentId}
+                onChange={setAgentId}
+                options={published.map((a) => ({ value: a.id, label: a.name, hint: a.role }))}
+                placeholder={agents.isLoading ? "Loading agents…" : published.length ? "Choose an agent" : "No live agents"}
+              />
+            </FormField>
+            <FormField label="Client spreadsheet (.xlsx or .csv)" required error={fileError}>
+              <div className="flex flex-wrap items-center gap-2">
+                <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-border bg-background px-3 py-2 text-sm font-medium hover:bg-muted">
+                  <Upload className="size-4" />
+                  <span>{file ? file.name : "Choose Excel / CSV file"}</span>
+                  <input type="file" accept=".xlsx,.csv" className="sr-only" onChange={(e) => handleFile(e.target.files?.[0])} />
+                </label>
+                <Button type="button" variant="ghost" size="sm" leftIcon={<Download />} onClick={downloadSampleCsv}>
+                  Sample CSV
+                </Button>
+              </div>
+            </FormField>
+            <FormField label="AI call goal" description="What the agent should ask each client on the call.">
+              <Input value={promptFocus} onChange={(e) => setPromptFocus(e.target.value)} maxLength={500} />
+            </FormField>
+          </form>
+        ) : (
+          <div className="grid gap-3 rounded-xl border border-border bg-muted/40 p-4 text-sm">
+            <div className="flex items-center gap-2 font-semibold text-success">
+              <CheckCircle2 className="size-4" />
+              <span>Started {summary.queued} of {summary.total} calls</span>
+            </div>
+            {summary.failed.length > 0 && (
+              <div className="text-xs text-muted-foreground">
+                Skipped {summary.failed.length} row(s): {summary.failed.map((f) => `${f.name} (${f.reason})`).join(", ")}
+              </div>
+            )}
+          </div>
+        )}
+        <DialogFooter>
+          {!summary ? (
+            <>
+              <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+              <Button type="submit" form="bulk-outbound-call" disabled={!agentId || !file} loading={bulkOutbound.isPending} leftIcon={<PhoneOutgoing />}>
+                Start bulk calls
+              </Button>
+            </>
+          ) : (
+            <Button onClick={() => onOpenChange(false)}>Done</Button>
+          )}
         </DialogFooter>
       </DialogContent>
     </Dialog>

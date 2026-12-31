@@ -1,7 +1,7 @@
 import * as React from "react";
 import { usePathname, useRouter, useSearchParams, dynamic } from "@/shared/controllers/router";
 import { Button, Tabs, TabsContent, TabsList, TabsTrigger } from "@wavenexa/ui";
-import { PhoneIncoming, PhoneOutgoing } from "lucide-react";
+import { FileSpreadsheet, PhoneIncoming, PhoneOutgoing } from "lucide-react";
 import { MountOnOpen, PanelSkeleton } from "@/shared/views/components/lazy";
 import { ErrorState, PageSkeleton, useActionParam, useCan } from "@/shared";
 import { VoicePage, type CallEngineConfig } from "@/features/voice-platform/shared";
@@ -23,6 +23,7 @@ const CallDetailSheet = dynamic(() => import("@/features/voice-platform/call-eng
 const TransferDialog = dynamic(() => import("@/features/voice-platform/call-engine/views/components/dialogs").then((m) => m.TransferDialog), { loading: () => null });
 const SimulateInboundDialog = dynamic(() => import("@/features/voice-platform/call-engine/views/components/dialogs").then((m) => m.SimulateInboundDialog), { loading: () => null });
 const OutboundCallDialog = dynamic(() => import("@/features/voice-platform/call-engine/views/components/dialogs").then((m) => m.OutboundCallDialog), { loading: () => null });
+const BulkOutboundDialog = dynamic(() => import("@/features/voice-platform/call-engine/views/components/dialogs").then((m) => m.BulkOutboundDialog), { loading: () => null });
 
 const TABS = [
   { value: "live", label: "Live" },
@@ -67,6 +68,7 @@ export function CallEnginePage() {
   const canManage = useCan("voice:manage");
   const [simulateOpen, setSimulateOpen] = React.useState(false);
   const [outboundOpen, setOutboundOpen] = React.useState(false);
+  const [bulkOpen, setBulkOpen] = React.useState(false);
   const [transfer, setTransfer] = React.useState<{ id: string; customer: string } | null>(null);
   const config = useConfigDraft(["routing", "hours", "settings"].includes(tab));
 
@@ -99,6 +101,9 @@ export function CallEnginePage() {
           <>
             <Button variant="outline" size="sm" leftIcon={<PhoneIncoming />} onClick={() => setSimulateOpen(true)}>
               Simulate inbound
+            </Button>
+            <Button variant="outline" size="sm" leftIcon={<FileSpreadsheet />} onClick={() => setBulkOpen(true)}>
+              Bulk Excel / CSV
             </Button>
             <Button size="sm" leftIcon={<PhoneOutgoing />} onClick={() => setOutboundOpen(true)}>
               Place outbound call
@@ -166,6 +171,9 @@ export function CallEnginePage() {
       </MountOnOpen>
       <MountOnOpen open={outboundOpen}>
         <OutboundCallDialog open={outboundOpen} onOpenChange={setOutboundOpen} />
+      </MountOnOpen>
+      <MountOnOpen open={bulkOpen}>
+        <BulkOutboundDialog open={bulkOpen} onOpenChange={setBulkOpen} />
       </MountOnOpen>
     </VoicePage>
   );

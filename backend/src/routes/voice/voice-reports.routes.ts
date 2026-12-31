@@ -41,6 +41,14 @@ export function voiceReportsRoutes(controller: VoiceReportsController, { rateLim
     controller.outbound,
   );
   router.post(
+    '/calls/bulk-outbound',
+    rateLimit('voiceReports.outbound'),
+    authenticate,
+    requirePermissions('voice:create'),
+    uuidParams('organizationId'),
+    controller.bulkOutbound,
+  );
+  router.post(
     '/calls/simulate-inbound',
     rateLimit('voiceReports.inbound'),
     authenticate,

@@ -30,6 +30,12 @@ export class VoiceReportsController {
     return reply(res, 201, await this.calls.outbound(org, data, req.membership?.userId));
   };
 
+  bulkOutbound = async (req: Request, res: Response): Promise<void> => {
+    const org = pathParam(req, 'organizationId');
+    const data: unknown = req.body;
+    return reply(res, 201, await this.calls.bulkOutbound(org, data, req.membership?.userId));
+  };
+
   inbound = async (req: Request, res: Response): Promise<void> => {
     const org = pathParam(req, 'organizationId');
     const data: unknown = req.body;
