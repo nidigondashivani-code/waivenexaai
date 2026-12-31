@@ -100,8 +100,7 @@ function LogoutItem() {
 
 // Reuse the existing item permissions when promoting voice tools to the dashboard.
 const featured = [
-  routes.dashboard, routes.voice.sector, routes.voice.agents, routes.voice.root, routes.voice.conversations,
-  knowledgePath, routes.voice.workflow, routes.integrations, routes.voice.analytics, routes.settings,
+  routes.dashboard, routes.voice.sector, routes.integrations, routes.voice.analytics, routes.settings,
 ];
 const destinations: NavItem[] = [
   ...dashboardNav.flatMap((section) => section.items),
@@ -111,7 +110,6 @@ const destinations: NavItem[] = [
 const overview = featured.flatMap((href) => {
   const item = destinations.find((entry) => entry.href === href);
   if (!item) return [];
-  if (href === routes.voice.root) return [{ ...item, label: "Voice Studio", icon: "AudioLines" as const }];
   if (href === routes.voice.analytics) return [{ ...item, label: "Analytics" }];
   return [item];
 });
