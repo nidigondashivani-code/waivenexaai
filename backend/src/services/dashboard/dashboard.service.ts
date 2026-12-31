@@ -98,6 +98,8 @@ export class DashboardService {
         this.usage.forPeriod(organizationId),
         this.security(organizationId),
         this.activity.recent(organizationId, 10),
+        this.repo.recentAgentSessions(organizationId, 8),
+        this.repo.recentAgentCalls(organizationId, 8),
         this.redis.ping(),
       ]),
     ]);
@@ -105,7 +107,49 @@ export class DashboardService {
     const { org, dbLatency } = orgResult;
     if (!org) throw new NotFoundException({ message: 'Organization not found', code: 'ORGANIZATION_NOT_FOUND' });
 
-    const [branding, subscription, workspaces, storage, people, departments, teams, roles, apiUsage, webhooks, integrations, usage, security, recentActivity, redis] = dashboardParts;
+    const [branding, subscription, workspaces, storage, people, departments, teams, roles, apiUsage, webhooks, integrations, usage, security, orgActivity, agentSessions, agentCalls, redis] = dashboardParts;
+
+    const agentEvents = [
+      ...agentSessions.map((s) => {
+        const agentName = s.agent?.name ?? 'AI Agent';
+        const customer = s.customerName || s.customerPhone || 'Caller';
+        const preview = s.summary ? `: "${s.summary.slice(0, 90)}${s.summary.length > 90 ? '…' : ''}"` : '';
+        return {
+          id: `session-${s.id}`,
+          category: 'SYSTEM' as const,
+          action: `agent.${s.channel || 'conversation'}`,
+          description: `${agentName} handled ${s.channel || 'voice'} conversation with ${customer}${preview}`,
+          actor: { type: 'system' as const, user: null, apiKeyId: null, label: agentName },
+          target: s.agentId ? { type: 'VoiceAgent', id: s.agentId } : null,
+          ip: null,
+          userAgent: null,
+          browser: null,
+          scope: 'organization' as const,
+          createdAt: s.endedAt ?? s.startedAt ?? s.createdAt,
+        };
+      }),
+      ...agentCalls.map((c) => {
+        const agentName = c.agent?.name ?? 'AI Agent';
+        const customer = c.customerName || c.customerPhone || 'Caller';
+        return {
+          id: `call-${c.id}`,
+          category: 'SYSTEM' as const,
+          action: `agent.call.${c.direction.toLowerCase()}`,
+          description: `${agentName} ${c.direction === 'OUTBOUND' ? 'called' : 'answered'} ${customer} (${c.status.toLowerCase().replace('_', ' ')})`,
+          actor: { type: 'system' as const, user: null, apiKeyId: null, label: agentName },
+          target: c.agentId ? { type: 'VoiceAgent', id: c.agentId } : null,
+          ip: null,
+          userAgent: null,
+          browser: null,
+          scope: 'organization' as const,
+          createdAt: c.startedAt ?? c.createdAt,
+        };
+      }),
+    ];
+
+    const recentActivity = [...agentEvents, ...orgActivity]
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+      .slice(0, 10);
 
     const planKey = subscription?.planKey ?? FREE_PLAN;
     const planName = getPlan(planKey)?.name ?? planKey;

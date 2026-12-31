@@ -321,7 +321,7 @@ export function DashboardPage() {
           <PanelWidget
             className="@4xl/workspace:col-span-2"
             title="Recent activities"
-            description="The latest sign-ins and changes across the organization"
+            description="Latest AI agent calls, conversations and organization changes"
             href={routes.activity}
             state={state}
             skeleton={<ActivityTimeline items={undefined} loading compact />}

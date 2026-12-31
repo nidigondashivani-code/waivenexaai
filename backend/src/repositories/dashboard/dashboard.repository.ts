@@ -37,6 +37,46 @@ export class DashboardRepository {
     return this.prisma.role.count({ where: { organizationId } });
   }
 
+  recentAgentSessions(organizationId: string, take = 8) {
+    return this.prisma.voiceSession.findMany({
+      where: { organizationId },
+      orderBy: { createdAt: 'desc' },
+      take,
+      select: {
+        id: true,
+        agentId: true,
+        channel: true,
+        status: true,
+        customerName: true,
+        customerPhone: true,
+        summary: true,
+        startedAt: true,
+        endedAt: true,
+        createdAt: true,
+        agent: { select: { name: true } },
+      },
+    });
+  }
+
+  recentAgentCalls(organizationId: string, take = 8) {
+    return this.prisma.voiceCall.findMany({
+      where: { organizationId },
+      orderBy: { createdAt: 'desc' },
+      take,
+      select: {
+        id: true,
+        agentId: true,
+        direction: true,
+        status: true,
+        customerName: true,
+        customerPhone: true,
+        startedAt: true,
+        createdAt: true,
+        agent: { select: { name: true } },
+      },
+    });
+  }
+
   async workspaceStatusCounts(organizationId: string): Promise<StatusCount[]> {
     const groups = await this.prisma.workspace.groupBy({ by: ['status'], where: { organizationId }, _count: { _all: true } });
     return counts(groups);
