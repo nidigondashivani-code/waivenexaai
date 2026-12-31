@@ -28,8 +28,8 @@ import { useAuth } from "@/controllers/providers/auth-provider";
 import { ROLE_LABELS, formatBytes, formatDate, formatNumber, relativeTime, useCan, useOrg } from "@/shared";
 import { ActivityTimeline } from "@/features/foundation/activity/views/components/activity-timeline";
 import { useDashboardOverview, useEmployeeDashboard } from "@/features/dashboard/services/api";
-import { SecurityScore, SystemHealth } from "@/features/dashboard/views/components/panels";
-import { NotificationsCard, QuickActionsCard } from "@/features/dashboard/views/components/home-cards";
+import { SecurityScore } from "@/features/dashboard/views/components/panels";
+import { QuickActionsCard } from "@/features/dashboard/views/components/home-cards";
 import { KpiWidget, PanelWidget, percentOf, type WidgetState } from "@/features/dashboard/views/components/widget";
 
 function greeting(date = new Date()) {
@@ -306,27 +306,20 @@ export function DashboardPage() {
         </Stagger>
       )}
 
-      {/* Security and platform health */}
-      {(can.security || can.system) && (
-        <Stagger className={cn("grid gap-4", can.security && can.system && "@4xl/workspace:grid-cols-2")} interval={0.06}>
-          {can.security && (
-            <PanelWidget title="Security score" description="Based on your organization's security policies" href={routes.security} hrefLabel="Improve" state={state}>
-              {data?.security && <SecurityScore data={data.security} />}
-            </PanelWidget>
-          )}
-          {can.system && (
-            <PanelWidget title="System health" description="Platform services" state={state}>
-              {data?.system && <SystemHealth data={data.system} />}
-            </PanelWidget>
-          )}
+      {/* Security */}
+      {can.security && (
+        <Stagger className="grid gap-4" interval={0.06}>
+          <PanelWidget title="Security score" description="Based on your organization's security policies" href={routes.security} hrefLabel="Improve" state={state}>
+            {data?.security && <SecurityScore data={data.security} />}
+          </PanelWidget>
         </Stagger>
       )}
 
-      {/* Activity, notifications and shortcuts */}
-      <Stagger className={cn("grid gap-4", can.activity ? "@4xl/workspace:grid-cols-3" : "@4xl/workspace:grid-cols-2")} interval={0.06}>
+      {/* Activity and shortcuts */}
+      <Stagger className={cn("grid gap-4", can.activity ? "@4xl/workspace:grid-cols-3" : "@4xl/workspace:grid-cols-1")} interval={0.06}>
         {can.activity && (
           <PanelWidget
-            className="@4xl/workspace:col-span-2 @4xl/workspace:row-span-2"
+            className="@4xl/workspace:col-span-2"
             title="Recent activities"
             description="The latest sign-ins and changes across the organization"
             href={routes.activity}
@@ -336,7 +329,6 @@ export function DashboardPage() {
             <ActivityTimeline items={data?.recentActivity} compact empty={<p className="py-8 text-center text-sm text-muted-foreground">No activity yet.</p>} />
           </PanelWidget>
         )}
-        <NotificationsCard />
         <QuickActionsCard />
       </Stagger>
 
