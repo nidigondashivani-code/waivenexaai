@@ -393,7 +393,7 @@ export function BulkOutboundDialog({ open, onOpenChange, defaultAgentId }: { ope
             <FileSpreadsheet />
           </DialogIcon>
           <DialogTitle>Bulk AI calls from Excel / CSV</DialogTitle>
-          <DialogDescription>Upload a client list (.xlsx or .csv with name, phone, business columns). The selected AI agent calls each client and logs updates in Call History &amp; Conversation Intelligence.</DialogDescription>
+          <DialogDescription className="sr-only">Bulk AI calls from Excel or CSV</DialogDescription>
         </DialogHeader>
         {!summary ? (
           <form id="bulk-outbound-call" onSubmit={submit} className="grid gap-4" noValidate>
@@ -417,7 +417,7 @@ export function BulkOutboundDialog({ open, onOpenChange, defaultAgentId }: { ope
                 </Button>
               </div>
             </FormField>
-            <FormField label="AI call goal" description="What the agent should ask each client on the call.">
+            <FormField label="AI call goal">
               <Input value={promptFocus} onChange={(e) => setPromptFocus(e.target.value)} maxLength={500} />
             </FormField>
           </form>
