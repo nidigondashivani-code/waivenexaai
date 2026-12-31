@@ -560,7 +560,55 @@ export class IntegrationsService {
             createdAt: row.createdAt,
             updatedAt: row.updatedAt,
           }
-        : null,
+        : this.envConnection(def.key),
     };
+  }
+
+  private envConnection(key: string) {
+    if (process.env.NODE_ENV === 'test') return null;
+    const sid = this.config.get('TWILIO_ACCOUNT_SID')?.trim();
+    const token = this.config.get('TWILIO_AUTH_TOKEN')?.trim();
+    const smsFrom = this.config.get('TWILIO_SMS_FROM')?.trim() || null;
+    const whatsappFrom = this.config.get('TWILIO_WHATSAPP_FROM')?.trim() || null;
+    if (!sid || !token) return null;
+
+    const now = new Date().toISOString();
+    if (key === 'twilio') {
+      return {
+        id: 'env-twilio',
+        status: 'CONNECTED' as const,
+        accountLabel: smsFrom ? `Twilio (${smsFrom})` : mask(sid),
+        scopes: [],
+        config: { accountSid: mask(sid), ...(smsFrom ? { smsFrom } : {}), ...(whatsappFrom ? { whatsappFrom } : {}) },
+        credentialHints: { accountSid: mask(sid), authToken: mask(token) },
+        connectedBy: null,
+        connectedAt: now,
+        tokenExpiresAt: null,
+        lastCheckedAt: now,
+        lastError: null,
+        createdAt: now,
+        updatedAt: now,
+      };
+    }
+
+    if (key === 'whatsapp' && whatsappFrom) {
+      return {
+        id: 'env-whatsapp-twilio',
+        status: 'CONNECTED' as const,
+        accountLabel: `Twilio WhatsApp (${whatsappFrom})`,
+        scopes: ['whatsapp_business_messaging'],
+        config: { provider: 'Twilio', whatsappFrom },
+        credentialHints: { accountSid: mask(sid), authToken: mask(token) },
+        connectedBy: null,
+        connectedAt: now,
+        tokenExpiresAt: null,
+        lastCheckedAt: now,
+        lastError: null,
+        createdAt: now,
+        updatedAt: now,
+      };
+    }
+
+    return null;
   }
 }
