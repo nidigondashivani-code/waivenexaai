@@ -169,6 +169,17 @@
   --animate-float: float 6s ease-in-out infinite;
   --animate-gradient: gradient-pan 8s ease infinite;
   --animate-ping-slow: ping 2s cubic-bezier(0, 0, 0.2, 1) infinite;
+  --animate-dashboard-enter: dashboard-enter 220ms var(--ease-standard) both;
+  --animate-nav-enter: nav-enter 200ms var(--ease-standard) both;
+
+  @keyframes dashboard-enter {
+    from { opacity: 0; transform: translate3d(0, 6px, 0); }
+    to { opacity: 1; transform: translate3d(0, 0, 0); }
+  }
+  @keyframes nav-enter {
+    from { opacity: 0; transform: translate3d(-4px, 0, 0); }
+    to { opacity: 1; transform: translate3d(0, 0, 0); }
+  }
 
   @keyframes shimmer {
     from { background-position: 200% 0; }
@@ -512,4 +523,71 @@
   padding-inline: 1rem;
   @media (width >= 40rem) { padding-inline: 1.5rem; }
   @media (width >= 64rem) { padding-inline: 2rem; }
+}
+
+/* The active marker stays independent of labels that fade on collapse. */
+@utility nav-action {
+  transition-property: background-color, color, box-shadow, transform;
+  transition-duration: 160ms;
+  transition-timing-function: var(--ease-standard);
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0.45rem auto 0.45rem 0;
+    width: 3px;
+    border-radius: 0 3px 3px 0;
+    opacity: 0;
+    transform-origin: center;
+    transform: scaleY(0.2);
+  }
+  &[aria-current="page"]::before {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    &::before {
+      transition: transform 200ms var(--ease-standard), opacity 180ms var(--ease-standard);
+    }
+    & > svg {
+      transition: transform 180ms var(--ease-standard), color 160ms var(--ease-standard);
+    }
+    &:active {
+      transform: scale(0.985);
+    }
+    &:focus-visible > svg {
+      transform: translateX(2px);
+    }
+    @media (hover: hover) {
+      &:hover > svg {
+        transform: translateX(2px);
+      }
+    }
+  }
+}
+
+/* Pure CSS grid-row accordion for smooth collapsible sidebar groups & submenus (zero JS height measurement). */
+@utility nav-collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  @media (prefers-reduced-motion: no-preference) {
+    transition: grid-template-rows 220ms var(--ease-standard), opacity 180ms var(--ease-standard);
+  }
+  &[data-open="true"] {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+  & > div {
+    overflow: hidden;
+  }
+}
+
+/* GPU-friendly rotating chevron for expandable submenus and dropdown triggers. */
+@utility nav-chevron {
+  @media (prefers-reduced-motion: no-preference) {
+    transition: transform 200ms var(--ease-standard);
+  }
+  &[data-open="true"] {
+    transform: rotate(90deg);
+  }
 }

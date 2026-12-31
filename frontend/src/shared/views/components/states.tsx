@@ -1,3 +1,4 @@
+import { errorTitle } from "@/services/api/recovery";
 import * as React from "react";
 import { Button, Card, EmptyState, Skeleton, cn } from "@wavenexa/ui";
 import { AlertTriangle, Lock, RefreshCw } from "lucide-react";
@@ -13,15 +14,15 @@ export function ErrorState({ error, onRetry, className }: { error: unknown; onRe
         {forbidden ? <Lock className="size-5" aria-hidden /> : <AlertTriangle className="size-5" aria-hidden />}
       </div>
       <div className="space-y-1">
-        <p className="font-bold">{forbidden ? "You don't have access to this" : "Something went wrong"}</p>
+        <p className="font-bold">{forbidden ? "You don't have access to this" : errorTitle(error)}</p>
         <p className="max-w-md text-sm text-muted-foreground">
           {forbidden ? "Ask an organization admin for the permission you need." : (api?.message ?? "We couldn't load this. Please try again.")}
         </p>
         {api?.requestId && <p className="font-mono text-2xs text-muted-foreground">Request ID: {api.requestId}</p>}
       </div>
-      {onRetry && !forbidden && (
+      {onRetry && !forbidden && api?.status !== 402 && (
         <Button variant="outline" size="sm" leftIcon={<RefreshCw />} onClick={onRetry}>
-          Try again
+          Try Again
         </Button>
       )}
     </div>

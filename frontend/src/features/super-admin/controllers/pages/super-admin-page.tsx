@@ -1,3 +1,7 @@
+import { ApiError } from "@/services/api/client";
+import { transient } from "@/services/api/recovery";
+import { ErrorState } from "@/shared/views/components/states";
+import { StaleNotice, RecoveryBoundary } from "@/shared/views/components/recovery";
 import { ModelAccess } from "./model-access";
 import { useDebouncedValue } from "@/shared/services/hooks/use-debounced-value";
 import { SupportLauncher } from "@/features/support/SupportLauncher";
@@ -127,11 +131,11 @@ export default function SuperAdminPage() {
   const users = useAdminUsers(term, tabAuthorized && section === "users");
   const subs = useAdminSubscriptions(tabAuthorized && section === "subscriptions");
   const credits = useAdminCredits(tabAuthorized && section === "credits");
-  const supportSummary = useQuery({
+  const supportSummary = useQuery<TicketListResponse>({
     queryKey: ["platform", "support-tickets", "ALL", null],
     enabled: tabAuthorized,
     retry: false,
-    refetchInterval: 30000,
+    refetchInterval: q => q.state.error ? false : 30000,
     queryFn: ({ signal }) => request<TicketListResponse>("/support/tickets", { signal }),
   });
   const openTickets = supportSummary.data?.counts?.open ?? 0;
@@ -139,7 +143,7 @@ export default function SuperAdminPage() {
   const logs = useAdminAuditLogs(tabAuthorized && section === "logs");
   const m = useAdminMutations();
 
-  const lists: Partial<Record<NavKey, { isLoading: boolean; isError: boolean; refetch: () => unknown }>> = {
+  const lists: Partial<Record<NavKey, { data?: unknown; error: unknown; isLoading: boolean; isFetching: boolean; isError: boolean; refetch: (options?: { cancelRefetch: boolean }) => unknown }>> = {
     organizations: selectedOrgId ? orgDetail : orgs, users, subscriptions: subs, credits, features, logs,
   };
   const activeList = lists[section];
@@ -147,7 +151,11 @@ export default function SuperAdminPage() {
     return null;
   }
 
-  if (dash.error) {
+  const listBlocked = activeList?.isError && (!activeList.data || !transient(activeList.error));
+  if (dash.error && (!dash.data || !transient(dash.error))) {
+    if (!(dash.error instanceof ApiError && dash.error.status === 403)) {
+      return <ErrorState error={dash.error} onRetry={() => void dash.refetch({ cancelRefetch: false })} />;
+    }
     return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-white p-6 text-center">
         <Shield className="size-12 text-primary" />
@@ -168,12 +176,12 @@ export default function SuperAdminPage() {
         <div className="shrink-0">
           <Logo size="sm" showWordmark={false} />
         </div>
-        <div className="min-w-0 group-data-[collapsed=true]/platform:sr-only">
+        <div className="min-w-0 transition-[opacity,transform] duration-200 ease-(--ease-standard) group-data-[collapsed=true]/platform:-translate-x-1 group-data-[collapsed=true]/platform:opacity-0 motion-reduce:transition-none">
           <p className="truncate text-sm font-bold leading-none text-slate-900">GAVOX AI</p>
           <p className="mt-0.5 truncate text-[11px] font-medium text-primary">Super Admin Panel</p>
         </div>
       </div>
-      <nav aria-label="Super Admin navigation" className="flex-1 space-y-1 overflow-y-auto p-3">
+      <nav aria-label="Super Admin navigation" className="flex-1 space-y-1 overflow-y-auto overscroll-contain p-3">
         {MENU.map((item) => {
           const Icon = item.icon;
           const active = section === item.key;
@@ -185,17 +193,17 @@ export default function SuperAdminPage() {
               aria-current={active ? "page" : undefined}
               onClick={() => selectSection(item.key)}
               className={cn(
-                "flex min-h-10 w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40",
+                "nav-action relative flex min-h-10 w-full items-center gap-2.5 overflow-hidden whitespace-nowrap rounded-xl px-3 py-2 text-left text-sm font-medium before:bg-white transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40",
                 active ? "bg-primary text-white shadow-xs" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
               )}
             >
               <Icon className="size-4 shrink-0" />
-              <span className="flex-1 truncate group-data-[collapsed=true]/platform:sr-only">{item.label}</span>
+              <span className="flex-1 truncate transition-[opacity,transform] duration-200 ease-(--ease-standard) group-data-[collapsed=true]/platform:-translate-x-1 group-data-[collapsed=true]/platform:opacity-0 motion-reduce:transition-none">{item.label}</span>
               {item.key === "support" && openTickets > 0 && (
                 <span
                   aria-label={`${openTickets} open support tickets`}
                   className={cn(
-                    "inline-flex min-w-5 items-center justify-center rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none tabular-nums group-data-[collapsed=true]/platform:hidden",
+                    "inline-flex min-w-5 items-center justify-center rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none tabular-nums transition-opacity duration-200 group-data-[collapsed=true]/platform:hidden motion-safe:animate-in motion-safe:zoom-in-75",
                     active ? "bg-white/25 text-white" : "bg-emerald-100 text-emerald-700",
                   )}
                 >
@@ -217,10 +225,10 @@ export default function SuperAdminPage() {
             tokenStore.set(null);
             router.replace("/admin/login");
           }}
-          className="flex min-h-10 w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm font-medium text-slate-600 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40"
+          className="nav-action relative flex min-h-10 w-full items-center gap-2.5 overflow-hidden whitespace-nowrap rounded-xl px-3 py-2 text-left text-sm font-medium before:bg-white text-slate-600 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40"
         >
           <LogOut className="size-4 shrink-0" />
-          <span className="group-data-[collapsed=true]/platform:sr-only">Logout</span>
+          <span className="transition-[opacity,transform] duration-200 ease-(--ease-standard) group-data-[collapsed=true]/platform:-translate-x-1 group-data-[collapsed=true]/platform:opacity-0 motion-reduce:transition-none">Logout</span>
         </button>
       </div>
     </>
@@ -228,7 +236,7 @@ export default function SuperAdminPage() {
 
   return (
     <div className="flex min-h-screen bg-slate-50 text-slate-900">
-      <aside data-collapsed={collapsed} className="group/platform sticky top-0 hidden h-dvh w-(--sidebar-width) shrink-0 flex-col overflow-hidden border-r border-slate-200 bg-white data-[collapsed=true]:w-(--sidebar-width-collapsed) motion-safe:transition-[width] lg:flex">
+      <aside data-collapsed={collapsed} className="group/platform sticky top-0 hidden h-dvh w-(--sidebar-width) shrink-0 flex-col overflow-hidden border-r border-slate-200 bg-white data-[collapsed=true]:w-(--sidebar-width-collapsed) motion-safe:transition-[width] duration-[240ms] ease-(--ease-standard) motion-reduce:transition-none lg:flex">
         {sidebarContent}
       </aside>
 
@@ -241,7 +249,7 @@ export default function SuperAdminPage() {
               triggerRef.current.focus({ preventScroll: true });
             }
           }}
-          className="w-[min(88vw,18rem)] gap-0 border-slate-200 bg-white p-0 text-slate-900"
+          className="data-[state=open]:duration-[260ms] data-[state=closed]:duration-200 motion-reduce:animate-none w-[min(88vw,18rem)] gap-0 border-slate-200 bg-white p-0 text-slate-900"
         >
           <SheetTitle className="sr-only">Super Admin navigation</SheetTitle>
           <SheetDescription className="sr-only">Navigate between Super Admin sections</SheetDescription>
@@ -258,18 +266,18 @@ export default function SuperAdminPage() {
               aria-label="Open Super Admin navigation"
               aria-expanded={navOpen}
               onClick={() => setNavOpen(true)}
-              className="grid size-9 shrink-0 place-items-center rounded-lg border border-slate-200 text-slate-700 transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40 lg:hidden"
+              className="group/trigger grid size-9 shrink-0 place-items-center rounded-lg border border-slate-200 text-slate-700 transition-[background-color,color,transform] duration-150 ease-(--ease-standard) hover:bg-slate-100 active:scale-95 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40 motion-reduce:transition-none lg:hidden"
             >
-              <Menu className="size-5" aria-hidden />
+              <Menu className="size-5 transition-transform duration-150 group-hover/trigger:scale-105 motion-reduce:transition-none" aria-hidden />
             </button>
             <button
               type="button"
               aria-label={collapsed ? "Expand navigation" : "Collapse navigation"}
               aria-expanded={!collapsed}
               onClick={() => setCollapsed(value => !value)}
-              className="hidden size-9 shrink-0 place-items-center rounded-lg hover:bg-slate-100 lg:grid"
+              className="hidden size-9 shrink-0 place-items-center rounded-lg transition-[background-color,color,transform] duration-150 ease-(--ease-standard) hover:bg-slate-100 active:scale-95 focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none lg:grid"
             >
-              <PanelLeft className="size-5" aria-hidden />
+              <PanelLeft className={cn("size-5 transition-transform duration-200 ease-(--ease-standard) motion-reduce:transition-none", collapsed && "rotate-180")} aria-hidden />
             </button>
             <h1 className="truncate text-base font-bold text-slate-900 sm:text-lg">{MENU.find((x) => x.key === section)?.label}</h1>
             <Badge variant="soft" className="hidden shrink-0 min-[420px]:inline-flex">Platform Owner</Badge>
@@ -282,8 +290,12 @@ export default function SuperAdminPage() {
               <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search…" aria-label={`Search ${section}`} />
             </div>
           )}
+          {dash.error && <StaleNotice retry={() => dash.refetch({ cancelRefetch: false })} busy={dash.isFetching} />}
           {activeList?.isLoading && <Skeleton className="h-40" aria-label="Loading section" />}
-          {activeList?.isError && <div role="alert">Couldn't load this section. <Button onClick={() => void activeList.refetch()}>Retry</Button></div>}
+          {activeList?.isError && !listBlocked && <StaleNotice busy={activeList.isFetching} retry={() => activeList.refetch({ cancelRefetch: false })} />}
+          {listBlocked && activeList ? <ErrorState error={activeList.error} onRetry={() => void activeList.refetch({ cancelRefetch: false })} /> : (
+          <RecoveryBoundary key={section}>
+          <div className="space-y-6 motion-safe:animate-dashboard-enter">
           {section === "dashboard" && (
             <>
               {dash.isLoading || !dash.data ? (
@@ -461,7 +473,7 @@ export default function SuperAdminPage() {
                   ← Back to Organizations
                 </Button>
               </div>
-              {orgDetail.isLoading || !orgDetail.data ? (
+              {orgDetail.isError && !orgDetail.data ? null : orgDetail.isLoading || !orgDetail.data ? (
                 <Skeleton className="h-64 rounded-2xl" />
               ) : (
                 <div className="space-y-4">
@@ -798,6 +810,9 @@ export default function SuperAdminPage() {
 
           {section === "support" && <React.Suspense fallback={<Skeleton className="h-40" />}><SupportInbox /></React.Suspense>}
           {section === "settings" && <SettingsAdmin />}
+          </div>
+          </RecoveryBoundary>
+          )}
         </main>
         <SupportLauncher scope="platform" />
       </div>

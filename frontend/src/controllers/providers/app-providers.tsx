@@ -1,3 +1,5 @@
+import { reportFailure, retryRead, retryDelay, transient } from "@/services/api/recovery";
+import { RecoveryBoundary, ConnectionStatus } from "@/shared/views/components/recovery";
 import { CurrencyProvider } from "@/currency";
 import * as React from "react";
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -19,14 +21,20 @@ function handleGlobalError(error: unknown) {
 
 function makeQueryClient() {
   return new QueryClient({
-    queryCache: new QueryCache({ onError: handleGlobalError }),
-    mutationCache: new MutationCache({ onError: handleGlobalError }),
+    queryCache: new QueryCache({ onError: (error, query) => {
+      reportFailure(error, "query");
+      handleGlobalError(error);
+      if (query.state.data !== undefined && transient(error)) toast.error("Updates paused. Displayed data may be outdated.", { id: "stale-data" });
+    } }),
+    mutationCache: new MutationCache({ onError: error => { reportFailure(error, "mutation"); handleGlobalError(error); } }),
     defaultOptions: {
+      mutations: { retry: false, networkMode: "always" },
       queries: {
         staleTime: 30_000,
         refetchOnWindowFocus: false,
-        // Never retry client errors (4xx); retry transient failures twice.
-        retry: (count, error) => !(error instanceof ApiError && error.status >= 400 && error.status < 500) && count < 2,
+        retry: retryRead,
+        retryDelay,
+        refetchOnReconnect: true,
       },
     },
   });
@@ -41,7 +49,10 @@ export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <MotionConfig reducedMotion="user">
       <QueryClientProvider client={queryClient}>
-        <CurrencyProvider><AuthProvider>{children}</AuthProvider></CurrencyProvider>
+        <ConnectionStatus />
+        <RecoveryBoundary>
+          <CurrencyProvider><AuthProvider>{children}</AuthProvider></CurrencyProvider>
+        </RecoveryBoundary>
       </QueryClientProvider>
       <Toaster theme="light" />
     </MotionConfig>

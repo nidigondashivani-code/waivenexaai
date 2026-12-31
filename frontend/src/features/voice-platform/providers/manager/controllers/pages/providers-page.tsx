@@ -1,3 +1,5 @@
+import { transient } from "@/services/api/recovery";
+import { StaleNotice } from "@/shared/views/components/recovery";
 import * as React from "react";
 import { dynamic } from "@/shared/controllers/router";
 import { Alert, Badge, Button, Card, Skeleton } from "@wavenexa/ui";
@@ -87,7 +89,7 @@ function ProvidersSkeleton() {
 
 /** Voice Providers: connect vendors, manage API keys, test, monitor and sync their voices. */
 export function VoiceProvidersPage() {
-  const { data, isLoading, error, refetch } = useProviders();
+  const { data, isLoading, isFetching, error, refetch } = useProviders();
   const canManage = useCan("voice:manage");
   const [keyFor, setKeyFor] = React.useState<string | null>(null);
   const [configFor, setConfigFor] = React.useState<string | null>(null);
@@ -105,9 +107,10 @@ export function VoiceProvidersPage() {
       icon="Server"
       description="Connect speech providers, manage their API keys and monitor health, usage and cost."
     >
+      {error && data && transient(error) && <StaleNotice retry={() => refetch({ cancelRefetch: false })} busy={isFetching} />}
       {isLoading ? (
         <ProvidersSkeleton />
-      ) : error ? (
+      ) : error && (!data || !transient(error)) ? (
         <ErrorState error={error} onRetry={() => refetch()} />
       ) : (
         <>

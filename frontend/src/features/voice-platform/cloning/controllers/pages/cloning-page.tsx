@@ -1,3 +1,5 @@
+import { transient } from "@/services/api/recovery";
+import { StaleNotice } from "@/shared/views/components/recovery";
 import * as React from "react";
 import { Link, dynamic } from "@/shared/controllers/router";
 import { MountOnOpen } from "@/shared/views/components/lazy";
@@ -140,7 +142,8 @@ export function VoiceCloningPage() {
         <SearchInput value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search clones…" aria-label="Search clones" wrapperClassName="w-full sm:w-64" />
       </div>
 
-      {filtered.error ? (
+      {filtered.error && filtered.data && transient(filtered.error) && <StaleNotice busy={filtered.isFetching} retry={() => filtered.refetch({ cancelRefetch: false })} />}
+      {filtered.error && (!filtered.data || !transient(filtered.error)) ? (
         <ErrorState error={filtered.error} onRetry={() => void filtered.refetch()} />
       ) : filtered.isLoading ? (
         <GridSkeleton />

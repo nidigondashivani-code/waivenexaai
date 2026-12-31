@@ -2,10 +2,8 @@
 
 import * as React from "react";
 import * as SlotPrimitive from "radix-ui/slot";
-import * as m from "framer-motion/m";
-import { Menu, PanelLeft } from "lucide-react";
+import { ChevronRight, Menu, PanelLeft } from "lucide-react";
 import { cn } from "../lib/utils";
-import { spring } from "../tokens/motion";
 import { useIsMobile } from "../hooks/use-media-query";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "./sheet";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "./popover";
@@ -56,10 +54,10 @@ export function SidebarProvider({
 
   const setCollapsed = React.useCallback(
     (value: boolean) => {
-      setInternal(value);
+      if (collapsedProp === undefined) setInternal(value);
       onCollapsedChange?.(value);
     },
-    [onCollapsedChange],
+    [collapsedProp, onCollapsedChange],
   );
 
   const toggle = React.useCallback(() => {
@@ -70,7 +68,7 @@ export function SidebarProvider({
   React.useEffect(() => {
     if (!shortcut) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key.toLowerCase() === shortcut && (e.metaKey || e.ctrlKey)) {
+      if (!e.repeat && !e.defaultPrevented && e.key.toLowerCase() === shortcut && (e.metaKey || e.ctrlKey)) {
         e.preventDefault();
         toggle();
       }
@@ -118,7 +116,7 @@ export function Sidebar({ width, collapsedWidth, label = "Main navigation", clas
             event.preventDefault();
             triggerRef.current.focus({ preventScroll: true });
           }
-        }} className="w-[min(90vw,20rem)] gap-0 border-sidebar-border bg-sidebar p-0 text-sidebar-foreground">
+        }} className="data-[state=open]:duration-[260ms] data-[state=closed]:duration-200 motion-reduce:animate-none w-[min(90vw,20rem)] gap-0 border-sidebar-border bg-sidebar p-0 text-sidebar-foreground">
           <SheetTitle className="sr-only">{label}</SheetTitle>
           <SheetDescription className="sr-only">Navigate between sections</SheetDescription>
           <nav aria-label={label} data-collapsed={false} className="group/sidebar flex h-full min-h-0 flex-col">
@@ -135,7 +133,7 @@ export function Sidebar({ width, collapsedWidth, label = "Main navigation", clas
       aria-label={label}
       className={cn(
         "group/sidebar sticky top-0 z-30 flex h-dvh shrink-0 flex-col overflow-hidden border-r border-sidebar-border bg-sidebar text-sidebar-foreground",
-        "transition-[width] duration-300 ease-(--ease-standard) motion-reduce:transition-none",
+        "transition-[width] duration-[240ms] ease-(--ease-standard) motion-reduce:transition-none",
         className,
       )}
       style={{ width: collapsed ? (collapsedWidth ?? "var(--sidebar-width-collapsed, 72px)") : (width ?? "var(--sidebar-width, 256px)"), ...style }}
@@ -151,7 +149,7 @@ export function SidebarHeader({ className, ...props }: React.HTMLAttributes<HTML
 }
 
 export function SidebarContent({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overflow-x-hidden px-3 py-2 scrollbar-thin", className)} {...props} />;
+  return <div className={cn("flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overflow-x-hidden overscroll-contain px-3 py-2 scrollbar-thin", className)} {...props} />;
 }
 
 export function SidebarFooter({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
@@ -170,12 +168,65 @@ export function SidebarGroupLabel({ className, ...props }: React.HTMLAttributes<
   return (
     <div
       className={cn(
-        "flex h-7 items-center whitespace-nowrap px-2.5 font-mono text-2xs font-medium uppercase tracking-[0.14em] text-ink-400 transition-opacity duration-200",
-        "group-data-[collapsed=true]/sidebar:pointer-events-none group-data-[collapsed=true]/sidebar:opacity-0",
+        "flex h-7 items-center whitespace-nowrap px-2.5 font-mono text-2xs font-medium uppercase tracking-[0.14em] text-ink-400 transition-[opacity,transform] duration-200 ease-(--ease-standard) motion-reduce:transition-none",
+        "group-data-[collapsed=true]/sidebar:pointer-events-none group-data-[collapsed=true]/sidebar:-translate-x-1 group-data-[collapsed=true]/sidebar:opacity-0",
         className,
       )}
       {...props}
     />
+  );
+}
+
+/** Accessible collapsible sidebar group powered by pure CSS grid-row transition. */
+export function SidebarCollapsibleGroup({
+  label,
+  open,
+  onToggle,
+  collapsible = true,
+  className,
+  children,
+}: {
+  label: string;
+  open: boolean;
+  onToggle: () => void;
+  collapsible?: boolean;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  const { collapsed, isMobile } = useSidebar();
+  const panelId = React.useId();
+  // Keep icon-rail links visible whenever the desktop sidebar is collapsed.
+  const expanded = !collapsible || (collapsed && !isMobile) ? true : open;
+  return (
+    <div className={cn("flex flex-col gap-0.5 py-1.5", className)}>
+      {collapsible ? (
+        <button
+          type="button"
+          aria-expanded={expanded}
+          aria-controls={panelId}
+          onClick={onToggle}
+          className={cn(
+            "group/section flex h-7 w-full items-center justify-between gap-2 whitespace-nowrap rounded-md px-2.5 text-left font-mono text-2xs font-medium uppercase tracking-[0.14em] text-ink-400 outline-none",
+            "transition-[color,opacity,transform,background-color] duration-150 ease-(--ease-standard) hover:bg-sidebar-accent/45 hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring/40",
+            "group-data-[collapsed=true]/sidebar:pointer-events-none group-data-[collapsed=true]/sidebar:-translate-x-1 group-data-[collapsed=true]/sidebar:opacity-0 motion-reduce:transition-none",
+          )}
+        >
+          <span className="truncate">{label}</span>
+          <ChevronRight
+            aria-hidden
+            data-open={expanded || undefined}
+            className="nav-chevron size-3.5 shrink-0 text-ink-400/80 group-hover/section:text-sidebar-foreground"
+          />
+        </button>
+      ) : (
+        <SidebarGroupLabel>{label}</SidebarGroupLabel>
+      )}
+      <div id={panelId} data-open={expanded || undefined} className="nav-collapse" aria-hidden={!expanded}>
+        <div className="min-h-0" inert={!expanded ? true : undefined}>
+          {children}
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -203,17 +254,6 @@ export const SidebarMenuButton = React.forwardRef<HTMLButtonElement, SidebarMenu
   ({ asChild, active, tooltip, className, children, onClick, ...props }, ref) => {
     const { collapsed, isMobile, setOpenMobile } = useSidebar();
     const Comp = asChild ? SlotPrimitive.Slot : "button";
-    const highlight = active ? (
-      <m.span
-        layoutId="sidebar-active-item"
-        transition={spring.snappy}
-        aria-hidden
-        className="absolute inset-0 -z-10 rounded-lg bg-sidebar-accent"
-      >
-        <span className="absolute inset-y-2 left-0 w-[3px] rounded-r-full bg-sidebar-primary" />
-      </m.span>
-    ) : null;
-
     const button = (
       <Comp
         ref={ref}
@@ -224,17 +264,16 @@ export const SidebarMenuButton = React.forwardRef<HTMLButtonElement, SidebarMenu
           if (isMobile) setOpenMobile(false);
         }}
         className={cn(
-          "relative isolate flex h-9 w-full items-center gap-3 overflow-hidden whitespace-nowrap rounded-lg px-2.5 text-left text-sm font-medium outline-none transition-colors",
+          "nav-action relative isolate flex h-9 w-full items-center gap-3 overflow-hidden whitespace-nowrap rounded-lg px-2.5 text-left text-sm font-medium outline-none transition-colors",
           "text-sidebar-foreground hover:bg-sidebar-accent/70 hover:text-sidebar-accent-foreground focus-visible:ring-[3px] focus-visible:ring-sidebar-ring/40",
-          "data-[active]:font-semibold data-[active]:text-sidebar-accent-foreground data-[active]:hover:bg-transparent",
+          "data-[active]:font-semibold data-[active]:text-sidebar-accent-foreground data-[active]:bg-sidebar-accent data-[active]:hover:bg-sidebar-accent before:bg-sidebar-primary",
           "[&>svg]:size-[18px] [&>svg]:shrink-0 data-[active]:[&>svg]:text-sidebar-primary",
-          "[&>span]:truncate [&>span]:transition-opacity [&>span]:duration-200",
-          "group-data-[collapsed=true]/sidebar:[&>span]:opacity-0 group-data-[collapsed=true]/sidebar:[&>[data-badge]]:hidden",
+          "[&>span]:truncate [&>span]:transition-[opacity,transform] [&>span]:duration-200 [&>span]:ease-(--ease-standard) motion-reduce:[&>span]:transition-none",
+          "group-data-[collapsed=true]/sidebar:[&>span]:-translate-x-1 group-data-[collapsed=true]/sidebar:[&>span]:opacity-0 group-data-[collapsed=true]/sidebar:[&>[data-badge]]:hidden",
           className,
         )}
         {...props}
       >
-        {highlight}
         {asChild ? <SlotPrimitive.Slottable>{children}</SlotPrimitive.Slottable> : children}
       </Comp>
     );
@@ -275,12 +314,16 @@ export function SidebarTrigger({ className, onClick, ...props }: React.ButtonHTM
         toggle();
       }}
       className={cn(
-        "grid size-9 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/30",
+        "group/trigger grid size-9 shrink-0 place-items-center rounded-lg text-muted-foreground transition-[background-color,color,transform] duration-150 ease-(--ease-standard) hover:bg-muted hover:text-foreground active:scale-95 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/30 motion-reduce:transition-none",
         className,
       )}
       {...props}
     >
-      {isMobile ? <Menu className="size-5" /> : <PanelLeft className="size-[18px]" />}
+      {isMobile ? (
+        <Menu className="size-5 transition-transform duration-150 ease-(--ease-standard) group-hover/trigger:scale-105 motion-reduce:transition-none" />
+      ) : (
+        <PanelLeft className={cn("size-[18px] transition-transform duration-200 ease-(--ease-standard) motion-reduce:transition-none", collapsed && "rotate-180")} />
+      )}
     </button>
   );
 }

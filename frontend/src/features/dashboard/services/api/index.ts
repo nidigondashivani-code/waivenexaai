@@ -10,7 +10,7 @@ export function useDashboardOverview(enabled = true) {
     enabled,
     queryFn: ({ signal }) => api.get<DashboardOverview>("/dashboard/overview", undefined, { signal }),
     staleTime: 30_000,
-    refetchInterval: 60_000,
+    refetchInterval: q => q.state.error ? false : 60_000,
   });
 }
 

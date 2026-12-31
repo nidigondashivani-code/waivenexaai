@@ -130,7 +130,10 @@ export function FormBuilder<S extends z.ZodType<FieldValues, FieldValues>>({
   React.useEffect(() => onDirtyChange?.(form.formState.isDirty), [form.formState.isDirty, onDirtyChange]);
   React.useEffect(() => onSubmittingChange?.(form.formState.isSubmitting), [form.formState.isSubmitting, onSubmittingChange]);
 
+  const submitting = React.useRef(false);
   const submit = form.handleSubmit(async (data) => {
+    if (submitting.current) return;
+    submitting.current = true;
     setFormError(null);
     try {
       await onSubmit(data, form);
@@ -140,8 +143,10 @@ export function FormBuilder<S extends z.ZodType<FieldValues, FieldValues>>({
       if (typeof field === "string" && fields.some((f) => f.name === field)) {
         form.setError(field as Path<In>, { message: api!.message });
       } else {
-        setFormError(api?.message ?? "Something went wrong. Please try again.");
+        setFormError(api?.message ?? "We could not confirm the save. Check the record before submitting again.");
       }
+    } finally {
+      submitting.current = false;
     }
   });
 

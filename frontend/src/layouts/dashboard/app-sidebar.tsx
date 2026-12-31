@@ -4,10 +4,10 @@ import * as React from "react";
 import { usePathname, useRouter, Link } from "@/shared/controllers/router";
 import {
   Sidebar,
+  SidebarCollapsibleGroup,
   SidebarContent,
   SidebarFooter,
   SidebarGroup,
-  SidebarGroupLabel,
   SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
@@ -38,14 +38,14 @@ function lockedBadge(href: string, caps: PlanCapabilities | null | undefined): s
   return null;
 }
 
-function NavLink({ item, pathname, router, caps }: { item: NavItem; pathname: string; router: AppRouter; caps: PlanCapabilities | null | undefined }) {
+const NavLink = React.memo(function NavLink({ item, active, router, caps }: { item: NavItem; active: boolean; router: AppRouter; caps: PlanCapabilities | null | undefined }) {
   const hover = React.useRef<number | undefined>(undefined);
   const cancel = React.useCallback(() => window.clearTimeout(hover.current), []);
   React.useEffect(() => cancel, [cancel, item.href]);
   const badge = lockedBadge(item.href, caps);
   return (
     <SidebarMenuItem>
-      <SidebarMenuButton asChild active={isNavItemActive(item, pathname)} tooltip={badge ? `${item.label} (${badge} plan)` : item.label}>
+      <SidebarMenuButton asChild active={active} tooltip={badge ? `${item.label} (${badge} plan)` : item.label}>
         <Link
           href={item.href}
           prefetch={false}
@@ -68,7 +68,7 @@ function NavLink({ item, pathname, router, caps }: { item: NavItem; pathname: st
       </SidebarMenuButton>
     </SidebarMenuItem>
   );
-}
+});
 
 function LogoutItem() {
   const router = useRouter();
@@ -125,7 +125,7 @@ const homeSections = [
 
 const upgradeItem: NavItem = { label: "Upgrade plan", href: routes.subscriptionRequired, icon: "Lock", description: "Choose a plan to unlock the dashboard" };
 
-export function AppSidebar() {
+export const AppSidebar = React.memo(function AppSidebar() {
   const pathname = usePathname();
   const router = useRouter();
   const compact = !useBreakpoint("xs");
@@ -141,19 +141,33 @@ export function AppSidebar() {
   // Locked organization (no usable subscription): only the pages that still open are listed.
   const { data: caps } = usePlanCapabilities();
   const { locked } = useDashboardLock();
-  const sections = locked
+  const navMode = locked ? "locked" : inKnowledge ? "knowledge" : inVoice ? "voice" : "home";
+  const sections = React.useMemo(() => locked
     ? [{ id: "subscription", label: "Subscription", items: [upgradeItem, ...visibleNav(permissions, role, dashboardNav).flatMap((s) => s.items).filter((i) => isAllowedWhileLocked(i.href))] }]
     : visibleNav(permissions, role, inKnowledge
       ? [{ id: "knowledge", label: "Knowledge Intelligence", items: knowledgeNav }]
-      : inVoice ? voiceNav : homeSections);
-  const back: NavItem = { label: "Back to Dashboard", href: routes.dashboard, icon: "ArrowLeft", exact: true };
+      : inVoice ? voiceNav : homeSections), [locked, permissions, role, inKnowledge, inVoice]);
+  // Collapsible section state: auto-expand whichever section contains the active route without unmounting triggers.
+  const activeSectionId = React.useMemo(
+    () => sections.find((s) => s.items.some((item) => isNavItemActive(item, pathname)))?.id,
+    [sections, pathname],
+  );
+  const [closedSections, setClosedSections] = React.useState<Record<string, boolean>>({});
+  React.useEffect(() => {
+    if (!activeSectionId) return;
+    setClosedSections((prev) => (prev[activeSectionId] ? { ...prev, [activeSectionId]: false } : prev));
+  }, [activeSectionId]);
+  const toggleSection = React.useCallback((id: string) => {
+    setClosedSections((prev) => ({ ...prev, [id]: !prev[id] }));
+  }, []);
+  const back: NavItem = React.useMemo(() => ({ label: "Back to Dashboard", href: routes.dashboard, icon: "ArrowLeft", exact: true }), []);
 
   return (
     <Sidebar label="Dashboard navigation">
       <SidebarHeader className={isMobile ? "pr-14" : undefined}>
-        <Link href={routes.dashboard} aria-label={`${branding.name} dashboard`} className="rounded-lg focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sidebar-ring/40">
+        <Link href={routes.dashboard} aria-label={`${branding.name} dashboard`} className="shrink-0 whitespace-nowrap rounded-lg transition-opacity duration-150 hover:opacity-90 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-sidebar-ring/40">
           <Logo size="sm" showWordmark={!collapsed || isMobile} />
-          {(!collapsed || isMobile) && <span className="mt-1 block text-xs text-muted-foreground">{branding.platform}</span>}
+          {(!collapsed || isMobile) && <span className="mt-1 block text-xs text-muted-foreground transition-opacity duration-200">{branding.platform}</span>}
         </Link>
       </SidebarHeader>
       <SidebarContent>
@@ -169,33 +183,43 @@ export function AppSidebar() {
             )}
           </div>
         )}
-        {inPlatform && !locked && (
-          <SidebarGroup>
-            <SidebarMenu>
-              <NavLink item={back} pathname={pathname} router={router} caps={caps} />
-            </SidebarMenu>
-          </SidebarGroup>
-        )}
-        {sections.map((section) => (
-          <SidebarGroup key={section.id}>
-            <SidebarGroupLabel>{section.label}</SidebarGroupLabel>
-            <SidebarMenu>
-              {section.items.map((item) => (
-                <NavLink key={item.href} item={item} pathname={pathname} router={router} caps={caps} />
-              ))}
-            </SidebarMenu>
-          </SidebarGroup>
-        ))}
-
+        <div key={navMode} className="flex flex-col gap-1 motion-safe:animate-nav-enter">
+          {inPlatform && !locked && (
+            <SidebarGroup>
+              <SidebarMenu>
+                <NavLink item={back} active={isNavItemActive(back, pathname)} router={router} caps={caps} />
+              </SidebarMenu>
+            </SidebarGroup>
+          )}
+          {sections.map((section, index) => {
+            const collapsible = sections.length > 1 && index > 0;
+            const open = !collapsible || !closedSections[section.id];
+            return (
+              <SidebarCollapsibleGroup
+                key={section.id}
+                label={section.label}
+                open={open}
+                collapsible={collapsible}
+                onToggle={() => toggleSection(section.id)}
+              >
+                <SidebarMenu>
+                  {section.items.map((item) => (
+                    <NavLink key={item.href} item={item} active={isNavItemActive(item, pathname)} router={router} caps={caps} />
+                  ))}
+                </SidebarMenu>
+              </SidebarCollapsibleGroup>
+            );
+          })}
+        </div>
       </SidebarContent>
       <SidebarFooter>
         <SidebarMenu>
           {footer.map((item) => (
-            <NavLink key={item.href} item={item} pathname={pathname} router={router} caps={caps} />
+            <NavLink key={item.href} item={item} active={isNavItemActive(item, pathname)} router={router} caps={caps} />
           ))}
           <LogoutItem />
         </SidebarMenu>
       </SidebarFooter>
     </Sidebar>
   );
-}
+});

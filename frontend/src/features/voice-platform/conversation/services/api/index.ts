@@ -31,7 +31,7 @@ export function useConversation(id: string | null | undefined) {
     queryKey: key("conversations", "detail", id),
     queryFn: ({ signal }) => api.get<VoiceConversationDetail>(`/conversations/${id}`, undefined, signal),
     enabled: !!id,
-    refetchInterval: (q) => (q.state.data?.status === "ACTIVE" ? 5_000 : false),
+    refetchInterval: (q) => (!q.state.error && q.state.data?.status === "ACTIVE" ? 5_000 : false),
   });
 }
 

@@ -173,6 +173,7 @@ export { Icon, IconTile, Logo, iconSizes, type IconProps, type IconSize, type Ic
 // Navigation & layout
 export {
   Sidebar,
+  SidebarCollapsibleGroup,
   SidebarContent,
   SidebarFooter,
   SidebarGroup,

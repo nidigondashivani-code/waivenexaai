@@ -1,3 +1,5 @@
+import { ErrorState } from "@/shared/views/components/states";
+import { reportFailure } from "@/services/api/recovery";
 import { useQueryClient } from "@tanstack/react-query";
 import * as React from "react";
 import { useRouter } from "@/shared/controllers/router";
@@ -13,7 +15,8 @@ import type { AppRole } from "@/services/auth/roles";
 let initialSession: Promise<MeResponse | null> | undefined;
 export function preloadDashboardSession() {
   if (hasSessionHint() && authAdapter.kind === "api") {
-    initialSession ??= authAdapter.restore().catch(() => null);
+    initialSession ??= authAdapter.restore();
+    void initialSession.catch(() => undefined);
   }
 }
 
@@ -70,20 +73,35 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return data;
   }, [client]);
 
+  const [restoreError, setRestoreError] = React.useState<unknown>();
+  const [attempt, retry] = React.useReducer(n => n + 1, 0);
+  React.useEffect(() => {
+    if (!restoreError) return;
+    const reconnect = () => retry();
+    window.addEventListener("online", reconnect);
+    return () => window.removeEventListener("online", reconnect);
+  }, [restoreError]);
   // Restore the session on first load.
   React.useEffect(() => {
     let cancelled = false;
-    const restore = initialSession ?? authAdapter.restore().catch(() => null);
+    setRestoreError(undefined);
+    const restore = initialSession ?? authAdapter.restore();
     void restore.then(data => {
       if (!cancelled) {
         initialSession = undefined;
         apply(data);
       }
+    }, error => {
+      if (cancelled) return;
+      initialSession = undefined;
+      reportFailure(error, "session");
+      if (/^\/(dashboard|admin|platform)(\/|$)/.test(location.pathname)) setRestoreError(error);
+      else setStatus("unauthenticated");
     });
     return () => {
       cancelled = true;
     };
-  }, [apply]);
+  }, [apply, attempt]);
 
   // The provider ended the session (expired, revoked, signed out elsewhere): sign out locally.
   React.useEffect(() => authAdapter.onSessionEnded(() => apply(null)), [apply]);
@@ -100,7 +118,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const establish = React.useCallback(async (auth: AuthResponse) => apply(await authAdapter.establish(auth), auth.session.rememberMe), [apply]);
 
-  const reload = React.useCallback(async () => apply(await authAdapter.loadProfile().catch(() => null)), [apply]);
+  const reload = React.useCallback(async () => {
+    try { return apply(await authAdapter.loadProfile()); }
+    catch (error) { reportFailure(error, "session"); return me; }
+  }, [apply, me]);
 
   const logout = React.useCallback(async () => {
     await authAdapter.signOut();
@@ -127,6 +148,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [status, me, signIn, establish, reload, logout, routeAfterAuth],
   );
 
+  if (restoreError && status === "loading" && /^\/(dashboard|admin|platform)(\/|$)/.test(location.pathname)) return <ErrorState error={restoreError} onRetry={retry} />;
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

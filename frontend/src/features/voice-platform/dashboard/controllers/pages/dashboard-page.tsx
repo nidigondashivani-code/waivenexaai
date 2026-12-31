@@ -1,3 +1,6 @@
+import { ErrorState as DashboardError } from "@/shared/views/components/states";
+import { transient } from "@/services/api/recovery";
+import { StaleNotice } from "@/shared/views/components/recovery";
 import { branding } from "@/config/branding";
 import * as React from "react";
 import { Link, dynamic } from "@/shared/controllers/router";
@@ -243,6 +246,7 @@ function LanguagesPanel({ data, state }: { data: VoiceDashboard | undefined; sta
 export function VoiceDashboardPage() {
   const { data, isLoading, error, refetch, isFetching, dataUpdatedAt } = useVoiceDashboard();
   const state: WidgetState = { loading: isLoading, error: !data ? error : null, onRetry: () => refetch() };
+  if (error && (!data || !transient(error))) return <DashboardError error={error} onRetry={() => void refetch({ cancelRefetch: false })} />;
   const delta = data ? (data.callsYesterday ? ((data.callsToday - data.callsYesterday) / data.callsYesterday) * 100 : data.callsToday ? 100 : 0) : 0;
   const minutesPct = data ? percentOf(data.voiceMinutes.used, data.voiceMinutes.limit) : null;
 
@@ -264,6 +268,7 @@ export function VoiceDashboardPage() {
         </>
       }
     >
+      {error && <StaleNotice busy={isFetching} retry={() => refetch({ cancelRefetch: false })} />}
       <Hero data={data} loading={isLoading} />
 
       {data && data.providers.connected === 0 && (

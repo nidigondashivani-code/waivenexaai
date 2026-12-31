@@ -22,6 +22,66 @@ describe("api client", () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
+  it("drops late responses from a previous session", async () => {
+    const { request, tokenStore } = await import("@/services/api/client");
+    tokenStore.set("first");
+    fetchMock.mockResolvedValueOnce(json(200, { private: true }));
+    const pending = request("/dashboard");
+    tokenStore.set("second");
+    await expect(pending).rejects.toMatchObject({name:"AbortError"});
+  });
+
+  it("reports only safe diagnostic metadata once", async () => {
+    const { ApiError } = await import("@/services/api/client");
+    const { reportFailure } = await import("@/services/api/recovery");
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const error = new ApiError(503, { message: "private content", requestId: "req-42", code: "LIVE_CONNECTION" });
+      reportFailure(error, "query");
+      reportFailure(error, "render");
+      expect(log).toHaveBeenCalledTimes(1);
+      expect(log).toHaveBeenCalledWith("[GAVOX]", {status:503,source:"query",code:"LIVE_CONNECTION",requestId:"req-42"});
+    } finally { log.mockRestore(); }
+  });
+
+  it("retries only transient reads with bounded exponential backoff", async () => {
+    const { request } = await import("@/services/api/client");
+    const { retryRead, retryDelay } = await import("@/services/api/recovery");
+    fetchMock.mockResolvedValueOnce(new Response("unavailable", { status: 503, headers: { "x-request-id": "req-123" } }));
+    const failure = await request("/dashboard").catch(e => e);
+    expect(failure).toMatchObject({requestId:"req-123"});
+    expect([0,1,2,3].map(i => retryRead(i, failure))).toEqual([true,true,true,false]);
+    expect([0,1,2].map(retryDelay)).toEqual([1000,2000,4000]);
+    for (const status of [402,403,404,429]) {
+      fetchMock.mockResolvedValueOnce(json(status, {}));
+      expect(retryRead(0, await request("/dashboard").catch(e => e))).toBe(false);
+    }
+    fetchMock.mockResolvedValueOnce(json(503, { code: "LLM_PROVIDER_BILLING" }));
+    expect(retryRead(0, await request("/agent").catch(e => e))).toBe(false);
+  });
+
+  it("retains the existing session during a temporary renewal outage", async () => {
+    const { request, tokenStore } = await import("@/services/api/client");
+    const change = vi.fn();
+    tokenStore.subscribe(change);
+    tokenStore.set("old");
+    fetchMock.mockResolvedValueOnce(json(401, {})).mockResolvedValueOnce(json(503, {}));
+    await expect(request("/dashboard")).rejects.toMatchObject({status:503});
+    expect(change).not.toHaveBeenCalled();
+    expect(tokenStore.get()).toBe("old");
+  });
+
+  it("renews once without replaying a rejected write", async () => {
+    const { request, tokenStore } = await import("@/services/api/client");
+    const { retryRead } = await import("@/services/api/recovery");
+    tokenStore.set("expired");
+    fetchMock.mockResolvedValueOnce(json(401, {})).mockResolvedValueOnce(json(200, authBody("renewed")));
+    const failure = await request("/agents", { method: "POST" }).catch(e => e);
+    expect(retryRead(0, failure)).toBe(false);
+    expect(tokenStore.get()).toBe("renewed");
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
   it("normalises error bodies into ApiError", async () => {
     const { request, ApiError } = await import("@/services/api/client");
     fetchMock.mockResolvedValueOnce(json(409, { statusCode: 409, error: "Conflict", message: "Email taken", requestId: "r1", code: "EMAIL_TAKEN" }));

@@ -1,3 +1,6 @@
+import { transient } from "@/services/api/recovery";
+import { StaleNotice } from "@/shared/views/components/recovery";
+import { ErrorState as DashboardError } from "@/shared/views/components/states";
 import { branding } from "@/config/branding";
 import * as React from "react";
 import { useRouter, useSearchParams, Link } from "@/shared/controllers/router";
@@ -111,15 +114,17 @@ export function DashboardPage() {
   const people = data?.people;
 
   if (role === "MEMBER") {
+    if (employee.error && (!employee.data || !transient(employee.error))) return <DashboardError error={employee.error} onRetry={() => void employee.refetch({ cancelRefetch: false })} />;
     const personal = employee.data;
     return (
       <div className="grid gap-6">
+        {employee.error && <StaleNotice retry={() => employee.refetch({ cancelRefetch: false })} busy={employee.isFetching} />}
         <PageHeader title={`Good day, ${firstName}`} description="Your assigned work, activity and personal AI usage." />
         <div className="grid gap-4 @xl/workspace:grid-cols-2 @5xl/workspace:grid-cols-4">
-          <KpiWidget label="Assigned leads" icon={<Users />} state={{ loading: employee.isLoading, error: employee.error, onRetry: () => employee.refetch() }} value={formatNumber(personal?.leads.total ?? 0)} hint={`${personal?.leads.open ?? 0} open`} href={routes.dashboardEmployee} />
-          <KpiWidget label="Open tasks" icon={<Layers />} state={{ loading: employee.isLoading, error: employee.error, onRetry: () => employee.refetch() }} value={formatNumber(personal?.tasks.open ?? 0)} hint={`${personal?.tasks.overdue ?? 0} overdue`} href={routes.dashboardEmployee} />
-          <KpiWidget label="AI requests" icon={<Sparkles />} state={{ loading: employee.isLoading, error: employee.error, onRetry: () => employee.refetch() }} value={formatNumber(personal?.ai.requests ?? 0)} hint="This month" href={routes.voice.root} />
-          <KpiWidget label="Voice minutes" icon={<AudioLines />} state={{ loading: employee.isLoading, error: employee.error, onRetry: () => employee.refetch() }} value={formatNumber(personal?.ai.voiceMinutes ?? 0)} hint="This month" href={routes.voice.root} />
+          <KpiWidget label="Assigned leads" icon={<Users />} state={{ loading: employee.isLoading, error: personal ? null : employee.error, onRetry: () => employee.refetch() }} value={formatNumber(personal?.leads.total ?? 0)} hint={`${personal?.leads.open ?? 0} open`} href={routes.dashboardEmployee} />
+          <KpiWidget label="Open tasks" icon={<Layers />} state={{ loading: employee.isLoading, error: personal ? null : employee.error, onRetry: () => employee.refetch() }} value={formatNumber(personal?.tasks.open ?? 0)} hint={`${personal?.tasks.overdue ?? 0} overdue`} href={routes.dashboardEmployee} />
+          <KpiWidget label="AI requests" icon={<Sparkles />} state={{ loading: employee.isLoading, error: personal ? null : employee.error, onRetry: () => employee.refetch() }} value={formatNumber(personal?.ai.requests ?? 0)} hint="This month" href={routes.voice.root} />
+          <KpiWidget label="Voice minutes" icon={<AudioLines />} state={{ loading: employee.isLoading, error: personal ? null : employee.error, onRetry: () => employee.refetch() }} value={formatNumber(personal?.ai.voiceMinutes ?? 0)} hint="This month" href={routes.voice.root} />
         </div>
         <div className="grid gap-4 @3xl/workspace:grid-cols-3">
           <Card className="p-5"><h2 className="font-semibold">Assigned Leads</h2><p className="mt-1 text-sm text-muted-foreground">Open, update and close only the leads assigned to you.</p><Button asChild className="mt-4" variant="outline"><Link href={routes.dashboard}>Open CRM</Link></Button></Card>
@@ -130,8 +135,10 @@ export function DashboardPage() {
     );
   }
 
+  if (error && !transient(error)) return <DashboardError error={error} onRetry={() => void refetch({ cancelRefetch: false })} />;
   return (
     <div className="grid gap-6">
+      {error && data && <StaleNotice retry={() => refetch({ cancelRefetch: false })} busy={isFetching} />}
       <WelcomeBanner organization={organization.name} />
       <PageHeader
         className="pb-0"

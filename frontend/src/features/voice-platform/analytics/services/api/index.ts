@@ -8,7 +8,7 @@ export function useVoiceAnalytics(range: AnalyticsRange) {
     queryKey: key("analytics", range),
     queryFn: ({ signal }) => api.get<VoiceAnalytics>("/analytics", { range }, signal),
     placeholderData: (data, previous) => previous?.queryKey[0] === key()[0] ? data : undefined,
-    refetchInterval: 60_000,
+    refetchInterval: q => q.state.error ? false : 60_000,
   });
 }
 

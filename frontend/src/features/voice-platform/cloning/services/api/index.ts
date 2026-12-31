@@ -58,7 +58,7 @@ export function useClones(query: CloneListQuery) {
     queryKey: key("cloning", "list", query),
     queryFn: ({ signal }) => api.get<Paginated<VoiceClone>>("/cloning", { pageSize: 100, ...query }, signal),
     placeholderData: (data, previous) => previous?.queryKey[0] === key()[0] ? data : undefined,
-    refetchInterval: (q) => (q.state.data?.items.some((c) => c.status === "PROCESSING") ? 1500 : false),
+    refetchInterval: (q) => (!q.state.error && q.state.data?.items.some((c) => c.status === "PROCESSING") ? 1500 : false),
   });
 }
 
@@ -68,7 +68,7 @@ export function useClone(id: string | null) {
     queryKey: key("cloning", "detail", id),
     queryFn: ({ signal }) => api.get<VoiceClone>(`/cloning/${id}`, undefined, signal),
     enabled: !!id,
-    refetchInterval: (q) => (q.state.data?.status === "PROCESSING" ? 1500 : false),
+    refetchInterval: (q) => (!q.state.error && q.state.data?.status === "PROCESSING" ? 1500 : false),
   });
 }
 

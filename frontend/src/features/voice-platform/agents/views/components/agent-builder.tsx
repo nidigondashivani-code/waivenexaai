@@ -1,3 +1,6 @@
+import { useAuth } from "@/controllers/providers/auth-provider";
+import { transient } from "@/services/api/recovery";
+import { StaleNotice } from "@/shared/views/components/recovery";
 import { useQueryClient } from "@tanstack/react-query";
 import { profileOptions } from "@/features/voice-platform/shared/views/components/pickers";
 import { useVoiceApi } from "@/features/voice-platform/shared/services/api";
@@ -67,20 +70,24 @@ export function AgentBuilderPage({ agentId }: { agentId?: string }) {
   if (!agentId && sectors.isError && !sectors.data) {
     return <VoicePage title="Voice agent" icon="Bot"><ErrorState error={sectors.error} onRetry={() => void sectors.refetch()} /></VoicePage>;
   }
-  if (agentId && (error || !agent)) {
+  if (agentId && ((error && !transient(error)) || !agent)) {
     return (
       <VoicePage title="Voice agent" icon="Bot">
         <ErrorState error={error} onRetry={() => void refetch()} />
       </VoicePage>
     );
   }
-  return <Builder key={agent?.id ?? "new"} agent={agent} canEdit={canCreate && agent?.canEdit !== false} sectors={sectors.data} />;
+  return <>
+    {error && agent && <StaleNotice retry={() => refetch({ cancelRefetch: false })} />}
+    <Builder key={agent?.id ?? "new"} agent={agent} canEdit={canCreate && agent?.canEdit !== false} sectors={sectors.data} />
+  </>;;
 }
 
 function Builder({ agent, canEdit, sectors }: { agent: VoiceAgent | undefined; canEdit: boolean; sectors: VoiceSectors | undefined }) {
   const reduce = useReducedMotion();
   const client = useQueryClient();
   const voice = useVoiceApi();
+  const { user } = useAuth();
   const writing = React.useRef(false);
   const mounted = React.useRef(false);
   React.useEffect(() => {
@@ -110,6 +117,19 @@ function Builder({ agent, canEdit, sectors }: { agent: VoiceAgent | undefined; c
   const meta = BUILDER_STEPS[step - 1]!;
   const dirty = agent ? isDirty(form, saved, step) : true;
 
+  // Only the edited step lives in the current authenticated QueryClient. No disk storage.
+  const draftKey = React.useMemo(() => [voice.organizationId, "unsaved-agent", user?.id, agent?.id ?? "new",
+    agent?.updatedAt, step, params.get("department"), params.get("template")], [voice.organizationId, user?.id, agent?.id, agent?.updatedAt, step, params]);
+  const canRecover = canEdit && !!user && step <= 7;
+  const [recovered, setRecovered] = React.useState<Partial<AgentForm> | undefined>();
+  React.useEffect(() => {
+    setRecovered(canRecover ? client.getQueryData<Partial<AgentForm>>(draftKey) : undefined);
+  }, [client, canRecover, draftKey]);
+  const forget = () => {
+    client.removeQueries({ queryKey: draftKey, exact: true });
+    setRecovered(undefined);
+  };
+
   const m = useAgentMutations({
     onError: (e) => {
       const fe = fieldErrors(e);
@@ -136,14 +156,21 @@ function Builder({ agent, canEdit, sectors }: { agent: VoiceAgent | undefined; c
     return () => window.removeEventListener("beforeunload", onUnload);
   }, [dirty, canEdit, agent, step]);
 
+  const latest = React.useRef(form);
+  latest.current = form;
   const set = React.useCallback(
-    (patch: Partial<AgentForm>) =>
-      setForm((prev) => {
-        const next = { ...prev, ...patch };
-        setErrors((errs) => (Object.keys(errs).length ? validateStep(next, step) : errs));
-        return next;
-      }),
-    [step],
+    (patch: Partial<AgentForm>) => {
+      const next = { ...latest.current, ...patch };
+      latest.current = next;
+      if (canRecover) {
+        setRecovered(undefined);
+        if (agent && !isDirty(next, saved, step)) client.removeQueries({ queryKey: draftKey, exact: true });
+        else client.setQueryData(draftKey, sliceOf(next, step));
+      }
+      setErrors(errs => Object.keys(errs).length ? validateStep(next, step) : errs);
+      setForm(next);
+    },
+    [step, saved, canRecover, agent, client, draftKey],
   );
 
   const navigate = (n: number) => {
@@ -171,7 +198,9 @@ function Builder({ agent, canEdit, sectors }: { agent: VoiceAgent | undefined; c
       }
       if (!agent) {
         const created = await m.create.mutateAsync({ ...sliceOf(form, 1), name: form.name.trim(), wizardStep });
+        client.removeQueries({ queryKey: draftKey, exact: true });
         if (!mounted.current) return null;
+        setRecovered(undefined);
         // Keep both controls locked until the new record route replaces this form.
         setOpening(true);
         return created;
@@ -179,7 +208,9 @@ function Builder({ agent, canEdit, sectors }: { agent: VoiceAgent | undefined; c
       const body = { ...(dirty ? sliceOf(form, step) : {}), ...(wizardStep ? { wizardStep } : {}) };
       if (!Object.keys(body).length) return agent;
       const updated = await m.update.mutateAsync({ id: agent.id, body });
+      client.removeQueries({ queryKey: draftKey, exact: true });
       if (!mounted.current) return null;
+      setRecovered(undefined);
       applySaved(updated);
       return updated;
     } catch {
@@ -272,6 +303,12 @@ function Builder({ agent, canEdit, sectors }: { agent: VoiceAgent | undefined; c
         </Button>
       }
     >
+      {canRecover && recovered && (
+        <Alert variant="info" title="Unsaved edits are available for this step">
+          <Button size="sm" type="button" onClick={() => set(recovered)}>Restore edits</Button>
+          <Button size="sm" type="button" variant="ghost" onClick={forget}>Discard</Button>
+        </Alert>
+      )}
       {unassigned && (
         <Alert variant="warning" title="You are not assigned to a department yet">
           Ask your organization owner to assign you to one. Agents are always created for a department.

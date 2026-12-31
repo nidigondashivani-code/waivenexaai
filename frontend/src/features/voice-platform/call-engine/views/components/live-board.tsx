@@ -1,3 +1,5 @@
+import { transient } from "@/services/api/recovery";
+import { StaleNotice } from "@/shared/views/components/recovery";
 import * as React from "react";
 import { Badge, Button, Card, Skeleton, cn } from "@wavenexa/ui";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
@@ -120,7 +122,7 @@ const LiveCallCard = React.memo(function LiveCallCard({ call, column, canCall, e
 
 /** Live board: four columns that update every few seconds as simulated calls progress. */
 export function LiveBoard({ onOpen, onTransfer }: { onOpen: (id: string) => void; onTransfer: (id: string, customer: string) => void }) {
-  const { data, isLoading, error, refetch } = useLiveBoard();
+  const { data, isLoading, isFetching, error, refetch } = useLiveBoard();
   const { end } = useCallMutations();
   const canCall = useCan("voice:create");
   // Stable callbacks, so cards re-render only when their own call changes.
@@ -130,9 +132,10 @@ export function LiveBoard({ onOpen, onTransfer }: { onOpen: (id: string) => void
   const transfer = React.useCallback((id: string, customer: string) => latest.current.onTransfer(id, customer), []);
   const endCall = React.useCallback((id: string) => latest.current.end(id), []);
   const endingId = end.isPending ? end.variables : undefined;
-  if (error && !data) return <ErrorState error={error} onRetry={() => refetch()} />;
+  if (error && (!data || !transient(error))) return <ErrorState error={error} onRetry={() => refetch()} />;
   return (
     <div className="grid grid-cols-1 gap-4 md:grid-cols-2 2xl:grid-cols-4">
+      {error && <div className="col-span-full"><StaleNotice retry={() => refetch({ cancelRefetch: false })} busy={isFetching} /></div>}
       {COLUMNS.map((col) => {
         const calls = data?.[col.id] ?? [];
         return (
@@ -162,7 +165,7 @@ export function LiveBoard({ onOpen, onTransfer }: { onOpen: (id: string) => void
               <ul className="grid gap-2" aria-live="polite">
                 <AnimatePresence initial={false}>
                   {calls.map((c) => (
-                    <LiveCallCard key={c.id} call={c} column={col.id} canCall={canCall} ending={endingId === c.id} onOpen={open} onTransfer={transfer} onEnd={endCall} />
+                    <LiveCallCard key={c.id} call={c} column={col.id} canCall={canCall && !error} ending={endingId === c.id} onOpen={open} onTransfer={transfer} onEnd={endCall} />
                   ))}
                 </AnimatePresence>
               </ul>

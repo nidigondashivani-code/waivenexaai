@@ -1,3 +1,5 @@
+import { transient } from "@/services/api/recovery";
+import { StaleNotice } from "@/shared/views/components/recovery";
 import * as React from "react";
 import { usePathname, useRouter, useSearchParams, dynamic } from "@/shared/controllers/router";
 import { Badge, Button, Card, CardDescription, CardHeader, CardTitle, Skeleton, Stagger, StaggerItem, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, cn } from "@wavenexa/ui";
@@ -375,12 +377,13 @@ export function VoiceAnalyticsPage() {
         </>
       }
     >
+      {error && data && transient(error) && <StaleNotice retry={() => refetch({ cancelRefetch: false })} busy={isFetching} />}
       {isLoading ? (
         <div className="grid grid-cols-1 gap-4">
           <WidgetGridSkeleton count={10} />
           <Skeleton className="h-72 w-full rounded-2xl" />
         </div>
-      ) : error && !data ? (
+      ) : error && (!data || !transient(error)) ? (
         <ErrorState error={error} onRetry={() => refetch()} />
       ) : data ? (
         <div className={cn("grid min-w-0 grid-cols-1 gap-6 transition-opacity", isFetching && data.range !== range && "opacity-60")} aria-busy={isFetching || undefined}>

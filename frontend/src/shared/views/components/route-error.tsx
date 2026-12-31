@@ -1,3 +1,4 @@
+import { reportFailure } from "@/services/api/recovery";
 import * as React from "react";
 import { AlertTriangle, RefreshCw } from "lucide-react";
 import { Button } from "@wavenexa/ui";
@@ -7,7 +8,7 @@ import { isChunkLoadError } from "@/shared/services/utils/chunk-error";
 export function RouteError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   const download = isChunkLoadError(error);
   React.useEffect(() => {
-    console.error("[route error]", error);
+    reportFailure(error, "render");
   }, [error]);
 
   return (
@@ -16,15 +17,15 @@ export function RouteError({ error, reset }: { error: Error & { digest?: string 
         <AlertTriangle className="size-5" aria-hidden />
       </div>
       <div className="space-y-1">
-        <h1 className="text-lg font-bold">{download ? "This page couldn't be loaded" : "Something went wrong"}</h1>
+        <h1 className="text-lg font-bold">{download ? "This page couldn't be loaded" : "This page couldn't be displayed"}</h1>
         <p className="text-sm text-muted-foreground">
-          {download ? "Check your connection, then reload the page." : "We couldn't show this page. Please try again."}
+          {download ? "Check your connection and try downloading this page again." : "We couldn't show this page. Please try again."}
         </p>
         {error.digest && <p className="font-mono text-2xs text-muted-foreground">Reference: {error.digest}</p>}
       </div>
-      {/* A failed download stays failed until the page reloads. */}
-      <Button variant="outline" leftIcon={<RefreshCw />} onClick={download ? () => window.location.reload() : reset}>
-        {download ? "Reload" : "Try again"}
+
+      <Button variant="outline" leftIcon={<RefreshCw />} onClick={reset}>
+        Try Again
       </Button>
     </div>
   );

@@ -12,7 +12,7 @@ export const SheetTrigger = SheetPrimitive.Trigger;
 export const SheetClose = SheetPrimitive.Close;
 
 const sheetVariants = cva(
-  "fixed z-50 flex max-h-dvh max-w-full flex-col overflow-y-auto overscroll-contain [overflow-wrap:anywhere] gap-4 bg-card text-card-foreground shadow-2xl outline-none transition ease-in-out data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:duration-200 data-[state=open]:duration-300",
+  "fixed z-50 flex max-h-dvh max-w-full flex-col overflow-y-auto overscroll-contain [overflow-wrap:anywhere] gap-4 bg-card text-card-foreground shadow-2xl outline-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:duration-200 data-[state=open]:duration-[260ms] data-[state=open]:ease-(--ease-standard) data-[state=closed]:ease-(--ease-exit) motion-reduce:animate-none",
   {
     variants: {
       side: {

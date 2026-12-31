@@ -55,7 +55,7 @@ export function AppsLauncher() {
             <Link
               key={m.id}
               href={m.dashboardPath!}
-              className="flex flex-col items-center gap-1.5 rounded-xl p-2.5 text-center transition-colors hover:bg-muted focus-visible:bg-muted focus-visible:outline-none"
+              className="flex flex-col items-center gap-1.5 rounded-xl p-2.5 text-center transition-[background-color,transform] duration-150 ease-(--ease-standard) hover:bg-muted focus-visible:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 motion-safe:hover:-translate-y-0.5 motion-safe:active:scale-95"
             >
               <IconTile size="sm">
                 <SiteIcon name={m.icon} />

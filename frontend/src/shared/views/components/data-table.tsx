@@ -1,3 +1,5 @@
+import { transient } from "@/services/api/recovery";
+import { StaleNotice } from "./recovery";
 import * as React from "react";
 import {
   Button,
@@ -162,6 +164,7 @@ export function DataTable<T>({
       return next;
     });
 
+  if (error && (!rows || !transient(error))) return <ErrorState error={error} onRetry={onRetry} className={className} />;
   const showToolbar = (!!state && (searchable || !!filters?.length)) || !!toolbar || !!onExport;
 
   return (
@@ -217,7 +220,7 @@ export function DataTable<T>({
         </div>
       )}
 
-      {selectable && selectedRows.length > 0 && (
+      {!error && selectable && selectedRows.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 rounded-xl border border-primary/20 bg-primary-soft/50 px-3 py-2 text-sm animate-in fade-in-0 slide-in-from-top-1" role="region" aria-label="Bulk actions">
           <span className="font-semibold">{selectedRows.length} selected</span>
           <span className="mx-1 h-4 w-px bg-border" aria-hidden />
@@ -232,9 +235,7 @@ export function DataTable<T>({
         </div>
       )}
 
-      {error && !rows ? (
-        <ErrorState error={error} onRetry={onRetry} />
-      ) : (
+      {!!error && onRetry && <StaleNotice retry={onRetry} busy={fetching} />}
         <Table aria-label={label} density={density} aria-busy={loading || undefined}>
           <TableHeader>
             <TableRow className="hover:bg-transparent">
@@ -331,7 +332,6 @@ export function DataTable<T>({
             )}
           </TableBody>
         </Table>
-      )}
 
       {state && onStateChange && total > 0 && (
         <div className="flex flex-col items-center justify-between gap-3 text-sm text-muted-foreground sm:flex-row sm:flex-wrap">

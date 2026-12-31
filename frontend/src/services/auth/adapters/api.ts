@@ -14,7 +14,8 @@ async function loadProfile() {
       return await authApi.me();
     } catch (err) {
       const signedOut = err instanceof ApiError && (err.status === 401 || err.status === 403);
-      if (signedOut || attempt >= 1) return null;
+      if (signedOut) return null;
+      if (attempt >= 1 || !(err instanceof ApiError) || (err.status > 0 && err.status < 500)) throw err;
       await new Promise((r) => setTimeout(r, 800));
     }
   }

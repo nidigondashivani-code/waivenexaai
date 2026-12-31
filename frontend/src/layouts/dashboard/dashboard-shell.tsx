@@ -1,3 +1,4 @@
+import { RecoveryBoundary } from "@/shared/views/components/recovery";
 import { SupportLauncher } from "@/features/support/SupportLauncher";
 import { resolveAppRole } from "@/services/auth/roles";
 import { Logo } from "@/components/branding/Logo";
@@ -50,22 +51,20 @@ function Shell({ children }: { children: React.ReactNode }) {
   const gate = useSubscriptionGate();
   const held = !!gate.redirectTo || (gate.checking && !isAllowedWhileLocked(pathname));
   const [collapsed, setCollapsed] = React.useState(() => localStorage.getItem(COLLAPSED_KEY) === "1");
+  const onCollapsedChange = React.useCallback((value: boolean) => {
+    if (tablet) return setTabletCollapsed(value);
+    localStorage.setItem(COLLAPSED_KEY, value ? "1" : "0");
+    setCollapsed(value);
+  }, [tablet]);
   return (
-    <SidebarProvider
-      collapsed={tablet ? tabletCollapsed : collapsed}
-      onCollapsedChange={(value) => {
-        if (tablet) return setTabletCollapsed(value);
-        localStorage.setItem(COLLAPSED_KEY, value ? "1" : "0");
-        setCollapsed(value);
-      }}
-    >
+    <SidebarProvider collapsed={tablet ? tabletCollapsed : collapsed} onCollapsedChange={onCollapsedChange}>
       <AppSidebar />
       <SidebarInset>
-        <DashboardTopbar />
+        <RecoveryBoundary><DashboardTopbar /></RecoveryBoundary>
         <main key={organizationId} id="main" className="min-w-0 flex-1 px-3 py-4 min-[375px]:px-4 sm:py-6 sm:px-6 lg:px-8 lg:py-8">
-          <div className="@container/workspace mx-auto w-full min-w-0 max-w-7xl [overflow-wrap:anywhere]">{held ? <PageSkeleton /> : blocked ? <ErrorState error={{ status: 403 }} /> : children}</div>
+          <div className="@container/workspace mx-auto w-full min-w-0 max-w-7xl [overflow-wrap:anywhere]">{held ? <PageSkeleton /> : blocked ? <ErrorState error={{ status: 403 }} /> : <RecoveryBoundary key={pathname}><div className="motion-safe:animate-dashboard-enter">{children}</div></RecoveryBoundary>}</div>
         </main>
-        {!blocked && <SupportLauncher scope="member" organizationId={organizationId} />}
+        {!blocked && <RecoveryBoundary><SupportLauncher scope="member" organizationId={organizationId} /></RecoveryBoundary>}
       </SidebarInset>
     </SidebarProvider>
   );

@@ -6,7 +6,7 @@ import {resolve} from 'node:path';
 const tools = createRequire(resolve(process.env.BENCH_TOOLS ?? "../node_modules", "package.json"));
 const puppeteer = (await import(pathToFileURL(tools.resolve("puppeteer-core")))).default;
 export async function testBrowser(app, session, editId) {
- const server=await preview({configFile:false,root:resolve('../frontend'),preview:{host:'127.0.0.1',port:4358,strictPort:true,proxy:{'/api/v1':{target:app.url,changeOrigin:true}}}});
+ const server=await preview({configFile:false,root:resolve('../frontend'),build:{outDir:process.env.BENCH_DIST || 'dist'},preview:{host:'127.0.0.1',port:4358,strictPort:true,proxy:{'/api/v1':{target:app.url,changeOrigin:true}}}});
  const browser=await puppeteer.launch({executablePath:process.env.CHROME_PATH,headless:true,args:['--disable-gpu']});
  try {
  const page=await browser.newPage(), url='http://127.0.0.1:4358';
@@ -35,6 +35,15 @@ export async function testBrowser(app, session, editId) {
  await waitFor('Create draft');
  await page.waitForSelector('#agent-name');
  await page.type('#agent-name','Pilot');
+ if (process.env.CHECK_RECOVERY) {
+   await page.click('a[href="/dashboard/voice/agents"]');
+   await waitFor('Benchmark 0');
+   await page.click('a[href="/dashboard/voice/agents/new"]');
+   await waitFor('Restore edits');
+   await page.evaluate(() => Array.from(document.querySelectorAll('button')).find(b => b.textContent.includes('Restore edits')).click());
+   await page.waitForFunction(() => document.querySelector('#agent-name')?.value === 'Pilot');
+   console.log('BROWSER unsaved agent restored');
+ }
  let posts=0, details=0;
  page.on('request',r=>{if(r.method()==='POST'&&r.url().endsWith('/agents'))posts++;if(r.method()==='GET'&&/\/agents\/[0-9a-f-]{36}$/.test(r.url()))details++});
  const start = performance.now();
@@ -62,6 +71,41 @@ export async function testBrowser(app, session, editId) {
    await page.reload();
    await page.waitForFunction((s,v) => document.querySelector(s)?.value === v, {}, selector, alternative);
    console.log('BROWSER model persisted after reload');
+ }
+ if (process.env.CHECK_RECOVERY) {
+   const check = await browser.newPage();
+   let reads = 0, documents = 0;
+   await check.setRequestInterception(true);
+   check.on('request', req => {
+     if (req.isNavigationRequest() && req.frame() === check.mainFrame()) documents++;
+     if (req.method() === 'GET' && new URL(req.url()).pathname.endsWith('/voice/agents') && req.resourceType() === 'fetch') {
+       reads++;
+       if (reads <= 4 || (reads >= 6 && reads <= 9)) return void req.respond({ status: 503, contentType: 'application/json',
+         body: JSON.stringify({message:'Temporary outage',requestId:'recovery-test'}) });
+     }
+     void req.continue();
+   });
+   await check.goto(url+'/dashboard/voice/agents');
+   await check.waitForFunction(() => document.body.innerText.includes('recovery-test'));
+   if (reads !== 4) throw Error('Unexpected automatic retry count '+reads);
+   await check.evaluate(() => Array.from(document.querySelectorAll('button')).find(b=>b.textContent.includes('Try Again')).click());
+   await check.waitForFunction(() => document.body.innerText.includes('Benchmark 0'));
+   if (documents !== 1 || reads !== 5) throw Error('Targeted recovery failed');
+   console.log('BROWSER three retries, one manual refetch, no document reload');
+   await check.setOfflineMode(true);
+   await check.waitForFunction(() => document.body.innerText.includes('offline'));
+   // Age past the dashboard's 30-second stale time while offline.
+   await new Promise(resolve => setTimeout(resolve, 31000));
+   await check.setOfflineMode(false);
+   await check.waitForFunction(() => document.body.innerText.includes('Showing the last available data'));
+   if (reads !== 9 || !(await check.evaluate(() => document.body.innerText.includes('Benchmark 0')))) {
+     throw Error('Cached agents were lost or duplicated during reconnect');
+   }
+   await check.evaluate(() => Array.from(document.querySelectorAll('button')).find(b=>b.textContent.includes('Try Again')).click());
+   await check.waitForFunction(() => !document.body.innerText.includes('Showing the last available data'));
+   if (reads !== 10 || documents !== 1) throw Error('Unexpected requests after reconnect');
+   console.log('BROWSER offline, automatic reconnect, cache preservation and stale indicator passed');
+   await check.close();
  }
  }catch(e){console.log('BROWSER failed',e.message, page.url().split('?')[0],await page.evaluate(()=>document.body.innerText.slice(-130)));throw e}
  } finally {await browser.close();await server.close()}

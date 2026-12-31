@@ -1,3 +1,4 @@
+import { reportFailure } from "@/services/api/recovery";
 import * as React from "react";
 import { Button, Skeleton, toast } from "@wavenexa/ui";
 import type { AreaChart as AreaChartType, BarChart as BarChartType } from "@wavenexa/ui/charts";
@@ -9,10 +10,8 @@ import { isChunkLoadError } from "@/shared/services/utils/chunk-error";
  * add the loading placeholder and handle a failed download (offline, or a new version was deployed).
  */
 
-const reload = () => window.location.reload();
-
-/** Contains a failed download to the part of the page that needed it. Any other error goes on to the route's error page. */
-class LoadBoundary extends React.Component<{ overlay?: boolean; children: React.ReactNode }, { error: unknown }> {
+/** Keep failed downloads and render errors inside the affected section. */
+class LoadBoundary extends React.Component<{ retry: () => void; overlay?: boolean; children: React.ReactNode }, { error: unknown }> {
   override state: { error: unknown } = { error: null };
 
   static getDerivedStateFromError(error: unknown) {
@@ -20,11 +19,12 @@ class LoadBoundary extends React.Component<{ overlay?: boolean; children: React.
   }
 
   override componentDidCatch(error: unknown) {
-    if (this.props.overlay && isChunkLoadError(error)) {
+    reportFailure(error, "render");
+    if (this.props.overlay) {
       toast.error("Couldn't open this", {
         id: "chunk-load",
-        description: "Check your connection, then reload the page.",
-        action: { label: "Reload", onClick: reload },
+        description: "Check your connection and try again.",
+        action: { label: "Try Again", onClick: this.props.retry },
       });
     }
   }
@@ -32,13 +32,13 @@ class LoadBoundary extends React.Component<{ overlay?: boolean; children: React.
   override render() {
     const { error } = this.state;
     if (!error) return this.props.children;
-    if (!isChunkLoadError(error)) throw error;
+
     if (this.props.overlay) return null;
     return (
       <div role="alert" className="grid justify-items-center gap-3 rounded-2xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
-        <p>This section couldn&apos;t be loaded. Check your connection, then reload the page.</p>
-        <Button variant="outline" size="sm" leftIcon={<RefreshCw />} onClick={reload}>
-          Reload
+        <p>{isChunkLoadError(error) ? "Section download interrupted. Check your connection." : "This section couldn't be displayed."}</p>
+        <Button variant="outline" size="sm" leftIcon={<RefreshCw />} onClick={this.props.retry}>
+          Try Again
         </Button>
       </div>
     );
@@ -53,10 +53,12 @@ function lazyComponent<P extends object>(load: Loader<P>) {
 
 /** Part of a page (usually a tab) with a skeleton while its code downloads. */
 export function lazySection<P extends object>(load: Loader<P>) {
-  const Component = lazyComponent(load);
+  const initial = lazyComponent(load);
   return function LazySection(props: P) {
+    const [attempt, retry] = React.useReducer(n => n + 1, 0);
+    const Component = React.useMemo(() => attempt ? lazyComponent(load) : initial, [attempt]);
     return (
-      <LoadBoundary>
+      <LoadBoundary key={attempt} retry={retry}>
         <React.Suspense
           fallback={
             <div className="grid gap-4" aria-busy="true">
@@ -74,14 +76,16 @@ export function lazySection<P extends object>(load: Loader<P>) {
 
 /** Dialog, drawer or sheet whose code downloads the first time it opens. It then stays mounted so closing still animates. */
 export function lazyOverlay<P extends object>(load: Loader<P>, isOpen: (props: P) => boolean) {
-  const Component = lazyComponent(load);
+  const initial = lazyComponent(load);
   return function LazyOverlay(props: P) {
+    const [attempt, retry] = React.useReducer(n => n + 1, 0);
+    const Component = React.useMemo(() => attempt ? lazyComponent(load) : initial, [attempt]);
     const open = isOpen(props);
     const [opened, setOpened] = React.useState(open);
     if (open && !opened) setOpened(true);
     if (!opened) return null;
     return (
-      <LoadBoundary overlay>
+      <LoadBoundary key={attempt} retry={retry} overlay>
         <React.Suspense fallback={null}>
           <Component {...props} />
         </React.Suspense>
@@ -92,8 +96,10 @@ export function lazyOverlay<P extends object>(load: Loader<P>, isOpen: (props: P
 
 /** Recharts is the largest library in the app, so a chart's code loads only when a chart is on screen. */
 function lazyChart<P extends { className?: string }>(load: Loader<P>) {
-  const Component = lazyComponent(load);
+  const initial = lazyComponent(load);
   return function LazyChart(props: P) {
+    const [attempt, retry] = React.useReducer(n => n + 1, 0);
+    const Component = React.useMemo(() => attempt ? lazyComponent(load) : initial, [attempt]);
     const ref = React.useRef<HTMLDivElement>(null);
     const [nearViewport, setNearViewport] = React.useState(false);
 
@@ -120,7 +126,7 @@ function lazyChart<P extends { className?: string }>(load: Loader<P>) {
     return (
       <div ref={ref} className="min-w-0" aria-busy={!nearViewport || undefined}>
         {nearViewport ? (
-          <LoadBoundary>
+          <LoadBoundary key={attempt} retry={retry}>
             <React.Suspense fallback={<Skeleton className={props.className} />}>
               <Component {...props} />
             </React.Suspense>

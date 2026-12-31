@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, fireEvent } from "@testing-library/react";
 import { Component, type ReactNode } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 import { lazyOverlay, lazySection } from "@/shared/views/components/lazy/lazy-loaders";
@@ -32,7 +32,9 @@ it("downloads an overlay when it first opens, then keeps it mounted", async () =
 
 it("contains a failed download to its section", async () => {
   vi.spyOn(console, "error").mockImplementation(() => {});
-  const Section = lazySection<object>(() => Promise.reject(Object.assign(new Error("Loading chunk 12 failed."), { name: "ChunkLoadError" })));
+  const loader = vi.fn(async () => () => <p>recovered section</p>)
+    .mockRejectedValueOnce(Object.assign(new Error("Loading chunk 12 failed."), { name: "ChunkLoadError" }));
+  const Section = lazySection<object>(loader);
   render(
     <RouteBoundary>
       <p>rest of the page</p>
@@ -41,10 +43,12 @@ it("contains a failed download to its section", async () => {
   );
   await screen.findByRole("alert");
   expect(screen.getByText("rest of the page")).toBeTruthy();
-  expect(screen.getByRole("button", { name: "Reload" })).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Try Again" }));
+  await screen.findByText("recovered section");
+  expect(loader).toHaveBeenCalledTimes(2);
 });
 
-it("leaves other errors to the route's error page", async () => {
+it("isolates render errors to their section", async () => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   const Section = lazySection<object>(async () => () => {
     throw new Error("a bug");
@@ -54,5 +58,6 @@ it("leaves other errors to the route's error page", async () => {
       <Section />
     </RouteBoundary>,
   );
-  await waitFor(() => expect(screen.getByText("route error page")).toBeTruthy());
+  await screen.findByRole("alert");
+  expect(screen.queryByText("route error page")).toBeNull();
 });

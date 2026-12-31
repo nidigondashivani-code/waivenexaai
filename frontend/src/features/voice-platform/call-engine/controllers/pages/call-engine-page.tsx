@@ -1,3 +1,5 @@
+import { transient } from "@/services/api/recovery";
+import { StaleNotice } from "@/shared/views/components/recovery";
 import * as React from "react";
 import { usePathname, useRouter, useSearchParams, dynamic } from "@/shared/controllers/router";
 import { Button, Tabs, TabsContent, TabsList, TabsTrigger } from "@wavenexa/ui";
@@ -131,7 +133,7 @@ export function CallEnginePage() {
           <CallHistory onOpen={openCall} onTransfer={onTransfer} />
         </TabsContent>
         {settingsTab &&
-          (config.isLoading || !config.draft ? (
+          (config.isLoading || !config.draft || (config.error && !transient(config.error)) ? (
             config.error ? (
               <ErrorState error={config.error} onRetry={() => config.refetch()} />
             ) : (
@@ -139,6 +141,7 @@ export function CallEnginePage() {
             )
           ) : (
             <div className="grid min-w-0 gap-4">
+              {config.error && <StaleNotice retry={() => config.refetch({ cancelRefetch: false })} />}
               {!canManage && <ReadOnlyNote />}
               <TabsContent value="routing" className="min-w-0">
                 <RoutingEditor draft={config.draft} patch={config.patch} readOnly={!canManage} />

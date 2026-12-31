@@ -1,3 +1,5 @@
+import { transient } from "@/services/api/recovery";
+import { StaleNotice } from "@/shared/views/components/recovery";
 import type { AgentOption } from "@/features/voice-platform/shared/views/components/pickers";
 import * as React from "react";
 import { dynamic } from "@/shared/controllers/router";
@@ -201,7 +203,7 @@ function SourceCard({
 }
 
 export function VoiceKnowledgePage() {
-  const { data, isLoading, error, refetch } = useKnowledgeSources();
+  const { data, isLoading, isFetching, error, refetch } = useKnowledgeSources();
   const agentsQuery = useAgentOptions();
   const canCreate = useCan("voice:create");
   const [filter, setFilter] = React.useState<Filter>("all");
@@ -293,7 +295,8 @@ export function VoiceKnowledgePage() {
           <SearchInput value={text} onChange={(e) => setText(e.target.value)} placeholder="Search sources…" aria-label="Search sources" className="md:w-64" />
         </div>
 
-        {error ? (
+        {error && data && transient(error) && <StaleNotice retry={() => refetch({ cancelRefetch: false })} busy={isFetching} />}
+        {error && (!data || !transient(error)) ? (
           <ErrorState error={error} onRetry={() => void refetch()} />
         ) : isLoading ? (
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">

@@ -21,8 +21,8 @@ export function QuickActions() {
     <DropdownMenu>
       <SimpleTooltip content="Quick actions">
         <DropdownMenuTrigger asChild>
-          <Button size="icon-sm" className="rounded-full" aria-label="Quick actions">
-            <Plus />
+          <Button size="icon-sm" className="group/qa rounded-full active:scale-95" aria-label="Quick actions">
+            <Plus className="transition-transform duration-200 ease-(--ease-standard) group-data-[state=open]/qa:rotate-45 motion-reduce:transition-none" />
           </Button>
         </DropdownMenuTrigger>
       </SimpleTooltip>

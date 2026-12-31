@@ -1,6 +1,6 @@
 import { isMockData } from "@/config/runtime";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { API_URL, ApiError, refreshSession, tokenStore } from "@/services/api/client";
+import { request } from "@/services/api/client";
 import { useApiMutation, useOrg, qk, type ListQuery, type Paginated } from "@/shared";
 import { uploadOptionsSchema, type UploadOptions } from "@/features/foundation/storage/models/schemas";
 import type { StorageUsage, StoredFile } from "@/features/foundation/storage/models/types";
@@ -52,23 +52,8 @@ export async function fetchFileBlob(organizationId: string, fileId: string, sign
     const { mockBlob } = await import("@/services/mock");
     return mockBlob(`/organizations/${organizationId}/storage/files/${encodeURIComponent(fileId)}/download?inline=true`);
   }
-  const url = `${API_URL}/organizations/${organizationId}/storage/files/${encodeURIComponent(fileId)}/download?inline=true`;
-  const get = () => {
-    const token = tokenStore.get();
-    return fetch(url, {
-      credentials: "include",
-      signal,
-      headers: { "x-organization-id": organizationId, ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-    });
-  };
-  let res: Response;
-  try {
-    res = await get();
-    if (res.status === 401 && (await refreshSession())) res = await get();
-  } catch (err) {
-    if ((err as Error).name === "AbortError") throw err;
-    throw new ApiError(0, null);
-  }
-  if (!res.ok) throw new ApiError(res.status, await res.json().catch(() => null));
+  const res = await request<Response>(`/organizations/${organizationId}/storage/files/${encodeURIComponent(fileId)}/download?inline=true`, {
+    stream: true, signal, headers: { "x-organization-id": organizationId },
+  });
   return res.blob();
 }

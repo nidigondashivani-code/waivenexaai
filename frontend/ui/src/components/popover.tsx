@@ -39,7 +39,7 @@ export function TooltipContent({ className, sideOffset = 6, children, ...props }
         sideOffset={sideOffset}
         className={cn(
           "z-50 max-w-[min(20rem,var(--radix-tooltip-content-available-width))] [overflow-wrap:anywhere] origin-(--radix-tooltip-content-transform-origin) rounded-md bg-ink-900 px-2.5 py-1.5 text-xs font-medium text-ink-50 shadow-md dark:bg-ink-100 dark:text-ink-900",
-          "animate-in fade-in-0 zoom-in-95 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95",
+          "animate-in fade-in-0 zoom-in-95 duration-150 ease-(--ease-standard) data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=closed]:duration-100 motion-reduce:animate-none",
           className,
         )}
         {...props}

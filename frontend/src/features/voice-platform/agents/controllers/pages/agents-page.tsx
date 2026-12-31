@@ -1,3 +1,5 @@
+import { transient } from "@/services/api/recovery";
+import { StaleNotice } from "@/shared/views/components/recovery";
 import * as React from "react";
 import { useRouter, Link } from "@/shared/controllers/router";
 import {
@@ -50,7 +52,7 @@ export function VoiceAgentsPage() {
     sort,
     order: sort === "updatedAt" ? "desc" : "asc",
   };
-  const { data, isLoading, isPlaceholderData, error, refetch } = useAgents(query);
+  const { data, isLoading, isFetching, isPlaceholderData, error, refetch } = useAgents(query);
   const filtered = !!(debounced || status !== ALL || template !== ALL);
   const needsSummary = filtered || page > 1 || !!(data && data.total > data.items.length);
   const overall = useAgentSummary(needsSummary);
@@ -127,7 +129,8 @@ export function VoiceAgentsPage() {
           </div>
         </div>
 
-        {error ? (
+        {error && data && transient(error) && <StaleNotice retry={() => refetch({ cancelRefetch: false })} busy={isFetching} />}
+        {error && (!data || !transient(error)) ? (
           <ErrorState error={error} onRetry={() => void refetch()} />
         ) : isLoading || !data ? (
           <div className="grid grid-cols-1 gap-4 @2xl/workspace:grid-cols-2 @6xl/workspace:grid-cols-3" aria-busy="true" aria-label="Loading agents">

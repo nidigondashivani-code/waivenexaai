@@ -14,9 +14,9 @@ export function WidgetError({ onRetry, className }: { onRetry: () => void; class
   return (
     <div role="alert" className={cn("flex items-center gap-2 text-sm text-muted-foreground", className)}>
       <AlertTriangle className="size-4 shrink-0 text-destructive" aria-hidden />
-      <span className="flex-1">Couldn't load this.</span>
+      <span className="flex-1">This dashboard widget is unavailable.</span>
       <Button variant="ghost" size="xs" leftIcon={<RefreshCw />} onClick={onRetry}>
-        Retry
+        Try Again
       </Button>
     </div>
   );

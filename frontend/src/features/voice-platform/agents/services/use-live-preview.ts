@@ -1,3 +1,4 @@
+import { retryDelay, reportFailure } from "@/services/api/recovery";
 import * as React from "react";
 import { toast } from "@wavenexa/ui";
 import { ApiError } from "@/services/api/client";
@@ -70,7 +71,19 @@ export function useLivePreview(agentId: string) {
       setLocal(details.local);
       setTts(details.tts);
       session.path = path + "/" + details.id;
-      const room = session.room = new Room();
+      const room = session.room = new Room({ reconnectPolicy: {
+        nextRetryDelayInMs: ({ retryCount }) => retryCount < 3 ? retryDelay(retryCount) : null,
+      } });
+      room.on(RoomEvent.Reconnecting, () => {
+        if (abort.signal.aborted) return;
+        setState("connecting");
+        toast.error("Live audio interrupted. Reconnecting...", { id: "preview-connection" });
+      });
+      room.on(RoomEvent.Reconnected, () => {
+        if (abort.signal.aborted) return;
+        setState(session.turn ? "answering" : "ready");
+        toast.success("Live audio restored", { id: "preview-connection" });
+      });
       room.on(RoomEvent.Disconnected, session.close);
       room.on(RoomEvent.ParticipantDisconnected, session.close);
       room.on(RoomEvent.TrackSubscribed, (track, _, participant) => {
@@ -84,6 +97,7 @@ export function useLivePreview(agentId: string) {
       if (abort.signal.aborted) await room.disconnect();
     } catch (e) {
       if (!abort.signal.aborted) {
+        reportFailure(e, "mutation");
         session.close();
         if (e instanceof ApiError && e.status === 404) {
           toast.error("Live voice test isn't available on the server yet. Redeploy the backend, or keep chatting below.");
@@ -98,7 +112,7 @@ export function useLivePreview(agentId: string) {
 
   const turn = async (message: string, history: { role: string; content: string }[], language: string) => {
     const session = ref.current;
-    if (!session?.path || state !== "ready" || blocked) throw Error("Voice session unavailable");
+    if (!session?.path || session.turn || state !== "ready" || blocked) throw Error("Voice session unavailable");
     setState("answering");
     const current = session.turn = new AbortController();
     const signal = AbortSignal.any([current.signal, session.abort.signal]);
@@ -108,12 +122,14 @@ export function useLivePreview(agentId: string) {
       return result;
     } catch (e) {
       if (!signal.aborted) {
+        reportFailure(e, "mutation");
         toast.error(e instanceof ApiError ? e.message : "The live reply failed. Check the voice and language model.");
-        session.close();
+        if (!(e instanceof ApiError) || [401, 403, 404].includes(e.status) || e.code === "LIVE_EXPIRED") session.close();
       }
       throw e;
     } finally {
-      if (!session.abort.signal.aborted) setState("ready");
+      session.turn = undefined;
+      if (!session.abort.signal.aborted) setState(s => s === "connecting" ? s : "ready");
     }
   };
 
@@ -149,7 +165,9 @@ export function useLivePreview(agentId: string) {
       }
     } catch (e) {
       if (ref.current === session) {
-        session.close();
+        reportFailure(e, "mutation");
+        if (e instanceof ApiError && (e.code?.startsWith("WHISPER_") || e.code?.startsWith("MIC_"))) setMic("off");
+        else session.close();
         toast.error(e instanceof ApiError ? e.message : "Check microphone permissions and your Whisper server.");
       }
     }

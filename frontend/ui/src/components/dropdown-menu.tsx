@@ -16,12 +16,12 @@ export const DropdownMenuRadioGroup = DropdownMenuPrimitive.RadioGroup;
 export const floatingSurface = cn(
   "z-50 overflow-hidden rounded-xl border border-border bg-popover p-1 text-popover-foreground shadow-lg",
   "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
-  "data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95",
+  "data-[state=open]:duration-[180ms] data-[state=closed]:duration-150 data-[state=open]:ease-(--ease-standard) data-[state=closed]:ease-(--ease-exit) motion-reduce:animate-none data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95",
   "data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2",
 );
 
 const itemBase = cn(
-  "relative flex cursor-default select-none items-center gap-2.5 rounded-md px-2.5 py-2 text-sm outline-none transition-colors",
+  "relative flex cursor-default select-none items-center gap-2.5 rounded-md px-2.5 py-2 text-sm outline-none transition-colors duration-150",
   "focus:bg-muted data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
   "[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-muted-foreground",
 );
@@ -98,9 +98,9 @@ export function DropdownMenuShortcut({ className, ...props }: React.HTMLAttribut
 
 export function DropdownMenuSubTrigger({ className, inset, children, ...props }: React.ComponentProps<typeof DropdownMenuPrimitive.SubTrigger> & { inset?: boolean }) {
   return (
-    <DropdownMenuPrimitive.SubTrigger className={cn(itemBase, "data-[state=open]:bg-muted", inset && "pl-8", className)} {...props}>
+    <DropdownMenuPrimitive.SubTrigger className={cn(itemBase, "group/submenu data-[state=open]:bg-muted", inset && "pl-8", className)} {...props}>
       {children}
-      <ChevronRight className="ml-auto" />
+      <ChevronRight className="ml-auto motion-safe:transition-transform duration-150 motion-safe:group-data-[state=open]/submenu:translate-x-0.5" />
     </DropdownMenuPrimitive.SubTrigger>
   );
 }

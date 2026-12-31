@@ -30,7 +30,7 @@ export function useCall(id: string | null) {
     queryKey: key("calls", "detail", id),
     queryFn: ({ signal }) => api.get<VoiceCallDetail>(`/calls/${id}`, undefined, signal),
     enabled: !!id,
-    refetchInterval: ({ state }) => state.data && ["SCHEDULED", "QUEUED", "RINGING", "IN_PROGRESS"].includes(state.data.status) ? 10_000 : false,
+    refetchInterval: ({ state }) => !state.error && state.data && ["SCHEDULED", "QUEUED", "RINGING", "IN_PROGRESS"].includes(state.data.status) ? 10_000 : false,
   });
 }
 
@@ -40,7 +40,7 @@ export function useLiveBoard() {
   return useQuery({
     queryKey: key("calls", "live"),
     queryFn: ({ signal }) => api.get<LiveCallBoard>("/calls/live", undefined, signal),
-    refetchInterval: 5_000,
+    refetchInterval: q => q.state.error ? false : 5_000,
   });
 }
 
