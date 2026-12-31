@@ -349,19 +349,29 @@ export function FormDialog<S extends z.ZodType<FieldValues, FieldValues>>({
   intro,
   submitLabel = "Save",
   size = "md",
+  fixedHeight = false,
   ...form
-}: ContainerProps<S> & { size?: "sm" | "md" | "lg" }) {
+}: ContainerProps<S> & { size?: "sm" | "md" | "lg"; fixedHeight?: boolean }) {
   const c = useContainerForm(open, onOpenChange);
+  const body = (
+    <>
+      {intro}
+      {open && <FormBuilder {...form} id={c.id} hideFooter onDirtyChange={c.setDirty} onSubmittingChange={c.setSubmitting} />}
+    </>
+  );
   return (
     <Dialog open={open} onOpenChange={c.close}>
-      <DialogContent size={size}>
+      <DialogContent size={size} className={fixedHeight ? "h-[min(54rem,calc(100dvh-2rem))] grid-rows-[auto_minmax(0,1fr)_auto] overflow-y-hidden [scrollbar-gutter:auto] max-sm:gap-3" : undefined}>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           {description && <DialogDescription>{description}</DialogDescription>}
         </DialogHeader>
-        {intro}
-        {open && <FormBuilder {...form} id={c.id} hideFooter onDirtyChange={c.setDirty} onSubmittingChange={c.setSubmitting} />}
-        <DialogFooter>
+        {fixedHeight ? (
+          <div className="relative -mx-2 grid content-start gap-5 overflow-y-auto overscroll-contain px-2 py-1 scrollbar-thin [scrollbar-gutter:stable]">
+            {body}
+          </div>
+        ) : body}
+        <DialogFooter className={fixedHeight ? "flex-row flex-wrap justify-end" : undefined}>
           <Button variant="outline" onClick={() => c.close(false)} disabled={c.submitting}>
             Cancel
           </Button>

@@ -35,7 +35,15 @@ export function ApiKeyFormDialog({ open, onOpenChange, apiKey, groups, groupsLoa
       required: requireScopes,
       description: `What this ${noun} may do. You can only grant permissions you hold yourself.`,
       render: ({ value, onChange, id, invalid }) => (
-        <ScopePicker id={id} invalid={invalid} groups={groups} loading={groupsLoading} value={(value as string[]) ?? []} onChange={onChange} />
+        <ScopePicker
+          id={id}
+          invalid={invalid}
+          groups={groups}
+          loading={groupsLoading}
+          value={(value as string[]) ?? []}
+          onChange={onChange}
+          compact={noun === "API key"}
+        />
       ),
     },
     {
@@ -53,6 +61,7 @@ export function ApiKeyFormDialog({ open, onOpenChange, apiKey, groups, groupsLoa
       open={open}
       onOpenChange={onOpenChange}
       size="lg"
+      fixedHeight={noun === "API key"}
       title={editing ? `Edit ${apiKey.name}` : `New ${noun}`}
       description={editing ? "Changes apply immediately to requests made with this key." : `The ${noun} is shown once after you create it.`}
       intro={

@@ -11,6 +11,7 @@ export interface ScopePickerProps {
   id?: string;
   invalid?: boolean;
   className?: string;
+  compact?: boolean;
   /** Labels, so the same grouped picker serves webhook events. */
   searchPlaceholder?: string;
   emptyText?: string;
@@ -29,6 +30,7 @@ export function ScopePicker({
   id,
   invalid,
   className,
+  compact,
   searchPlaceholder = "Search permissions",
   emptyText = "You don't hold any permissions you could grant.",
   label = "Scopes",
@@ -96,7 +98,12 @@ export function ScopePicker({
       {visible.length === 0 ? (
         <p className="py-6 text-center text-sm text-muted-foreground">{q ? "Nothing matches your search." : emptyText}</p>
       ) : (
-        <div className="grid max-h-80 gap-1 overflow-y-auto pr-1 scrollbar-thin" role="group" aria-label={label}>
+        <div
+          // Keep Radix's absolutely positioned checkbox inputs inside this scroll area.
+          className={cn("relative grid max-h-80 gap-1 overflow-y-auto pr-1 scrollbar-thin", compact && "h-[clamp(8rem,calc(100dvh-43rem),12rem)] content-start overscroll-contain")}
+          role="group"
+          aria-label={label}
+        >
           {visible.map((g) => {
             const keys = g.scopes.map((s) => s.key);
             const count = keys.filter((k) => selected.has(k)).length;
