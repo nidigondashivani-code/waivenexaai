@@ -29,7 +29,7 @@ import { ROLE_LABELS, formatBytes, formatDate, formatNumber, relativeTime, useCa
 import { ActivityTimeline } from "@/features/foundation/activity/views/components/activity-timeline";
 import { useDashboardOverview, useEmployeeDashboard } from "@/features/dashboard/services/api";
 import { SecurityScore } from "@/features/dashboard/views/components/panels";
-import { QuickActionsCard } from "@/features/dashboard/views/components/home-cards";
+import { ChannelsCard, QuickActionsCard } from "@/features/dashboard/views/components/home-cards";
 import { KpiWidget, PanelWidget, percentOf, type WidgetState } from "@/features/dashboard/views/components/widget";
 
 function greeting(date = new Date()) {
@@ -329,6 +329,7 @@ export function DashboardPage() {
             <ActivityTimeline items={data?.recentActivity} compact empty={<p className="py-8 text-center text-sm text-muted-foreground">No activity yet.</p>} />
           </PanelWidget>
         )}
+        <ChannelsCard whatsappUsed={data?.usage?.whatsappMessages ?? 0} />
         <QuickActionsCard />
       </Stagger>
 

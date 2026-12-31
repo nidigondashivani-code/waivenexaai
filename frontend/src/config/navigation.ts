@@ -161,7 +161,7 @@ export const allNavItems = (): NavItem[] => [...dashboardNav.flatMap((s) => s.it
  * permissions are unchanged: they still open from search (Ctrl K), in-page links and the header.
  */
 const SIDEBAR_HIDDEN: Partial<Record<AppRole, readonly string[]>> = {
-  OWNER: [routes.roles, routes.integrations, routes.notifications, routes.storage, routes.security],
+  OWNER: [routes.roles, routes.notifications, routes.storage, routes.security],
 };
 
 /** Sidebar sections with the items this member may open (empty sections dropped). */

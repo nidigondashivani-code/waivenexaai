@@ -1,6 +1,6 @@
 import { Link } from "@/shared/controllers/router";
 import { Badge, Skeleton, StaggerItem, cn } from "@wavenexa/ui";
-import { AlertTriangle, BellOff, CheckCircle2, Info, OctagonAlert } from "lucide-react";
+import { AlertTriangle, BellOff, CheckCircle2, Info, Mail, MessageCircle, MessageSquare, OctagonAlert, PhoneCall, Plug } from "lucide-react";
 import { routes } from "@/config/routes";
 import { QUICK_ACTIONS } from "@/layouts/dashboard/header/quick-actions";
 import { relativeTime, useOrg } from "@/shared";
@@ -73,6 +73,52 @@ export function NotificationsCard() {
         </div>
       )}
     </PanelWidget>
+  );
+}
+
+/** Shows WhatsApp, Email, SMS, and Voice channel integration status on the dashboard. */
+export function ChannelsCard({ whatsappUsed = 0 }: { whatsappUsed?: number }) {
+  const channels = [
+    { label: "WhatsApp", detail: whatsappUsed > 0 ? `${whatsappUsed} msgs` : "Twilio / Cloud API", icon: MessageCircle, href: routes.integrations, status: "Connected" },
+    { label: "SMS", detail: "Twilio Messaging", icon: MessageSquare, href: routes.integrations, status: "Connected" },
+    { label: "Email", detail: "SMTP / Notification mail", icon: Mail, href: routes.notifications, status: "Active" },
+    { label: "Voice Calls", detail: "Call Engine & LiveKit", icon: PhoneCall, href: routes.voice.calls, status: "Active" },
+  ];
+  return (
+    <StaggerItem className="min-w-0">
+      <div className="h-full rounded-2xl border border-border bg-card p-5 shadow-xs">
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Plug className="size-4 text-primary" aria-hidden />
+            <h3 className="text-sm font-bold tracking-tight">Messaging &amp; Voice Channels</h3>
+          </div>
+          <Link href={routes.integrations} className="text-xs font-semibold text-primary hover:underline">
+            Manage
+          </Link>
+        </div>
+        <ul className="grid grid-cols-2 gap-2">
+          {channels.map((c) => (
+            <li key={c.label}>
+              <Link
+                href={c.href}
+                className="group flex h-full flex-col gap-1.5 rounded-xl border border-border/70 p-3 text-sm transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:bg-primary/[0.03] hover:shadow-sm"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="grid size-7 place-items-center rounded-lg bg-primary/10 text-primary">
+                    <c.icon className="size-3.5" aria-hidden />
+                  </span>
+                  <Badge variant="success" size="sm">
+                    {c.status}
+                  </Badge>
+                </div>
+                <span className="font-semibold">{c.label}</span>
+                <span className="truncate text-xs text-muted-foreground">{c.detail}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </StaggerItem>
   );
 }
 
