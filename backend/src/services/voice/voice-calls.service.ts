@@ -95,9 +95,53 @@ export class VoiceCallsService {
     if (!a) throw voiceError(404, 'AGENT_NOT_FOUND', 'Agent not found.');
     if (a.enabled === false) throw voiceError(409, 'AGENT_DISABLED', 'The organization owner switched this agent off.');
     const phone = (a.deployment as { phoneNumber?: string } | null)?.phoneNumber;
+    const twilioSid = process.env.TWILIO_ACCOUNT_SID?.trim();
+    const twilioToken = process.env.TWILIO_AUTH_TOKEN?.trim();
+    const twilioFrom = phone || process.env.TWILIO_SMS_FROM?.trim();
+    let externalCallId: string | undefined;
+    let simulated = true;
+
+    if (!scheduledAt && process.env.NODE_ENV !== 'test' && twilioSid && twilioToken && twilioFrom) {
+      const publicUrl = (
+        process.env.RENDER_EXTERNAL_URL ||
+        process.env.API_PUBLIC_URL ||
+        process.env.BACKEND_URL ||
+        'https://waivenexaai.onrender.com'
+      ).replace(/\/+$/, '');
+      try {
+        const form = new URLSearchParams({
+          To: to,
+          From: twilioFrom,
+          Url: `${publicUrl}/api/v1/webhooks/twilio/voice/${agentId}`,
+          StatusCallback: `${publicUrl}/api/v1/webhooks/twilio/voice/status`,
+          Record: 'true',
+        });
+        const auth = Buffer.from(`${twilioSid}:${twilioToken}`).toString('base64');
+        const res = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${encodeURIComponent(twilioSid)}/Calls.json`, {
+          method: 'POST',
+          headers: {
+            authorization: `Basic ${auth}`,
+            'content-type': 'application/x-www-form-urlencoded',
+          },
+          body: form.toString(),
+          signal: AbortSignal.timeout(10_000),
+        });
+        if (res.ok) {
+          const data = (await res.json()) as { sid?: string };
+          if (data.sid) {
+            externalCallId = data.sid;
+            simulated = false;
+          }
+        }
+      } catch {
+        // Fall back to simulated call record if Twilio call placement fails
+      }
+    }
+
     const row = await this.repo.create(organizationId, {
-      agentId, customerName, customerPhone: to, toNumber: to, fromNumber: phone ?? 'Simulation',
-      direction: 'OUTBOUND', providerKey: await this.provider(organizationId), metadata: { simulated: true },
+      agentId, customerName, customerPhone: to, toNumber: to, fromNumber: twilioFrom ?? 'Simulation',
+      direction: 'OUTBOUND', providerKey: await this.provider(organizationId),
+      metadata: { simulated, ...(externalCallId ? { twilioCallSid: externalCallId } : {}) },
       scheduledAt, status: scheduledAt ? 'SCHEDULED' : 'IN_PROGRESS', startedAt: scheduledAt ? null : new Date(),
       language: (a.languages as { primary?: string } | null)?.primary ?? 'en-US',
     });

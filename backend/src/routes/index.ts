@@ -103,6 +103,8 @@ import { VoiceProfilesController } from '#app/controllers/voice/voice-profiles.c
 import { voiceProfilesRoutes } from './voice/voice-profiles.routes.js';
 import { VoiceAgentsController } from '#app/controllers/voice/voice-agents.controller.js';
 import { voiceAgentsRoutes } from './voice/voice-agents.routes.js';
+import { TwilioWebhookController } from '#app/controllers/voice/twilio-webhook.controller.js';
+import { twilioWebhookRoutes } from './voice/twilio-webhook.routes.js';
 import { VoiceGatewayController } from '#app/controllers/voice-gateway/voice-gateway.controller.js';
 import { WebsiteCmsController } from '#app/controllers/platform/website-cms.controller.js';
 import { websiteCmsRoutes, publicWebsiteRoutes } from './platform/website-cms.routes.js';
@@ -200,6 +202,7 @@ export function apiRoutes(container: Container, guards: RouteGuards): MountedRou
     { path: '/plans', router: plansRoutes(new SubscriptionController(s.subscriptionService, s.stripeSubscriptionService), guards) },
     { path: '/subscription', router: subscriptionRoutes(new SubscriptionController(s.subscriptionService, s.stripeSubscriptionService), guards) },
     { path: '/credits', router: topLevelCreditsRoutes(new CreditsController(s.creditService), guards) },
+    { path: '/webhooks/twilio', router: twilioWebhookRoutes(new TwilioWebhookController(s.twilioChannelService), guards) },
     { path: '/webhooks', router: razorpayWebhookRoutes(new SubscriptionController(s.subscriptionService, s.stripeSubscriptionService), guards) },
     { path: '/organizations/:organizationId/security', router: securityRoutes(new SecurityController(s.securitySettingsService, s.blockedIpsService, s.memberSessionsService, s.securityScoreService), guards) },
     { path: '/sso', router: ssoLoginRoutes(new SsoLoginController(s.ssoLoginService, config, s.refreshCookieService), guards) },

@@ -100,6 +100,7 @@ import { VoiceGatewayService } from '#app/services/voice-gateway/voice-gateway.s
 import { AgentDraftsService } from '#app/services/voice/agent-drafts.service.js';
 import { VoiceProviderRegistry } from '#app/services/voice/providers/voice-provider.registry.js';
 import { VoiceAgentBrainService } from '#app/services/voice/voice-agent-brain.service.js';
+import { TwilioChannelService } from '#app/services/voice/twilio-channel.service.js';
 import { VoiceAgentVoiceService } from '#app/services/voice/voice-agent-voice.service.js';
 import { VoiceAudioStorage } from '#app/services/voice/voice-audio-storage.service.js';
 import { VoiceCallsService } from '#app/services/voice/voice-calls.service.js';
@@ -311,6 +312,7 @@ export function createServices({ config, prisma, mail, repositories: r }: Servic
   const voiceAgentVoiceService = new VoiceAgentVoiceService(r.voiceAgentsRepository, voiceProviderManager, voiceLibraryService, voiceProfilesService, voiceSpeechService, auditService);
   const agentDraftsService = new AgentDraftsService(unitOfWork, r.voiceAgentsRepository, voiceAgentVoiceService, auditService, planAccessService, llmService.models);
   const voiceAgentBrainService = new VoiceAgentBrainService(r.voiceAgentsRepository, llmService, settingsService, voiceSpeechService, knowledgeService, creditService, prisma);
+  const twilioChannelService = new TwilioChannelService(prisma, voiceAgentBrainService, config);
   const voiceOptionsService = new VoiceOptionsService(r.voiceOptionsRepository, unitOfWork, voiceLibraryService, auditService);
   const voiceCallsService = new VoiceCallsService(r.voiceCallsRepository, voiceOptionsService, auditService, creditService, prisma, planAccessService);
   const voiceCatalogService = new VoiceCatalogService(r.voiceCatalogRepository, unitOfWork, auditService);
@@ -441,6 +443,7 @@ export function createServices({ config, prisma, mail, repositories: r }: Servic
     agentDraftsService,
     voiceProviderRegistry,
     voiceAgentBrainService,
+    twilioChannelService,
     voiceAgentVoiceService,
     voiceAudioStorage,
     voiceCallsService,
