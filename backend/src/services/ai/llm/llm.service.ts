@@ -40,15 +40,29 @@ export class LlmService {
 
   readonly models: VoiceModels;
   private readonly origin: string;
-  private selected = (model: string) => new OllamaProvider({ baseUrl: this.origin, model,
-    timeoutMs: this.config.get('LLM_TIMEOUT_MS'), keepAlive: this.config.get('OLLAMA_KEEP_ALIVE') });
+  private readonly providerKey: 'ollama' | 'openai' | 'none';
+  private selected = (model: string): LlmProvider =>
+    this.providerKey === 'openai'
+      ? new OpenAiProvider({
+          apiKey: this.config.get('OPENAI_API_KEY')?.trim() ?? '',
+          baseUrl: this.config.get('OPENAI_BASE_URL'),
+          model: this.config.get('OPENAI_MODEL'),
+          timeoutMs: this.config.get('LLM_TIMEOUT_MS'),
+        })
+      : new OllamaProvider({
+          baseUrl: this.origin,
+          model,
+          timeoutMs: this.config.get('LLM_TIMEOUT_MS'),
+          keepAlive: this.config.get('OLLAMA_KEEP_ALIVE'),
+        });
 
   constructor(private readonly config: AppConfigService, db: PrismaService) {
+    const key = config.get('LLM_PROVIDER');
+    this.providerKey = key;
     const base = new URL(config.get('OLLAMA_BASE_URL'));
     this.origin = development ? 'http://127.0.0.1:11434' : base.hostname === 'ollama.com' ? 'http://localhost:11434' : base.origin;
-    this.models = new VoiceModels(db, this.origin, config.get('LLM_PROVIDER') !== 'none');
-    const key = config.get('LLM_PROVIDER');
-    this.provider = key === 'none' ? null : development ? this.selected(lightweight[0]) : (LLM_PROVIDER_FACTORIES[key]?.(config) ?? null);
+    this.models = new VoiceModels(db, this.origin, key !== 'none');
+    this.provider = key === 'none' ? null : (development && key === 'ollama') ? this.selected(lightweight[0]) : (LLM_PROVIDER_FACTORIES[key]?.(config) ?? null);
   }
 
   get enabled() {
@@ -58,7 +72,7 @@ export class LlmService {
   async chat(request: ChatRequest): Promise<ChatReply> {
     if (!this.provider) throw new LlmError('DISABLED', 'AI replies are turned off on this server (LLM_PROVIDER=none).', 503);
     try {
-      if (request.voice) {
+      if (request.voice && this.providerKey !== 'openai') {
         const result = await this.models.run(request, request.voice, this.selected, false).next();
         if (!result.done) throw new LlmError('BAD_RESPONSE', 'Unexpected stream.', 502);
         return result.value;
@@ -79,7 +93,7 @@ export class LlmService {
     const started = Date.now();
     let firstMs: number | null = null;
     try {
-      if (request.voice) return yield* this.models.run(request, request.voice, this.selected, true);
+      if (request.voice && this.providerKey !== 'openai') return yield* this.models.run(request, request.voice, this.selected, true);
       const stream = this.provider.chatStream(request);
       while (true) {
         const next = await stream.next();

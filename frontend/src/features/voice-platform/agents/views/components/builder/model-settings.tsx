@@ -1,4 +1,4 @@
-﻿import { useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Button } from "@wavenexa/ui";
 import type { VoiceAgent } from "@/features/voice-platform/shared";
 import { useVoiceApi } from "@/features/voice-platform/shared/services/api";
@@ -37,7 +37,7 @@ export function ModelSettings({ value, change }: { value?: Config; change: (conf
         <Button type="button" size="sm" variant="outline" loading={models.isFetching} onClick={() => void models.refetch()}>Test model connection</Button>
       </div>
       <p className="text-xs text-muted-foreground" role="status">
-        Ollama &middot; {models.isError ? "Model check failed. You can still save this draft." : models.isFetching ? "Checking server..." :
+        OpenAI &middot; {models.isError ? "Model check failed. You can still save this draft." : models.isFetching ? "Checking server..." :
           selected ? selected.status + " / " + selected.count + " requests today / " + selected.errors + " errors" +
             (selected.latency == null ? "" : " / " + selected.latency + " ms average") :
           value ? "Model unavailable for this organization" : "Using the server default"}
