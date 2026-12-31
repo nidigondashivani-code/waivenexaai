@@ -45,7 +45,11 @@ export interface LlmStatus {
   latencyMs: number | null;
 }
 
-export type LlmErrorCode = 'DISABLED' | 'UNREACHABLE' | 'MODEL_NOT_FOUND' | 'TIMEOUT' | 'CANCELLED' | 'BAD_RESPONSE' | 'UPSTREAM';
+export type LlmErrorCode = 'DISABLED' | 'UNREACHABLE' | 'MODEL_NOT_FOUND' | 'TIMEOUT' | 'CANCELLED' | 'BAD_RESPONSE' | 'UPSTREAM' | 'PROVIDER_BILLING';
+
+export function providerBillingError() {
+  return new LlmError('PROVIDER_BILLING', 'The AI provider declined this request. Ask your administrator to check the model and provider credits. Your message can be retried.', 503);
+}
 
 /** A model failure in platform terms; `status` is the HTTP status the API answers with. */
 export class LlmError extends Error {

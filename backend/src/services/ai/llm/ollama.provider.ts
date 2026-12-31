@@ -1,4 +1,4 @@
-import { LlmError, type ChatReply, type ChatRequest, type LlmProvider, type LlmStatus } from './llm-provider.interface.js';
+import { LlmError, providerBillingError, type ChatReply, type ChatRequest, type LlmProvider, type LlmStatus } from './llm-provider.interface.js';
 
 // Retain partial tags across NDJSON records. Never pass hidden reasoning to TTS.
 export function spokenDelta() {
@@ -198,6 +198,7 @@ export class OllamaProvider implements LlmProvider {
   }
 
   private httpError(status: number, _detail?: string): LlmError {
+    if (status === 402) return providerBillingError();
     if (this.baseUrl === 'https://ollama.com') return new LlmError('UPSTREAM', 'Ollama Cloud HTTP ' + status, status);
     if (status === 404) return new LlmError('MODEL_NOT_FOUND', `The model ${this.model} is not installed in Ollama: run \`ollama pull ${this.model}\`.`, 503);
     return new LlmError('UPSTREAM', `Ollama answered ${status}.`, 502);

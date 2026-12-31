@@ -167,7 +167,7 @@ export class VoiceModels {
         } catch (e) {
           status = e instanceof LlmError ? e.code : 'UPSTREAM';
           if (index !== 0 || (!fallback && !(retry && status === 'UNREACHABLE')) || firstMs !== null || request.signal?.aborted ||
-            !['UNREACHABLE','TIMEOUT','MODEL_NOT_FOUND','UPSTREAM','BAD_RESPONSE'].includes(status)) throw e;
+            !['UNREACHABLE','TIMEOUT','MODEL_NOT_FOUND','UPSTREAM','BAD_RESPONSE','PROVIDER_BILLING'].includes(status)) throw e;
           if (retry) await wait(200, undefined, { signal: request.signal }).catch(() => {});
         } finally {
           this.pending.delete(id);

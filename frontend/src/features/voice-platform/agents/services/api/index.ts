@@ -69,6 +69,7 @@ export function useAgentReply() {
   const { api, key } = useVoiceApi();
   return useApiMutation<{ id: string; message: string; history: { role: "user" | "assistant"; content: string }[]; speak: boolean; sessionId?: string }, AgentReply>({
     mutationFn: ({ id, ...body }) => api.post(`/agents/${id}/respond`, body),
+    onError: error => error.code === "LLM_PROVIDER_BILLING" || (error.status === 402 && error.code === "LLM_UPSTREAM"),
     invalidate: [key("conversations")],
   });
 }

@@ -1,4 +1,5 @@
 import * as React from "react";
+import { ApiError } from "@/services/api/client";
 import { Alert, Badge, Button, Card, Input, Spinner, Switch, cn } from "@wavenexa/ui";
 import { BookOpen, Mic, RotateCcw, Send, Square, Volume2 } from "lucide-react";
 import { DEFAULT_VOICE_SETTINGS, Waveform, useProfileOptions, useVoicePlayer, type SpeechResult, type VoiceAgent } from "@/features/voice-platform/shared";
@@ -25,6 +26,8 @@ export function TestChat({ agent }: { agent: VoiceAgent }) {
   const log = React.useRef<HTMLOListElement>(null);
   const [turns, setTurns] = React.useState<Turn[]>([]);
   const [draft, setDraft] = React.useState("");
+  const [notice, setNotice] = React.useState<string | null>(null);
+  const sending = React.useRef(false);
   const [speak, setSpeak] = React.useState(!!agent.voiceProfileId);
   const voice = profiles.data?.find((p) => p.id === agent.voiceProfileId);
   const live = useLivePreview(agent.id);
@@ -36,7 +39,9 @@ export function TestChat({ agent }: { agent: VoiceAgent }) {
 
   const send = async (raw: string) => {
     const message = raw.trim().slice(0, 2000);
-    if (!message || pending || unavailable) return;
+    if (!message || pending || unavailable || sending.current) return;
+    sending.current = true;
+    setNotice(null);
     const history = turns.slice(-20).map(({ role, content }) => ({ role, content }));
     const asked: Turn = { id: nextId.current++, role: "user", content: message };
     setTurns((t) => [...t, asked]);
@@ -75,10 +80,16 @@ export function TestChat({ agent }: { agent: VoiceAgent }) {
         : undefined;
       setTurns((t) => [...t, { id, role: "assistant", content: r.reply, sources: r.sources, handoff: r.handoff, speech, note: r.audioError?.message }]);
       if (speech) player.play(`test-chat-${id}`, speech);
-    } catch {
-      // The reason was shown; put the question back so it can be sent again.
+    } catch (error) {
+      if (error instanceof ApiError && (error.status === 402 || error.code === "LLM_PROVIDER_BILLING")) {
+        setNotice(error.code === "LLM_UPSTREAM"
+          ? "The AI provider declined the request. Ask your administrator to check the configured model and provider credits."
+          : error.message);
+      }
       setTurns((t) => t.filter((x) => x.id !== asked.id));
-      setDraft(message);
+      setDraft(current => current || message);
+    } finally {
+      sending.current = false;
     }
   };
   const browserMic = useDictation({ language: agent.languages.primary, onText: (text) => void send(text) });
@@ -113,6 +124,7 @@ export function TestChat({ agent }: { agent: VoiceAgent }) {
             onClick={() => {
               player.stop();
               setTurns([]);
+              setNotice(null);
             }}
           >
             Restart
@@ -167,6 +179,7 @@ export function TestChat({ agent }: { agent: VoiceAgent }) {
 
       <div className="grid gap-2 border-t border-border p-3">
         {disabled && <Alert variant="warning">This agent is disabled by the organization owner.</Alert>}
+        {notice && <Alert variant="warning">{notice}</Alert>}
         {mic.error && (
           <p role="alert" className="text-xs font-medium text-destructive">
             {mic.error}

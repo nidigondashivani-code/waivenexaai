@@ -1,4 +1,4 @@
-import { LlmError, type ChatReply, type ChatRequest, type LlmProvider, type LlmStatus } from './llm-provider.interface.js';
+import { LlmError, providerBillingError, type ChatReply, type ChatRequest, type LlmProvider, type LlmStatus } from './llm-provider.interface.js';
 
 export interface OpenAiConfig {
   apiKey: string;
@@ -38,11 +38,7 @@ export class OpenAiProvider implements LlmProvider {
 
   async chat(request: ChatRequest): Promise<ChatReply> {
     const started = Date.now();
-    const res = await this.request('/chat/completions', {
-      method: 'POST',
-      body: JSON.stringify(this.body(request, false)),
-      signal: request.signal,
-    });
+    const res = await this.completion(request, false);
     const data = (await res.json().catch(() => null)) as OpenAiChatResponse | null;
     if (!res.ok) throw this.httpError(res.status, data?.error?.message);
     const choice = data?.choices?.[0];
@@ -61,11 +57,7 @@ export class OpenAiProvider implements LlmProvider {
 
   async *chatStream(request: ChatRequest): AsyncGenerator<string, ChatReply, void> {
     const started = Date.now();
-    const res = await this.request('/chat/completions', {
-      method: 'POST',
-      body: JSON.stringify(this.body(request, true)),
-      signal: request.signal,
-    });
+    const res = await this.completion(request, true);
     if (!res.ok || !res.body) {
       const data = (await res.json().catch(() => null)) as OpenAiChatResponse | null;
       throw this.httpError(res.status, data?.error?.message);
@@ -145,6 +137,23 @@ export class OpenAiProvider implements LlmProvider {
     };
   }
 
+  private async completion(request: ChatRequest, stream: boolean): Promise<Response> {
+    const send = (input: ChatRequest) => this.request('/chat/completions', {
+      method: 'POST', body: JSON.stringify(this.body(input, stream)), signal: input.signal,
+    });
+    const res = await send(request);
+    if (res.status !== 402) return res;
+    // Retry only a rejected request with an explicit smaller output budget.
+    // Never replay a partial stream or switch providers implicitly.
+    const data = await res.json().catch(() => null) as OpenAiChatResponse | null;
+    const limit = Number(/can only afford\s+([\d,]+)\b/i.exec(data?.error?.message ?? '')?.[1]?.replaceAll(',', ''));
+    if (request.signal?.aborted) throw new LlmError('CANCELLED', 'The request was cancelled.', 499);
+    if (!request.responseSchema && request.maxTokens && Number.isSafeInteger(limit) && limit >= 32 && limit < request.maxTokens) {
+      return send({ ...request, maxTokens: limit });
+    }
+    throw providerBillingError();
+  }
+
   private async request(path: string, init: { method: string; body?: string; signal?: AbortSignal }, timeoutMs = this.config.timeoutMs): Promise<Response> {
     const key = this.config.apiKey.trim();
     if (!key) throw new LlmError('DISABLED', 'OPENAI_API_KEY is not configured on this server.', 503);
@@ -169,6 +178,7 @@ export class OpenAiProvider implements LlmProvider {
   }
 
   private httpError(status: number, detail?: string): LlmError {
+    if (status === 402) return providerBillingError();
     if (status === 404) return new LlmError('MODEL_NOT_FOUND', detail ?? `OpenAI model ${this.model} was not found.`, 502);
     return new LlmError('UPSTREAM', detail ? `OpenAI: ${detail}` : `OpenAI HTTP ${status}`, status >= 400 && status < 600 ? status : 502);
   }
