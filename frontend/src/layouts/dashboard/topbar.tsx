@@ -3,6 +3,7 @@ import { usePathname, Link } from "@/shared/controllers/router";
 import { AppHeader, useBreakpoint, BreadcrumbTrail, Button, Kbd, SidebarTrigger, Tooltip, TooltipContent, TooltipTrigger } from "@wavenexa/ui";
 import { Search, Sparkles } from "lucide-react";
 import { breadcrumbFor } from "@/config/navigation";
+import { routes } from "@/config/routes";
 import { lazyOverlay } from "@/shared/views/components/lazy/lazy-loaders";
 import { AppsLauncher, HelpMenu, UserMenu } from "./header/menus";
 import { NotificationCenter } from "./header/notification-center";
@@ -39,6 +40,7 @@ function useHotkey(key: string, handler: () => void) {
  */
 export function DashboardTopbar() {
   const pathname = usePathname();
+  const showBreadcrumb = pathname !== routes.workspaces && pathname !== `${routes.workspaces}/`;
   const showUtilities = useBreakpoint("xs");
   const [searchOpen, setSearchOpen] = React.useState(false);
   const [assistantOpen, setAssistantOpen] = React.useState(false);
@@ -56,13 +58,15 @@ export function DashboardTopbar() {
               <OrganizationSwitcher />
               <span aria-hidden className="text-muted-foreground/50">/</span>
               <WorkspaceSwitcher />
-              <span aria-hidden className="mx-1 hidden h-5 w-px bg-border @2xl/bar:block" />
+              {showBreadcrumb && <span aria-hidden className="mx-1 hidden h-5 w-px bg-border @2xl/bar:block" />}
             </div>
-            <BreadcrumbTrail
-              items={breadcrumbFor(pathname)}
-              renderLink={(item, children) => <Link href={item.href!}>{children}</Link>}
-              className="hidden min-w-0 overflow-hidden xl:flex [&_li]:min-w-0 [&_li]:whitespace-nowrap [&_li:not(:last-child)]:shrink-[3] [&_li>*]:block [&_li>*]:truncate [&_ol]:min-w-0 [&_ol]:flex-nowrap [&_li>*]:min-w-0"
-            />
+            {showBreadcrumb && (
+              <BreadcrumbTrail
+                items={breadcrumbFor(pathname)}
+                renderLink={(item, children) => <Link href={item.href!}>{children}</Link>}
+                className="hidden min-w-0 overflow-hidden xl:flex [&_li]:min-w-0 [&_li]:whitespace-nowrap [&_li:not(:last-child)]:shrink-[3] [&_li>*]:block [&_li>*]:truncate [&_ol]:min-w-0 [&_ol]:flex-nowrap [&_li>*]:min-w-0"
+              />
+            )}
           </>
         }
         end={
